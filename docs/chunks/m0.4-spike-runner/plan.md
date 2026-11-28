@@ -1,6 +1,6 @@
 # M0.4 plan: A runner for spikes (cargo xtask spike)
 
-- **Status:** Accepted (2026-11-28). Plan statuses: `Draft (date)`, `Accepted (date)`, `Historical: executed in PR #n (date); the spec and the code are authoritative`.
+- **Status:** Historical: executed in PR #19 (2026-11-28); the spec and the code are authoritative. Plan statuses: `Draft (date)`, `Accepted (date)`, `Historical: executed in PR #n (date); the spec and the code are authoritative`.
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach

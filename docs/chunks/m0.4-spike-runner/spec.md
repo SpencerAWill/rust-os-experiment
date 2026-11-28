@@ -1,6 +1,6 @@
 # M0.4: A runner for spikes (cargo xtask spike)
 
-- **Status:** Amended (2026-11-28): §4.3 refuses a repeated QEMU flag; §4.7 says the aarch64 link address was chosen, not measured (review round 1, approved by the maintainer). Accepted 2026-11-28.
+- **Status:** Implemented (PR #19, 2026-11-28). Amended (2026-11-28): §4.3 refuses a repeated QEMU flag; §4.7 says the aarch64 link address was chosen, not measured (review round 1, approved by the maintainer). Accepted 2026-11-28.
 - **Kind:** build · **Milestone:** M0 (Repository foundations) · **Depends on:** M0.1 (`doctor`'s boot runner), M0.3 (host-safety rules) · **Decides:** no ADR
 - **Issue:** #12
 - **Estimated size:** about 650 changed lines, excluding tests, lockfiles and generated files (about 250 of them moved from `xtask/src/doctor/boot.rs`)
@@ -236,12 +236,12 @@ The example spike, kept after the chunk (maintainer, log 2026-11-28). Its `READM
 
 ## 9. Done when
 
-- [ ] §4.1's measurements are logged, with commands and output.
-- [ ] `cargo xtask spike run entry-state` boots on aarch64 and riscv64 on this Mac and prints each run's entry line and marker, leaving no QEMU running (`pgrep -fl qemu-system` prints nothing), logged.
-- [ ] `cargo xtask spike check` builds every spike and runs `cargo deny` on it, as part of `cargo xtask ci` and the `deny` CI job.
-- [ ] `doctor`, `refs` and `spike` share one runner module, `doctor`'s remaining tests pass unchanged, and `cargo xtask doctor` still smoke-boots.
-- [ ] `cargo xtask ci` passes.
-- [ ] §4.8's documents are updated.
+- [x] §4.1's measurements are logged, with commands and output (log, step 1 and step 2 entries, on 4346762 and 81157c4).
+- [x] `cargo xtask spike run entry-state` boots on aarch64 and riscv64 on this Mac and prints each run's entry line and marker, leaving no QEMU running (`pgrep -fl qemu-system` prints nothing), logged (log, step 8 on 05b59c5 and re-verify on 5826662; the maintainer's `pgrep` outside the sandbox).
+- [x] `cargo xtask spike check` builds every spike and runs `cargo deny` on it, as part of `cargo xtask ci` and the `deny` CI job (log, steps 7 and 9; the `deny` job's first run is PR #19's, pending at close-out).
+- [x] `doctor`, `refs` and `spike` share one runner module, `doctor`'s remaining tests pass unchanged, and `cargo xtask doctor` still smoke-boots (log, step 3 and the re-verify on f1e8471).
+- [x] `cargo xtask ci` passes (log, re-verify on 5826662; GitHub CI pending on PR #19).
+- [x] §4.8's documents are updated (log, step 10; `review-docs`).
 
 ## 10. Open questions
 
