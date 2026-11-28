@@ -8,6 +8,7 @@ pub(crate) use metadata::Arch;
 use crate::doctor::{Line, SystemRunner, repository_root};
 use crate::qemu::{COMMON, run_one_in, sweep};
 use metadata::{Run, Variant, parse, valid_name, variants};
+use std::ffi::{OsStr, OsString};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -105,13 +106,24 @@ fn check_with(steps: &dyn Steps, root: &Path, out: &mut dyn Write) -> Result<(),
     let mut say = |text: String| {
         let _ = writeln!(out, "{text}");
     };
-    let found = topics(root);
+    let found = spike_dirs(root);
     if found.is_empty() {
         say("no spike with a Cargo.toml under spikes/, nothing to check".to_string());
         return Ok(());
     }
     let mut failed = 0usize;
-    for topic in &found {
+    for dir in &found {
+        // A name that breaks the rule is reported and never handed on to a step.
+        let Some(topic) = valid_dir(dir) else {
+            // `{:?}` on purpose: it escapes what is not UTF-8 or not printable.
+            #[allow(clippy::unnecessary_debug_formatting)]
+            let line = format!(
+                "FAIL spike {dir:?}: bad spike name (must be UTF-8 and match [a-z0-9][a-z0-9-]*)"
+            );
+            say(line);
+            failed += 1;
+            continue;
+        };
         let mut ok = true;
         let mut step = |result: Result<String, String>, what: &str| match result {
             Ok(detail) => say(format!("ok spike {topic}: {what}{detail}")),
@@ -160,17 +172,30 @@ fn check_with(steps: &dyn Steps, root: &Path, out: &mut dyn Write) -> Result<(),
     }
 }
 
-/// The directories of `spikes/` that have a `Cargo.toml`, sorted.
-fn topics(root: &Path) -> Vec<String> {
-    let mut found: Vec<String> = std::fs::read_dir(root.join("spikes"))
+/// The names of the directories of `spikes/` that have a `Cargo.toml`, sorted, valid or not.
+fn spike_dirs(root: &Path) -> Vec<OsString> {
+    let mut found: Vec<OsString> = std::fs::read_dir(root.join("spikes"))
         .into_iter()
         .flatten()
         .flatten()
         .filter(|e| e.path().join("Cargo.toml").is_file())
-        .filter_map(|e| e.file_name().into_string().ok())
+        .map(|e| e.file_name())
         .collect();
     found.sort();
     found
+}
+
+/// Whether a directory name is a valid spike name (spec 4.2): UTF-8 and `[a-z0-9][a-z0-9-]*`.
+fn valid_dir(name: &OsStr) -> Option<&str> {
+    name.to_str().filter(|n| valid_name(n, false))
+}
+
+/// The valid spike names under `spikes/`, sorted.
+fn topics(root: &Path) -> Vec<String> {
+    spike_dirs(root)
+        .iter()
+        .filter_map(|n| valid_dir(n).map(str::to_string))
+        .collect()
 }
 
 /// The QEMU arguments of one run (spec 4.4.4): the common flags (without `-m 256M` when the run
@@ -234,6 +259,7 @@ fn run_with(
         .collect();
     if kept.is_empty() {
         let mut have: Vec<&str> = all.iter().map(|r| r.arch.as_str()).collect();
+        have.sort_unstable();
         have.dedup();
         return Err(format!(
             "spikes/{topic} has no run for {}; it has: {}",
@@ -291,13 +317,14 @@ fn boot_all(
         say(out, &format!("== spike {topic}/{}: log {rel}", run.name));
         let started = Instant::now();
         let outcome = steps.boot(run.arch.qemu_program(), &args, &cwd, run, &log);
+        let elapsed = started.elapsed();
         print_log(out, &log);
         let line = match outcome {
             Ok(true) => format!(
                 "ok spike {topic}/{}: \"{}\" after {:.1} s",
                 run.name,
                 run.marker,
-                started.elapsed().as_secs_f32()
+                elapsed.as_secs_f32()
             ),
             Ok(false) => {
                 failed += 1;
@@ -473,6 +500,10 @@ mod tests {
         log: Option<Vec<u8>>,
         /// Topics whose `deny` fails.
         fail_deny: Vec<&'static str>,
+        /// Every topic passed to `toolchain`, `build` or `deny`.
+        topics_seen: RefCell<Vec<String>>,
+        /// `<root>/target/spike/<topic>`, the only working directory a boot may get.
+        expected_cwd: RefCell<Option<PathBuf>>,
     }
 
     impl Fake {
@@ -493,6 +524,7 @@ mod tests {
         }
 
         fn toolchain(&self, _: &Path, topic: &str) -> Result<String, String> {
+            self.topics_seen.borrow_mut().push(topic.to_string());
             self.events.borrow_mut().push("toolchain".to_string());
             if self.fail_toolchain {
                 Err(format!("toolchain of {topic} is not installed"))
@@ -501,7 +533,8 @@ mod tests {
             }
         }
 
-        fn build(&self, _: &Path, _: &str, variant: &Variant) -> Result<PathBuf, String> {
+        fn build(&self, _: &Path, topic: &str, variant: &Variant) -> Result<PathBuf, String> {
+            self.topics_seen.borrow_mut().push(topic.to_string());
             let name = variant.dir_name();
             self.events.borrow_mut().push(format!("build {name}"));
             if self.fail_build.contains(&name.as_str()) {
@@ -519,8 +552,10 @@ mod tests {
             run: &Run,
             log: &Path,
         ) -> Result<bool, String> {
+            let expected = self.expected_cwd.borrow().clone().expect("set by `go`");
+            assert_eq!(cwd, expected);
             assert!(cwd.is_dir(), "the working directory exists");
-            assert_eq!(log.parent(), Some(cwd));
+            assert_eq!(log, cwd.join(format!("{}.log", run.name)));
             let kernel = args.last().unwrap();
             self.events
                 .borrow_mut()
@@ -537,6 +572,7 @@ mod tests {
         }
 
         fn deny(&self, _: &Path, topic: &str) -> Result<(), String> {
+            self.topics_seen.borrow_mut().push(topic.to_string());
             self.events.borrow_mut().push(format!("deny {topic}"));
             if self.fail_deny.contains(&topic) {
                 Err("advisory found".to_string())
@@ -575,6 +611,7 @@ mod tests {
         topic: &str,
         arch: Option<Arch>,
     ) -> (Result<(), String>, String) {
+        *fake.expected_cwd.borrow_mut() = Some(root.join("target").join("spike").join(topic));
         let mut out = Vec::new();
         let result = run_with(fake, root, topic, arch, &mut out);
         (result, String::from_utf8(out).unwrap())
@@ -880,6 +917,53 @@ mod tests {
         let (result, out) = check_it(&fake, &root);
         assert_eq!(result, Ok(()));
         assert!(out.contains("no spike"), "{out}");
+    }
+
+    #[test]
+    fn check_reports_bad_spike_names_and_never_passes_them_on() {
+        let root = root_with("check-badname", "good", &[("a1", "aarch64", &[])]);
+        let manifest = std::fs::read_to_string(root.join("spikes/good/Cargo.toml")).unwrap();
+        add_spike(&root, "Foo_Bar", &manifest);
+        add_spike(&root, "x; rm -rf", &manifest);
+        let fake = Fake::default();
+        let (result, out) = check_it(&fake, &root);
+        let err = result.unwrap_err();
+        assert!(err.contains("2 of 3"), "{err}");
+        for bad in ["Foo_Bar", "x; rm -rf"] {
+            let want = format!("FAIL spike {bad:?}: bad spike name");
+            assert!(out.lines().any(|l| l.starts_with(&want)), "{want}: {out}");
+        }
+        let seen = fake.topics_seen.borrow().clone();
+        assert!(seen.iter().all(|t| t == "good"), "{seen:?}");
+        assert!(seen.contains(&"good".to_string()), "good is still checked");
+        // `spike run` lists only the valid names.
+        let (result, _) = go(&fake, &root, "nope", None);
+        let err = result.unwrap_err();
+        assert!(err.contains("good"), "{err}");
+        assert!(!err.contains("Foo_Bar") && !err.contains("rm -rf"), "{err}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn check_reports_a_non_utf8_spike_name() {
+        use std::os::unix::ffi::OsStrExt;
+        let root = root_with("check-nonutf8", "good", &[("a1", "aarch64", &[])]);
+        let dir = root
+            .join("spikes")
+            .join(std::ffi::OsStr::from_bytes(b"bad\xff"));
+        if std::fs::create_dir_all(&dir).is_err() {
+            eprintln!("skipped: this file system refuses a non-UTF-8 name");
+            return;
+        }
+        std::fs::write(dir.join("Cargo.toml"), MANIFEST_HEAD).unwrap();
+        let fake = Fake::default();
+        let (result, out) = check_it(&fake, &root);
+        assert!(result.unwrap_err().contains("1 of 2"));
+        assert!(
+            out.contains("FAIL spike \"bad\\xFF\": bad spike name"),
+            "{out}"
+        );
+        assert!(fake.topics_seen.borrow().iter().all(|t| t == "good"));
     }
 
     #[test]

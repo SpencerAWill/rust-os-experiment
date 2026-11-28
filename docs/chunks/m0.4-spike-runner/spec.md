@@ -1,6 +1,6 @@
 # M0.4: A runner for spikes (cargo xtask spike)
 
-- **Status:** Accepted (2026-11-28)
+- **Status:** Amended (2026-11-28): §4.3 refuses a repeated QEMU flag; §4.7 says the aarch64 link address was chosen, not measured (review round 1, approved by the maintainer). Accepted 2026-11-28.
 - **Kind:** build · **Milestone:** M0 (Repository foundations) · **Depends on:** M0.1 (`doctor`'s boot runner), M0.3 (host-safety rules) · **Decides:** no ADR
 - **Issue:** #12
 - **Estimated size:** about 650 changed lines, excluding tests, lockfiles and generated files (about 250 of them moved from `xtask/src/doctor/boot.rs`)
@@ -112,7 +112,7 @@ The target is fixed by `arch`: `aarch64` builds `aarch64-unknown-none` and boots
 | `-m` | a size such as `256M` or `1G` |
 | `-bios` | `default` or `none` |
 
-Every run MUST give `-M` or `-machine` exactly once. No value may contain `/`, `\` or `..`. A flag outside the allowlist, a flag without a value, or a value outside its rule MUST be refused with a message naming the spike, the run and the argument; extending an allowlist is a code change in a chunk, with its reason beside the entry. With the fixed flags of §4.4.4, this keeps CONTRIBUTING's QEMU rules 1 to 6 by construction: no gdb stub, monitor, display server, disk, network or device argument can be given.
+Every run MUST give `-M` or `-machine` exactly once, and any other allowlisted flag at most once (`-M` and `-machine` count as one flag), so the command line holds one value of each *(amendment, review round 1)*. No value may contain `/`, `\` or `..`. A flag outside the allowlist, a flag without a value, or a value outside its rule MUST be refused with a message naming the spike, the run and the argument; extending an allowlist is a code change in a chunk, with its reason beside the entry. With the fixed flags of §4.4.4, this keeps CONTRIBUTING's QEMU rules 1 to 6 by construction: no gdb stub, monitor, display server, disk, network or device argument can be given.
 
 Unknown keys and wrong types MUST be refused, at each of the two levels (lesson xtask-8).
 
@@ -165,7 +165,7 @@ Unknown keys and wrong types MUST be refused, at each of the two levels (lesson 
 
 The example spike, kept after the chunk (maintainer, log 2026-11-28). Its `README.md` follows `spikes/README.md` (the question, how to run it, what it showed, the chunk it serves: this one, and M1.1 as a template).
 
-- `#![no_std]`, `#![no_main]`, no dependencies, the repository's toolchain (no `rust-toolchain.toml` of its own). One source tree for both architectures, with per-architecture entry code. `build.rs` picks the linker script from the target and the `nobios` feature (`CARGO_FEATURE_NOBIOS`) and passes it with `cargo:rustc-link-arg-bins`. riscv64 links at `0x8020_0000` by default (above OpenSBI) and at `0x8000_0000` with `nobios` (the start of DRAM, where QEMU's reset vector is expected to jump without firmware; §4.1 item 2 measures it); aarch64 links inside the `virt` RAM, which starts at `0x4000_0000`, clear of where QEMU puts the device tree (builder's choice, found in §4.1, recorded in its README).
+- `#![no_std]`, `#![no_main]`, no dependencies, the repository's toolchain (no `rust-toolchain.toml` of its own). One source tree for both architectures, with per-architecture entry code. `build.rs` picks the linker script from the target and the `nobios` feature (`CARGO_FEATURE_NOBIOS`) and passes it with `cargo:rustc-link-arg-bins`. riscv64 links at `0x8020_0000` by default (above OpenSBI) and at `0x8000_0000` with `nobios` (the start of DRAM, where QEMU's reset vector is expected to jump without firmware; §4.1 item 2 measures it); aarch64 links inside the `virt` RAM, which starts at `0x4000_0000`: at `0x4020_0000`, 2 MiB in, to stay clear of where QEMU may put the device tree (builder's choice, recorded in its README; where QEMU puts the device tree for a bare ELF was not measured in §4.1) *(amendment, review round 1)*.
 - Entry code saves the entry registers before it touches them (aarch64 `x0`; riscv64 `a0`, `a1`), sets up a stack inside the image and calls Rust.
 - aarch64 prints `arch=aarch64 CurrentEL=<n> x0=0x<16 hex digits>`. riscv64 prints `arch=riscv64 mode=<M|S> a0=0x<16 hex> a1=0x<16 hex>`, the mode found by reading an M-mode CSR (`mhartid`) with a supervisor trap vector installed first: the read succeeding means M-mode, the trap means S-mode. Then it prints `SPIKE DONE` on its own line and waits forever (`wfi` loop).
 - Output goes to the first UART of the `virt` machine: PL011 at `0x0900_0000` on aarch64, NS16550A at `0x1000_0000` on riscv64 (QEMU's `virt` memory maps; not in `reference/text/`, so unverified until the run prints through them).

@@ -1,4 +1,7 @@
 //! aarch64 entry: save `x0`, set the stack, call Rust.
+//!
+//! The template assumes a single core (no `-smp`). FP/SIMD is left disabled (`CPACR_EL1.FPEN`),
+//! so code that uses it must enable it first.
 
 use core::arch::{asm, global_asm};
 

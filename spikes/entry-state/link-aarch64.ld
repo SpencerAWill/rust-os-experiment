@@ -13,8 +13,9 @@ SECTIONS
         *(.bss .bss.*) *(COMMON)
         __bss_end = .;
     }
-    . = ALIGN(16);
-    . += 0x4000;
-    __stack_top = .;
+    .stack (NOLOAD) : ALIGN(16) {
+        . += 0x4000;
+        __stack_top = .;
+    }
     /DISCARD/ : { *(.comment) *(.eh_frame*) }
 }
