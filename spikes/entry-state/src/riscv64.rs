@@ -4,7 +4,8 @@
 //! enters `_start` with `a0` = its hart id, on one stack; under OpenSBI only the boot hart
 //! enters, and its id need not be 0.
 //!
-//! The target has F/D, and this template does not set `sstatus.FS`, so FP use needs it on first.
+//! The target has F/D. `sstatus.FS` is not guaranteed on at entry (not measured); set it before
+//! FP use.
 
 use core::arch::global_asm;
 

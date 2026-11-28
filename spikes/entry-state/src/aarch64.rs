@@ -1,9 +1,9 @@
 //! aarch64 entry: save `x0`, set the stack, call Rust.
 //!
 //! The template assumes a single core (no `-smp`). The target enables `neon`, so the compiler
-//! may emit FP/SIMD anywhere; this template does not set `CPACR_EL1.FPEN`. A spike that grows
-//! must set FPEN (`0b11`) in `_start` before calling Rust, or build for
-//! `aarch64-unknown-none-softfloat`.
+//! may emit FP/SIMD in any Rust code. This template does not enable FP access (not measured at
+//! entry): at EL1, set `CPACR_EL1.FPEN = 0b11` then `isb` in `_start` before calling Rust; at
+//! EL2, `CPTR_EL2` applies instead.
 
 use core::arch::{asm, global_asm};
 
