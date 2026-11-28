@@ -41,6 +41,7 @@ A research chunk adds `spikes/el-probe/` with a `Cargo.toml`, a `Cargo.lock`, `s
 name = "el-probe"
 version = "0.1.0"
 edition = "2024"
+license = "MIT OR Apache-2.0"
 publish = false
 
 [[package.metadata.spike.run]]
@@ -78,7 +79,7 @@ Items 1 and 2 use `entry-state` (§4.7) built by hand. If neither aarch64 nor ri
 
 ### 4.2 Spike layout
 
-- A spike is a directory `spikes/<topic>/` with a `README.md` (required by `check-docs`, as today) and, if it has code, a `Cargo.toml` with exactly one binary target and a committed `Cargo.lock`. It MAY have a `rust-toolchain.toml`, a `.cargo/config.toml`, a `build.rs` and linker scripts.
+- A spike is a directory `spikes/<topic>/` with a `README.md` (required by `check-docs`, as today) and, if it has code, a `Cargo.toml` with exactly one binary target, `license = "MIT OR Apache-2.0"` (it is outside the workspace, so it cannot inherit the licence, and `cargo deny` refuses a crate without one; `deny.toml` does not change) and a committed `Cargo.lock`. It MAY have a `rust-toolchain.toml`, a `.cargo/config.toml`, a `build.rs` and linker scripts.
 - `<topic>` MUST match `[a-z0-9][a-z0-9-]*`.
 - The root `Cargo.toml` MUST exclude `spikes` from the workspace (`exclude = ["spikes"]`), so cargo does not treat a spike as a member of the root workspace.
 - The `spikes/README.md` rule "it is not a workspace member … so it does not run in `cargo xtask ci`" becomes: not a workspace member, built (not run) by `spike check` in `cargo xtask ci`.
@@ -145,11 +146,11 @@ Unknown keys and wrong types MUST be refused, at each of the two levels (lesson 
 
 ### 4.5 `cargo xtask spike check`
 
-- For every directory `spikes/<topic>/` that has a `Cargo.toml`, in name order: check the metadata (§4.3), build for each architecture its runs name (§4.4.3), then run `cargo deny --manifest-path spikes/<topic>/Cargo.toml check --config <root>/deny.toml` from the repository root.
+- For every directory `spikes/<topic>/` that has a `Cargo.toml`, in name order: check the metadata (§4.3), build for each architecture its runs name (§4.4.3), then run `cargo deny --manifest-path spikes/<topic>/Cargo.toml --config <root>/deny.toml check` from the repository root (in cargo-deny 0.20.2 both are options of `cargo deny`, before the subcommand).
 - Every spike is checked even after one fails; the command prints one line per spike and step and exits non-zero if any failed.
 - With no spike that has a `Cargo.toml`, it prints that there is none and succeeds.
 - `cargo xtask ci` (full, not `--quick`) MUST run it after `deny`. In `.github/workflows/ci.yml`, the `deny` job MUST run `cargo xtask spike check` as a step after `cargo xtask deny` (maintainer, log 2026-11-28); the job's name and the required checks do not change, so there is no `pulumi up`.
-- `--locked` keeps a spike's dependencies inside its committed `Cargo.lock`. A spike's dependencies are fetched only when its build needs them; in the sandbox a cold cache needs `! cargo fetch` in the spike's directory (lesson tooling-18).
+- `--locked` keeps a spike's dependencies inside its committed `Cargo.lock`: cargo refuses to build when the lock would have to change, and a lock covers every target. Lesson xtask-7's `cargo tree` comparison is not needed here *(main session's call)*: it is for a scratch stub checked against another crate's lock, where the stub's own resolution is not the authority; here the spike's lock is. A spike's dependencies are fetched only when its build needs them; in the sandbox a cold cache needs `! cargo fetch` in the spike's directory (lesson tooling-18).
 
 ### 4.6 The shared runner
 
@@ -220,7 +221,7 @@ The example spike, kept after the chunk (maintainer, log 2026-11-28). Its `READM
 | R2 | `cargo metadata --no-deps` from the root lists only `xtask`; `cargo build` in `spikes/entry-state/` does not complain about the root workspace (logged) |
 | R3 | unit tests: one per refusal (unknown key at each level, wrong type, bad name, duplicate name, bad arch, deadline 0 and 301, each disallowed flag such as `-gdb`, `-s`, `-vnc`, `-drive`, `-netdev`, `-device`, `-serial`, a flag without a value, a machine other than `virt`, a machine key outside `MACHINE_KEYS`, `-bios` with a path, a value with `/`, `\` or `..`, no or two machine flags), each asserting the message names spike, run and argument; one accepted full example |
 | R4 | unit tests of `parse` for both subcommands |
-| R5 | unit tests of the build command (working directory, removed and set variables, arguments) and of ELF extraction from canned JSON (one bin, none, two); §4.1 item 4 logged; a fixture directory with a `rust-toolchain.toml` naming a toolchain that is not installed gives the install hint (unit test with a fake runner, plus one logged run) |
+| R5 | unit tests of the build command (working directory, removed and set variables, arguments) and of ELF extraction from canned JSON (one bin, none, two); §4.1 item 4 logged; a toolchain that is not installed gives the install hint (unit test with a fake runner, committed; plus one logged run on a temporary, uncommitted `spikes/<topic>/` whose `rust-toolchain.toml` names an uninstalled toolchain, deleted after the run, since a committed one would fail `spike check` in CI *(main session's call)*) |
 | R6 | unit test of the QEMU argument list for one aarch64 and one riscv64 run; `every_boot_has_no_network_and_a_name_tag` extended to spike runs |
 | R7 | the moved runner tests; a logged `pgrep -fl qemu-system` printing nothing after `spike run entry-state` on success and after a run whose marker never comes (deadline) |
 | R8 | unit tests with fake build and boot steps: order, a failed build stops before booting, a failed run does not stop later runs, exit code, output truncation at 64 KiB; a logged `spike run entry-state` and `spike run entry-state --arch riscv64` |
