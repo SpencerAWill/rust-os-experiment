@@ -12,8 +12,8 @@ Status: Living (2026-11-28). What state the CPU is in when QEMU's `-kernel` ente
 - `Cargo.toml`: the package, the `nobios` feature (riscv64 only: link at the start of DRAM for `-bios none`) and the four runs in `[[package.metadata.spike.run]]`.
 - `Cargo.lock`: committed; no dependencies.
 - `build.rs`: picks the linker script from the target and `nobios`.
-- `link-*.ld`: aarch64 at `0x4020_0000` (2 MiB into RAM, to stay clear of where QEMU may place the device tree; not measured); riscv64 at `0x8020_0000`, where OpenSBI jumps; riscv64 `nobios` at `0x8000_0000`, the start of DRAM.
-- `src/`: `main.rs` (UART output, the marker, the panic handler), `aarch64.rs` and `riscv64.rs` (entry code: save the entry registers, set a stack, call Rust).
+- `link-*.ld`: each reserves a 16 KiB stack in a `.stack` section; aarch64 at `0x4020_0000` (2 MiB into RAM, to stay clear of where QEMU may place the device tree; not measured); riscv64 at `0x8020_0000`, where OpenSBI jumps; riscv64 `nobios` at `0x8000_0000`, the start of DRAM.
+- `src/`: `main.rs` (UART output, the marker, the panic handler), `aarch64.rs` and `riscv64.rs` (entry code: save the entry registers, set a stack, call Rust). As a template it assumes one core (no `-smp`: every riscv64 hart would enter `_start` on one stack) and leaves aarch64 FP/SIMD disabled.
 
 ## How to run
 

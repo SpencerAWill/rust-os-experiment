@@ -22,19 +22,19 @@ Status: Living (2026-11-28). Throwaway code that answers a research question by 
 
 ## Runs
 
-A spike declares how it boots in `Cargo.toml`, one table per run:
+A spike declares how it boots in `Cargo.toml`, one table per run. The format is internal to this repository and may change in any chunk.
 
 ```toml
 [[package.metadata.spike.run]]
-name = "aarch64-tcg"                                   # [a-z0-9][a-z0-9-]*, unique
-arch = "aarch64"                                       # aarch64 or riscv64
-qemu = ["-M", "virt", "-cpu", "max", "-accel", "tcg"]  # flag, value, ...
-marker = "SPIKE DONE"                                  # success when the serial output has it
-deadline_secs = 10                                     # 1 to 300
-features = ["nobios"]                                  # optional: cargo features for this run's build
+name = "riscv64-nobios"                    # [a-z0-9][a-z0-9-]*, unique
+arch = "riscv64"                           # aarch64 or riscv64
+qemu = ["-M", "virt", "-bios", "none"]     # flag, value, ...
+marker = "SPIKE DONE"                      # success when the serial output has it
+deadline_secs = 10                         # 1 to 300
+features = ["nobios"]                      # optional: cargo features for this run's build
 ```
 
-Runs with the same `arch` and `features` share one build. `qemu` takes only the flags in `QEMU_FLAGS` and the machine keys in `MACHINE_KEYS` ([`xtask/src/spike/metadata.rs`](../xtask/src/spike/metadata.rs), each with its reason), exactly one `-M` or `-machine`, and no value with `/`, `\` or `..`. Anything else is refused. That keeps [CONTRIBUTING's QEMU rules](../CONTRIBUTING.md#host-safety) 1 to 6 by construction. A new flag is a code change, with its reason.
+Runs with the same `arch` and `features` share one build. `qemu` takes only the flags in `QEMU_FLAGS` and the machine keys in `MACHINE_KEYS` ([`xtask/src/spike/metadata.rs`](../xtask/src/spike/metadata.rs), each with its reason), exactly one `-M` or `-machine`, any other flag at most once, and no value with `/`, `\` or `..`. Anything else is refused. That keeps [CONTRIBUTING's QEMU rules](../CONTRIBUTING.md#host-safety) 1 to 6 by construction. A new flag is a code change, with its reason.
 
 ## How to run
 
@@ -44,7 +44,7 @@ Runs with the same `arch` and `features` share one build. `qemu` takes only the 
 In an agent session (the sandbox):
 
 - **Toolchain:** a spike whose toolchain is not installed fails with the command to install it, and nothing is installed for you. Run it with `!`, which runs outside the sandbox: `! (cd spikes/<topic> && rustup toolchain install)`.
-- **Dependencies:** a spike with dependencies on a cold cache needs `! (cd spikes/<topic> && cargo fetch)` first.
+- **Dependencies:** a spike with dependencies needs them fetched outside the sandbox on a cold cache, `! (cd spikes/<topic> && cargo fetch)` (lesson tooling-18 in [docs/lessons/tooling.md](../docs/lessons/tooling.md); not yet run for a spike, since none has dependencies).
 - **Leftover QEMU:** the sweep cannot list processes inside the sandbox, so it warns and kills nothing. To kill leftovers, run `! cargo xtask spike run <topic>` or `! cargo xtask doctor`.
 
 ## Rules
