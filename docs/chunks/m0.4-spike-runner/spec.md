@@ -62,7 +62,7 @@ SPIKE DONE
 ok spike el-probe/aarch64-tcg: "SPIKE DONE" after 0.4 s
 ```
 
-`--arch riscv64` runs only the riscv64 runs. `cargo xtask spike check` (also run by `cargo xtask ci`) builds every spike for each architecture its runs name and runs `cargo deny` on it.
+`--arch riscv64` runs only the riscv64 runs. `cargo xtask spike check` (also run by `cargo xtask ci`) builds every spike for each build variant its runs name and runs `cargo deny` on it.
 
 ## 4. Reference-level design
 
@@ -86,7 +86,7 @@ Items 1 and 2 use `entry-state` (§4.7) built by hand. If neither aarch64 nor ri
 
 ### 4.3 Run metadata
 
-A spike's `Cargo.toml` MUST declare its runs as an array of tables `[[package.metadata.spike.run]]`, at least one. `package.metadata.spike` MUST have no key other than `run`, and a run MUST have exactly these keys:
+A spike's `Cargo.toml` MUST declare its runs as an array of tables `[[package.metadata.spike.run]]`, at least one. `package.metadata.spike` MUST have no key other than `run`, and a run MUST have these keys and no others (`features` is optional):
 
 | Key | Type | Rule |
 |---|---|---|
@@ -95,6 +95,9 @@ A spike's `Cargo.toml` MUST declare its runs as an array of tables `[[package.me
 | `qemu` | array of strings | the extra QEMU arguments, flag then value, from the allowlist below |
 | `marker` | string | non-empty; the run succeeds when it appears in the serial output |
 | `deadline_secs` | integer | 1 to 300 |
+| `features` | array of strings | optional, default empty; cargo features of the spike to build this run with, each matching `[a-z0-9][a-z0-9_-]*`, no duplicates (maintainer, log 2026-11-28) |
+
+A run's **build variant** is its `arch` with its `features`, sorted. Runs with the same variant share one build; runs with different variants get different builds, so a spike can link differently per run (`entry-state`'s riscv64 runs, §4.7).
 
 The target is fixed by `arch`: `aarch64` builds `aarch64-unknown-none` and boots `qemu-system-aarch64`; `riscv64` builds `riscv64gc-unknown-none-elf` and boots `qemu-system-riscv64`.
 
@@ -125,15 +128,15 @@ Unknown keys and wrong types MUST be refused, at each of the two levels (lesson 
 2. Check the topic name (§4.2) and that `spikes/<topic>/Cargo.toml` exists; otherwise fail, listing the topics that have one.
 3. Parse and check the metadata (§4.3). Keep the runs whose `arch` matches `--arch`, or all; if none is kept, fail naming the architectures the spike has.
 4. Sweep leftover QEMU processes (§4.6) and print its lines.
-5. Build once for each architecture the kept runs name (§4.4.3). A failed build fails the command before any boot.
+5. Build once for each build variant the kept runs name (§4.3, §4.4.3). A failed build fails the command before any boot.
 6. Boot each kept run in metadata order (§4.4.4), whether or not an earlier run failed.
 7. Print one result line per run, and exit non-zero if any run did not see its marker.
 
 #### 4.4.3 Build
 
-- The build MUST run `cargo build --locked --target <triple> --message-format=json-render-diagnostics` with the working directory `spikes/<topic>/`, so cargo reads the spike's `.cargo/config.toml` and rustup selects the toolchain that directory names (its own `rust-toolchain.toml`, or else the repository's).
+- The build MUST run `cargo build --locked --target <triple> --message-format=json-render-diagnostics`, plus `--features <f1>,<f2>` when the variant has features, with the working directory `spikes/<topic>/`, so cargo reads the spike's `.cargo/config.toml` and rustup selects the toolchain that directory names (its own `rust-toolchain.toml`, or else the repository's).
 - It MUST NOT pass on what the `xtask` process inherited from its own build: it removes `RUSTUP_TOOLCHAIN`, `RUSTC`, `RUSTC_WRAPPER`, `RUSTC_WORKSPACE_WRAPPER`, `RUSTDOC`, `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CARGO`, every `CARGO_BUILD_*` and `CARGO_TARGET_*` variable, and any toolchain directory rustup put on `PATH` (whatever §4.1 item 4 finds), and starts `cargo` from `PATH` (the rustup proxy). CI's `RUSTFLAGS=-D warnings` is among them: it would replace the spike's own `rustflags`, such as the one that passes its linker script.
-- It MUST set `CARGO_TARGET_DIR` to `<root>/target/spike/build/<topic>`.
+- It MUST set `CARGO_TARGET_DIR` to `<root>/target/spike/build/<topic>/<variant>`, where `<variant>` is the arch, then `+<feature>` for each feature in sorted order (`riscv64`, `riscv64+nobios`): every variant is built before the first boot, so variants sharing a target directory would overwrite each other's ELF *(main session's call)*.
 - Before the first build, it MUST print the toolchain the build will use (`rustup show active-toolchain`, same working directory and environment). If that toolchain is not installed, it MUST fail with a message naming the command to run in the spike's directory (`rustup toolchain install`, prefixed with `!` in an agent session, as for cold caches in lesson tooling-18), and MUST NOT install it itself.
 - The ELF is the `executable` of the one `compiler-artifact` message with a `bin` target; none, or more than one, is an error. Cargo's diagnostics go to the terminal.
 
@@ -146,7 +149,7 @@ Unknown keys and wrong types MUST be refused, at each of the two levels (lesson 
 
 ### 4.5 `cargo xtask spike check`
 
-- For every directory `spikes/<topic>/` that has a `Cargo.toml`, in name order: check the metadata (§4.3), build for each architecture its runs name (§4.4.3), then run `cargo deny --manifest-path spikes/<topic>/Cargo.toml --config <root>/deny.toml check` from the repository root (in cargo-deny 0.20.2 both are options of `cargo deny`, before the subcommand).
+- For every directory `spikes/<topic>/` that has a `Cargo.toml`, in name order: check the metadata (§4.3), build each build variant its runs name (§4.4.3), then run `cargo deny --manifest-path spikes/<topic>/Cargo.toml --config <root>/deny.toml check` from the repository root (in cargo-deny 0.20.2 both are options of `cargo deny`, before the subcommand).
 - Every spike is checked even after one fails; the command prints one line per spike and step and exits non-zero if any failed.
 - With no spike that has a `Cargo.toml`, it prints that there is none and succeeds.
 - `cargo xtask ci` (full, not `--quick`) MUST run it after `deny`. In `.github/workflows/ci.yml`, the `deny` job MUST run `cargo xtask spike check` as a step after `cargo xtask deny` (maintainer, log 2026-11-28); the job's name and the required checks do not change, so there is no `pulumi up`.
@@ -162,11 +165,11 @@ Unknown keys and wrong types MUST be refused, at each of the two levels (lesson 
 
 The example spike, kept after the chunk (maintainer, log 2026-11-28). Its `README.md` follows `spikes/README.md` (the question, how to run it, what it showed, the chunk it serves: this one, and M1.1 as a template).
 
-- `#![no_std]`, `#![no_main]`, no dependencies, the repository's toolchain (no `rust-toolchain.toml` of its own). One source tree for both architectures, with per-architecture entry code and linker scripts selected through `.cargo/config.toml` `[target.<triple>] rustflags` or `build.rs` (builder's choice, recorded in its README).
+- `#![no_std]`, `#![no_main]`, no dependencies, the repository's toolchain (no `rust-toolchain.toml` of its own). One source tree for both architectures, with per-architecture entry code. `build.rs` picks the linker script from the target and the `nobios` feature (`CARGO_FEATURE_NOBIOS`) and passes it with `cargo:rustc-link-arg-bins`. riscv64 links at `0x8020_0000` by default (above OpenSBI) and at `0x8000_0000` with `nobios` (the start of DRAM, where QEMU's reset vector is expected to jump without firmware; §4.1 item 2 measures it); aarch64 links inside the `virt` RAM, which starts at `0x4000_0000`, clear of where QEMU puts the device tree (builder's choice, found in §4.1, recorded in its README).
 - Entry code saves the entry registers before it touches them (aarch64 `x0`; riscv64 `a0`, `a1`), sets up a stack inside the image and calls Rust.
 - aarch64 prints `arch=aarch64 CurrentEL=<n> x0=0x<16 hex digits>`. riscv64 prints `arch=riscv64 mode=<M|S> a0=0x<16 hex> a1=0x<16 hex>`, the mode found by reading an M-mode CSR (`mhartid`) with a supervisor trap vector installed first: the read succeeding means M-mode, the trap means S-mode. Then it prints `SPIKE DONE` on its own line and waits forever (`wfi` loop).
 - Output goes to the first UART of the `virt` machine: PL011 at `0x0900_0000` on aarch64, NS16550A at `0x1000_0000` on riscv64 (QEMU's `virt` memory maps; not in `reference/text/`, so unverified until the run prints through them).
-- Runs: `aarch64-tcg` (`-M virt -cpu max -accel tcg`), `aarch64-hvf` (`-M virt -cpu host -accel hvf`), `riscv64-opensbi` (`-M virt -bios default`), `riscv64-nobios` (`-M virt -bios none`), each with marker `SPIKE DONE` and deadline 10 s, less any §4.1 drops.
+- Runs: `aarch64-tcg` (`-M virt -cpu max -accel tcg`), `aarch64-hvf` (`-M virt -cpu host -accel hvf`), `riscv64-opensbi` (`-M virt -bios default`), `riscv64-nobios` (`-M virt -bios none`, `features = ["nobios"]`), each with marker `SPIKE DONE` and deadline 10 s, less any §4.1 drops.
 - Every `unsafe` block has a `SAFETY:` comment, although the spike is outside the workspace lints.
 
 ### 4.8 Documentation
@@ -180,9 +183,9 @@ The example spike, kept after the chunk (maintainer, log 2026-11-28). Its `READM
 
 - **M0.4-R1** The first plan step MUST measure and log the four items of §4.1 before any runner code is written.
 - **M0.4-R2** The root workspace MUST exclude `spikes` (§4.2).
-- **M0.4-R3** A spike's run metadata MUST be checked as §4.3 says: closed key sets at both levels, types, names, `arch`, `deadline_secs` range, the QEMU flag and value allowlist, exactly one machine flag, and no `/`, `\` or `..` in a value; each refusal names the spike, run and offending key or argument.
+- **M0.4-R3** A spike's run metadata MUST be checked as §4.3 says: closed key sets at both levels, types, names, `arch`, `deadline_secs` range, `features` names and duplicates, the QEMU flag and value allowlist, exactly one machine flag, and no `/`, `\` or `..` in a value; each refusal names the spike, run and offending key or argument.
 - **M0.4-R4** `spike run` and `spike check` MUST parse and refuse their arguments as §4.4.1 says.
-- **M0.4-R5** The build MUST run in the spike's directory, with the environment of §4.4.3 (inherited toolchain and flag variables removed, `CARGO_TARGET_DIR` set), MUST print the selected toolchain, MUST fail with the install hint when it is not installed, and MUST take the ELF from cargo's JSON messages.
+- **M0.4-R5** The build MUST happen once per build variant (§4.3), MUST run in the spike's directory, MUST pass the variant's features, with the environment of §4.4.3 (inherited toolchain and flag variables removed, `CARGO_TARGET_DIR` set per variant), MUST print the selected toolchain, MUST fail with the install hint when it is not installed, and MUST take the ELF from cargo's JSON messages.
 - **M0.4-R6** The QEMU command line MUST be the one §4.4.4 gives, in that order, started in `target/spike/<topic>/`.
 - **M0.4-R7** Each boot MUST go through the shared `run_one` with the run's deadline and log path, and MUST leave no QEMU running after the command ends, on success, deadline or error.
 - **M0.4-R8** `spike run` MUST follow the order of §4.4.2, print the per-run output and result lines of §4.4.4, and exit non-zero exactly when a run failed or an earlier step failed.
@@ -210,6 +213,7 @@ The example spike, kept after the chunk (maintainer, log 2026-11-28). Its `READM
 - **QEMU arguments passed through unchecked.** Leaves CONTRIBUTING's QEMU rules to review alone (maintainer chose the allowlist).
 - **x86_64 now, through a PVH note or conditionally on the measurement.** Needs a 32-to-64-bit switch in the spike; boot-path work for M1.2 (maintainer).
 - **A separate `spikes` CI job.** Needs a required-check change and `pulumi up`; the `deny` job already installs `cargo-deny` (maintainer).
+- **One build per architecture, dropping `riscv64-nobios` if it does not boot.** Loses the M-mode entry measurement, and M1.1's spikes (EL1 and EL2 entry code, say) would need the same extension (maintainer chose per-run features).
 - **A spike deleted at close-out, or one that prints only a marker.** `spike check` would have nothing to build in CI, and M1.1 would start from less (maintainer).
 - **Building from the root with `--manifest-path`.** Cargo and rustup then read the root's configuration and toolchain, not the spike's.
 
@@ -219,9 +223,9 @@ The example spike, kept after the chunk (maintainer, log 2026-11-28). Its `READM
 |---|---|
 | R1 | `log.md` entries for §4.1 items 1 to 4, each with command and output, dated before the first runner commit |
 | R2 | `cargo metadata --no-deps` from the root lists only `xtask`; `cargo build` in `spikes/entry-state/` does not complain about the root workspace (logged) |
-| R3 | unit tests: one per refusal (unknown key at each level, wrong type, bad name, duplicate name, bad arch, deadline 0 and 301, each disallowed flag such as `-gdb`, `-s`, `-vnc`, `-drive`, `-netdev`, `-device`, `-serial`, a flag without a value, a machine other than `virt`, a machine key outside `MACHINE_KEYS`, `-bios` with a path, a value with `/`, `\` or `..`, no or two machine flags), each asserting the message names spike, run and argument; one accepted full example |
+| R3 | unit tests: one per refusal (unknown key at each level, wrong type, bad name, duplicate name, bad or duplicate feature, bad arch, deadline 0 and 301, each disallowed flag such as `-gdb`, `-s`, `-vnc`, `-drive`, `-netdev`, `-device`, `-serial`, a flag without a value, a machine other than `virt`, a machine key outside `MACHINE_KEYS`, `-bios` with a path, a value with `/`, `\` or `..`, no or two machine flags), each asserting the message names spike, run and argument; one accepted full example |
 | R4 | unit tests of `parse` for both subcommands |
-| R5 | unit tests of the build command (working directory, removed and set variables, arguments) and of ELF extraction from canned JSON (one bin, none, two); §4.1 item 4 logged; a toolchain that is not installed gives the install hint (unit test with a fake runner, committed; plus one logged run on a temporary, uncommitted `spikes/<topic>/` whose `rust-toolchain.toml` names an uninstalled toolchain, deleted after the run, since a committed one would fail `spike check` in CI *(main session's call)*) |
+| R5 | unit tests of the build command (working directory, removed and set variables, arguments, `--features`), of grouping runs into variants (two runs sharing one variant build once; feature order does not make a new variant; two variants get two target directories) and of ELF extraction from canned JSON (one bin, none, two); §4.1 item 4 logged; a toolchain that is not installed gives the install hint (unit test with a fake runner, committed; plus one logged run on a temporary, uncommitted `spikes/<topic>/` whose `rust-toolchain.toml` names an uninstalled toolchain, deleted after the run, since a committed one would fail `spike check` in CI *(main session's call)*) |
 | R6 | unit test of the QEMU argument list for one aarch64 and one riscv64 run; `every_boot_has_no_network_and_a_name_tag` extended to spike runs |
 | R7 | the moved runner tests; a logged `pgrep -fl qemu-system` printing nothing after `spike run entry-state` on success and after a run whose marker never comes (deadline) |
 | R8 | unit tests with fake build and boot steps: order, a failed build stops before booting, a failed run does not stop later runs, exit code, output truncation at 64 KiB; a logged `spike run entry-state` and `spike run entry-state --arch riscv64` |
