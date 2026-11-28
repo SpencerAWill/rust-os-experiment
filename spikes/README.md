@@ -44,7 +44,7 @@ Runs with the same `arch` and `features` share one build. `qemu` takes only the 
 In an agent session (the sandbox):
 
 - **Toolchain:** a spike whose toolchain is not installed fails with the command to install it, and nothing is installed for you. Run it with `!`, which runs outside the sandbox: `! (cd spikes/<topic> && rustup toolchain install)`.
-- **Dependencies:** a spike with dependencies needs them fetched outside the sandbox on a cold cache, `! (cd spikes/<topic> && cargo fetch)` (lesson tooling-18 in [docs/lessons/tooling.md](../docs/lessons/tooling.md); not yet run for a spike, since none has dependencies).
+- **Dependencies:** a spike with dependencies needs them fetched outside the sandbox on a cold cache, `! (cd spikes/<topic> && cargo fetch)` ([lesson tooling-18](../docs/lessons/tooling.md); not run, no spike has dependencies yet).
 - **Leftover QEMU:** the sweep cannot list processes inside the sandbox, so it warns and kills nothing. To kill leftovers, run `! cargo xtask spike run <topic>` or `! cargo xtask doctor`.
 
 ## Rules
