@@ -37,7 +37,7 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ### Step 2: what `cargo xtask` passes on (R1 item 4)
 
-- [ ] **Who:** builder (a scratch probe, not committed).
+- [x] **Who:** builder (a scratch probe, not committed).
 - **Files:** `log.md` only; the probe lives in the scratchpad.
 - **Test first:** the expectation is the test: a process started by `cargo run` under the repository's `rust-toolchain.toml` sees `RUSTUP_TOOLCHAIN` set, and `rustup show active-toolchain` run from a directory whose `rust-toolchain.toml` names another installed toolchain (`nightly-2026-11-12`, installed on this Mac) reports the inherited one, not the directory's.
 - **Change:** a scratch crate with a copy of the repository's `rust-toolchain.toml`, whose `main` prints `RUSTUP_TOOLCHAIN`, `RUSTUP_HOME`, `RUSTFLAGS`, `CARGO`, `RUSTC` and `PATH`, then runs `rustup show active-toolchain` in a scratch directory with `channel = "nightly-2026-11-12"`, once with the inherited environment and once with the variables of spec §4.4.3 removed (and `PATH` stripped of any toolchain directory), and once more with `channel = "nightly-2099-01-01"` (not installed) and `RUSTUP_AUTO_INSTALL=0`. Run it with `cargo run`, and again with `RUSTFLAGS='-D warnings' cargo run` as CI has it.
