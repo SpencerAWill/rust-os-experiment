@@ -7,7 +7,7 @@ pub(crate) use metadata::Arch;
 
 use crate::doctor::{Line, SystemRunner, repository_root};
 use crate::qemu::{COMMON, run_one_in, sweep};
-use metadata::{Run, Variant, parse, variants};
+use metadata::{Run, Variant, parse, valid_name, variants};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -160,15 +160,6 @@ fn check_with(steps: &dyn Steps, root: &Path, out: &mut dyn Write) -> Result<(),
     }
 }
 
-/// Whether `name` matches `[a-z0-9][a-z0-9-]*`.
-fn valid_topic(name: &str) -> bool {
-    let mut chars = name.chars();
-    chars
-        .next()
-        .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-}
-
 /// The directories of `spikes/` that have a `Cargo.toml`, sorted.
 fn topics(root: &Path) -> Vec<String> {
     let mut found: Vec<String> = std::fs::read_dir(root.join("spikes"))
@@ -221,7 +212,7 @@ fn run_with(
     } else {
         found.join(", ")
     };
-    if !valid_topic(topic) {
+    if !valid_name(topic, false) {
         return Err(format!(
             "bad spike name {topic:?} (must match [a-z0-9][a-z0-9-]*); spikes with a Cargo.toml: {listing}"
         ));

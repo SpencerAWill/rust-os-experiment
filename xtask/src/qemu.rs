@@ -556,7 +556,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// What `pgrep -f xtask-doctor-` prints for [`PROCS`], plus 505 (named by the forged line,
+    /// What `pgrep -f 'xtask-(doctor|spike)-'` prints for [`PROCS`], plus 505 (named by the forged line,
     /// alive as `bash`), 707 (gone) and 808 (a 15-character `comm`).
     pub(crate) const PGREP: &str = "101\n202\n303\n404\n505\n606\n707\n808\n";
 

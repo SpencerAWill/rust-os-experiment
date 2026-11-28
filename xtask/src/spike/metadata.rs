@@ -114,7 +114,7 @@ impl Ctx<'_> {
 }
 
 /// `[a-z0-9][a-z0-9-]*` (a run name), or with `_` too (a feature name).
-fn valid_name(s: &str, underscore: bool) -> bool {
+pub(crate) fn valid_name(s: &str, underscore: bool) -> bool {
     let mut chars = s.chars();
     chars
         .next()
