@@ -28,7 +28,7 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ### Step 1: `entry-state` and the `-kernel` measurements (R1 items 1 to 3, R2, R11 code)
 
-- [ ] **Who:** builder (spike code, root `exclude`, the hand boots); main session writes the spike's first `README.md` (check-docs requires it) from the builder's report.
+- [x] **Who:** builder (spike code, root `exclude`, the hand boots); main session writes the spike's first `README.md` (check-docs requires it) from the builder's report.
 - **Files:** `Cargo.toml` (root: `exclude = ["spikes"]`), `spikes/entry-state/{Cargo.toml,Cargo.lock,build.rs,src/main.rs,src/aarch64.rs,src/riscv64.rs,link-aarch64.ld,link-riscv64.ld,link-riscv64-nobios.ld,README.md}` (file split inside `src/` and linker script names are the builder's), `log.md`.
 - **Test first:** before the `exclude`, `cargo build` in `spikes/entry-state/` fails with cargo's "believes it's in a workspace when it's not" error; logged.
 - **Change:** spec §4.7 in full, including the metadata of its four runs (not yet read by anything). Build each variant by hand in the spike directory (`cargo build --locked --target <triple> [--features nobios]`) and boot each run by hand: `qemu-system-<arch> -nographic -monitor none -no-reboot -m 256M -nic none -name xtask-m0.4-probe <run args> -kernel <elf>`, each bounded to 15 s (this Mac has no `timeout`: `perl -e 'alarm 15; exec @ARGV' qemu-system-...`, or a background job killed by its pid). Also boot a throwaway bare ELF64 for x86_64 (built in the scratchpad from a `hlt` loop for `x86_64-unknown-none`, not committed) with `qemu-system-x86_64 -nographic -monitor none -no-reboot -nic none -name xtask-m0.4-probe -kernel <elf>`. A run that does not boot is debugged once (link address, entry); if it still does not, it is dropped from the metadata with the reason logged.
@@ -149,4 +149,5 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ## 5. Deviations
 
-None yet.
+- Step 1: the plan's bound `perl -e 'alarm 15; exec @ARGV' qemu-system-...` does not stop QEMU (the first boot ran until the tool's 120 s timeout and was stopped by hand); the boots used a fork, poll `waitpid`, `SIGKILL` script instead (log 2026-11-28). Step 8's hand checks use the same.
+- Step 1: `spikes/README.md` got its `entry-state/` Contents bullet in step 1, not step 10, because `check-docs` requires it as soon as the directory exists.

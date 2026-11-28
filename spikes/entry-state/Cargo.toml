@@ -1,0 +1,40 @@
+[package]
+name = "entry-state"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Spike: the CPU state QEMU's -kernel leaves at the entry point of a bare ELF"
+
+[features]
+# riscv64 only: link at the start of DRAM, for a boot without firmware (-bios none).
+nobios = []
+
+[[package.metadata.spike.run]]
+name = "aarch64-tcg"
+arch = "aarch64"
+qemu = ["-M", "virt", "-cpu", "max", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 10
+
+[[package.metadata.spike.run]]
+name = "aarch64-hvf"
+arch = "aarch64"
+qemu = ["-M", "virt", "-cpu", "host", "-accel", "hvf"]
+marker = "SPIKE DONE"
+deadline_secs = 10
+
+[[package.metadata.spike.run]]
+name = "riscv64-opensbi"
+arch = "riscv64"
+qemu = ["-M", "virt", "-bios", "default"]
+marker = "SPIKE DONE"
+deadline_secs = 10
+
+[[package.metadata.spike.run]]
+name = "riscv64-nobios"
+arch = "riscv64"
+qemu = ["-M", "virt", "-bios", "none"]
+marker = "SPIKE DONE"
+deadline_secs = 10
+features = ["nobios"]
