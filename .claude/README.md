@@ -11,7 +11,7 @@ Claude Code configuration shared by everyone who works on this repository: the a
 
 ## Contents
 
-- `agents/`: one file per role, each pinning its model (including `researcher` and `review-sources` for research chunks); the table is in [docs/workflow.md](../docs/workflow.md#roles).
+- `agents/`: one file per role, each pinning its model and effort (including `researcher` and `review-sources` for research chunks); the table is in [docs/workflow.md](../docs/workflow.md#roles).
 - `skills/chunk/`: the loop. `SKILL.md` dispatches `next`, `resume` and single stages; `stages/` holds one file per stage, so only the current one is read.
 - `skills/grill/`: the grill stage, usable on any design document.
 - `skills/triage/`: triage and define the GitHub issue Inbox with only `gh` and file reads, so it can run while a long job occupies the machine; writes only after confirmation.

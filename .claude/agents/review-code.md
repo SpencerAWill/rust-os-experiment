@@ -2,6 +2,7 @@
 name: review-code
 description: Independent code review of a chunk's diff for correctness bugs, checks that cannot fail, missed edge cases and breaks of the rules CI enforces. Read-only; never sees the builder's reasoning.
 model: opus
+effort: high
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -2,6 +2,7 @@
 name: review-spec
 description: Independent spec conformance review - for each requirement in the chunk's spec, find the evidence its verification table promises, and check the pull request claims only what was run. Read-only.
 model: sonnet
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 

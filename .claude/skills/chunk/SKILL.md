@@ -94,4 +94,5 @@ Run that stage's file and continue to the next stage unless it is a wait:
 
 - **Log as it happens:** append to `log.md` (`- <date> <tag> <text>`; tags `done`, `decision`, `surprise`, `dead-end`, `lesson?`) and commit it with the work it describes.
 - **Verify before claiming:** run the command, read its output.
+- **Long output (stages 4, 5 and 7):** send it to a scratchpad file; read the exit status, then only the summary or the failures. A [sandbox-excluded command](../../README.md#sandbox-and-deny-rules) keeps its plain form.
 - **Stage by explicit path** (`git add <paths>`), never `-a`; check `git status` after adding.

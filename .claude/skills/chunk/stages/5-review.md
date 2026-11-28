@@ -6,8 +6,8 @@
    - `review-code`, `review-security`, `review-docs`, `review-spec`, always;
    - `review-conditional`, naming which of interfaces and ABI, architecture portability, concurrency and memory ordering, and performance apply (see the table in CONTRIBUTING.md, "Reviews before a pull request"); the others are `n/a: <reason>`.
    Performance claims need what was measured, on what machine and in what conditions, against which baseline.
-3. **Triage** each finding: fix, or record why not (for the PR). Log the triage.
+3. **Triage** each finding. A `blocker` or `should-fix` is fixed by default; leaving one unfixed needs the maintainer's agreement, asked in the merge go-ahead message ([stage 7](7-close-out.md) step 4) at the latest, not as a new wait. For any finding not fixed, record why (for the PR). Log the triage.
 4. **Fix.** Send the fixes to a `builder`; check and commit as in stage 4 (`fix: <what> (<id>)`).
-5. **Re-review** each fixed finding with a **fresh** reviewer of the same kind, never a continued one. After two rounds on the same finding without agreement, stop and ask the maintainer.
+5. **Re-review.** In each round, one **fresh** reviewer per reviewer kind, never a continued one, covers all of that kind's fixed `blocker` and `should-fix` findings. Check fixed nits yourself. After two rounds on the same finding without agreement, stop and ask the maintainer.
 6. **Re-verify.** After the last fix, run the full `cargo xtask ci` again on the final code commit: a run recorded before the simplify pass or the fixes no longer covers the code (engine M3.5). The same goes for the chunk's measurements: re-run them on the final code commit, or say in the pull request which commit each ran on (engine M3.6). In a research chunk, a spike run cited in the note ("measured here: <command>") is re-run if its spike's code changed after the run, and the note's citation then points at the new `log.md` entry; otherwise the pull request names the commit each cited run was on.
 7. Write each review's one-line result and agent file into `log.md` for the PR's Reviews section. Go to [stage 6](6-compound.md).

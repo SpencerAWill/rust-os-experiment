@@ -2,6 +2,7 @@
 name: spec-reader
 description: Cold reader for the grill stage - reads a spec (or plan, or ADR) with no other context and reports the questions a builder would have to guess at, ranked. Read-only.
 model: opus
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 

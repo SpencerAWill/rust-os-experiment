@@ -2,6 +2,7 @@
 name: review-docs
 description: Independent documentation review of a chunk's diff - public items documented, status lines, links, changelog, close-out, and the writing rule (no padding). Read-only.
 model: sonnet
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 

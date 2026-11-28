@@ -115,7 +115,7 @@ Before opening a pull request, review the change from each perspective below, wh
 | **Concurrency and memory ordering** | atomics, interrupts, multi-core data, DMA, shared rings | Are the orderings justified? What happens under interrupt, on another core, or with a device writing memory? |
 | **Performance** | a hot path changes, or the pull request makes a performance claim | What was measured, on what machine and in what conditions, against what baseline, and what is the noise? |
 
-Triage every finding: fix it, or write in the pull request why you did not. The pull request description has a Reviews section that lists each review with a one-line result, or `n/a: <reason>`.
+Triage every finding. A `blocker` or `should-fix` is fixed by default; leaving one unfixed needs the maintainer's agreement, asked no later than the merge go-ahead. For any finding you do not fix, write in the pull request why. The pull request description has a Reviews section that lists each review with a one-line result, or `n/a: <reason>`.
 
 ## Security
 
