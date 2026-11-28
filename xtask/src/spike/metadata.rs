@@ -313,6 +313,7 @@ fn check_qemu(cx: &mut Ctx<'_>, v: &toml::Value) -> Vec<String> {
         return args; // the pairs cannot be read
     }
     let mut machines = 0;
+    let mut seen: Vec<&str> = Vec::new();
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
@@ -328,7 +329,11 @@ fn check_qemu(cx: &mut Ctx<'_>, v: &toml::Value) -> Vec<String> {
             continue;
         }
         if matches!(flag, "-M" | "-machine") {
-            machines += 1;
+            machines += 1; // repeats are one finding, below
+        } else if seen.contains(&flag) {
+            cx.add(&format!("qemu argument `{flag}` is given more than once"));
+        } else {
+            seen.push(flag);
         }
         let Some(value) = value else {
             cx.add(&format!("qemu argument `{flag}` has no value"));
@@ -730,6 +735,24 @@ mod tests {
             &["machine"],
         );
         one_finding(&qemu("\"-M\", \"virt\", \"-M\", \"virt\""), &["machine"]);
+    }
+
+    #[test]
+    fn repeated_flag() {
+        for (flag, a, b) in [
+            ("-m", "1G", "2G"),
+            ("-cpu", "max", "max"),
+            ("-bios", "none", "default"),
+            ("-accel", "tcg", "tcg"),
+            ("-smp", "1", "2"),
+        ] {
+            one_finding(
+                &qemu(&format!(
+                    "\"-M\", \"virt\", \"{flag}\", \"{a}\", \"{flag}\", \"{b}\""
+                )),
+                &[&format!("`{flag}`"), "more than once"],
+            );
+        }
     }
 
     #[test]
