@@ -110,7 +110,7 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ### Step 9: CI (R9)
 
-- [ ] **Who:** main session (configuration).
+- [x] **Who:** main session (configuration).
 - **Files:** `.github/workflows/ci.yml`.
 - **Test first:** `grep -c 'cargo xtask spike check' .github/workflows/ci.yml` prints 0.
 - **Change:** `- run: cargo xtask spike check` after `- run: cargo xtask deny` in the `deny` job. That job has no `aarch64-unknown-none`/`riscv64gc-unknown-none-elf` problem: its `rustup show` installs the repository toolchain with its targets, which `entry-state` uses.

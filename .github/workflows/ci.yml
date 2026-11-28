@@ -111,6 +111,7 @@ jobs:
         with:
           tool: cargo-deny
       - run: cargo xtask deny
+      - run: cargo xtask spike check
 
   # The maintainer develops on macOS; the other jobs run on Linux.
   macos:
