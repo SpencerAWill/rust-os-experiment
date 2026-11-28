@@ -55,7 +55,7 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ### Step 4: run metadata (R3)
 
-- [ ] **Who:** builder.
+- [x] **Who:** builder.
 - **Files:** `xtask/src/spike/metadata.rs` (new), `xtask/src/spike.rs` (new, `mod metadata;` and nothing else yet), `xtask/src/main.rs` (`mod spike;`).
 - **Test first:** the tests of spec §8 R3, one per row (lesson specs-3): `unknown_key_in_spike_table`, `unknown_key_in_run`, `wrong_type_for_each_key` (one assertion per key), `bad_run_name`, `duplicate_run_name`, `bad_arch`, `deadline_0_and_301`, `bad_feature_name`, `duplicate_feature`, `no_runs`, `disallowed_flags` (`-gdb`, `-s`, `-vnc`, `-drive`, `-netdev`, `-device`, `-serial`, `-kernel`, `-name`, `-nic`, `-monitor`, `-qmp`, `-chardev`, `-display`), `flag_without_value`, `machine_not_virt`, `machine_key_outside_machine_keys` (`dumpdtb=x`), `bios_with_path`, `value_with_slash_backslash_or_dotdot`, `no_machine_flag_and_two_machine_flags`, `bad_smp_and_m_values`, `accel_other_than_hvf_or_tcg`, and `accepts_entry_state` (parses `include_str!("../../../spikes/entry-state/Cargo.toml")`). Each refusal asserts the message names spike, run and the key or argument. They fail on a `todo!()` `parse`.
 - **Change:**
@@ -152,3 +152,4 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 - Step 1: the plan's bound `perl -e 'alarm 15; exec @ARGV' qemu-system-...` does not stop QEMU (the first boot ran until the tool's 120 s timeout and was stopped by hand); the boots used a fork, poll `waitpid`, `SIGKILL` script instead (log 2026-11-28). Step 8's hand checks use the same.
 - Step 1: `spikes/README.md` got its `entry-state/` Contents bullet in step 1, not step 10, because `check-docs` requires it as soon as the directory exists.
 - Step 3: the plan said both new sweep tests fail against the old pattern; `sweep_leaves_xtask_spikes_alone` cannot (the old pattern is narrower). It is checked by a mutation that loosens the tag to `-name xtask-spike` instead. `Line::new` and the moved test helpers became `pub(crate)` so `qemu.rs` and the tests left in `doctor/boot.rs` can use them.
+- Step 4: a flag followed by another allowlisted flag is reported as a flag without a value; `spike.rs` holds `#[allow(dead_code)] mod metadata;` until steps 5 to 7 use the items (removed then); seven tests beyond the plan's list.

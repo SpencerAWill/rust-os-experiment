@@ -12,6 +12,7 @@ mod doctor;
 mod guard_push;
 mod qemu;
 mod refs;
+mod spike;
 
 use std::process::ExitCode;
 
