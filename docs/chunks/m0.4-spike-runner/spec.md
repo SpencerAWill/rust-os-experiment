@@ -1,6 +1,6 @@
 # M0.4: A runner for spikes (cargo xtask spike)
 
-- **Status:** Draft (2026-11-28)
+- **Status:** Accepted (2026-11-28)
 - **Kind:** build · **Milestone:** M0 (Repository foundations) · **Depends on:** M0.1 (`doctor`'s boot runner), M0.3 (host-safety rules) · **Decides:** no ADR
 - **Issue:** #12
 - **Estimated size:** about 650 changed lines, excluding tests, lockfiles and generated files (about 250 of them moved from `xtask/src/doctor/boot.rs`)
