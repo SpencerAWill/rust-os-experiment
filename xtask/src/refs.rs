@@ -11,7 +11,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use crate::doctor::run_with_deadline;
+use crate::qemu::run_with_deadline;
 
 /// The file format of a document, also its extension in `files/`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

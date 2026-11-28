@@ -10,6 +10,7 @@ mod check_workflows;
 mod cmd;
 mod doctor;
 mod guard_push;
+mod qemu;
 mod refs;
 
 use std::process::ExitCode;

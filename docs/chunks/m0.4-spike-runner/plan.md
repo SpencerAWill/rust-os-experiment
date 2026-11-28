@@ -46,7 +46,7 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ### Step 3: the shared runner in `xtask/src/qemu.rs` (R10)
 
-- [ ] **Who:** builder.
+- [x] **Who:** builder.
 - **Files:** `xtask/src/qemu.rs` (new), `xtask/src/doctor/boot.rs`, `xtask/src/doctor.rs`, `xtask/src/refs.rs`, `xtask/src/main.rs`.
 - **Test first:** in `qemu.rs`, `sweep_kills_a_leftover_tagged_xtask_spike` (a `Recording` process `qemu-system-aarch64 ... -name xtask-spike-entry-state-aarch64-tcg` is killed) and `sweep_leaves_xtask_spikes_alone` (`-name xtask-spikes-x` is not); they fail because the sweep matches only `xtask-doctor-`.
 - **Change:** move `COMMON`, `ChildGuard`, `run_with_deadline`, `wait_for_marker`, `run_one`, `leftovers`, `sweep`, `sweep_within` and their tests to `qemu.rs`, unchanged but for: `sweep(runner, check: &'static str)` so lines name the caller; `pgrep -f 'xtask-(doctor|spike)-'`; `leftovers` keeps `-name xtask-doctor-` or `-name xtask-spike-`. `Runner`, `Captured` and `Line` stay in `doctor.rs`, imported by `qemu.rs`. `refs.rs` imports `run_with_deadline` from `qemu`. Only the assertions naming the `pgrep` pattern change (spec §4.6); every test left in `doctor/boot.rs` is unchanged (`git diff` shows only removals there, plus imports).
@@ -151,3 +151,4 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 - Step 1: the plan's bound `perl -e 'alarm 15; exec @ARGV' qemu-system-...` does not stop QEMU (the first boot ran until the tool's 120 s timeout and was stopped by hand); the boots used a fork, poll `waitpid`, `SIGKILL` script instead (log 2026-11-28). Step 8's hand checks use the same.
 - Step 1: `spikes/README.md` got its `entry-state/` Contents bullet in step 1, not step 10, because `check-docs` requires it as soon as the directory exists.
+- Step 3: the plan said both new sweep tests fail against the old pattern; `sweep_leaves_xtask_spikes_alone` cannot (the old pattern is narrower). It is checked by a mutation that loosens the tag to `-name xtask-spike` instead. `Line::new` and the moved test helpers became `pub(crate)` so `qemu.rs` and the tests left in `doctor/boot.rs` can use them.
