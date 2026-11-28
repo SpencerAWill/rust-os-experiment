@@ -142,7 +142,7 @@ Unknown keys and wrong types MUST be refused, at each of the two levels (lesson 
 
 #### 4.4.4 Boot
 
-- The QEMU arguments MUST be, in this order: the common flags `doctor` uses (`-nographic -monitor none -no-reboot -m 256M -nic none`), `-name xtask-spike-<topic>-<run>`, the run's `qemu` arguments, then `-kernel <elf>`. A run's `-m` comes later and so takes effect.
+- The QEMU arguments MUST be, in this order: the common flags `doctor` uses (`-nographic -monitor none -no-reboot -m 256M -nic none`), `-name xtask-spike-<topic>-<run>`, the run's `qemu` arguments, then `-kernel <elf>`. When the run gives its own `-m`, the common `-m 256M` is left out, so the command line holds one memory size *(main session's call)*.
 - QEMU MUST run with the working directory `<root>/target/spike/<topic>/`, so any relative path QEMU writes falls under `target/`.
 - The boot MUST use the shared `run_one` (§4.6): stdout and stderr on one pipe, every byte written to `target/spike/<topic>/<run>.log` (truncated at the start of the run), the deadline `deadline_secs`, and the child killed and reaped on every path.
 - After each run, the command MUST print a header naming the run and its log, then the log's content (at most its last 64 KiB, saying so when it cuts), then the result line: `ok spike <topic>/<run>: "<marker>" after <s> s`, or `FAIL spike <topic>/<run>: no "<marker>" within <n> s, log <path>`, or `FAIL spike <topic>/<run>: <error>, log <path>`.
