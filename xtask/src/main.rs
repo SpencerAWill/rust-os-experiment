@@ -214,6 +214,7 @@ fn ci_steps(quick: bool) -> Vec<Command> {
             Command::CheckDocs,
             Command::Typos,
             Command::Deny,
+            Command::Spike(SpikeCommand::Check),
         ]);
     }
     steps
@@ -266,7 +267,10 @@ fn execute(command: &Command) -> Result<(), String> {
         // `main` runs this one directly, since it exits with a code other than 1.
         Command::GuardPush => Err("guard-push is run by `main`".to_string()),
         Command::Spike(SpikeCommand::Run { topic, arch }) => spike::run(topic, *arch),
-        Command::Spike(SpikeCommand::Check) => spike::check(),
+        Command::Spike(SpikeCommand::Check) => {
+            require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
+            spike::check()
+        }
         Command::Ci { quick } => ci_steps(*quick).iter().try_for_each(execute),
     }
 }
@@ -401,6 +405,7 @@ mod tests {
             Command::CheckDocs,
             Command::Typos,
             Command::Deny,
+            Command::Spike(SpikeCommand::Check),
         ]);
         assert_eq!(ci_steps(false), full);
     }

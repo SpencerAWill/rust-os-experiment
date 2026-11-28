@@ -92,7 +92,7 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ### Step 7: `cargo xtask spike check` and `ci` (R9)
 
-- [ ] **Who:** builder.
+- [x] **Who:** builder.
 - **Files:** `xtask/src/spike.rs`, `xtask/src/main.rs`.
 - **Test first:** with fakes: `check_runs_every_spike_after_one_fails`, `check_with_no_spike_succeeds_and_says_so`, `check_builds_each_variant_then_denies`, `check_skips_a_topic_without_cargo_toml`; in `main.rs`, `ci_steps_are_the_ported_set` with `Command::Spike(SpikeCommand::Check)` after `Command::Deny` in the full list. They fail before the change.
 - **Change:** `spike::check()`; `Steps::deny` runs `cargo deny --manifest-path <manifest> --config <root>/deny.toml check` from the root (needs `cargo-deny`, `require_tool` as `Deny` does); `ci_steps` gains the step.
@@ -155,3 +155,4 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 - Step 4: a flag followed by another allowlisted flag is reported as a flag without a value; `spike.rs` holds `#[allow(dead_code)] mod metadata;` until steps 5 to 7 use the items (removed then); seven tests beyond the plan's list.
 - Step 5: test first was not followed in order: the builder wrote the code with its tests, then showed the tests fail by stubbing three bodies with `todo!()`. The runner cannot tell whether it runs in an agent session, so the not-installed message prints both the plain command and the `!` form. `Steps` is not introduced until step 6; `compile::build` and `compile::toolchain` are plain functions.
 - Step 6: `qemu_args` was written with its two tests (never seen failing as written; the `-m` mutation fails the first). `run_one_in(.., cwd: Option<&Path>)` added beside `run_one`. `Steps::toolchain` and `build` take `(root, topic)`; `deny` comes in step 7. A failed `spike run` repeats its result lines before exiting.
+- Step 7: `ci_steps_are_the_ported_set` was edited with `ci_steps`, not seen failing first. A spike whose metadata fails skips its toolchain query and builds but is still denied; `require_tool("cargo-deny")` runs even with no spikes. `Steps::deny` takes `(root, topic)`.

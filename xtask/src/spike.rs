@@ -31,6 +31,8 @@ pub(crate) trait Steps {
         run: &Run,
         log: &Path,
     ) -> Result<bool, String>;
+    /// `cargo deny` on the spike `topic`'s dependencies.
+    fn deny(&self, root: &Path, topic: &str) -> Result<(), String>;
 }
 
 /// The real [`Steps`].
@@ -66,6 +68,23 @@ impl Steps for System {
             Some(cwd),
         )
     }
+
+    fn deny(&self, root: &Path, topic: &str) -> Result<(), String> {
+        let manifest = format!("spikes/{topic}/Cargo.toml");
+        let config = root.join("deny.toml");
+        let status = std::process::Command::new("cargo")
+            .current_dir(root)
+            .args(["deny", "--manifest-path", &manifest, "--config"])
+            .arg(&config)
+            .arg("check")
+            .status()
+            .map_err(|e| format!("cannot start `cargo deny`: {e}"))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("`cargo deny` for {manifest} failed ({status})"))
+        }
+    }
 }
 
 /// `cargo xtask spike run <topic> [--arch <arch>]`.
@@ -74,9 +93,71 @@ pub(crate) fn run(topic: &str, arch: Option<Arch>) -> Result<(), String> {
     run_with(&System, &root, topic, arch, &mut std::io::stdout())
 }
 
-/// `cargo xtask spike check`: not written yet (plan step 7).
+/// `cargo xtask spike check`.
 pub(crate) fn check() -> Result<(), String> {
-    Err("`spike check` is not implemented yet (M0.4 plan step 7)".to_string())
+    let root = repository_root(&SystemRunner)?;
+    check_with(&System, &root, &mut std::io::stdout())
+}
+
+/// Spec 4.5, with the side effects in `steps`: every spike is checked, whatever happens to the
+/// others; one line per spike and step.
+fn check_with(steps: &dyn Steps, root: &Path, out: &mut dyn Write) -> Result<(), String> {
+    let mut say = |text: String| {
+        let _ = writeln!(out, "{text}");
+    };
+    let found = topics(root);
+    if found.is_empty() {
+        say("no spike with a Cargo.toml under spikes/, nothing to check".to_string());
+        return Ok(());
+    }
+    let mut failed = 0usize;
+    for topic in &found {
+        let mut ok = true;
+        let mut step = |result: Result<String, String>, what: &str| match result {
+            Ok(detail) => say(format!("ok spike {topic}: {what}{detail}")),
+            Err(e) => {
+                ok = false;
+                say(format!("FAIL spike {topic}: {what}: {e}"));
+            }
+        };
+        let manifest_path = root.join("spikes").join(topic).join("Cargo.toml");
+        let parsed = std::fs::read_to_string(&manifest_path)
+            .map_err(|e| format!("cannot read {}: {e}", manifest_path.display()))
+            .and_then(|text| parse(topic, &text).map_err(|findings| findings.join("; ")));
+        match parsed {
+            Err(e) => step(Err(e), "metadata"),
+            Ok(runs) => {
+                step(Ok(format!(" ({} runs)", runs.len())), "metadata");
+                match steps.toolchain(root, topic) {
+                    Err(e) => step(Err(e), "toolchain"),
+                    Ok(toolchain) => {
+                        step(Ok(format!(" {toolchain}")), "toolchain");
+                        for variant in variants(&runs) {
+                            let what = format!("build {}", variant.dir_name());
+                            step(
+                                steps
+                                    .build(root, topic, &variant)
+                                    .map(|elf| format!(" -> {}", elf.display())),
+                                &what,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        step(steps.deny(root, topic).map(|()| String::new()), "deny");
+        if !ok {
+            failed += 1;
+        }
+    }
+    if failed == 0 {
+        Ok(())
+    } else {
+        Err(format!(
+            "spike check: {failed} of {} spike(s) failed",
+            found.len()
+        ))
+    }
 }
 
 /// Whether `name` matches `[a-z0-9][a-z0-9-]*`.
@@ -399,6 +480,8 @@ mod tests {
         /// Run names whose boot gives this; the others see their marker.
         boots: HashMap<&'static str, Result<bool, String>>,
         log: Option<Vec<u8>>,
+        /// Topics whose `deny` fails.
+        fail_deny: Vec<&'static str>,
     }
 
     impl Fake {
@@ -460,6 +543,15 @@ mod tests {
                 .get(run.name.as_str())
                 .cloned()
                 .unwrap_or(Ok(true))
+        }
+
+        fn deny(&self, _: &Path, topic: &str) -> Result<(), String> {
+            self.events.borrow_mut().push(format!("deny {topic}"));
+            if self.fail_deny.contains(&topic) {
+                Err("advisory found".to_string())
+            } else {
+                Ok(())
+            }
         }
     }
 
@@ -694,6 +786,126 @@ mod tests {
         assert_eq!(
             line("FAIL spike t/dead"),
             "FAIL spike t/dead: cannot start `qemu`, log target/spike/t/dead.log"
+        );
+    }
+
+    /// Adds a second spike `topic` with the given manifest text to `root`.
+    fn add_spike(root: &Path, topic: &str, manifest: &str) {
+        let dir = root.join("spikes").join(topic);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("Cargo.toml"), manifest).unwrap();
+    }
+
+    fn check_it(fake: &Fake, root: &Path) -> (Result<(), String>, String) {
+        let mut out = Vec::new();
+        let result = check_with(fake, root, &mut out);
+        (result, String::from_utf8(out).unwrap())
+    }
+
+    #[test]
+    fn check_builds_each_variant_then_denies() {
+        let root = root_with("check-order", "t", THREE);
+        let fake = Fake::default();
+        let (result, out) = check_it(&fake, &root);
+        assert_eq!(result, Ok(()), "{out}");
+        assert_eq!(
+            fake.events(),
+            [
+                "toolchain",
+                "build aarch64",
+                "build riscv64",
+                "build riscv64+nobios",
+                "deny t",
+            ],
+            "no sweep and no boot"
+        );
+        for step in ["metadata", "build aarch64", "build riscv64+nobios", "deny"] {
+            assert!(
+                out.lines()
+                    .any(|l| l.starts_with("ok spike t") && l.contains(step)),
+                "an ok line for {step}: {out}"
+            );
+        }
+    }
+
+    #[test]
+    fn check_runs_every_spike_after_one_fails() {
+        let root = root_with("check-all", "a", &[("a1", "aarch64", &[])]);
+        add_spike(
+            &root,
+            "b",
+            "[package]\nname = \"b\"\nbogus = 1\n[[package.metadata.spike.run]]\nname = \"!\"\n",
+        );
+        add_spike(
+            &root,
+            "c",
+            &std::fs::read_to_string(root.join("spikes/a/Cargo.toml")).unwrap(),
+        );
+        // `a` fails its build, `b` its metadata, `c` its deny.
+        let fake = Fake {
+            fail_build: vec!["aarch64"],
+            fail_deny: vec!["c"],
+            ..Fake::default()
+        };
+        let (result, out) = check_it(&fake, &root);
+        let err = result.unwrap_err();
+        assert!(err.contains('3'), "counts the failed spikes: {err}");
+        let events = fake.events();
+        assert!(events.contains(&"deny a".to_string()), "{events:?}");
+        assert!(events.contains(&"deny c".to_string()), "{events:?}");
+        assert!(events.contains(&"build aarch64".to_string()));
+        assert!(
+            out.lines()
+                .any(|l| l.starts_with("FAIL spike a") && l.contains("build")),
+            "{out}"
+        );
+        assert!(
+            out.lines()
+                .any(|l| l.starts_with("FAIL spike b") && l.contains("metadata")),
+            "{out}"
+        );
+        assert!(
+            out.lines()
+                .any(|l| l.starts_with("FAIL spike c") && l.contains("deny")),
+            "{out}"
+        );
+        assert!(
+            out.find("spike a").unwrap() < out.find("spike b").unwrap(),
+            "name order"
+        );
+    }
+
+    #[test]
+    fn check_with_no_spike_succeeds_and_says_so() {
+        let root = temp("check-none");
+        std::fs::create_dir_all(root.join("spikes")).unwrap();
+        let fake = Fake::default();
+        let (result, out) = check_it(&fake, &root);
+        assert_eq!(result, Ok(()));
+        assert!(out.contains("no spike"), "{out}");
+        assert_eq!(fake.events(), Vec::<String>::new());
+        // No `spikes/` directory at all is the same.
+        let root = temp("check-no-dir");
+        let (result, out) = check_it(&fake, &root);
+        assert_eq!(result, Ok(()));
+        assert!(out.contains("no spike"), "{out}");
+    }
+
+    #[test]
+    fn check_skips_a_topic_without_cargo_toml() {
+        let root = root_with("check-skip", "t", &[("a1", "aarch64", &[])]);
+        std::fs::create_dir_all(root.join("spikes/notes")).unwrap();
+        let fake = Fake::default();
+        let (result, out) = check_it(&fake, &root);
+        assert_eq!(result, Ok(()), "{out}");
+        assert!(!out.contains("notes"), "{out}");
+        assert!(fake.events().iter().all(|e| !e.contains("notes")));
+        assert_eq!(
+            fake.events()
+                .iter()
+                .filter(|e| e.starts_with("deny"))
+                .count(),
+            1
         );
     }
 }
