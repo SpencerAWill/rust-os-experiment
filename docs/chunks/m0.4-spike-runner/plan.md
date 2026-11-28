@@ -74,7 +74,7 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ### Step 5: the spike build (R5)
 
-- [ ] **Who:** builder.
+- [x] **Who:** builder.
 - **Files:** `xtask/src/spike/compile.rs` (new), `xtask/src/spike.rs`.
 - **Test first:** `build_command_runs_in_the_spike_dir_with_a_clean_env` (from `Command::get_current_dir`, `get_args`, `get_envs`: working directory, `--locked --target <triple> --message-format=json-render-diagnostics`, `--features a,b` only when the variant has features, each variable of step 2's list removed, `CARGO_TARGET_DIR` = `<root>/target/spike/build/<topic>/<variant>`, `RUSTUP_AUTO_INSTALL=0`, `PATH` without the toolchain directory step 2 found); `elf_from_messages` with canned JSON: one `bin` artifact, none, two, and a `build-script` artifact that is ignored; `toolchain_not_installed_gives_the_hint` with the message step 2 recorded. They fail on `todo!()`.
 - **Change:** `pub(crate) fn build_command(root: &Path, topic: &str, variant: &Variant) -> std::process::Command`; `pub(crate) fn elf_from_messages(stdout: &str) -> Result<PathBuf, String>`; `pub(crate) fn toolchain_command(...)` and the interpretation of its output (installed name, or the hint naming `rustup toolchain install` in the spike directory, `!`-prefixed for agent sessions). The real `Steps::build` and `Steps::toolchain` use them (cargo's stderr inherited, stdout captured).
@@ -153,3 +153,4 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 - Step 1: `spikes/README.md` got its `entry-state/` Contents bullet in step 1, not step 10, because `check-docs` requires it as soon as the directory exists.
 - Step 3: the plan said both new sweep tests fail against the old pattern; `sweep_leaves_xtask_spikes_alone` cannot (the old pattern is narrower). It is checked by a mutation that loosens the tag to `-name xtask-spike` instead. `Line::new` and the moved test helpers became `pub(crate)` so `qemu.rs` and the tests left in `doctor/boot.rs` can use them.
 - Step 4: a flag followed by another allowlisted flag is reported as a flag without a value; `spike.rs` holds `#[allow(dead_code)] mod metadata;` until steps 5 to 7 use the items (removed then); seven tests beyond the plan's list.
+- Step 5: test first was not followed in order: the builder wrote the code with its tests, then showed the tests fail by stubbing three bodies with `todo!()`. The runner cannot tell whether it runs in an agent session, so the not-installed message prints both the plain command and the `!` form. `Steps` is not introduced until step 6; `compile::build` and `compile::toolchain` are plain functions.
