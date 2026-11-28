@@ -119,7 +119,7 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ### Step 10: documentation (R12)
 
-- [ ] **Who:** main session.
+- [x] **Who:** main session.
 - **Files:** `spikes/README.md`, `spikes/entry-state/README.md`, `xtask/README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`.
 - **Test first:** `grep -c 'spike run' spikes/README.md xtask/README.md CONTRIBUTING.md` prints 0 for each.
 - **Change:** spec §4.8; `entry-state/README.md` gets "what it showed" from step 1's and step 8's log entries, citing them (lesson docs-3: grep the log before citing). Before editing the `spikes/README.md` rule that spikes are not in `ci`, grep `docs/` and `.claude/` for other copies of it (docs-1).

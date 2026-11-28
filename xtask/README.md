@@ -10,7 +10,7 @@ Status: Living (2026-11-28). The task runner: `cargo xtask <command>` is the sin
 ## Contents
 
 - `Cargo.toml`: the `xtask` package (not published).
-- `src/`: `main.rs` parses the command line and holds the `ci` steps; `cmd.rs` runs external tools; `check_docs.rs` (and `check_docs/`), `check_workflows.rs` and `guard_push.rs` are the checks ported from `rust-engine-experiment`, and `check_settings.rs` (M0.3) checks the agent settings; `doctor.rs` (and `doctor/`) and `refs.rs` check and set up the host.
+- `src/`: `main.rs` parses the command line and holds the `ci` steps; `cmd.rs` runs external tools; `check_docs.rs` (and `check_docs/`), `check_workflows.rs` and `guard_push.rs` are the checks ported from `rust-engine-experiment`, and `check_settings.rs` (M0.3) checks the agent settings; `doctor.rs` (and `doctor/`) and `refs.rs` check and set up the host; `qemu.rs` (M0.4) is the QEMU runner `doctor`, `refs` and `spike` share (deadline, kill guard, log, leftover sweep); `spike.rs` (and `spike/`) builds and boots spikes.
 
 ## Commands
 
@@ -28,6 +28,8 @@ Every command rejects flags it does not know, and prints an install hint when a 
 | `check-docs` | Required READMEs and their Contents, relative links and anchors, lesson and rule files, the length of `AGENTS.md` (the conventions are in [docs/README.md](../docs/README.md#conventions)) |
 | `doctor` | Checks the toolchain, host tools, QEMU version, firmware and accelerator, smoke-boots each architecture's firmware (logs in `target/doctor/`), and reports the reference library; non-zero exit on any `FAIL` line |
 | `refs [--fetch]` | The reference library's state per entry (offline); `--fetch` downloads missing or changed entries over https, checks each SHA-256 and writes their text ([reference/README.md](../reference/README.md)) |
+| `spike run <topic> [--arch aarch64\|riscv64]` | Builds `spikes/<topic>/` in its own directory and toolchain, boots each run its `Cargo.toml` declares under QEMU with a deadline (logs in `target/spike/<topic>/`); non-zero exit if a run did not print its marker ([spikes/README.md](../spikes/README.md)) |
+| `spike check` | Checks every spike's run metadata, builds it and runs `cargo deny` on it; boots nothing. Run by `ci` after `deny` |
 | `guard-push` | The push guard behind `.claude/hooks/guard-push.sh`; reads a hook's JSON on stdin; also refuses `--exec`, `--receive-pack`, `--repo`, `--recurse-submodules` (any abbreviation) and a repository other than `origin` |
 
 Commands to build, run and test the kernels under QEMU arrive with M2.

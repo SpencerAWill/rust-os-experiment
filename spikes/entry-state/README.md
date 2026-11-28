@@ -17,20 +17,16 @@ Status: Living (2026-11-28). What state the CPU is in when QEMU's `-kernel` ente
 
 ## How to run
 
-By hand, from this directory (the repository's toolchain and targets):
-
 ```sh
-cargo build --locked --target aarch64-unknown-none                         # aarch64 runs
-cargo build --locked --target riscv64gc-unknown-none-elf                   # riscv64-opensbi
-cargo build --locked --target riscv64gc-unknown-none-elf --features nobios # riscv64-nobios
-qemu-system-<arch> -nographic -monitor none -no-reboot -m 256M -nic none <run's qemu args> -kernel <elf>
+cargo xtask spike run entry-state                 # all four runs
+cargo xtask spike run entry-state --arch riscv64  # the riscv64 runs only
 ```
 
-The guest prints its entry line and `SPIKE DONE`, then waits in `wfi`: QEMU does not exit on its own, so bound it with a process that kills it (a shell `alarm` does not; see the [log](../../docs/chunks/m0.4-spike-runner/log.md)). Use a separate `CARGO_TARGET_DIR` per build, since the `nobios` build overwrites the other riscv64 ELF.
+The guest prints its entry line and `SPIKE DONE`, then waits in `wfi`. QEMU does not exit on its own, so the runner stops it once the marker appears. If you boot it by hand, bound QEMU with a process that kills it: `perl -e 'alarm …; exec …'` does not stop it ([log](../../docs/chunks/m0.4-spike-runner/log.md)).
 
 ## What it showed
 
-QEMU 11.1.3 on an M4 Pro Mac, 2026-11-28, logged in the [M0.4 log](../../docs/chunks/m0.4-spike-runner/log.md) with the commands:
+QEMU 11.1.3 on an Apple M4 Pro (macOS 26.6.2, [M0.1 log](../../docs/chunks/m0.1-dev-environment/log.md)), 2026-11-28, by hand and then through `cargo xtask spike run entry-state` (the same lines both ways), logged with the commands in the [M0.4 log](../../docs/chunks/m0.4-spike-runner/log.md):
 
 | Run | QEMU arguments | Entry line |
 |---|---|---|
