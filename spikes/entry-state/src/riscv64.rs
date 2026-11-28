@@ -1,6 +1,10 @@
 //! riscv64 entry: save `a0` and `a1`, set the stack, call Rust.
 //!
-//! The template assumes a single hart (no `-smp`): every hart would run `_start` on one stack.
+//! The template assumes a single hart (no `-smp`). Without firmware (`nobios`), every hart
+//! enters `_start` with `a0` = its hart id, on one stack; under OpenSBI only the boot hart
+//! enters, and its id need not be 0.
+//!
+//! The target has F/D, and this template does not set `sstatus.FS`, so FP use needs it on first.
 
 use core::arch::global_asm;
 
