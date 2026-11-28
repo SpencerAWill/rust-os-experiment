@@ -10,7 +10,9 @@ mod check_workflows;
 mod cmd;
 mod doctor;
 mod guard_push;
+mod qemu;
 mod refs;
+mod spike;
 
 use std::process::ExitCode;
 
@@ -38,15 +40,69 @@ enum Command {
         fetch: bool,
     },
     GuardPush,
+    Spike(SpikeCommand),
     Ci {
         quick: bool,
     },
 }
 
+/// A parsed `cargo xtask spike` subcommand.
+#[derive(Debug, PartialEq, Eq)]
+enum SpikeCommand {
+    Run {
+        topic: String,
+        arch: Option<spike::Arch>,
+    },
+    Check,
+}
+
+/// Parses what follows `spike`: `run <topic> [--arch aarch64|riscv64]` or `check`.
+fn parse_spike(args: &[&str]) -> Result<SpikeCommand, String> {
+    match args.split_first() {
+        Some((&"check", [])) => Ok(SpikeCommand::Check),
+        Some((&"check", [extra, ..])) => {
+            Err(format!("`spike check` takes no arguments, got `{extra}`"))
+        }
+        Some((&"run", rest)) => {
+            let mut topic = None;
+            let mut arch = None;
+            let mut rest = rest.iter();
+            while let Some(&arg) = rest.next() {
+                if arg == "--arch" {
+                    if arch.is_some() {
+                        return Err("`--arch` given twice".to_string());
+                    }
+                    arch = Some(match rest.next() {
+                        Some(&"aarch64") => spike::Arch::Aarch64,
+                        Some(&"riscv64") => spike::Arch::Riscv64,
+                        Some(other) => {
+                            return Err(format!(
+                                "unknown architecture `{other}` (aarch64 or riscv64)"
+                            ));
+                        }
+                        None => return Err("`--arch` needs aarch64 or riscv64".to_string()),
+                    });
+                } else if arg.starts_with('-') {
+                    return Err(format!("unknown flag `{arg}` for `spike run`"));
+                } else if topic.is_some() {
+                    return Err(format!("`spike run` takes one topic, got `{arg}` too"));
+                } else {
+                    topic = Some(arg.to_string());
+                }
+            }
+            let topic =
+                topic.ok_or("`spike run` needs a topic: spike run <topic> [--arch <arch>]")?;
+            Ok(SpikeCommand::Run { topic, arch })
+        }
+        Some((other, _)) => Err(format!("unknown spike command `{other}` (run, check)")),
+        None => Err("missing spike command (run <topic> [--arch <arch>], check)".to_string()),
+    }
+}
+
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, doctor, refs [--fetch])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, doctor, refs [--fetch], spike run <topic> [--arch <arch>], spike check)"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -76,6 +132,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
             fetch: has("--fetch"),
         }),
         "guard-push" => only(&[]).map(|()| Command::GuardPush),
+        "spike" => parse_spike(flags).map(Command::Spike),
         "ci" => only(&["--quick"]).map(|()| Command::Ci {
             quick: has("--quick"),
         }),
@@ -157,6 +214,7 @@ fn ci_steps(quick: bool) -> Vec<Command> {
             Command::CheckDocs,
             Command::Typos,
             Command::Deny,
+            Command::Spike(SpikeCommand::Check),
         ]);
     }
     steps
@@ -208,6 +266,11 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::Refs { fetch } => refs::run(*fetch),
         // `main` runs this one directly, since it exits with a code other than 1.
         Command::GuardPush => Err("guard-push is run by `main`".to_string()),
+        Command::Spike(SpikeCommand::Run { topic, arch }) => spike::run(topic, *arch),
+        Command::Spike(SpikeCommand::Check) => {
+            require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
+            spike::check()
+        }
         Command::Ci { quick } => ci_steps(*quick).iter().try_for_each(execute),
     }
 }
@@ -242,6 +305,47 @@ mod tests {
         assert!(parse(&["check-settings", "--x"]).is_err());
         assert_eq!(parse(&["guard-push"]), Ok(Command::GuardPush));
         assert!(parse(&["test", "--bogus"]).is_err());
+    }
+
+    #[test]
+    fn spike_run_and_check_parse() {
+        use spike::Arch;
+        let run = |topic: &str, arch| {
+            Ok(Command::Spike(SpikeCommand::Run {
+                topic: topic.to_string(),
+                arch,
+            }))
+        };
+        assert_eq!(parse(&["spike", "run", "x"]), run("x", None));
+        assert_eq!(
+            parse(&["spike", "run", "x", "--arch", "riscv64"]),
+            run("x", Some(Arch::Riscv64))
+        );
+        assert_eq!(
+            parse(&["spike", "run", "x", "--arch", "aarch64"]),
+            run("x", Some(Arch::Aarch64))
+        );
+        assert_eq!(
+            parse(&["spike", "check"]),
+            Ok(Command::Spike(SpikeCommand::Check))
+        );
+        for bad in [
+            &["spike"][..],
+            &["spike", "run"],
+            &["spike", "run", "x", "y"],
+            &["spike", "run", "x", "--arch", "x86_64"],
+            &["spike", "run", "x", "--arch"],
+            &["spike", "run", "x", "--bogus"],
+            &["spike", "run", "--bogus", "x"],
+            &[
+                "spike", "run", "x", "--arch", "riscv64", "--arch", "aarch64",
+            ],
+            &["spike", "check", "--x"],
+            &["spike", "check", "x"],
+            &["spike", "frob"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?} must be refused");
+        }
     }
 
     #[test]
@@ -301,6 +405,7 @@ mod tests {
             Command::CheckDocs,
             Command::Typos,
             Command::Deny,
+            Command::Spike(SpikeCommand::Check),
         ]);
         assert_eq!(ci_steps(false), full);
     }

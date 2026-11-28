@@ -11,8 +11,6 @@ use std::process::Command;
 
 mod boot;
 
-pub(crate) use boot::run_with_deadline;
-
 use crate::refs::{self, RefStatus};
 
 /// The outcome of one item.
@@ -45,7 +43,12 @@ pub(crate) struct Line {
 }
 
 impl Line {
-    fn new(status: Status, check: &'static str, item: &str, detail: impl Into<String>) -> Self {
+    pub(crate) fn new(
+        status: Status,
+        check: &'static str,
+        item: &str,
+        detail: impl Into<String>,
+    ) -> Self {
         Line {
             status,
             check,

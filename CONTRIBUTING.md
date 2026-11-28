@@ -56,9 +56,9 @@ This repository is developed on one machine that also holds other work, so comma
 - **Homebrew** is shared with other projects. Run `brew bundle --no-upgrade` if you do not want `brew bundle` to upgrade formulae they use. Agents cannot change Homebrew's state.
 - **Long jobs** (fuzzing, mutation testing) run in a memory-capped container with a watchdog, not directly on the host.
 - **Backups:** have a recent Time Machine backup before running agents unattended.
-- **Leftover QEMU:** `cargo xtask doctor` kills QEMU processes an earlier run left behind, but only outside the sandbox. In an agent session its sweep warns and kills nothing; run `! cargo xtask doctor` yourself to sweep.
+- **Leftover QEMU:** `cargo xtask doctor` and `cargo xtask spike run` kill QEMU processes an earlier run left behind, but only outside the sandbox. In an agent session their sweep warns and kills nothing; run `! cargo xtask doctor` yourself to sweep.
 
-Rules for QEMU commands, followed by `cargo xtask run` from M2 (no code enforces them yet):
+Rules for QEMU commands. `cargo xtask spike run` enforces 1 to 6 through its allowlist of QEMU arguments ([spikes/README.md](spikes/README.md#runs)); `cargo xtask run` follows them from M2:
 
 1. The gdb stub listens on loopback only: `-gdb tcp:127.0.0.1:<port>`, never `-s`, which listens on every interface (checked with `lsof`, [M0.3 log](docs/chunks/m0.3-host-safety/log.md)).
 2. QMP and the monitor are Unix sockets under `target/`, or `-monitor none`; no TCP monitor.
@@ -66,7 +66,7 @@ Rules for QEMU commands, followed by `cargo xtask run` from M2 (no code enforces
 4. Disk images live only under `target/`, attached with `readonly=on` or `snapshot=on` unless the guest must write.
 5. `-nic none` unless a chunk needs a network; then user-mode networking, with every `hostfwd` bound to `127.0.0.1`.
 6. No `xtask` command writes to a disk device, block or raw (`/dev/disk*` and `/dev/rdisk*` on macOS; `/dev/sd*`, `/dev/nvme*` and `/dev/mmcblk*` on Linux); flashing real hardware stays a manual step.
-7. Every QEMU child has a deadline and a tag that a later run finds and kills, as `doctor`'s smoke boots do.
+7. Every QEMU child has a deadline and a tag that a later run finds and kills, as `doctor`'s smoke boots and `spike run`'s runs do.
 
 ## What CI enforces
 
