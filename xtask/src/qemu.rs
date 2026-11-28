@@ -200,6 +200,18 @@ pub(crate) fn run_one(
     deadline: Duration,
     log_path: &Path,
 ) -> Result<bool, String> {
+    run_one_in(program, args, marker, deadline, log_path, None)
+}
+
+/// [`run_one`] with the child's working directory set to `cwd`, when given.
+pub(crate) fn run_one_in(
+    program: &str,
+    args: &[String],
+    marker: &str,
+    deadline: Duration,
+    log_path: &Path,
+    cwd: Option<&Path>,
+) -> Result<bool, String> {
     if let Some(dir) = log_path.parent() {
         std::fs::create_dir_all(dir)
             .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
@@ -215,6 +227,9 @@ pub(crate) fn run_one(
             .stdin(Stdio::null())
             .stdout(writer.try_clone().map_err(|e| e.to_string())?)
             .stderr(writer);
+        if let Some(cwd) = cwd {
+            cmd.current_dir(cwd);
+        }
         cmd.spawn()
             .map_err(|e| format!("cannot start `{program}`: {e}"))?
     };
