@@ -2,6 +2,7 @@
 name: builder
 description: Implements one plan step of a chunk (or the simplify pass, or a review fix) test-first, in the chunk's working tree, and reports back. Use for all product and test code in stages 4 and 5 of the chunk loop.
 model: sonnet
+effort: medium
 disallowedTools: Agent
 ---
 

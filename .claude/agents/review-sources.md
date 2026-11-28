@@ -2,6 +2,7 @@
 name: review-sources
 description: Independent source review of a research chunk's diff - checks each factual claim against its cited source, flags unsourced or misquoted claims, and checks that the ADR follows from the evidence. Read-only; never sees the researcher's reasoning.
 model: opus
+effort: medium
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 

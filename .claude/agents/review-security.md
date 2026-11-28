@@ -2,6 +2,7 @@
 name: review-security
 description: Independent security review of a chunk's diff: unsafe, input handling, dependencies and licences, workflows and hooks. Read-only; never sees the builder's reasoning.
 model: opus
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 

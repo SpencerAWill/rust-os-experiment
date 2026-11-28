@@ -1,6 +1,6 @@
 # Workflow
 
-- **Status:** Accepted (2026-11-17), from [M0.0](chunks/m0.0-foundations/spec.md), ported from the workflow of `rust-engine-experiment` and brought up to date with it in [M0.2](chunks/m0.2-process-sync/spec.md) (2026-11-27). How one chunk goes from idea to merge, for people and agents. The rules a change must meet are in [CONTRIBUTING.md](../CONTRIBUTING.md); what is scheduled is on GitHub ([below](#from-issue-to-chunk)), and the milestone goals are in the [roadmap](roadmap.md).
+- **Status:** Accepted (2026-11-17), from [M0.0](chunks/m0.0-foundations/spec.md), ported from the workflow of `rust-engine-experiment` and brought up to date with it in [M0.2](chunks/m0.2-process-sync/spec.md) (2026-11-27); amended by #20 (2026-11-28). How one chunk goes from idea to merge, for people and agents. The rules a change must meet are in [CONTRIBUTING.md](../CONTRIBUTING.md); what is scheduled is on GitHub ([below](#from-issue-to-chunk)), and the milestone goals are in the [roadmap](roadmap.md).
 
 ## The loop
 
@@ -13,15 +13,15 @@ Each chunk goes through seven stages, and the next chunk starts in a new session
 | 3. Plan | main session; `lessons-researcher` | Opus; Haiku | `plan.md` | **yes: a pause after the plan commit, to clear the context** |
 | 4. Work | `builder`, one per plan step | Sonnet | one commit per step | no |
 | 5. Review | `builder` runs `/simplify`; then the reviewers; `builder` for fixes | Sonnet; see [Roles](#roles) | a simplify commit; the PR's Reviews section | no |
-| 6. Compound | main session | Opus | edits to `docs/lessons/` and other docs | no |
-| 7. Close out | main session | Opus | PR, close-out commit, follow-up issues; after the go-ahead, the merge | **yes: merge go-ahead** |
+| 6. Compound | main session | Sonnet | edits to `docs/lessons/` and other docs | no |
+| 7. Close out | main session | Sonnet | PR, close-out commit, follow-up issues; after the go-ahead, the merge | **yes: merge go-ahead** |
 
 In Claude Code, `/chunk next` starts stage 1 for the next chunk, `/chunk resume` continues wherever the chunk is, `/chunk <stage>` runs one stage, and `/chunk chore #N` runs a chore ([its steps](../.claude/skills/chunk/SKILL.md#chore-n)). Without Claude Code, follow the stage files in [`.claude/skills/chunk/stages/`](../.claude/skills/chunk/stages/) by hand; they are plain Markdown.
 
 - **Picking the next chunk:** in the current milestone (the open GitHub milestone with the lowest number), the scheduled chunk issue that is not in flight (no branch on origin, which stage 1 pushes at once, and no open pull request from this repository closing it) and has no open "blocked by" issue, with the lowest Order. The maintainer may name another; naming work that is not yet a scheduled chunk schedules it. The exact query is in [the chunk skill](../.claude/skills/chunk/SKILL.md#next).
 - **The main session does not write product or test code** in stages 4 and 5. It dispatches, checks each result against the step's file list, commits, and keeps the documents.
 - **An approved spec authorizes what it states**, public API changes included. Pushing the chunk's branch (in stage 1, as soon as it is created), opening its pull request (stage 7), and opening labelled issues for follow-ups found along the way (stage 7) are part of the loop.
-- **The pause after the plan** is for clearing the context. The work and review stages do not need the brainstorm and grill conversation: the spec, the plan and `log.md` hold what was decided, and every later turn re-sends the whole context. Once the plan is committed (`docs: add the <title> plan (<id>)`), the main session stops with a one-line reminder: run `/rename <id> spec and plan` so that conversation can be found again with `/resume`, then `/clear` and `/chunk resume`, which continues at stage 4 from disk. Saying "continue" instead goes on to stage 4 in the same session.
+- **The pause after the plan** is for clearing the context. The work and review stages do not need the brainstorm and grill conversation: the spec, the plan and `log.md` hold what was decided, and every later turn re-sends the whole context. Once the plan is committed (`docs: add the <title> plan (<id>)`), the main session stops with a one-line reminder: run `/rename <id> spec and plan` so that conversation can be found again with `/resume`, then `/clear`, `/model sonnet` and `/chunk resume`, which continues at stage 4 from disk. Saying "continue" instead goes on to stage 4 in the same session.
 - **The simplify pass** (behaviour-preserving cleanups: reuse, simplification, efficiency; `/simplify` in Claude Code) runs once over the whole chunk's diff, before any reviewer, and is committed on its own (`refactor: simplify (M<N>.<n>)`), so reviewers can see what it changed.
 - **After the merge go-ahead**, in the same turn, the main session squash-merges the commit the required checks passed on (`gh pr merge --squash --delete-branch --match-head-commit <sha>`, never `--admin`), reminds the maintainer to run `pulumi preview` and `pulumi up` if `infra/github/` changed and was not rolled out before the go-ahead, names the chunk that comes next, and stops. The maintainer starts it with `/chunk next` in a new session, so each chunk begins with a clean context. If a check fails after the go-ahead, it fixes the failure as in stage 5 and asks again.
 
@@ -76,7 +76,7 @@ A chunk is of kind `build` (the default) or `research`, set in its spec header. 
 
 ## Roles
 
-Agent files in [`.claude/agents/`](../.claude/agents/) pin each role's model. The main session's model is a recommendation (Opus), not a setting, so contributors keep their own choice.
+Agent files in [`.claude/agents/`](../.claude/agents/) pin each role's model and effort. The main session's model is a recommendation (Opus for brainstorm, grill and plan; Sonnet from the plan pause on, for work, review, compound and close out), not a setting, so contributors keep their own choice.
 
 | Role | File | Model | Edits files |
 |---|---|---|---|
@@ -92,7 +92,7 @@ Agent files in [`.claude/agents/`](../.claude/agents/) pin each role's model. Th
 | Source reviewer (research chunks) | `review-sources.md` | Opus | no |
 
 - A reviewer gets the spec, the diff range, its checklist and the lesson IDs, and never the builder's or main session's reasoning.
-- A re-review after a fix is a fresh agent, not a continued one.
+- A re-review after fixes is a fresh agent, not a continued one: one per reviewer kind per round, covering all of that kind's fixed `blocker` and `should-fix` findings. The main session checks fixed nits ([stage 5](../.claude/skills/chunk/stages/5-review.md) step 5).
 - Builders run one at a time in the chunk's working tree.
 - The pull request's Reviews section gives each review's one-line result and the agent file that did it.
 

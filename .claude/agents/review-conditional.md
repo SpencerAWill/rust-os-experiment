@@ -2,6 +2,7 @@
 name: review-conditional
 description: Independent review of a chunk's diff for the conditional perspectives - interfaces and ABI, architecture portability, concurrency and memory ordering, performance - for the ones the main session names. Read-only.
 model: opus
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 

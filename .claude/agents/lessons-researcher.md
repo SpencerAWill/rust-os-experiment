@@ -2,6 +2,7 @@
 name: lessons-researcher
 description: Finds the lessons in docs/lessons/ that apply to a chunk, by matching the paths the spec touches against each lesson file's applies_to patterns. Read-only; returns IDs with one line each.
 model: haiku
+effort: low
 tools: Read, Grep, Glob, Bash
 ---
 

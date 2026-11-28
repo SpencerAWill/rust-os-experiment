@@ -2,6 +2,7 @@
 name: researcher
 description: Writes one section of a research note for a research chunk (stage 4), with a citation for every factual claim, and reports back. Use for the research steps of a chunk whose spec says Kind: research.
 model: opus
+effort: medium
 tools: Read, Grep, Glob, Bash, Write, Edit, WebSearch, WebFetch
 ---
 
