@@ -101,7 +101,7 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 
 ### Step 8: evidence on this Mac (R5, R7, R8, R11)
 
-- [ ] **Who:** main session (commands only; any code fix goes back to a builder).
+- [x] **Who:** main session (commands only; any code fix goes back to a builder).
 - **Files:** `log.md`.
 - **Test first:** n/a (evidence step, lesson specs-2).
 - **Change:** run and log, each with the commit it ran on (specs-4): `cargo xtask spike run entry-state` (all runs `ok`, entry lines printed); `cargo xtask spike run entry-state --arch riscv64`; `pgrep -fl qemu-system` after each (prints nothing); a deadline run (the marker of one run changed in the working tree to `NEVER`, run, `FAIL ... no "NEVER" within 10 s`, `pgrep` empty, change reverted, `git diff --stat` empty); the uninstalled-toolchain run on a temporary `spikes/m04-probe/` (copy of `entry-state` with `rust-toolchain.toml` `nightly-2099-01-01`), showing the hint and no install, then the directory deleted and `git status --short` clean; `time cargo xtask spike check`.
@@ -156,3 +156,4 @@ The build sets `RUSTUP_AUTO_INSTALL=0` for `rustup show active-toolchain` and `c
 - Step 5: test first was not followed in order: the builder wrote the code with its tests, then showed the tests fail by stubbing three bodies with `todo!()`. The runner cannot tell whether it runs in an agent session, so the not-installed message prints both the plain command and the `!` form. `Steps` is not introduced until step 6; `compile::build` and `compile::toolchain` are plain functions.
 - Step 6: `qemu_args` was written with its two tests (never seen failing as written; the `-m` mutation fails the first). `run_one_in(.., cwd: Option<&Path>)` added beside `run_one`. `Steps::toolchain` and `build` take `(root, topic)`; `deny` comes in step 7. A failed `spike run` repeats its result lines before exiting.
 - Step 7: `ci_steps_are_the_ported_set` was edited with `ci_steps`, not seen failing first. A spike whose metadata fails skips its toolchain query and builds but is still denied; `require_tool("cargo-deny")` runs even with no spikes. `Steps::deny` takes `(root, topic)`.
+- Step 8: `pgrep -fl qemu-system` after each run could not list processes in the sandbox; one check by the maintainer outside it, after the last boot, stands for all of them. `spike check` was also timed cold.
