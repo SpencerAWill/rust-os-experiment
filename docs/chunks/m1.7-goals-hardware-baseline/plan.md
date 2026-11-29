@@ -37,7 +37,7 @@
 One dispatch and one commit each.
 
 - [x] **Step 3, who:** researcher. §3.1 and §3.2 (x86_64)
-- [ ] **Step 4, who:** researcher. §3.3 (aarch64)
+- [x] **Step 4, who:** researcher. §3.3 (aarch64)
 - [ ] **Step 5, who:** researcher. §3.4 (riscv64)
 - **Files:** the note; `reference/manifest.toml` only if a cited specification must be added
 - **Change:** features that affect an expensive entry or the minimum CPU (CPU, IOMMU, interrupt controller, timers; virtualization assessed per M1.1 option), each with its label, the two-vendor outside-server test with named products and sources, how QEMU support was checked, what it does for the design and what requiring it excludes. What QEMU does not show for the architecture. A proposed required and optional list.
