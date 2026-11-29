@@ -1,6 +1,6 @@
 # M1.7: What is the exokernel for, and what 2026 hardware does it assume?
 
-- **Status:** Draft (2026-11-29)
+- **Status:** Accepted (2026-11-29)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none · **Decides:** ADR 0003 (goals and minimum hardware)
 - **Issue:** #25
 - **Estimated size:** about 900 changed lines of documents (an estimate, not a limit)
