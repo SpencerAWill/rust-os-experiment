@@ -103,6 +103,13 @@ After the other parts are written, the main session proposes experiment ideas an
 - The spec conformance review item in [CONTRIBUTING.md](../../../CONTRIBUTING.md#reviews-before-a-pull-request) gains: check that line's answer against the design and ADR 0003.
 - No CI check: a script cannot judge the answer. Specs accepted before this chunk are not edited.
 
+### 4.7 Walkthrough at the merge stop
+
+Supports goal role 1's "the maintainer can explain how the code works". A pull request that changes code has a **Walkthrough** section: the path through the code, the rules the design relies on, anything surprising and where to start reading. At the merge stop the main session points to it and answers questions. It is for understanding, not a quiz: it asks the maintainer nothing, they may skip it, and they may write or change any code themselves. It adds no stop.
+
+- It is stated in [`workflow.md`](../../workflow.md), [stage 7](../../../.claude/skills/chunk/stages/7-close-out.md) of the chunk skill and the [pull request template](../../../.github/PULL_REQUEST_TEMPLATE.md).
+- *(main session's call)* "Changes code" means any Rust source in the diff, spikes included; chores too. Otherwise the section says "None". It is updated if the code changes before the merge. It applies from this chunk's merge on.
+
 ## 5. Requirements
 
 - **M1.7-R1** The note MUST open with a status and provenance line, and every factual claim MUST cite a source or be marked unverified. A claim from the seed transcript MUST NOT be kept without an independent source.
@@ -116,6 +123,7 @@ After the other parts are written, the main session proposes experiment ideas an
 - **M1.7-R9** The note MUST contain §4.2's "Measuring and verifying" entries.
 - **M1.7-R10** The interposition entry MUST cover what §4.2 lists on all three architectures, and `open-questions.md` MUST assign its questions to M1.4.
 - **M1.7-R11** The spec template and the spec conformance review item MUST change as §4.6 says, and ADR 0003 MUST state §4.3's rule for later work.
+- **M1.7-R12** The walkthrough MUST be added to the three files §4.7 names, with no new stop.
 
 ## 6. Cross-cutting concerns
 
@@ -128,7 +136,7 @@ After the other parts are written, the main session proposes experiment ideas an
 - **Testing level:** documents only; read-only host and QEMU queries.
 - **Performance:** no measurements; a performance figure needs a source that says what was measured and on what.
 - **Documentation:** §4.2 to §4.5.
-- **Policy changes:** ADR 0003, and §4.6's change to the spec template and the spec conformance review. No CI change; the loop's stages are unchanged.
+- **Policy changes:** ADR 0003; §4.6's change to the spec template and the spec conformance review; §4.7's walkthrough. No CI change; the loop's stages and waits are unchanged.
 
 ## 7. Alternatives considered
 
@@ -147,12 +155,13 @@ After the other parts are written, the main session proposes experiment ideas an
 | R7 | `review-spec` against §4.3; `review-sources` checks the ADR follows from the note |
 | R8 | `review-spec` and `review-docs` compare the note's open questions with `open-questions.md` and check §4.5's files |
 | R11 | `review-spec` reads the template, CONTRIBUTING.md and the ADR against §4.6 and §4.3 |
+| R12 | `review-spec` and `review-docs` read the three files against §4.7 |
 | All | `cargo xtask ci` |
 
 ## 9. Done when
 
 - [ ] The note and ADR 0003 meet R1 to R7, R9 and R10.
-- [ ] §4.5's documents are updated (R8) and §4.6's check is in place (R11).
+- [ ] §4.5's documents are updated (R8) and §4.6's check and §4.7's walkthrough are in place (R11, R12).
 - [ ] `cargo xtask ci` passes, and `review-spec`, `review-docs` and `review-sources` have no open blocker or should-fix.
 
 ## 10. Open questions
