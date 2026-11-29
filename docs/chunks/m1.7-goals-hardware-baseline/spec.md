@@ -81,7 +81,9 @@ Multicore, forced revocation of memory and shared devices are designed for, not 
 
 ### 4.3 ADR 0003
 
-`docs/adr/0003-goals-and-minimum-hardware.md` records §4.1, the reference scenarios included as tests rather than commitments, and, from the note, the minimum CPU per architecture (required features, and optional ones worth naming) and the trusted components. *(main session's call)* Trusted components are stated as roles that hold whatever the boot path is (for example, firmware that stays resident with more privilege than the core); the note may name examples, and M1.2 chooses the stack. It cites the note. It decides nothing in §2's non-goals; where the evidence leans one way on M1.1 or M1.4, the note says so and the ADR does not.
+`docs/adr/0003-goals-and-minimum-hardware.md` records §4.1, the reference scenarios included as tests rather than commitments, and, from the note, the minimum CPU per architecture (required features, and optional ones worth naming) and the trusted components. *(main session's call)* Trusted components are stated as roles that hold whatever the boot path is (for example, firmware that stays resident with more privilege than the core); the note may name examples, and M1.2 chooses the stack. It also states how later work uses it: a design that **rules out** a role-2 goal or a reference scenario needs a new ADR saying what is given up and why; one that **hinders** it states the reason in its spec. It cites the note. It decides nothing in §2's non-goals; where the evidence leans one way on M1.1 or M1.4, the note says so and the ADR does not.
+
+*(main session's call)* The check this adds to later chunks (§4.6) also covers a chunk's own ADR.
 
 ### 4.4 Candidate experiments: one more conversation
 
@@ -95,6 +97,12 @@ After the other parts are written, the main session proposes experiment ideas an
 - My call: [`roadmap.md`](../../roadmap.md)'s M4 exit criteria link to ADR 0003's M4 demonstration, and its status line records the amendment.
 - `reference/manifest.toml` changes only if a cited specification needs adding; #18 (PVH, Multiboot2) stays separate.
 
+### 4.6 Checking later designs against ADR 0003
+
+- [`_template/spec.md`](../_template/spec.md) §6 gains the line **Goals and scenarios (ADR 0003)**: does this design hinder or rule out a role-2 goal or any of S1 to S4? If so, what is lost, and which ADR records it. "No effect" is answered with a reason.
+- The spec conformance review item in [CONTRIBUTING.md](../../../CONTRIBUTING.md#reviews-before-a-pull-request) gains: check that line's answer against the design and ADR 0003.
+- No CI check: a script cannot judge the answer. Specs accepted before this chunk are not edited.
+
 ## 5. Requirements
 
 - **M1.7-R1** The note MUST open with a status and provenance line, and every factual claim MUST cite a source or be marked unverified. A claim from the seed transcript MUST NOT be kept without an independent source.
@@ -107,6 +115,7 @@ After the other parts are written, the main session proposes experiment ideas an
 - **M1.7-R8** The documents in §4.5 MUST be updated as it says, and every open question MUST be assigned.
 - **M1.7-R9** The note MUST contain §4.2's "Measuring and verifying" entries.
 - **M1.7-R10** The interposition entry MUST cover what §4.2 lists on all three architectures, and `open-questions.md` MUST assign its questions to M1.4.
+- **M1.7-R11** The spec template and the spec conformance review item MUST change as §4.6 says, and ADR 0003 MUST state §4.3's rule for later work.
 
 ## 6. Cross-cutting concerns
 
@@ -119,7 +128,7 @@ After the other parts are written, the main session proposes experiment ideas an
 - **Testing level:** documents only; read-only host and QEMU queries.
 - **Performance:** no measurements; a performance figure needs a source that says what was measured and on what.
 - **Documentation:** §4.2 to §4.5.
-- **Policy changes:** ADR 0003. No CI or workflow change.
+- **Policy changes:** ADR 0003, and §4.6's change to the spec template and the spec conformance review. No CI change; the loop's stages are unchanged.
 
 ## 7. Alternatives considered
 
@@ -137,12 +146,13 @@ After the other parts are written, the main session proposes experiment ideas an
 | R2, R4, R5, R6, R9, R10 | `review-spec` finds each item in the note; `review-sources` checks the hardware labels, the QEMU checks (against `log.md`) and the novelty claims; for R6, `log.md` records the conversation before the section's commit |
 | R7 | `review-spec` against §4.3; `review-sources` checks the ADR follows from the note |
 | R8 | `review-spec` and `review-docs` compare the note's open questions with `open-questions.md` and check §4.5's files |
+| R11 | `review-spec` reads the template, CONTRIBUTING.md and the ADR against §4.6 and §4.3 |
 | All | `cargo xtask ci` |
 
 ## 9. Done when
 
 - [ ] The note and ADR 0003 meet R1 to R7, R9 and R10.
-- [ ] §4.5's documents are updated (R8).
+- [ ] §4.5's documents are updated (R8) and §4.6's check is in place (R11).
 - [ ] `cargo xtask ci` passes, and `review-spec`, `review-docs` and `review-sources` have no open blocker or should-fix.
 
 ## 10. Open questions
