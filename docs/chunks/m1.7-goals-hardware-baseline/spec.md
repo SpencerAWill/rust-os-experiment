@@ -65,7 +65,9 @@ Multicore, forced revocation of memory and shared devices are designed for, not 
 
 *(main session's call)* Depth is bounded by the evidence column and the "informs a listed entry or the minimum CPU" test, not by a line count.
 
-**The expensive-to-reverse list** is at least: multicore structure; DMA and the IOMMU; revocation, including from an uncooperative guest; calls, events and interrupt delivery; leakage and interference through shared caches, timers and scheduling; assumptions that cores and memory are alike, and room for newer protection features; accounting of kernel memory and CPU time; device sharing; who holds authority at boot; failure and restart of a guest or a core.
+**The expensive-to-reverse list** is at least: multicore structure; DMA and the IOMMU; revocation, including from an uncooperative guest; calls, events and interrupt delivery; leakage and interference through shared caches, timers and scheduling; assumptions that cores and memory are alike, and room for newer protection features; accounting of kernel memory and CPU time; device sharing; who holds authority at boot; failure and restart of a guest or a core; interposition.
+
+**Interposition** asks what the shim must be able to observe, control or block, per architecture and at what cost. It covers each source of a guest's nondeterminism that S2 would have to capture or control (at least interrupts, time reads, hardware random numbers, device writes to memory and interaction between cores), what fault injection and a permission firewall need, and whether the cost can be limited to guests that enable it. The note states the result as questions M1.4 must answer. Where the shim sits and which feature comes first stay M1.5's, and no guest is required to be replayable.
 
 **Hardware rules.**
 
@@ -104,6 +106,7 @@ After the other parts are written, the main session proposes experiment ideas an
 - **M1.7-R7** ADR 0003 MUST contain what §4.3 lists, follow from the note, and decide none of the non-goals.
 - **M1.7-R8** The documents in §4.5 MUST be updated as it says, and every open question MUST be assigned.
 - **M1.7-R9** The note MUST contain §4.2's "Measuring and verifying" entries.
+- **M1.7-R10** The interposition entry MUST cover what §4.2 lists on all three architectures, and `open-questions.md` MUST assign its questions to M1.4.
 
 ## 6. Cross-cutting concerns
 
@@ -131,14 +134,14 @@ After the other parts are written, the main session proposes experiment ideas an
 | Requirement | Verified by |
 |---|---|
 | R1, R3 | `review-sources` checks claims against their sources |
-| R2, R4, R5, R6, R9 | `review-spec` finds each item in the note; `review-sources` checks the hardware labels, the QEMU checks (against `log.md`) and the novelty claims; for R6, `log.md` records the conversation before the section's commit |
+| R2, R4, R5, R6, R9, R10 | `review-spec` finds each item in the note; `review-sources` checks the hardware labels, the QEMU checks (against `log.md`) and the novelty claims; for R6, `log.md` records the conversation before the section's commit |
 | R7 | `review-spec` against §4.3; `review-sources` checks the ADR follows from the note |
 | R8 | `review-spec` and `review-docs` compare the note's open questions with `open-questions.md` and check §4.5's files |
 | All | `cargo xtask ci` |
 
 ## 9. Done when
 
-- [ ] The note and ADR 0003 meet R1 to R7 and R9.
+- [ ] The note and ADR 0003 meet R1 to R7, R9 and R10.
 - [ ] §4.5's documents are updated (R8).
 - [ ] `cargo xtask ci` passes, and `review-spec`, `review-docs` and `review-sources` have no open blocker or should-fix.
 
