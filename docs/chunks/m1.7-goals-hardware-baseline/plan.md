@@ -36,7 +36,7 @@
 
 One dispatch and one commit each.
 
-- [ ] **Step 3, who:** researcher. §3.1 and §3.2 (x86_64)
+- [x] **Step 3, who:** researcher. §3.1 and §3.2 (x86_64)
 - [ ] **Step 4, who:** researcher. §3.3 (aarch64)
 - [ ] **Step 5, who:** researcher. §3.4 (riscv64)
 - **Files:** the note; `reference/manifest.toml` only if a cited specification must be added
