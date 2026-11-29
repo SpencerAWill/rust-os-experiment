@@ -26,7 +26,7 @@
 
 ### Step 2: prior work (R1, R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§2)
 - **Change:** one entry per system with primary source, what to borrow, what has aged and which expensive entry it informs; reasons for any system added or dropped.
 - **Verify:** also each of the ten starting systems has an entry or a stated reason for dropping it.
