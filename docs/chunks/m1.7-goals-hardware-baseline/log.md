@@ -27,3 +27,4 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-11-29 decision (maintainer, grill) support "the maintainer can explain how the code works" with a walkthrough in the PR description, for pull requests that change code, pointed to at the existing merge stop; not a quiz, skippable, no new stop; having the maintainer write planned parts was rejected as a requirement. Spec 4.7 and R12 added.
 - 2026-11-29 surprise the sandbox denies Bash writes under .claude/skills, so the stage 7 edit may need a permission prompt or the maintainer.
 - 2026-11-29 done spec approved by the maintainer, with the main session's calls.
+- 2026-11-29 done plan written and accepted; lessons from lessons-researcher (registered agent): docs-1..4, specs-1, 2, 4, 5, 6, tooling-7, 8, 15, 16.
