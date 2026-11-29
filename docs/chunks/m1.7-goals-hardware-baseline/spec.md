@@ -1,0 +1,140 @@
+# M1.7: What is the exokernel for, and what 2026 hardware does it assume?
+
+- **Status:** Draft (2026-11-29)
+- **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none · **Decides:** ADR 0003 (goals and minimum hardware)
+- **Issue:** #25
+- **Estimated size:** about 900 changed lines of documents
+
+Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+
+## 1. Summary
+
+The question: what is the exokernel for, which decisions would be expensive to reverse, and what hardware may the design assume on x86_64, aarch64 and riscv64? M1.1 and M1.4 need these answers, and the seed notes that touch them are unverified model output. The chunk produces a cited research note, ADR 0003 (§4.3) and an updated list of open questions; it writes no code.
+
+## 2. Goals and non-goals
+
+**Goals:** a goals and trust statement later chunks can test a design against; prior work from primary sources; a minimum CPU per architecture; every known open design question assigned.
+
+**Non-goals:** the privilege model (M1.1), the exokernel interface (M1.4), the shim's placement and first feature (M1.5), the testing and `unsafe` policy (M1.3), choosing the two M4 guest designs (M4), prototypes and spikes.
+
+## 4. Reference-level design
+
+### 4.1 Decided with the maintainer
+
+The note builds on these and ADR 0003 records them. Research that contradicts one is an escalation, not a rewrite.
+
+**Goal roles.**
+
+1. **Optimized for now:** experimenting with the exokernel, library OSes, other kernels and the shim; learning. The maintainer can explain how the code works.
+2. **Not to be ruled out:** production use, hostile guests, performance on real multicore hardware, where hardware is heading.
+3. **Tie-break:** experimentation wins, but closes off nothing in role 2 without an ADR saying what is given up and why.
+
+**Real hardware.** The design targets real machines and runs only on QEMU for now. No board or date is committed, and no target hardware is assumed to be owned. What QEMU cannot show is marked unverified.
+
+**Minimum CPU rule.** A recent feature is required when it makes the core simpler or safer, or keeps a role-2 option open, and only if (a) it works in a QEMU setup this project can run, on the M4 Pro or in CI, and (b) processors that can be bought have it, on each architecture that requires it. Otherwise it is optional or noted for later. Legacy mechanisms not needed are skipped. RISC-V follows the same rule; the shared design depends on no feature unless each architecture has it or a stated alternative.
+
+**What M4 must show,** on one CPU core, tested automatically on all three architectures under QEMU:
+
+- two meaningfully different guest designs run at once;
+- the hardware blocks each from reading or writing the other's memory, except what is explicitly shared;
+- the core takes the CPU back from a guest that loops forever;
+- they exchange a typed message using only permissions they were given;
+- one guest's crash leaves the other running.
+
+Multicore, forced revocation of memory and shared devices are designed for, not demonstrated. This chooses no CPU mode (M1.1) and does not stop a guest from isolating its own programs with the compiler.
+
+**Not attempted,** until a later ADR says otherwise: 32-bit; compatibility with existing software in the core (a guest or a layer above may provide it); stable interfaces; a daily-use desktop; a commitment to formal verification or security certification (the design tries not to rule verification out); defence against physical attacks. Confidential computing, full virtual machines and GPUs or accelerators stay open options.
+
+### 4.2 The research note: `docs/research/goals-and-hardware.md`
+
+| Part | Sub-questions | Read first | Evidence that settles it |
+|---|---|---|---|
+| Goals and trust | What each goal role asks of a design. What is trusted, including firmware and boot code below the core, some of which may stay active with more privilege. What M4 demonstrates | §4.1; the seed notes; firmware specifications in `reference/` | §4.1, plus a cited source for each claim about what runs below the core, per architecture |
+| Prior work | For each design: what to borrow, what has aged, which entry of the expensive list it informs | Primary papers and project documents. Starting list: the MIT exokernel papers, seL4, Barrelfish, Dune, Arrakis, IX, Nemesis, Xen, Theseus, CHERI | A cited primary source. A system may be added or dropped with the reason in the note; only designs that inform a listed entry stay |
+| Hardware | Which features change a listed entry or the minimum CPU, per architecture; the minimum CPU; what can be tested on the M4 Pro or in CI; what QEMU does not show (caches, timing, multicore ordering, device behaviour); candidate first boards, uncommitted | [`dev-environment.md`](../../research/dev-environment.md), `reference/manifest.toml`, vendor and standards pages | The hardware rules below |
+| Expensive-to-reverse decisions | For each: the options, what is costly to add later, which chunk decides it | The prior work and hardware parts | Cited costs where a source exists; otherwise reasoning labelled as reasoning |
+| Room to experiment | About five candidate experiments | §4.4 | Per experiment: the idea, prior work found, what it needs from the core, a cheap test, and the result that would count against it |
+| Measuring and verifying | What comparing two designs needs (tracing, repeatable runs); what keeps the core small and host-testable enough to leave verification possible (the policy is M1.3's) | The prior work | Cited sources or labelled reasoning; short entries |
+
+**The expensive-to-reverse list** is at least: multicore structure; DMA and the IOMMU; revocation, including from an uncooperative guest; calls, events and interrupt delivery; leakage and interference through shared caches, timers and scheduling; assumptions that cores and memory are alike, and room for newer protection features; accounting of kernel memory and CPU time; device sharing; who holds authority at boot; failure and restart of a guest or a core.
+
+**Hardware rules.**
+
+- Each feature is labelled **available** (processors that can be bought have it, with a named processor or product and a source), **specified** (published or ratified, not widely available) or **speculative** (announced, proposed or research).
+- Where "widely" is a judgement, the note gives the reason. A claim that cannot be sourced is marked unverified and cannot support a required feature.
+- The minimum CPU is built from available features only, by §4.1's rule. For each required feature the note says what it does for the design, what excluding older processors costs, and how condition (a) was checked: a command run on the M4 Pro (output in `log.md`), a CI run, or QEMU's documentation or source at a named version. A check by documentation alone is labelled so, with the chunk that should run it.
+- Read-only queries, such as asking QEMU which CPU features it reports, are allowed. A claim that only running our own code would settle is marked unverified, with the chunk that should test it.
+- Candidate first boards are stated as of the note's date.
+
+### 4.3 ADR 0003
+
+`docs/adr/0003-goals-and-minimum-hardware.md` records §4.1 and, from the note, the minimum CPU per architecture (required features, and optional ones worth naming) and the trusted components. It cites the note. It decides nothing in §2's non-goals; where the evidence leans one way on M1.1 or M1.4, the note says so and the ADR does not.
+
+### 4.4 Candidate experiments: one more conversation
+
+After the other parts are written, the main session proposes experiment ideas and **waits** for the maintainer to discuss them, adding their own, before the section is written. This is a stop in the work stage beyond the loop's three, for this chunk only. No idea is called new unless a search for prior work found none, and then the note says what was searched. Experiments are labelled speculative and commit the project to nothing.
+
+### 4.5 Other documents
+
+- [`open-questions.md`](../../research/open-questions.md): every entry of the expensive-to-reverse list, and every other open design question the note finds, has a row naming who answers it. My call: a question that M2, M3 or M4 depends on goes to an M1 chunk (widening its row's scope, without editing its issue) or, if none fits, to a new M1 chunk that I propose to the maintainer; any other names the later milestone, since later chunk IDs do not exist yet.
+- Seed notes: a claim this chunk checks is replaced by the cited version or marked wrong under Corrections. Claims it does not check are left.
+- `docs/research/README.md` and `docs/adr/README.md`: index entries.
+- My call: [`roadmap.md`](../../roadmap.md)'s M4 exit criteria link to ADR 0003's M4 demonstration, and its status line records the amendment.
+- `reference/manifest.toml` changes only if a cited specification needs adding; #18 (PVH, Multiboot2) stays separate.
+
+## 5. Requirements
+
+- **M1.7-R1** The note MUST open with a status and provenance line, and every factual claim MUST cite a source or be marked unverified. A claim from the seed transcript MUST NOT be kept without an independent source.
+- **M1.7-R2** The note's goals and trust part MUST state §4.1's goals, M4 demonstration and exclusions, and what is trusted on each architecture.
+- **M1.7-R3** Each system in the prior-work part MUST have a primary source, what to borrow, what has aged and the listed entry it informs. A system dropped from the starting list MUST have a reason.
+- **M1.7-R4** The hardware part MUST follow §4.2's hardware rules on all three architectures and state each minimum CPU.
+- **M1.7-R5** Every entry of the expensive-to-reverse list MUST have its options, what is costly to add later and who decides it.
+- **M1.7-R6** The experiments section MUST be written after the §4.4 conversation, with the five fields per experiment and no unsupported claim of novelty.
+- **M1.7-R7** ADR 0003 MUST contain what §4.3 lists, follow from the note, and decide none of the non-goals.
+- **M1.7-R8** The documents in §4.5 MUST be updated as it says, and every open question MUST be assigned.
+- **M1.7-R9** The note MUST contain §4.2's "Measuring and verifying" entries.
+
+## 6. Cross-cutting concerns
+
+- **`unsafe`:** n/a, because no code is written.
+- **Privilege and trust boundaries:** studied (what is trusted, §4.2); which CPU modes is M1.1's.
+- **Architecture portability:** the minimum CPU rule and the per-architecture hardware part (§4.1, §4.2).
+- **Concurrency and memory ordering:** studied as the multicore and DMA entries; nothing is designed.
+- **Interfaces and ABI:** n/a, because M1.4 decides them; none is stable (§4.1).
+- **Hardware and specification assumptions:** the subject of §4.2; specifications are cited as in [reference/README.md](../../../reference/README.md#citing-a-specification).
+- **Testing level:** documents only; read-only host and QEMU queries.
+- **Performance:** no measurements; a performance figure needs a source that says what was measured and on what.
+- **Documentation:** §4.2 to §4.5.
+- **Policy changes:** ADR 0003. No CI or workflow change.
+
+## 7. Alternatives considered
+
+- **Several notes** (prior work, hardware, design questions): each is easier to read, but each decision draws on all three, so links and repetition grow.
+- **Prototypes in QEMU:** stronger evidence, but a larger chunk, and awkward while the `unsafe` policy is undecided.
+- **One goal alone** (isolation, learning or performance): rejected for the goal roles of §4.1.
+- **Choosing a board now, or treating QEMU as the target:** the first lets one board's limits shape the design; the second works against production use.
+- **A broad-compatibility or newest-only minimum CPU:** the first carries paths nobody here would test; the second contradicts designing for real machines.
+
+## 8. Verification
+
+| Requirement | Verified by |
+|---|---|
+| R1, R3 | `review-sources` checks claims against their sources |
+| R2, R4, R5, R6, R9 | `review-spec` finds each item in the note; `review-sources` checks the hardware labels, the QEMU checks (against `log.md`) and the novelty claims; for R6, `log.md` records the conversation before the section's commit |
+| R7 | `review-spec` against §4.3; `review-sources` checks the ADR follows from the note |
+| R8 | `review-spec` and `review-docs` compare the note's open questions with `open-questions.md` and check §4.5's files |
+| All | `cargo xtask ci` |
+
+## 9. Done when
+
+- [ ] The note and ADR 0003 meet R1 to R7 and R9.
+- [ ] §4.5's documents are updated (R8).
+- [ ] `cargo xtask ci` passes, and `review-spec`, `review-docs` and `review-sources` have no open blocker or should-fix.
+
+## 10. Open questions
+
+None.
+
+## 11. Prior art and sources
+
+The reading list is §4.2's; sources are cited in the note.
