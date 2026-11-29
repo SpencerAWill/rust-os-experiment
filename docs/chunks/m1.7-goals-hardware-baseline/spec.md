@@ -3,7 +3,7 @@
 - **Status:** Draft (2026-11-29)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none · **Decides:** ADR 0003 (goals and minimum hardware)
 - **Issue:** #25
-- **Estimated size:** about 900 changed lines of documents
+- **Estimated size:** about 900 changed lines of documents (an estimate, not a limit)
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
@@ -56,27 +56,31 @@ Multicore, forced revocation of memory and shared devices are designed for, not 
 | Room to experiment | About five candidate experiments | §4.4 | Per experiment: the idea, prior work found, what it needs from the core, a cheap test, and the result that would count against it |
 | Measuring and verifying | What comparing two designs needs (tracing, repeatable runs); what keeps the core small and host-testable enough to leave verification possible (the policy is M1.3's) | The prior work | Cited sources or labelled reasoning; short entries |
 
+*(main session's call)* Depth is bounded by the evidence column and the "informs a listed entry or the minimum CPU" test, not by a line count.
+
 **The expensive-to-reverse list** is at least: multicore structure; DMA and the IOMMU; revocation, including from an uncooperative guest; calls, events and interrupt delivery; leakage and interference through shared caches, timers and scheduling; assumptions that cores and memory are alike, and room for newer protection features; accounting of kernel memory and CPU time; device sharing; who holds authority at boot; failure and restart of a guest or a core.
 
 **Hardware rules.**
 
+- *(main session's call)* "Hardware" and "minimum CPU" cover the CPU and the platform parts a listed entry depends on: IOMMU, interrupt controller and timers, under the same rules. How hardware is described (ACPI or devicetree), the firmware and the boot loader are M1.2's.
+- *(main session's call)* The minimum holds what is required whichever way M1.1 decides. Virtualization features (VMX/SVM, EL2, the H extension, nested paging) are assessed and labelled like the rest, with what each M1.1 option would have to require, and are not required here.
 - Each feature is labelled **available** (processors that can be bought have it, with a named processor or product and a source), **specified** (published or ratified, not widely available) or **speculative** (announced, proposed or research).
 - Where "widely" is a judgement, the note gives the reason. A claim that cannot be sourced is marked unverified and cannot support a required feature.
-- The minimum CPU is built from available features only, by §4.1's rule. For each required feature the note says what it does for the design, what excluding older processors costs, and how condition (a) was checked: a command run on the M4 Pro (output in `log.md`), a CI run, or QEMU's documentation or source at a named version. A check by documentation alone is labelled so, with the chunk that should run it.
+- The minimum CPU is built from available features only, by §4.1's rule. For each required feature the note says what it does for the design, what excluding older processors costs, and how condition (a) was checked: a command run on the M4 Pro (output in `log.md`), a CI run, or QEMU's documentation or source at a named version. A check by documentation alone is labelled so, with the chunk that should run it. *(main session's call)* A CI run means one the existing workflows already make; none is added. A required feature checked by documentation alone is marked provisional in the note and ADR 0003.
 - Read-only queries, such as asking QEMU which CPU features it reports, are allowed. A claim that only running our own code would settle is marked unverified, with the chunk that should test it.
 - Candidate first boards are stated as of the note's date.
 
 ### 4.3 ADR 0003
 
-`docs/adr/0003-goals-and-minimum-hardware.md` records §4.1 and, from the note, the minimum CPU per architecture (required features, and optional ones worth naming) and the trusted components. It cites the note. It decides nothing in §2's non-goals; where the evidence leans one way on M1.1 or M1.4, the note says so and the ADR does not.
+`docs/adr/0003-goals-and-minimum-hardware.md` records §4.1 and, from the note, the minimum CPU per architecture (required features, and optional ones worth naming) and the trusted components. *(main session's call)* Trusted components are stated as roles that hold whatever the boot path is (for example, firmware that stays resident with more privilege than the core); the note may name examples, and M1.2 chooses the stack. It cites the note. It decides nothing in §2's non-goals; where the evidence leans one way on M1.1 or M1.4, the note says so and the ADR does not.
 
 ### 4.4 Candidate experiments: one more conversation
 
-After the other parts are written, the main session proposes experiment ideas and **waits** for the maintainer to discuss them, adding their own, before the section is written. This is a stop in the work stage beyond the loop's three, for this chunk only. No idea is called new unless a search for prior work found none, and then the note says what was searched. Experiments are labelled speculative and commit the project to nothing.
+After the other parts are written, the main session proposes experiment ideas and **waits** for the maintainer to discuss them, adding their own, before the section is written. This is a stop in the work stage beyond the loop's three, for this chunk only. *(main session's call)* In the same conversation the main session presents the proposed minimum CPU and trusted components, so the maintainer sees them before ADR 0003 is written; the ADR is written `Accepted`, and the merge go-ahead covers its final text. No idea is called new unless a search for prior work found none, and then the note says what was searched. Experiments are labelled speculative and commit the project to nothing.
 
 ### 4.5 Other documents
 
-- [`open-questions.md`](../../research/open-questions.md): every entry of the expensive-to-reverse list, and every other open design question the note finds, has a row naming who answers it. My call: a question that M2, M3 or M4 depends on goes to an M1 chunk (widening its row's scope, without editing its issue) or, if none fits, to a new M1 chunk that I propose to the maintainer; any other names the later milestone, since later chunk IDs do not exist yet.
+- [`open-questions.md`](../../research/open-questions.md): every entry of the expensive-to-reverse list, and every other open design question the note finds, has a row naming who answers it. My call: a question that M2, M3 or M4 depends on goes to an M1 chunk (widening its row's scope, without editing its issue) or, if none fits, to a proposed new M1 chunk: its row says "proposed", work does not stop, and the chunk opens a follow-up issue for it at close-out, which the maintainer schedules or reassigns; any other names the later milestone, since later chunk IDs do not exist yet.
 - Seed notes: a claim this chunk checks is replaced by the cited version or marked wrong under Corrections. Claims it does not check are left.
 - `docs/research/README.md` and `docs/adr/README.md`: index entries.
 - My call: [`roadmap.md`](../../roadmap.md)'s M4 exit criteria link to ADR 0003's M4 demonstration, and its status line records the amendment.
