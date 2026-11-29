@@ -31,7 +31,7 @@ The note builds on these and ADR 0003 records them. Research that contradicts on
 
 **Real hardware.** The design targets real machines and runs only on QEMU for now. No board or date is committed, and no target hardware is assumed to be owned. What QEMU cannot show is marked unverified.
 
-**Minimum CPU rule.** A recent feature is required when it makes the core simpler or safer, or keeps a role-2 option open, and only if (a) it works in a QEMU setup this project can run, on the M4 Pro or in CI, and (b) processors that can be bought have it, on each architecture that requires it. Otherwise it is optional or noted for later. Legacy mechanisms not needed are skipped. RISC-V follows the same rule; the shared design depends on no feature unless each architecture has it or a stated alternative.
+**Minimum CPU rule.** A recent feature is required when it makes the core simpler or safer, or keeps a role-2 option open, and only if (a) it works in a QEMU setup this project can run, on the M4 Pro or in CI, and (b) processors that can be bought have it, from at least two independent vendors outside server hardware (any other kind of machine counts: desktop, laptop, development board or other), on each architecture that requires it. For x86_64 that means Intel and AMD. A server-only or single-vendor feature stays optional, and the note records why it matters. Otherwise it is optional or noted for later. Legacy mechanisms not needed are skipped. RISC-V follows the same rule; the shared design depends on no feature unless each architecture has it or a stated alternative.
 
 **What M4 must show,** on one CPU core, tested automatically on all three architectures under QEMU:
 
