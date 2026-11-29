@@ -10,6 +10,7 @@ Status: Living (2026-11-17). Research notes: what was surveyed, what it suggests
 ## Contents
 
 - [`open-questions.md`](open-questions.md): the ranked questions M1 answers, each mapped to its chunk. **Start here.**
+- [`goals-and-hardware.md`](goals-and-hardware.md): what the exokernel is for, the decisions that would be expensive to reverse, and the hardware the design may assume.
 - [`architecture-landscape.md`](architecture-landscape.md): kernel architectures and design ideas surveyed, which ones conflict, exokernel versus hypervisor, and "layers" versus planes.
 - [`shim-layer.md`](shim-layer.md): the interposition layer between a hypervisor and the exokernel: candidate features, claimed costs, names, and the proposed placement.
 - [`toolchain-and-boot.md`](toolchain-and-boot.md): bootloaders, targets, how far down Rust reaches, testing on the M4 Pro, and the documents an OS needs.

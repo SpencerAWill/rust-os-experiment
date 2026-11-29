@@ -18,7 +18,7 @@
 
 ### Step 1: goals and trust (R1, R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (new: title, status, provenance, §1)
 - **Change:** goal roles, scenarios S1 to S4, M4 demonstration, exclusions (spec §4.1), what each role asks of a design, and per architecture what runs below the core and what is therefore trusted, stated as roles.
 - **Verify:** also every item of spec §4.1's goals, scenarios, demonstration and exclusions is present.
@@ -140,3 +140,4 @@ Three parts, in order.
 
 ## 5. Deviations
 
+- The note's entry in `docs/research/README.md` was added in step 1, not step 12: `check-docs`, part of every step's verify, fails without it.
