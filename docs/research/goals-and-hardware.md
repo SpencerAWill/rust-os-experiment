@@ -598,3 +598,164 @@ Neither shows, so these stay unverified until code runs on hardware (§3.2 to §
 - **No aarch64 or riscv64 candidate gives IOMMU coverage the design can rely on.** RK3588's SMMUv3 covers PCIe only, i.MX 95's is disabled, Snapdragon X's is held by Gunyah, and on riscv64 only the excluded K3 claims one (§3.3, §3.4). *Reasoning:* experiments that need DMA confined by an IOMMU (S3 and S4 on real hardware) would start on x86_64.
 - **Firmware decides more than the CPU.** On Snapdragon X a hypervisor holds EL2 (§3.3); on riscv64 the timer and IPI path depend on what the SBI build implements (§3.4); on x86_64 whether VT-d is on is a firmware matter, unverified (§3.2).
 - **Buyability is the weakest column.** Four rows have no buyable source here, and the others rely on vendor pages read on one day.
+
+## 4. Decisions expensive to reverse
+
+Each entry gives the options, what would have to be undone if the choice came late, who decides, and each option's effect on the scenarios of §1.1. Options are not decisions: "Who decides" names the chunk or milestone that holds the choice, and this note decides nothing for M1.1 or M1.4. Hardware claims are sourced in §3.2 to §3.5 and prior work in §2, cited by system and section. In the scenario tables each cell says *helps*, *hinders*, *rules out* or *neutral*, then why; the reasons are *reasoning* unless they cite a source.
+
+One source is new to this section: Ge, Yarom, Chothia and Heiser, ["Time Protection: The Missing OS Abstraction"](https://trustworthy.systems/publications/full_text/Ge_YCH_19.pdf), EuroSys 2019, cited as "Ge et al." by section (log "time protection paper").
+
+### Multicore structure
+
+**Options.**
+
+- **A. One kernel, shared state, one big lock.** seL4's multicore version "presently uses a big lock for performance and verifiability" (Ge et al. §4.3); its proof is uniprocessor (seL4 2009, §3.3).
+- **B. One kernel, shared state, per-core data and fine-grained locks.** No system in §2 documents such a kernel's locking, so this option has no prior-work citation here.
+- **C. A kernel per core sharing no state, with replicated state kept consistent by messages** (Barrelfish §3, §4.3, §4.4), polled (§4.6), with shootdown by message (§5.1) and capability lists kept consistent at a cost its authors regret (§4.7).
+- **D. Cores given to guests whole, each guest running to completion on its own cores** (IX §3; Arrakis's data plane, §3). It can be combined with A to C; it decides how often the kernel's cross-core paths run.
+
+**What is costly to add later.** *Reasoning:* the choice fixes whether each kernel structure (frame ownership, capability tables, run queues) is global or per core. Going from A or B to C later means re-placing every structure and turning shared updates into messages, which is the redesign Barrelfish argues for (§3). Whatever the structure, unmapping must remove stale translations on other cores, and the three architectures do it differently: on x86_64 shootdown "can be done using memory-based semaphores and/or interprocessor interrupts (IPI)" (`intel-sdm` 325462-093 Vol. 3A §5.10.5); on aarch64 a TLB maintenance instruction acts "on each PE within the Shareability domain specified by the instruction" (`arm-arm` DDI 0487 M.d §D8.17); on riscv64 `SFENCE.VMA` "orders only the local hart's implicit references", so other harts must be told by IPI (`riscv-isa-manual` 20261127 Vol. II §4.2.1) or through the SBI RFENCE extension (`riscv-sbi` 3.0 Chapter 8). Revocation (below) runs on this path. QEMU does not show real memory ordering or contention (§3.5), so no structure's behaviour under contention can be checked with the existing setup.
+
+**Who decides.** M1.4, which decides whether cores or time slices are what the interface multiplexes; M1.3, for how concurrent code is tested; M3 builds it. Decided for this project (§1): M4 demonstrates on one core, so multicore is designed for, not demonstrated. *Reasoning:* the evidence is thin on every side (§2, findings); an interface that names cores and keeps per-core state per core leaves A, B and C open longer than one that assumes global state.
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. big lock | neutral: containment does not depend on kernel concurrency | helps: kernel entries are serialised, so fewer orders to record | hinders: kernel calls from several cores queue on one lock; tolerable only if the data path avoids the kernel (IX §3) | hinders: one tenant's kernel calls delay others' on other cores |
+| B. fine-grained locks | neutral: as A | hinders: more interleavings inside the kernel to make repeatable | helps: kernel paths on different cores run in parallel | hinders: contention on shared kernel structures is crosstalk between tenants (Nemesis §4) |
+| C. kernel per core | neutral: as A | hinders: cross-core messages add orderings to record, though explicit messages give one place to log them (Barrelfish §3) | helps: no shared kernel state on the data path | helps: no kernel state shared between tenants' cores; capability consistency costs remain (§4.7) |
+| D. whole cores per guest | helps: a crashing guest's cores are its own | helps: less interference from other guests to perturb a run | helps: the structure IX measured (§3) | helps against interference between cores, but not against shared caches (*Leakage and interference*) |
+
+### DMA and the IOMMU
+
+§3.5 left this open: an IOMMU is required, provisional, on x86_64 only; on aarch64 and riscv64 the design cannot assume one, and no alternative was stated.
+
+**Options.**
+
+- **A. Guest-programmed DMA only for devices an IOMMU covers.** As in Arrakis (§3) and seL4's IOSpace, where a page is mapped in a VSpace or an IOSpace but not both (manual §8.2.3; SMMU on Arm, §8.3.1). Needs one driver per IOMMU design: VT-d and AMD-Vi (§3.2), SMMUv3 and, on the parts examined, DART, MMU-500 and vendor IOMMUs (§3.3), the RISC-V IOMMU (§3.4). Devices it does not cover get B or C.
+- **B. A guest that drives an unprotected DMA device is trusted with all memory.** IX states this for its dataplane, which has "no IOMMU" (§4.5).
+- **C. A trusted driver owns the device's descriptors and checks each buffer address a guest supplies**, in a control domain or the hypervisor (Xen §2.3, §3.2) or in the kernel (Xok §3.2). The 1995 exokernel exports "hardware DMA capabilities" and flushes "queued DMA requests" on revocation without saying how (pp. 3-5).
+- **D. Bus-master access control without translation: the RISC-V IOPMP.** Its specification is a draft, release v0.86 of 2026-11-26, not ratified ([riscv-non-isa/riscv-iopmp releases](https://github.com/riscv-non-isa/riscv-iopmp/releases), read 2026-12-04; log "IOPMP"), and QEMU 11.1.3's riscv64 `virt` machine has no IOPMP device (measured here, log "IOPMP in QEMU"). Speculative. No aarch64 counterpart was looked for, so whether one exists is unverified.
+
+**Interrupts a device cannot forge.** *Reasoning:* a device that can write memory can write an interrupt controller's doorbell unless something identifies it. On riscv64 "MSIs from devices are simply memory writes", and the AIA leaves their confinement to an IOMMU (`riscv-aia` 1.0, revised 20250312, Chapter 8); IMSIC itself is one vendor (§3.4). On aarch64 the ITS receives a DeviceID "in a manner that cannot be spoofed by any agent capable of performing writes" (`arm-gic` IHI 0069H.b §12.19.12; log "GIC ITS read"), but the ITS is optional and refused under HVF (§3.3). On x86_64 interrupt remapping is available from Intel and unverified for AMD (§3.2). So the same hardware that makes A possible also confines interrupts; a device without it falls under B or C for its interrupts too. §3.5 leaves the shared-device use of this to the *device sharing* entry.
+
+**Coherence.** DMA may bypass caches: devicetree marks devices "capable of coherent DMA operations" with `dma-coherent` where the default is non-coherent (`devicetree` 0.4 §2.3.10), and RISC-V defines cache-block management for non-coherent agents (`riscv-isa-manual` 20261127 Vol. I §4.20.3, §4.20.5). *Reasoning:* whichever option, whoever maps a device's buffers needs the device's coherence and the mapping's cache attributes.
+
+**What is costly to add later.** *Reasoning:* whether a guest may write DMA addresses decides whether frame ownership must cover IOMMU mappings as well as page tables (seL4 keeps the two exclusive, §8.2.3), whether revocation must reach IOMMU tables and DMA in flight, and which drivers are in the trusted base. Moving from C to A changes the interface through which guests program devices; moving from B to A or C withdraws any isolation claim made for a guest that had the device. Device-held capabilities and DMA in flight are an open problem in prior work (CHERI TR-987 §3.11.4; exokernel 1995, p. 5).
+
+**Who decides.** M1.4, which decides how devices and DMA are multiplexed; M1.2, since firmware decides whether the IOMMU is on (§3.2, §3.5); the *device sharing* entry, for devices shared between guests; hardware runs in M3 or later, since QEMU only shows the devices are present (§3.2 to §3.4). *Reasoning, where the evidence leans:* only x86_64 lets A be the rule. On the aarch64 and riscv64 parts examined, A covers few devices (§3.5, tensions), so the hardware supports A where an IOMMU covers the device and C, or B stated plainly, elsewhere. D cannot be used before it is ratified and built.
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. IOMMU-confined guest DMA | helps: a crashing guest's device writes only its own frames | hinders: device writes reach guest memory without passing the core, so recording needs the device's completions (*interposition*) | helps: the guest drives the NIC directly (Arrakis §3) | helps for covered devices; rules out giving an uncovered device to a hostile guest |
+| B. unprotected device, guest trusted | rules out containment for that guest: a bad descriptor can write any memory | hinders: as A, and any memory can change | helps: no translation or checks (IX §3, §4.5) | rules out: a hostile guest with the device controls the machine |
+| C. trusted driver checks buffers | helps: buffers are checked before the device sees them | helps: every request and completion passes one place that can record it | hinders: each I/O crosses into the driver (a dedicated-core emulation cost 3 µs in Arrakis §2) | helps: works without an IOMMU; the driver is shared trusted code and a crosstalk source (Nemesis §5) |
+| D. IOPMP | helps, if built: as A without translation | hinders: as A | helps, if built: no translation cost | neutral today: no ratified specification, product or QEMU device |
+
+### Revocation
+
+**Options.**
+
+- **A. Visible revocation, then an abort protocol** that breaks bindings and records them in a repossession vector, with five to ten pages never repossessed (exokernel 1995, pp. 5-6).
+- **B. Ask with a deadline, then kill** (Nemesis §6.2; for CPU, the exokernel's excess-time rule, p. 7), with guaranteed frames immune and admission control.
+- **C. Revoke over a capability derivation tree**, without asking the holder (seL4 manual §2.4.1), with two partial cases (§3.2); across cores the capability lists must stay consistent (Barrelfish §4.7).
+- **D. No forced revocation**: static allocation and cooperative return, as Xen's balloon (§3.3.4).
+- **E. Sweeping revocation of tagged capabilities** (CHERI TR-941 §5.1.2); speculative, not buyable (§2).
+
+**What is costly to add later.** *Reasoning:* forced revocation needs the core to find every place a resource is reachable: page-table entries, TLB entries on every core (*Multicore structure*), IOMMU mappings and DMA in flight (*DMA and the IOMMU*), and derived capabilities. If structures do not record this from the start (reverse maps, derivation links), adding it later changes all of them. A guaranteed floor (A's pages, B's guaranteed frames) needs admission control from the first allocator.
+
+**Who decides.** M1.4, which decides how capabilities are represented and revoked; M3 builds revocation (roadmap). Decided for this project (§1): forced revocation is designed for, not demonstrated by M4.
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. visible, then abort | helps: a misbehaving guest loses the resource without being killed | hinders: the revocation upcall is an asynchronous input to record | neutral: the guest's data path must handle upcalls, rarely | helps: needs no cooperation to take back; the guest is told |
+| B. deadline, then kill | helps: a misbehaving guest is removed | hinders: as A, and the deadline depends on timing | hinders: a busy guest that misses a deadline is killed | helps: needs no cooperation; a guest can be killed for being slow under load |
+| C. derivation-tree revoke | helps: no guest action needed | hinders: the guest finds out at its next fault, which is input to record | helps: no upcall on the data path | helps: needs no cooperation; cost grows with the tree and the cores |
+| D. no forced revocation | hinders: a crashing guest keeps its memory until destroyed | helps: no asynchronous revocation to record | helps: allocation is static | rules out taking resources back from a hostile guest short of destroying it |
+| E. tagged-capability sweep | neutral: no hardware to run on | neutral: as S1 | neutral: as S1 | neutral: as S1; devices remain open (TR-987 §3.11.4) |
+
+### Calls, events and interrupt delivery
+
+**Options for calls into the core and between guests.**
+
+- **A. Synchronous calls, with protected control transfer that donates the time slice** (exokernel 1995, p. 8).
+- **B. Asynchronous events and shared-memory rings, with a call only to notify** (Xen §2.1, §3.1, §3.2; seL4 notifications, manual §8.1). Xen kept synchronous hypercalls beside events, for example for page-table updates (§3.1).
+- **C. Polling, with an interrupt as backstop** (Barrelfish §4.6; IX §3, §4.5).
+
+**Options for delivering device and timer interrupts to guests.**
+
+- **a. The core takes every interrupt and turns it into an event or upcall** (seL4 manual §8.1; Xok §9.3, where upcalls gave the speed).
+- **b. Virtualization hardware delivers directly while the guest runs, the core otherwise** (Arrakis §3.6). Needs APICv or AVIC (§3.2), GICv4 (specified only, §3.3) or AIA guest interrupt files (one vendor, §3.4): optional everywhere, and only under an M1.1 option that runs guests with virtualization hardware.
+- **c. Handlers downloaded into the core** (exokernel 1995, pp. 4-5); Xok's authors found them "of questionable utility" (§9.3).
+
+**The riscv64 timer and IPI path**, carried from §3.5. A timer is armed with `stimecmp` (Sstc) or `sbi_set_timer`; an IPI goes through SBI IPI, ACLINT SSWI or IMSIC; which of these a vendor's firmware implements is open, and `sbi_probe_extension` at boot tells (§3.4). *Reasoning:* if the interface names "arm a timer" and "interrupt core N" (§3.5's shared-design table) rather than a mechanism, the path can differ per platform. Through SBI, each arm and IPI enters firmware (role C, §1): a cost on S3's path and time S2 cannot see.
+
+**What is costly to add later.** *Reasoning:* the call ABI and the layout of the event page or ring are what every guest and the shim are built against; changing them breaks all of them. Whether interrupts reach guests through the core decides whether the core sees, and can record, every interrupt (S2).
+
+**Who decides.** M1.4 (the call ABI, the event page or ring); M1.1 (whether b exists under the chosen privilege model); M1.2 (the SBI firmware); M4 takes the first timer interrupt. *Reasoning, where the evidence leans:* c is the one option its own authors reported against (Xok §9.3).
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. synchronous calls | neutral: containment does not depend on the call style | helps: each call is an ordered entry the core sees | hinders: one entry per operation | neutral: a donated time slice must still be charged (*accounting*) |
+| B. events and rings | neutral: as A | hinders: ring contents change without core entries, so recording needs the notifications and ring state | helps: batches without entries (Xen §3.2) | helps: guest-supplied buffers charge work to the guest (Xen §3.2) |
+| C. polling | neutral: as A | hinders: what a poll sees depends on timing | helps: no interrupt cost (IX §3) | hinders: a polling guest holds its core; needs a backstop timeout (IX §4.5) |
+| a. via the core | helps: the core can mask or drop a crashing guest's interrupts | helps: every interrupt passes the core | hinders: an entry per interrupt | helps: the core can rate-limit interrupts |
+| b. direct by hardware | neutral: the core still routes interrupts while the guest is descheduled | hinders: interrupts reach a running guest unseen | helps: no core entry while running (Arrakis §3.6) | neutral: depends on the confinement in *DMA and the IOMMU* |
+| c. downloaded handlers | hinders: guest code runs in the core | neutral: handlers are code the core runs, so loggable, but add a path | neutral: speed came from upcalls instead (Xok §9.3) | hinders: hostile code in the core needs checking or sandboxing |
+
+### Leakage and interference
+
+**Options.**
+
+- **A. Named, not defended.** Isolation covers memory and authority only; timing channels and performance interference are out of scope.
+- **B. Flush on-core state at each switch between domains, padded to its worst-case time** (Ge et al. §3.2, Requirements 1 and 4). The L1 caches usually cannot be coloured, so they "must be flushed on a domain switch" (§2.3).
+- **C. Partition shared caches**: by page colouring in the frame allocator (Ge et al. §2.3), which "rules out sharing of physical frames between domains" (§3.2) and extends to the kernel's own data through a per-domain kernel clone (§3.3); or by hardware allocation, which here is single-vendor on x86_64 (AMD L3, §3.2) and fails (a) on riscv64 (Ssqosid, §3.4).
+- **D. Partition time**: a time-triggered domain schedule (seL4 manual §6.3), or guarantees with admission control (Nemesis §4, §6.2).
+- **E. Partition cores and device bandwidth**: dedicated cores (IX §3) and hardware rate limits per interface (Arrakis §4.7).
+
+Limits stated in the source: timing channels between hyperthreads are "inherent", so SMT is off or within one domain (Ge et al. §3.1); "No support for bandwidth partitioning exists on contemporary mainstream hardware" (§2.3, as of 2019). QEMU shows none of this (§3.5).
+
+**What is costly to add later.** *Reasoning:* C needs a frame allocator that knows colours and refuses to share frames across domains, and kernel data placed per domain; retrofitting it changes frame allocation and every shared kernel structure. An interface that offers frames shared between guests (zero-copy rings) conflicts with C. B needs a switch path whose time can be padded.
+
+**Who decides.** M1.4 (which resources are multiplexed, and whether a frame carries a colour); M3 (the frame allocator); M4 (scheduling between domains). Measurement needs hardware (§3.5); no chunk is scheduled for it. *Reasoning, where the evidence leans:* the source defends on-core and cache state only; SMT and the interconnect stay open, so against a hostile tenant (S4) present hardware allows a partial defence at best.
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. not defended | neutral: crashes are contained by other means | neutral: timing differences are not recorded anyway | helps: no flushing or partitioning cost | hinders: tenants can measure and slow each other |
+| B. flush and pad | neutral | helps: on-core state starts the same at each switch | hinders: every switch pays the padded flush | helps for on-core state, not shared caches or SMT |
+| C. partition caches | neutral | helps: less cross-guest cache state perturbs a run | hinders: less cache per guest, no shared frames for zero-copy | helps for shared caches; needs B as well |
+| D. partition time | hinders: a fixed schedule wastes slots a crashed guest leaves | helps: a fixed schedule is repeatable | hinders: slots add latency to packet handling | helps against timing through scheduling |
+| E. cores and rate limits | helps: a guest's load stays on its cores | helps: less interference | helps: the IX and Arrakis structure | helps against bandwidth crosstalk, not against shared-cache channels |
+
+### Alike cores and memory, and newer protection features
+
+**Options for cores.**
+
+- **A. Every core alike**: the core uses only features common to all cores. Client parts mix core types: Intel P- and E-cores (§3.2); RK3588, MT8195 and M1 (§3.3).
+- **B. A feature set per core**, read at boot on each core and used in placement.
+
+**Options for memory.**
+
+- **C. Uniform memory**: no placement by distance.
+- **D. Distance-aware placement**, from ACPI's SRAT, SLIT and HMAT (`acpi` 6.6 §5.2.16, §5.2.17, §5.2.29; from the table of contents, contents not read) or the devicetree. Coherence of device memory is in *DMA and the IOMMU*.
+
+**Options for newer protection features** (PKU and CET on x86_64, §3.2; MTE, PAuth, BTI and GCS on aarch64, §3.3; Zicfiss, Zicfilp and Ssnpm on riscv64, §3.4).
+
+- **E. The core uses none, but saves and restores each guest's state for them**, so guests may. MTE keeps a 4-bit Allocation Tag in memory for each 16-byte granule (`arm-arm` DDI 0487 M.d §D10.2; log "MTE tags"), so *reasoning:* a frame passed between guests carries tags the core must clear or the guest must expect.
+- **F. The core hardens itself with whichever optional features are present.** Several have no product source (§3.3, §3.4).
+- **G. An interface native to capability hardware (CHERI).** Speculative: not ratified or buyable as of the sources (§2).
+
+Confidential computing (SEV-SNP, TDX, RME) is not an option on the evidence here: SEV-SNP is absent from the AMD client dumps, TDX on client parts is unverified (§3.2), no product with RME was found (§3.3), and no riscv64 mechanism was found (§3.4). *Reasoning:* it would protect a guest from the core, which conflicts with S2 and with *interposition*.
+
+**What is costly to add later.** *Reasoning:* assuming alike cores puts feature checks in one place; moving to B later makes every check per core and adds placement to the scheduler. Per-guest state for E grows the saved context of every domain; adding a feature after the context layout is fixed changes it. D needs frames to carry a node from the first allocator.
+
+**Who decides.** M1.1 (the mode the core runs in, which decides what state it must save); M1.4 (whether cores and frames are named with their type or node); M1.2 (how the hardware is described at boot: ACPI or devicetree). Which features to use is for later ADRs.
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. alike cores | neutral | helps: one feature set to replay against | hinders: on hybrid parts, the fast cores' features go unused | neutral |
+| B. per-core features | neutral | hinders: a run replayed on another core type can differ | helps: work goes to the cores that suit it | neutral |
+| C. uniform memory | neutral | neutral | hinders: remote memory on multi-node machines adds latency | neutral |
+| D. distance-aware | neutral | hinders: placement depends on load, so it must be recorded | helps: memory near the NIC's cores | helps: tenants can be kept to their own nodes |
+| E. guests use features | helps: guest kernels can use MTE or CET to find their own bugs | hinders: more per-guest state to record | neutral: a save and restore cost per switch | hinders: feature state left uncleared leaks between guests |
+| F. core hardens itself | helps: a core bug is harder to exploit | neutral | hinders: small per-entry costs | helps: a smaller attack surface in the core |
+| G. capability hardware | neutral: no hardware to run on | neutral: as S1 | neutral: as S1 | neutral: as S1 |

@@ -55,7 +55,7 @@ One dispatch and one commit each.
 
 ### Step 7: expensive decisions, first group (R5)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§4)
 - **Change:** multicore structure; DMA and the IOMMU; revocation; calls, events and interrupt delivery; leakage and interference; alike cores and memory, and newer protection features. Each: options, what is costly to add later, who decides, and each option's effect on S1 to S4 with the reason.
 - **Verify:** also all six entries have all four parts, and S1 to S4 appear for every option.
