@@ -79,7 +79,7 @@ One dispatch and one commit each.
 
 ### Step 10: measuring and verifying (R9)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§5)
 - **Change:** short entries on tracing and repeatable runs for comparing designs, and on what leaves verification possible, without setting M1.3's policy.
 - **Commit:** `docs(research): measuring and verifying (M1.7)`
