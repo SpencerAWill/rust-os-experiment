@@ -4,7 +4,7 @@ Status: Accepted (2026-12-04), in [M1.7](../chunks/m1.7-goals-hardware-baseline/
 
 ## Context
 
-The project builds an exokernel, library OSes or other kernels on it, and a shim. Before the privilege model (M1.1), the boot stack (M1.2), the testing and `unsafe` policy (M1.3) and the interface (M1.4) are chosen, they need fixed goals to be judged against, a stated minimum CPU per architecture, and a statement of what any design has to trust. The note gathers the evidence: prior work (§2), hardware per architecture with each feature labelled and checked (§3), the decisions that are expensive to reverse with their options (§4), and measuring and verifying (§5).
+The project builds an exokernel, library OSes or other kernels on it, and a shim. Before the privilege model (M1.1), the boot stack (M1.2), the testing and `unsafe` policy (M1.3) and the interface (M1.4) are chosen, they need fixed goals to be judged against, a stated minimum CPU per architecture, and a statement of what any design has to trust.
 
 ## Decision
 
@@ -35,7 +35,7 @@ Multicore, forced revocation of memory and shared devices are designed for, not 
 
 **Not attempted,** until a later ADR says otherwise: 32-bit; compatibility with existing software in the core (a guest or a layer above may provide it); stable interfaces; a daily-use desktop; a commitment to formal verification or security certification (the design tries not to rule verification out); defence against physical attacks. Confidential computing, full virtual machines and GPUs or accelerators stay open options.
 
-**Minimum CPU rule.** A recent feature is required when it makes the core simpler or safer, or keeps a role-2 option open, and only if (a) it works in a QEMU setup this project can run, on the M4 Pro or in CI (TCG counts), and (b) processors that can be bought have it from at least two independent vendors outside server hardware (desktop, laptop, phone, development board or other), on each architecture that requires it. For x86_64 that means Intel and AMD; on aarch64 and riscv64, independent means two SoC vendors, even if they license the same core designs. A server-only or single-vendor feature stays optional. A required feature checked from documentation only, or present in QEMU but not yet exercised by code of ours, is *provisional* until the chunk the note names exercises it. The shared design depends on no feature unless each architecture has it or a stated alternative.
+**Minimum CPU rule.** A recent feature is required when it makes the core simpler or safer, or keeps a role-2 option open, and only if (a) it works in a QEMU setup this project can run, on the M4 Pro or in CI (TCG counts), and (b) processors that can be bought have it from at least two independent vendors outside server hardware (desktop, laptop, phone, development board or other), on each architecture that requires it. For x86_64 that means Intel and AMD; on aarch64 and riscv64, independent means two SoC vendors, even if they license the same core designs. A server-only or single-vendor feature stays optional. A required feature is *provisional* until the chunk the note names exercises it when its QEMU check is documentation only, or when it is a device or timer QEMU provides that no code of ours has programmed; a CPU feature or mode that QEMU's realised CPU or generated devicetree reports present counts as measured. This is wider than the M1.7 spec (§4.2), which makes only documentation-only checks provisional (the note, §3.1). The shared design depends on no feature unless each architecture has it or a stated alternative.
 
 **Minimum CPU** (the note, §3.5; each feature sourced in §3.2 to §3.4):
 
@@ -49,11 +49,11 @@ Virtualization features (VMX with EPT, SVM with nested paging, EL2 with stage 2,
 
 - AMD's SMEP and SMAP rest on third-party CPUID dumps, and its I/O APIC and MSI delivery on its manual and one laptop's boot log. How the core calibrates its timer on an AMD client machine is open, for the first chunk that takes a timer interrupt.
 - On aarch64, execute-never and the 48-bit address space rest on the architecture manual, not product sources; whether products implement the 4 KB translation granule was not checked.
-- Requiring GICv3 excludes the Raspberry Pi 5 and bare-metal Apple silicon.
+- Requiring GICv3 excludes the Raspberry Pi 5, and Apple M1 and M2 running bare-metal (later Apple chips were not checked).
 - Requiring a PLIC excludes the SpacemiT K3, the one part found with RVA23, the H extension, AIA and an IOMMU. The PLIC is revisited when AIA has a second vendor.
 - How riscv64 arms its timer and sends inter-processor interrupts (Sstc, SBI TIME, SBI IPI, ACLINT or IMSIC) is not settled: no product source names the SBI extensions vendor firmware implements. The shared design depends on "arm a timer on this core" and "interrupt core N", chosen at boot; the boot stack is M1.2's.
 
-What the shared design may depend on, and what it may not, is the note's §3.5 table. In particular it may not assume an IOMMU or interrupts a device cannot forge: those are optional on aarch64 and riscv64.
+What the shared design may depend on, and what it may not, is the note's §3.5 table. In particular it may not assume an IOMMU, which is optional on aarch64 and riscv64, or interrupts a device cannot forge, which are optional on all three.
 
 **Trusted components**, stated as roles that hold whatever boot path M1.2 chooses (the note, §1; examples there):
 
