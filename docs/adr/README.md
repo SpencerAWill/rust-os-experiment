@@ -15,3 +15,4 @@ Accepted ADRs are not rewritten to change the decision; a new ADR supersedes the
 |---|---|---|
 | [`0001-licence-and-originality.md`](0001-licence-and-originality.md) | `MIT OR Apache-2.0`; no copied code; AI conversations are sources of ideas, not code; allowed dependency licences | Accepted |
 | [`0002-unsafe-policy-undecided.md`](0002-unsafe-policy-undecided.md) | The `unsafe` policy is set by an M1 chunk before any kernel code | Accepted (placeholder) |
+| [`0003-goals-and-minimum-hardware.md`](0003-goals-and-minimum-hardware.md) | Goal roles, reference scenarios S1 to S4 as tests, the minimum CPU rule and minimum per architecture, trusted components as roles; a design that rules out a role-2 goal or scenario needs a new ADR | Accepted |

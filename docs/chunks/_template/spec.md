@@ -42,6 +42,7 @@ Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www
 - **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
 - **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
 - **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
+- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
 - **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on -->
 - **Testing level:** <!-- host unit tests, QEMU, real hardware -->
 - **Performance:** <!-- what is measured, against which baseline -->
