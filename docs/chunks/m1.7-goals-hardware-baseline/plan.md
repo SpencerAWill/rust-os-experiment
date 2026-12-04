@@ -142,3 +142,4 @@ Three parts, in order.
 
 - The note's entry in `docs/research/README.md` was added in step 1, not step 12: `check-docs`, part of every step's verify, fails without it.
 - Step 6 also edits §3.2 and §3.3: writing §3.5 found three gaps in their lists (aarch64 execute-never, the x86_64 device-interrupt path, aarch64 virtual address width), which the minimum CPU needs. They are closed in step 6's fix round, not carried as open.
+- The note has no `## Corrections` heading, although §1 fixes one: no claim of the note itself was found wrong after it was written, so the heading would be empty (review-spec, nit).
