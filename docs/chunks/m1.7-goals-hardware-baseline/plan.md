@@ -47,7 +47,7 @@ One dispatch and one commit each.
 
 ### Step 6: minimum CPU, testing and first boards (R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§3.5)
 - **Change:** the proposed minimum per architecture in one table; features the shared design may depend on, with the alternative where an architecture lacks one; what is testable on the M4 Pro and in the existing CI; candidate first boards as of the note's date.
 - **Verify:** also every required row traces to §3.2 to §3.4.
@@ -141,3 +141,4 @@ Three parts, in order.
 ## 5. Deviations
 
 - The note's entry in `docs/research/README.md` was added in step 1, not step 12: `check-docs`, part of every step's verify, fails without it.
+- Step 6 also edits §3.2 and §3.3: writing §3.5 found three gaps in their lists (aarch64 execute-never, the x86_64 device-interrupt path, aarch64 virtual address width), which the minimum CPU needs. They are closed in step 6's fix round, not carried as open.
