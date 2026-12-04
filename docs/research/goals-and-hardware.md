@@ -759,3 +759,126 @@ Confidential computing (SEV-SNP, TDX, RME) is not an option on the evidence here
 | E. guests use features | helps: guest kernels can use MTE or CET to find their own bugs | hinders: more per-guest state to record | neutral: a save and restore cost per switch | hinders: feature state left uncleared leaks between guests |
 | F. core hardens itself | helps: a core bug is harder to exploit | neutral | hinders: small per-entry costs | helps: a smaller attack surface in the core |
 | G. capability hardware | neutral: no hardware to run on | neutral: as S1 | neutral: as S1 | neutral: as S1 |
+
+### Accounting of kernel memory and CPU time
+
+**Options for kernel memory.**
+
+- **A. The caller supplies it.** Kernel objects are made only by retyping untyped memory the caller holds, so there are "no arbitrary resource limits in the kernel apart from those dictated by the hardware" (seL4 manual §2.4); scheduling contexts are made the same way (§6.1.10).
+- **B. A kernel heap, with every use charged to an owner and capped.** The exokernel associates "all resource consumption" with an environment (1995, p. 7); no system in §2 documents a capped kernel heap, so the cap has no prior-work citation here.
+- **C. Guarantees reserved up front, with admission control**, as Nemesis does for frames: the sum of guarantees must fit in memory (§6.2).
+- **D. A global kernel heap, not charged to anyone.** No system in §2 is cited for it; it is listed because it is what the others are measured against.
+
+**Options for CPU time.**
+
+- **a. Budget and period per scheduling context** (seL4 manual §6.1.8), with no admission test in the kernel; a call to a passive server lends the caller's scheduling context and the reply returns it (§6.1.11).
+- **b. Time slices with an excess-time penalty**: a slice overrun is paid for by forfeiting a later slice, and past a threshold "the environment is destroyed" (exokernel 1995, p. 7); a protected control transfer donates the slice (p. 8).
+- **c. A fixed time-triggered schedule of domains** (seL4 manual §6.3).
+- **d. Guarantees with admission control** (Nemesis §4, §6.2).
+
+**Work the core does for a guest.** Xen takes buffers from the guest so that buffer management is "accounted to the appropriate domain" (Xen §3.2), and its round-robin packet and disk schedulers share the work between domains (§3.3.5, §3.3.6). *Reasoning:* interrupt handling, revocation (*Revocation*) and TLB shootdown (*Multicore structure*) are also work done for someone; whether each is charged to the guest that caused it, to the guest that was running, or to no one is part of the choice. Time in role B (SMM, M-mode) is invisible to the core on x86_64 and, without Sstc, on riscv64 (§1), so no option can charge it.
+
+**What is costly to add later.** *Reasoning:* A changes the interface of every call that creates kernel state, since each must name the memory it uses; adding it after guests are built against calls that allocate silently means changing all of them. Moving from D to any other option means finding every kernel allocation and giving it an owner. For CPU, b and a differ in whether time is a recurring right (a budget) or a slice handed round; donation on calls (a, b) fixes who pays for a server's work, which every call path must carry. C and d need admission control at the first allocator, as the floor in *Revocation* does.
+
+**Who decides.** M1.4 (whether kernel memory and CPU time are resources the interface hands out, and the call shape that follows); M3 (the frame allocator and domain creation); M4 (scheduling between domains, and taking the CPU back from a looping guest, decided for this project in §1). *Reasoning, where the evidence leans:* A is the one option in §2 whose source states it removes kernel resource exhaustion as a denial-of-service path (seL4 manual §2.4), which matches role 2's "accounted to someone" (§1); its cost is in the interface, which is M1.4's.
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. caller supplies kernel memory | helps: a crashing guest exhausts only its own memory | neutral: allocation is an explicit call, recorded like any other | neutral: allocation is off the data path | helps: no shared kernel pool to exhaust (seL4 manual §2.4) |
+| B. charged heap | helps: as A, if the cap holds | neutral: as A | neutral: as A | hinders: the heap is still shared, so fragmentation and its locks cross tenants |
+| C. reserved guarantees | helps: a guest's floor survives others' load | helps: the same reservation on every run | hinders: memory held for guarantees is idle when unused | helps: a tenant cannot take another's guarantee (Nemesis §6.2) |
+| D. uncharged heap | hinders: a misbehaving guest can exhaust kernel memory for all | neutral | helps: no accounting cost | rules out a bound on kernel memory per tenant |
+| a. budget and period | helps: a looping guest stops at its budget | hinders: budget expiry depends on timing, an input to record | helps: a server can be given a high share | helps: a tenant cannot exceed its budget (§6.1.8) |
+| b. slices with penalty | helps: an overrunning guest pays, then is destroyed | hinders: as a | neutral: round-robin slices give no priority to the server | helps: bounded overrun; destruction may be too blunt for a slow but honest tenant |
+| c. fixed schedule | hinders: slots of a crashed guest go unused | helps: the schedule is the same on every run | hinders: a packet waits for its guest's slot | helps against timing through scheduling (*Leakage and interference*) |
+| d. guarantees with admission | helps: as C | helps: as C | hinders: admission refuses work that would fit on average | helps: as C |
+
+### Device sharing
+
+The *DMA and the IOMMU* entry left two parts here: devices shared between guests, and interrupts a shared device cannot forge.
+
+**Options.**
+
+- **A. The device shares itself**: SR-IOV virtual functions or queues, each given to a guest and confined by the IOMMU, with filters and rate limits set by the core (Arrakis §3, §3.4, §4.7).
+- **B. A device, or its queues, dedicated to one guest**, with a control plane assigning them (IX §3). *Reasoning:* guests then share the device's service by message to its owner, not the device.
+- **C. The core multiplexes**, checking each operation: downloaded packet filters (exokernel 1995, pp. 4-5), shared abstractions moved into the kernel (Xok §3.2), or a virtual firewall-router in the hypervisor whose rules a control domain sets (Xen §3.3.5); Xen's disk requests are translated and checked in the hypervisor and served round-robin (§3.3.6).
+- **D. A driver guest or server owns the device and serves the others**, as Nemesis moves drivers out of the kernel (§5) and Barrelfish delivers interrupts to user-space drivers (§4.3).
+
+**Hardware.** A needs SR-IOV, or a device with queues per guest, and an IOMMU (Arrakis §3); the IOMMU is required only on x86_64 and covers few devices on the aarch64 and riscv64 parts examined (§3.5). Arrakis's disk controller had no SR-IOV, so disks had no capability protection (Arrakis §3.9). QEMU 11.1.3's `nvme` device has an `sriov_max_vfs` property (default 0), and `igb` (Intel 82576) is offered on all three architectures (measured here, log "SR-IOV in QEMU"); whether their virtual functions work under each machine was not tried. **Interrupts a shared device cannot forge** need the device identified at the interrupt controller: interrupt remapping on x86_64 (Intel available, AMD unverified, §3.2), the ITS on aarch64 (optional, refused under HVF, §3.3), IMSIC with an IOMMU on riscv64 (one vendor, §3.4). *Reasoning:* under A each virtual function signals its own guest only if this hardware is present; under C and D the trusted owner takes the interrupt and forwards it, so forging is a question only for the owner.
+
+**What is costly to add later.** *Reasoning:* the choice decides whether a guest's device interface is the device's own registers (A, B) or a protocol the core or a server defines (C, D). Guests written against one do not run against the other without a driver in between. C puts device-specific checking code in the core, which grows the trusted base each time a device class is added; D adds a guest whose failure takes the device from every guest sharing it (*Failure and restart*). Interrupt confinement for A must be in the interrupt routing from the start, since a device given out without it can signal any vector.
+
+**Who decides.** M1.4 (how devices are multiplexed and named, and whether a device or a queue is the unit); M3 or M4, whichever gives a guest its first device; hardware checks come later, since QEMU shows the devices exist, not their isolation (§3.5). Decided for this project (§1): shared devices are designed for, not demonstrated. *Reasoning, where the evidence leans:* prior work found that sharing without a trusted server needs hardware (§2, findings), and that hardware is optional on two of the three architectures, so the hardware supports A where it exists and C or D elsewhere; B avoids sharing rather than providing it.
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. device shares itself | helps: each guest's function fails alone | hinders: device writes and interrupts reach guests without the core (*interposition*) | helps: the guest drives its function directly (Arrakis §3) | helps where SR-IOV, the IOMMU and interrupt identification all exist; rules out sharing a device without them |
+| B. dedicated device or queues | helps: a crashing guest owns only its device | hinders: as A | helps: the structure IX measured (§3) | rules out sharing one device between tenants |
+| C. core multiplexes | hinders: device code in the core can crash it | helps: every operation passes the core | hinders: an entry and a check per operation | helps: one check point; the core's checking code is attack surface and a crosstalk source (Nemesis §5) |
+| D. driver guest or server | helps: a driver crash leaves the core running | helps: requests pass one place that can record them | hinders: each operation crosses into the server | helps: the server is outside the core, but shared and trusted by all its clients |
+
+### Authority at boot
+
+What the core receives is set by role A (§1): the memory map, the hardware description (ACPI or devicetree) and the machine state at hand-off. What it may not use is set by roles B and C: UEFI runtime memory "must be reserved and not used by the OS" (`uefi` 2.11 §2.2.2), PMP may hide firmware memory from it on riscv64, and ACPI AML runs with read and write access to memory, I/O and PCI configuration (`acpi` 6.6, Introduction, p. lxiii); these are sourced in §1.
+
+**Options for handing out authority.**
+
+- **A. An initial guest receives all of it and divides it.** seL4 hands "all remaining memory to the initial thread" as untyped capabilities (manual §2.4); its CNode holds capabilities "to all available global resources" (§9.1), including a single IRQControl capability from which interrupt handlers are made (§8.2.1), I/O port control on x86 (§8.2.2), the IOMMU's IOSpace (§8.2.3) and SMMU stream control on Arm (§8.3.1); a boot information frame tells it where they are (§9.2). CHERI gives firmware capabilities for the whole address space at boot, each later stage deriving narrower ones (TR-941 §2.3).
+- **B. A privileged control guest, created at boot, alone holds the core's control interface** to create domains and set their memory, CPU and device access (Xen §2.3), and builds new domains itself (§3.4).
+- **C. The core divides authority itself, from a static description in its image.** No system in §2 is cited for it; seL4's time-triggered domain schedule is fixed at compile time (manual §6.3), which is one part of it.
+- **D. The core keeps allocation policy**, as the 1995 exokernel's kernel "controls the allocation and revocation of these resources" while library OSes manage them (p. 4).
+
+**Firmware services after boot.** *Reasoning:* role C services (UEFI runtime, ACPI AML, PSCI, SBI) act on shared hardware, so whoever may call them holds authority over all guests. Under A or B the question is whether the initial or control guest may call them directly or only through the core. On riscv64 the timer and IPI may be SBI calls (*Calls, events and interrupt delivery*), so the core needs them for itself.
+
+**What is costly to add later.** *Reasoning:* A and B make the initial or control guest part of the trusted base for every guest it creates; moving to C later means the core must take over parsing configuration, which A and B were chosen to keep out. Under A every resource must be a capability the initial guest can hold, including interrupts and I/O ports (seL4 manual §8.2.1, §8.2.2); a resource left out of the boot hand-out has no owner and needs a new mechanism. Which of ACPI or devicetree the core parses fixes code in the trusted base.
+
+**Who decides.** M1.2 (the boot stack: what firmware hands over, and whether ACPI or devicetree); M1.1 (the mode the core runs in, which decides which firmware calls it can intercept); M1.4 (whether authority is represented as capabilities a guest can divide). M3 builds domain creation (roadmap). *Reasoning, where the evidence leans:* A is the structure two sources in §2 describe in detail (seL4, CHERI), and it keeps policy out of the core, which matches role 1 (§1); it leaves the initial guest as trusted as the core.
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. initial guest divides | helps: changing the boot policy means changing a guest, not the core | neutral: the hand-out is a sequence of calls that can be recorded | neutral: off the data path | helps if the initial guest is trusted and small; it holds everything until it gives it away |
+| B. control guest | helps: as A | neutral: as A | neutral: as A | hinders: the control guest stays privileged after boot, so it is an attack target for the life of the machine (Xen §2.3) |
+| C. static description in the core | hinders: each new layout needs a core rebuild | helps: the same layout on every boot | neutral | helps: no privileged guest; the configuration is fixed and reviewable |
+| D. core keeps policy | hinders: policy changes are core changes, against role 1 | neutral | neutral | neutral: depends on the policy's correctness |
+
+### Failure and restart
+
+**Of a guest.**
+
+- **A. Destroy and reclaim**, as the exokernel destroys an environment over its excess-time threshold (1995, p. 7) and Nemesis kills a domain that misses a revocation deadline and reclaims its frames (§6.2).
+- **B. Deliver the fault to a handler the guest names**, which may restart it. seL4 sends faults as messages to a thread's exception handler (manual §6.2); with no handler "the kernel will pause the thread and it will not run again" (§6.1.13.1); with MCS a timeout handler lets a passive server "recover from malicious or untrusted clients whose budget expires" while it serves them (§6.1.13.2), and the fault reports the time consumed (§6.2.6).
+- **C. Recover a component in place**, in stages: clean up the failed task, respawn it, then replace corrupted cells (Theseus §6.2), recovering from 69% of observable failures in its fault-injection test (§7.2). This works inside one language-isolated system (Theseus §8), so it applies inside a guest or a trusted component, not between guests.
+
+**Of a driver.** *Reasoning:* restarting a driver is restarting a guest plus two things a driver has that others do not: DMA in flight and interrupts routed to it. With an IOMMU, unmapping its IOSpace stops its device's DMA to memory (seL4 manual §8.2.3); without one, the device may still write wherever its descriptors point (*DMA and the IOMMU*, option B). IX detects a dataplane thread holding the CPU over about 10 ms, marks it non-responsive and notifies the control plane (§4.5); Xok's wakeup predicates make sure "a buggy or crashed process will not hang a correctly behaved one" (§3.3). Whether a device can be reset alone is a property of the device and bus, which no section here has checked.
+
+**Of the core.** *Reasoning:* no source in §2 describes containing a fault in the core itself; Theseus's recovery covers its own components, which are its kernel, because there is one address space (§6.2). The options are a panic that stops the machine, or a reboot that restarts all guests. Which one changes what an S1 user sees, not what survives.
+
+**What is costly to add later.** *Reasoning:* restart needs the state that must be cleaned up to be findable from the failed party: its frames, capabilities, kernel objects, interrupt routes and IOMMU mappings. This is the same bookkeeping as forced revocation (*Revocation*) and as charging (*Accounting*), and is as hard to add late. Fault delivery (B) is part of the call and event ABI (*Calls, events and interrupt delivery*): who receives a fault, and in what message, is fixed for every guest. A server that fails mid-request leaves its clients waiting, so call paths need a timeout or error return from the first version (seL4 manual §6.1.13.2; IX §4.5).
+
+**Who decides.** M1.4 (fault delivery and what restarting a domain means in the interface); M1.3 (how failure paths are tested, for example by fault injection as Theseus did, §7.2); M3 (reclaiming a destroyed domain's resources); M4, which shows one guest's crash leaving the other running (decided for this project, §1). *Reasoning, where the evidence leans:* A and B combine: seL4 and Nemesis both have a fallback that removes the guest after the handler or deadline. The driver case leans on the IOMMU again, which is optional on two architectures (§3.5).
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. destroy and reclaim | helps: the crashing guest goes; others keep running | helps: destruction is an event the core sees | hinders: a restarted guest loses its connections and warm state | helps: needs nothing from the guest |
+| B. fault to a handler | helps: a supervisor can restart the guest, keeping evidence for debugging | helps: faults are messages that can be recorded | neutral: off the data path unless faults are common | hinders: a hostile guest's handler must not be trusted; the fallback is A |
+| C. in-place component recovery | helps inside one guest written for it | neutral: recovery is internal to the guest | helps: state that survives recovery need not be rebuilt | neutral: does not apply between mutually hostile guests (Theseus §8) |
+
+### Physical names visible to guests
+
+Added because §2's sources split on it and it is part of the interface every guest is built against: the 1995 exokernel exports physical names (pp. 3-4) and Xen exposes real machine addresses so guests can use superpages and page colouring (Xen §1, §3.3.4), while Dune gives a process guest-physical addresses through the EPT (Dune §3). *Leakage and interference* option C (colouring) and *DMA and the IOMMU* (device addresses) both depend on it.
+
+**Options.**
+
+- **A. Physical addresses visible to guests**, which keep their own mapping from the contiguous memory they assume to the frames they hold (Xen §3.3.4; exokernel 1995, pp. 3-4). seL4 frame capabilities also answer a GetAddress request with the physical address (manual §7.1.2).
+- **B. Guest-physical addresses translated by hardware**, a second stage of translation managed by the core (Dune §3, the EPT). Second-stage translation (EPT, nested paging, EL2 stage 2, the H extension) is assessed per M1.1 option and required on no architecture (§3.5), so B exists only under an M1.1 option that runs guests with virtualization hardware.
+- **C. Opaque frame names**, with the physical address withheld. No system in §2 is cited for it.
+
+**What is costly to add later.** *Reasoning:* guests built on A put physical addresses in their page tables and device descriptors; moving them to B or C means a translation they did not expect. Moving from C to A later exposes information the interface had hidden. Colouring needs the guest or the core to know a frame's physical address bits.
+
+**Who decides.** M1.4 (how frames are named); M1.1 (whether B exists).
+
+| Option | S1, kernel lab | S2, record and replay | S3, fast server | S4, hostile tenants |
+|---|---|---|---|---|
+| A. physical addresses visible | helps: a guest kernel sees the machine as it is | hinders: a replay must get the same frames, or translate addresses in the recording | helps: superpages and device addresses without translation (Xen §1) | hinders: *reasoning:* physical addresses tell a tenant where its frames sit in shared caches, the placement colouring controls (Ge et al. §2.3) |
+| B. hardware translation | neutral | helps: a replay can map the same guest-physical layout onto other frames | hinders: two-level page walks cost more (Dune §6.1) | helps: placement is hidden from the guest |
+| C. opaque names | hinders: guest kernels that need addresses for devices must ask the core | helps: as B | hinders: device addresses need a core call | helps: as B |

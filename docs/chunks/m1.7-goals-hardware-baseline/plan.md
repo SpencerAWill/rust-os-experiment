@@ -63,7 +63,7 @@ One dispatch and one commit each.
 
 ### Step 8: expensive decisions, second group (R5)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§4)
 - **Change:** the same for: accounting of kernel memory and CPU time; device sharing; authority at boot; failure and restart. Add any further entry the research found.
 - **Verify:** as step 7, for these entries.
