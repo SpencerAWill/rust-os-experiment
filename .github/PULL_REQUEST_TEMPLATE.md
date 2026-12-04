@@ -11,6 +11,10 @@
 
 <!-- What does this change, and why? Link the issue if there is one ("Closes #N"). -->
 
+## Walkthrough
+
+<!-- If the diff against `main` has any `.rs` file (spikes, tests, `xtask` and chores included), a short guide for the maintainer to understand the code: the path through it (entry point, then what calls what), the rules the design relies on (invariants, ordering, what each `unsafe` block assumes), anything surprising, and the file and item to start reading at. Update it if the code changes before the merge. It asks the maintainer nothing. Otherwise write "None". Rule: docs/workflow.md, "The walkthrough". -->
+
 ## Reviews
 
 <!-- One line each: the result, and the agent file that did it (.claude/agents/), or `n/a: <reason>`. See CONTRIBUTING.md, "Reviews before a pull request". Keep the list for the chunk's kind and delete the other. -->

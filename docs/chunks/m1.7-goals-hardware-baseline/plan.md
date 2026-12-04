@@ -111,7 +111,7 @@ Three parts, in order.
 
 ### Step 14: the walkthrough (R12)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/workflow.md`, `.claude/skills/chunk/stages/7-close-out.md`, `.github/PULL_REQUEST_TEMPLATE.md`
 - **Test first:** `grep -il walkthrough` on the three files lists none.
 - **Change:** spec §4.7. The format lives in the template's `## Walkthrough` section; `workflow.md` states the rule once; stage 7 says when to write, update and point to it. Chores open their pull request from the same template, so `SKILL.md` is unchanged. If the skill file cannot be written, give the maintainer the exact change.
