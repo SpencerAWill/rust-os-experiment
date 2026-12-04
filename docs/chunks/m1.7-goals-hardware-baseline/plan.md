@@ -71,7 +71,7 @@ One dispatch and one commit each.
 
 ### Step 9: interposition and scenario conflicts (R5, R10)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§4)
 - **Change:** the interposition entry as spec §4.2 defines it, per architecture, ending in numbered questions for M1.4; then `### Where the scenarios conflict` across all entries.
 - **Verify:** also each of the five nondeterminism sources is answered on all three architectures, with fault injection, the permission firewall and per-guest cost.
