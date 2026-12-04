@@ -13,7 +13,7 @@
 
 ## Walkthrough
 
-<!-- If the diff against `main` has any `.rs` file (spikes, tests, `xtask` and chores included), a short guide for the maintainer to understand the code: the path through it (entry point, then what calls what), the rules the design relies on (invariants, ordering, what each `unsafe` block assumes), anything surprising, and the file and item to start reading at. Update it if the code changes before the merge. It asks the maintainer nothing. Otherwise write "None". Rule: docs/workflow.md, "The walkthrough". -->
+<!-- A short guide for the maintainer to understand the code: the path through it (entry point, then what calls what), the rules the design relies on (invariants, ordering, what each `unsafe` block assumes), anything surprising, and the file and item to start reading at. When it is needed, and "None" otherwise: docs/workflow.md, "The walkthrough". -->
 
 ## Reviews
 
