@@ -94,7 +94,7 @@ Three parts, in order.
 
 ### Step 12: open questions and other documents (R8, R10)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/research/open-questions.md`, the seed notes with checked claims, `docs/research/README.md`, `docs/roadmap.md`
 - **Change:** spec §4.5, using the logged seed-claim lists; M1.4's row takes the interposition questions.
 - **Verify:** a table in `log.md` pairs every §4 entry and every other open question in the note with its row in `open-questions.md`, none unpaired; each logged seed claim is replaced or listed under Corrections; `cargo xtask check-docs` passes.

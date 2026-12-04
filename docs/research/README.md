@@ -9,7 +9,7 @@ Status: Living (2026-11-17). Research notes: what was surveyed, what it suggests
 
 ## Contents
 
-- [`open-questions.md`](open-questions.md): the ranked questions M1 answers, each mapped to its chunk. **Start here.**
+- [`open-questions.md`](open-questions.md): the ranked questions M1 answers, each mapped to its chunk, and who answers each open question in `goals-and-hardware.md`. **Start here.**
 - [`goals-and-hardware.md`](goals-and-hardware.md): what the exokernel is for, the decisions that would be expensive to reverse, and the hardware the design may assume.
 - [`architecture-landscape.md`](architecture-landscape.md): kernel architectures and design ideas surveyed, which ones conflict, exokernel versus hypervisor, and "layers" versus planes.
 - [`shim-layer.md`](shim-layer.md): the interposition layer between a hypervisor and the exokernel: candidate features, claimed costs, names, and the proposed placement.
@@ -25,4 +25,4 @@ Status: Living (2026-11-17). Research notes: what was surveyed, what it suggests
 2. The chunk writes or extends a note here, every claim cited, and reviewed by `review-sources`.
 3. If it decides something, the same pull request adds an ADR that cites the note.
 
-The six seed notes above came from one AI conversation and carry its provenance line. A research chunk that checks a claim replaces it with the cited version, or marks it wrong in the note's Corrections section.
+The six seed notes above came from one AI conversation and carry its provenance line; M1.7 checked some of their claims. A research chunk that checks a claim replaces it with the cited version, or marks it wrong in the note's Corrections section.

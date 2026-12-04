@@ -6,7 +6,7 @@ Status: Reference: not a decision (2026-11-17).
 
 ## Architectures and what the compiler does not cover
 
-Targets: x86_64, aarch64 and riscv64. Rust's bare-metal targets (`x86_64-unknown-none`, `aarch64-unknown-none`, `riscv64gc-unknown-none-elf`) generate the instructions, but the ISA manuals are still needed for everything the compiler does not do: privilege levels and their registers, page-table formats, exception and interrupt entry, timers, interrupt controllers (APIC, GIC, PLIC/AIA), the system-call or trap instruction and its register conventions, and memory ordering. Also needed: the boot protocol, ACPI (x86, some aarch64) or device trees (aarch64, riscv64), UEFI, PCIe, VirtIO, and the RISC-V SBI.
+Targets: x86_64, aarch64 and riscv64. Rust's bare-metal targets (`x86_64-unknown-none`, `aarch64-unknown-none`, `riscv64gc-unknown-none-elf`) generate the instructions, but the ISA manuals are still needed for everything the compiler does not do: privilege levels and their registers, page-table formats, exception and interrupt entry, timers, interrupt controllers (APIC, GIC, PLIC/AIA), the system-call or trap instruction and its register conventions, and memory ordering. Also needed: the boot protocol, ACPI (x86, some aarch64) or device trees (aarch64, riscv64), UEFI, PCIe, VirtIO, and the RISC-V SBI (`riscv-sbi` 3.0 ch. 1).
 
 ## Bootloader
 
@@ -28,10 +28,14 @@ All the software layers can be Rust: user space, microkernels, the exokernel, a 
 - Nothing touches the Mac's own boot; a crashed kernel only resets the VM.
 - The usual pattern is `cargo xtask build/run --arch <arch>`: compile each binary for its target, build the boot image, start QEMU with the right flags. Headless tests exit QEMU with a status through a debug-exit device (`isa-debug-exit` on x86) or semihosting, so CI can run them.
 - Debugging: serial logging from the first instruction, a panic handler with file and line, and QEMU's GDB stub.
-- To verify in M1.1: whether QEMU with HVF exposes EL2 (nested virtualization) to a guest on an M4 Pro, which matters if the exokernel uses the virtualization extensions. This is a spike candidate.
+- Whether QEMU with HVF exposes EL2 (nested virtualization) to a guest on an M4 Pro: it does, with `-M virt,virtualization=on` (measured in M1.7, [goals-and-hardware](goals-and-hardware.md) §3.3; [dev-environment](dev-environment.md)).
 
 ## Corrections
 
 - The conversation's sizes and times (bootloader sizes, "days instead of years" for VirtIO drivers) are unsourced.
 - "UTM is a front end to the same" does not mean that installing UTM gives QEMU: the UTM cask ships QEMU only as frameworks inside `UTM.app`, and no `qemu-system-*` was on `PATH` until `brew install qemu` (measured on 2026-11-27, [M0.1 log](../chunks/m0.1-dev-environment/log.md); [dev-environment §1](dev-environment.md#1-host-tools)).
 - The x86_64 EDK2 image cannot be given with `-bios`: `qemu-system-x86_64 -bios /opt/homebrew/share/qemu/edk2-x86_64-code.fd` exits 1 with `could not load PC BIOS`, while `-M q35 -drive if=pflash,format=raw,readonly=on,file=<edk2-x86_64-code.fd>` reaches the UEFI shell (QEMU 11.1.3, measured on 2026-11-27, [M0.1 log](../chunks/m0.1-dev-environment/log.md); [dev-environment §2](dev-environment.md#the-x86-uefi-image-must-be-pflash)). The aarch64 image does boot with `-bios`.
+- Checked in M1.7: the aarch64 interrupt controller is not always a GIC; Apple silicon uses its own AIC (Linux devicetrees; [goals-and-hardware](goals-and-hardware.md) §3.3).
+- Checked in M1.7: microcode exists and is loaded by firmware (`intel-sdm` 325462-093 Vol. 3A §12.11); that it is vendor-signed was not checked.
+- Checked in M1.7: "near-native speed" under HVF was not measured. QEMU's three architectures and HVF for aarch64 only were confirmed with `-accel help` ([goals-and-hardware](goals-and-hardware.md) §3.2 to §3.4).
+- Checked in M1.7: semihosting "is only available using TCG emulation" (QEMU `docs/about/emulation.rst`, 11.1.3), so a test that exits through it cannot run under HVF.

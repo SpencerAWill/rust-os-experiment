@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: Accepted (2026-11-17); amended by [M0.2](chunks/m0.2-process-sync/spec.md) (2026-11-27). The milestone goals and exit criteria, the later milestones' rough lists, and the history of the chunks up to M0.2. What is scheduled, its order and its status are on GitHub: chunk issues, [milestones](https://github.com/SpencerAWill/rust-os-experiment/milestones) and the "OS backlog" Project ([workflow.md](workflow.md#from-issue-to-chunk)).
+Status: Accepted (2026-11-17); amended by [M0.2](chunks/m0.2-process-sync/spec.md) (2026-11-27) and by [M1.7](chunks/m1.7-goals-hardware-baseline/spec.md) (2026-12-04: M4's exit criteria point to ADR 0003). The milestone goals and exit criteria, the later milestones' rough lists, and the history of the chunks up to M0.2. What is scheduled, its order and its status are on GitHub: chunk issues, [milestones](https://github.com/SpencerAWill/rust-os-experiment/milestones) and the "OS backlog" Project ([workflow.md](workflow.md#from-issue-to-chunk)).
 
 Work is organized as **milestones** (a goal with exit criteria) broken into **chunks** (one small pull request each, with its own spec and plan in [`chunks/`](chunks/)). Only the current milestone is broken into chunks, each a GitHub issue titled with its ID; later ones carry a rough list below that becomes chunk issues when they become current. Chunk IDs (`M1.1`) are never reused or renumbered; order comes from the Project's Order field and "blocked by" links (the dependency column below is history). The process is in [workflow.md](workflow.md).
 
@@ -12,7 +12,7 @@ Work is organized as **milestones** (a goal with exit criteria) broken into **ch
 | M1 | Research and architecture decisions | ADRs accepted for the privilege model, the boot path and toolchain, the test strategy and `unsafe` policy, the exokernel interface, the shim's placement and the crate layout, each backed by a research note in `research/` |
 | M2 | Boot skeleton | One binary boots under QEMU on x86_64, aarch64 and riscv64, prints over serial, and is tested headless in CI |
 | M3 | Exokernel core | Physical memory, capabilities and domains, tested on all three architectures |
-| M4 | Two microkernels side by side | Two different microkernels or library OSes run at once on the exokernel and exchange a typed message (the first target milestone) |
+| M4 | Two microkernels side by side | Two different microkernels or library OSes run at once on the exokernel and exchange a typed message (the first target milestone); in detail, [ADR 0003](adr/0003-goals-and-minimum-hardware.md#decision), "What M4 must show" |
 | M5 | Shim | The first interposition features at the trap boundary, enabled per domain |
 
 Milestones are GitHub [milestones](https://github.com/SpencerAWill/rust-os-experiment/milestones), which hold their issues and progress; the current one is the open milestone with the lowest number.

@@ -202,3 +202,31 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-04 done step 11b written: `## 6. Room to experiment`, five experiments (per-guest interposition; time and random-number page or call; bounded, restartable revocation; direct and mediated device paths; QEMU record and replay as test harness), each labelled speculative with idea, prior work and searches, needs from the core, cheap test, result against. `cargo xtask check-docs` 0 problems; `typos docs` clean.
 - 2026-12-04 decision step 11b check: the main session read §6 (five experiments, five fields each, labelled speculative, none called new, each search stated) and found "QEMU random-number CPU properties" in the log; 11a's commit bada913 precedes it; no changes. The seL4 source was read for its mechanism only; the note quotes function names, no code (ADR 0001).
 - 2026-12-04 done step 11c: ADR 0003 written by the main session. Test first: `cargo xtask check-docs` failed before the README row ("`Contents` does not list `0003-goals-and-minimum-hardware.md`", 1 problem), 0 problems after. Checked against spec §4.3: §4.1 in full (goal roles, S1 to S4 as tests, real hardware, M4's demonstration, not attempted, minimum CPU rule), the minimum CPU per architecture with optional features, trusted components as roles A to D, the rules-out/hinders rule for later work including a chunk's own ADR, cites the note; it decides none of spec §2's non-goals. The 11a choices are written in as evidence levels and exclusions.
+- 2026-12-04 done step 12 pairing of the note's open questions with docs/research/open-questions.md (rows 1 to 6 are the numbered rows; "M1.7 table" is the "Assigned by M1.7" table):
+
+| Note | open-questions.md |
+|---|---|
+| §4 Multicore structure | row 4; M1.7 table |
+| §4 DMA and the IOMMU | rows 2, 4; M1.7 table |
+| §4 Revocation | row 4; M1.7 table |
+| §4 Calls, events and interrupt delivery | rows 1, 2, 4; M1.7 table |
+| §4 Leakage and interference | row 4; M1.7 table |
+| §4 Alike cores and memory, and newer protection features | rows 1, 2, 4; M1.7 table |
+| §4 Accounting of kernel memory and CPU time | row 4; M1.7 table |
+| §4 Device sharing | row 4; M1.7 table |
+| §4 Authority at boot | rows 1, 2, 4; M1.7 table |
+| §4 Failure and restart | rows 3, 4; M1.7 table |
+| §4 Physical names visible to guests | rows 1, 4; M1.7 table |
+| §4 Interposition, questions 1 to 9 | rows 1, 4, 5; M1.7 table |
+| §4 Where the scenarios conflict | M1.7 table |
+| §1 whether the EDK2 image uses SMM | row 2 |
+| §3.2 AMD timer calibration reference | M1.7 table |
+| §3.2 SVM guests under TCG | M1.7 table |
+| §3.4, §3.5 riscv64 timer and IPIs | row 2; M1.7 table |
+| §3.5 provisional required features | M1.7 table |
+| §3.5 first board and buyability | M1.7 table |
+| §5 questions left for M1.3 | row 3; M1.7 table |
+| §6 experiments | M1.7 table |
+
+- 2026-12-04 decision step 12: no question M2 to M4 depends on lacks an M1 chunk, so no new M1 chunk is proposed and no follow-up issue is needed for one. The "not checked" and "unverified" items inside §3's feature tables are evidence gaps of the minimum CPU, carried by §3.5's provisional column and ADR 0003, not separate rows.
+- 2026-12-04 decision step 12 seed notes: confirmed claims now carry their citation inline (architecture-landscape: Barrelfish, secure bindings and visible revocation, coarse CPU slices, the shared-server trade-off with its qualification; realities-checklist: DMA and caches, quotas, entropy sources; toolchain-and-boot: the SBI, EL2 under HVF; shim-layer line 38's open question, answered in part). Claims wrong or partly wrong are under each note's Corrections (realities-checklist gained the section): seL4 parent grants, Theseus global state, one mechanism for calls and interrupts, drivers behind the IOMMU, downloaded code, Dune, timer calibration on aarch64 and riscv64, record-and-replay cost and inputs, Arm CCA availability, GIC on Apple silicon, microcode signing, near-native HVF speed, semihosting under TCG only. Logged as not checked and left unmarked: architecture-landscape privilege rows, realities-checklist driver domains, jitter and Miri/Kani/Verus, shim-layer exit cost and line 32's per-domain policies (reasoning only), ACPI on some aarch64, firmware projects in toolchain-and-boot. open-questions row 1's HS-mode option was confirmed (riscv-sbi 3.0 ch. 1) and needs no change. `reference/manifest.toml` unchanged: no cited specification is missing from it; version pins of the Arm and AMD PDFs stay with #18.
