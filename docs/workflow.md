@@ -1,17 +1,17 @@
 # Workflow
 
-- **Status:** Accepted (2026-11-17), from [M0.0](chunks/m0.0-foundations/spec.md), ported from the workflow of `rust-engine-experiment` and brought up to date with it in [M0.2](chunks/m0.2-process-sync/spec.md) (2026-11-27); amended by #20 (2026-11-28). How one chunk goes from idea to merge, for people and agents. The rules a change must meet are in [CONTRIBUTING.md](../CONTRIBUTING.md); what is scheduled is on GitHub ([below](#from-issue-to-chunk)), and the milestone goals are in the [roadmap](roadmap.md).
+- **Status:** Accepted (2026-11-17), from [M0.0](chunks/m0.0-foundations/spec.md), ported from the workflow of `rust-engine-experiment` and brought up to date with it in [M0.2](chunks/m0.2-process-sync/spec.md) (2026-11-27); amended by #20 (2026-11-28) and #43 (2026-12-04). How one chunk goes from idea to merge, for people and agents. The rules a change must meet are in [CONTRIBUTING.md](../CONTRIBUTING.md); what is scheduled is on GitHub ([below](#from-issue-to-chunk)), and the milestone goals are in the [roadmap](roadmap.md).
 
 ## The loop
 
-Each chunk goes through seven stages, and the next chunk starts in a new session. Only three stages wait for the maintainer.
+Each chunk goes through seven stages, and the next chunk starts in a new session. The loop waits for the maintainer four times: at the end of stages 2, 3 and 4, and before the merge in stage 7. This table and the two pause bullets below are the authoritative copy of that rule; `AGENTS.md` and the chunk skill still list the waits and link here, so change all three together until [#23](https://github.com/SpencerAWill/rust-os-experiment/issues/23) is settled (lesson docs-1).
 
 | Stage | Done by | Model | Produces | Waits for the maintainer |
 |---|---|---|---|---|
 | 1. Brainstorm | main session, with the maintainer | Opus | `spec.md` (Draft), `log.md` | no (the maintainer is in the conversation) |
 | 2. Grill | main session, with the maintainer; `spec-reader` | Opus | spec edits, `log.md` entries | **yes: spec approval, at its end** |
 | 3. Plan | main session; `lessons-researcher` | Opus; Haiku | `plan.md` | **yes: a pause after the plan commit, to clear the context** |
-| 4. Work | `builder`, one per plan step | Sonnet | one commit per step | no |
+| 4. Work | `builder`, one per plan step | Sonnet | one commit per step | **yes: a pause before review, to clear the context** |
 | 5. Review | `builder` runs `/simplify`; then the reviewers; `builder` for fixes | Sonnet; see [Roles](#roles) | a simplify commit; the PR's Reviews section | no |
 | 6. Compound | main session | Sonnet | edits to `docs/lessons/` and other docs | no |
 | 7. Close out | main session | Sonnet | PR, close-out commit, follow-up issues; after the go-ahead, the merge | **yes: merge go-ahead** |
@@ -22,13 +22,14 @@ In Claude Code, `/chunk next` starts stage 1 for the next chunk, `/chunk resume`
 - **The main session does not write product or test code** in stages 4 and 5. It dispatches, checks each result against the step's file list, commits, and keeps the documents.
 - **An approved spec authorizes what it states**, public API changes included. Pushing the chunk's branch (in stage 1, as soon as it is created), opening its pull request (stage 7), and opening labelled issues for follow-ups found along the way (stage 7) are part of the loop.
 - **The pause after the plan** is for clearing the context. The work and review stages do not need the brainstorm and grill conversation: the spec, the plan and `log.md` hold what was decided, and every later turn re-sends the whole context. Once the plan is committed (`docs: add the <title> plan (<id>)`), the main session stops with a one-line reminder: run `/rename <id> spec and plan` so that conversation can be found again with `/resume`, then `/clear`, `/model sonnet` and `/chunk resume`, which continues at stage 4 from disk. Saying "continue" instead goes on to stage 4 in the same session.
+- **The pause before review** is for clearing the context again. The work stage's session holds every builder or researcher report and every fix, and reviewers start fresh anyway, so only the main session's context grows (M1.7's ran out partway through review). When every plan step is committed and the full `cargo xtask ci` passes, before any reviewer is dispatched, the main session stops with a one-line reminder: run `/rename <id> work`, then `/clear` and `/chunk resume`, which continues at stage 5 from disk (every step ticked, no reviews in `log.md`). Saying "continue" instead goes on to stage 5 in the same session. A chore has no such pause.
 - **The simplify pass** (behaviour-preserving cleanups: reuse, simplification, efficiency; `/simplify` in Claude Code) runs once over the whole chunk's diff, before any reviewer, and is committed on its own (`refactor: simplify (M<N>.<n>)`), so reviewers can see what it changed.
 - **The walkthrough** helps the maintainer explain how the code works (goal role 1 of [ADR 0003](adr/0003-goals-and-minimum-hardware.md)). A pull request whose diff against `main` has any `.rs` file (spikes, tests, `xtask` and chores included) has a Walkthrough section in the format of the [pull request template](../.github/PULL_REQUEST_TEMPLATE.md); otherwise the section says "None". It is updated if that code changes before the merge, whoever changes it. At the merge stop the main session points to it and answers questions. It asks the maintainer nothing, they may skip it or change any code themselves, and it adds no stop.
 - **After the merge go-ahead**, in the same turn, the main session squash-merges the commit the required checks passed on (`gh pr merge --squash --delete-branch --match-head-commit <sha>`, never `--admin`), reminds the maintainer to run `pulumi preview` and `pulumi up` if `infra/github/` changed and was not rolled out before the go-ahead, names the chunk that comes next, and stops. The maintainer starts it with `/chunk next` in a new session, so each chunk begins with a clean context. If a check fails after the go-ahead, it fixes the failure as in stage 5 and asks again.
 
 ### When to stop and ask
 
-Outside the three waits, an agent stops and asks only for the escalations listed in [AGENTS.md](../AGENTS.md#the-loop) ("Stop and ask"), which is the single copy of that list. A wrong or silent spec is fixed by an amendment, grilled and approved like the spec.
+Outside the four waits, an agent stops and asks only for the escalations listed in [AGENTS.md](../AGENTS.md#the-loop) ("Stop and ask"), which is the single copy of that list. A wrong or silent spec is fixed by an amendment, grilled and approved like the spec.
 
 ### Plugins
 
@@ -67,7 +68,7 @@ An issue never spans more than one pull request, so `Closes #N` is always right.
 
 ## Research chunks
 
-A chunk is of kind `build` (the default) or `research`, set in its spec header. A research chunk answers a question with a note in [`research/`](research/README.md) and, when it decides something, an ADR. It runs the same seven stages and the same three waits, with these differences:
+A chunk is of kind `build` (the default) or `research`, set in its spec header. A research chunk answers a question with a note in [`research/`](research/README.md) and, when it decides something, an ADR. It runs the same seven stages and the same four waits, with these differences:
 
 - **Spec.** §1 states the question and the decision it unblocks. §4 lists the sub-questions, the sources to read first, and the evidence that would settle each. §5 requirements are about the note and its evidence (for example, "each option is described with its cost on each architecture, with a cited source"), plus "an ADR records the decision" when it decides. §8 says how each is checked.
 - **Work.** A `researcher` writes one plan step at a time: a section of the note, every factual claim with a citation (a URL, a manual and section, or "measured here: <command>"). A step may instead be a **spike** by a `builder`: throwaway code under [`spikes/`](../spikes/README.md) that answers a question by running it, its command and output logged. The ADR, when there is one, is a main-session step after the research steps.

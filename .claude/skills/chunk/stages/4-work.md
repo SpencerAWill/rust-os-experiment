@@ -7,4 +7,6 @@ For each unticked plan step, in order:
 3. **Record.** Tick the step's checkbox in `plan.md`; make sure `log.md` has the step's `done` line and any surprises or `lesson?` lines from the report.
 4. **Commit** by explicit path with the step's message (conventional, ending with the chunk ID).
 
-Anything that differs from the plan goes in its Deviations section as it happens. When every step is ticked, run `cargo xtask ci` (the full one) and go to [stage 5](5-review.md).
+Anything that differs from the plan goes in its Deviations section as it happens. When every step is ticked, run `cargo xtask ci` (the full one); if it fails, fix the failure (through a builder, or a researcher for the note) before the pause.
+
+**Pause.** Once the full `cargo xtask ci` passes, and before any reviewer is dispatched, say, filling in the chunk ID: "Work committed. For a clean context for review: `/rename <id> work`, then `/clear`, then `/chunk resume`. Or say continue to go on in this session." Then stop. On "continue", go to [stage 5](5-review.md); `/chunk resume` in a new context also lands there (every plan step ticked, no reviews in `log.md`).
