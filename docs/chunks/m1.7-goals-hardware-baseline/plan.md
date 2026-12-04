@@ -102,7 +102,7 @@ Three parts, in order.
 
 ### Step 13: the later-design check (R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/_template/spec.md`, `CONTRIBUTING.md`
 - **Test first:** `grep -n 'ADR 0003' docs/chunks/_template/spec.md CONTRIBUTING.md` finds nothing in either file.
 - **Change:** spec §4.6. The spec conformance item applies to specs that have the §6 line; for research chunks it covers their ADR too.
