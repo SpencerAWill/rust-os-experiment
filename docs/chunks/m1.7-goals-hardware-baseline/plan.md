@@ -89,7 +89,7 @@ One dispatch and one commit each.
 Three parts, in order.
 
 - [x] **11a, who:** main session, **waits for the maintainer** (spec §4.4). Present experiment ideas, the proposed minimum CPU and the trusted components. Record the maintainer's choices in `log.md`. **Verify:** the log entry exists. **Commit:** `docs: record the experiments and minimum CPU discussion (M1.7)`
-- [ ] **11b, who:** researcher. §6: about five experiments, each with the idea, prior work found (and what was searched), needs from the core, a cheap test and the result that would count against it, labelled speculative. **Verify:** five fields each; 11a's commit precedes this one. **Commit:** `docs(research): candidate experiments (M1.7)`
+- [x] **11b, who:** researcher. §6: about five experiments, each with the idea, prior work found (and what was searched), needs from the core, a cheap test and the result that would count against it, labelled speculative. **Verify:** five fields each; 11a's commit precedes this one. **Commit:** `docs(research): candidate experiments (M1.7)`
 - [ ] **11c, who:** main session. `docs/adr/0003-goals-and-minimum-hardware.md` (Status, Context, Decision, Consequences; `Accepted (<date>)`) with everything in spec §4.3, and its row in `docs/adr/README.md`. **Test first:** `cargo xtask check-docs` fails on the new file until the README lists it (if it passes without the row, say so in the log). **Verify:** check each item of §4.3 against the file; it decides none of spec §2's non-goals. **Commit:** `docs(adr): goals and minimum hardware (M1.7)`
 
 ### Step 12: open questions and other documents (R8, R10)
