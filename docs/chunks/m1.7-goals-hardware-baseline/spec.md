@@ -1,6 +1,6 @@
 # M1.7: What is the exokernel for, and what 2026 hardware does it assume?
 
-- **Status:** Accepted (2026-11-29)
+- **Status:** Implemented (PR #42, 2026-12-04)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none · **Decides:** ADR 0003 (goals and minimum hardware)
 - **Issue:** #25
 - **Estimated size:** about 900 changed lines of documents (an estimate, not a limit)
@@ -160,9 +160,9 @@ Supports goal role 1's "the maintainer can explain how the code works". A pull r
 
 ## 9. Done when
 
-- [ ] The note and ADR 0003 meet R1 to R7, R9 and R10.
-- [ ] §4.5's documents are updated (R8) and §4.6's check and §4.7's walkthrough are in place (R11, R12).
-- [ ] `cargo xtask ci` passes, and `review-spec`, `review-docs` and `review-sources` have no open blocker or should-fix.
+- [x] The note and ADR 0003 meet R1 to R7, R9 and R10. (review-spec rounds 1 and 2: R1 to R12 met; review-sources rounds 1 to 3, findings fixed; `log.md`)
+- [x] §4.5's documents are updated (R8) and §4.6's check and §4.7's walkthrough are in place (R11, R12). (step 12 pairing table and steps 13 and 14 in `log.md`; review-spec)
+- [x] `cargo xtask ci` passes, and `review-spec`, `review-docs` and `review-sources` have no open blocker or should-fix. (ci exit 0 at 166940c; every finding fixed, `log.md`; CI on PR #42 pending)
 
 ## 10. Open questions
 

@@ -1,6 +1,6 @@
 # M1.7 log: what the exokernel is for, and the hardware it assumes
 
-- **Status:** Living (2026-11-29)
+- **Status:** Historical: PR #42 (2026-12-04)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -267,3 +267,4 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-04 done stage 6 (compound): docs-3 edited (searches cited as "(log)" are logged); docs-5 added (re-apply a changed rule or label to every row and citing document; merges the four review-round lesson? lines on "provisional", the override and the Apple scope); docs-6 added (architectural argument from a missing feature gate); spikes-3 added (read the realised machine in QEMU; merges the TCG flag, riscv64 and dumpdtb lines), with "docs/research/**" added to spikes.md's applies_to so research chunks find it; stage 7 step 2 now names the template's Reviews list instead of "eight lines". Not kept, by the gate: finding section headings in converted paper text (reviewers check citations against the source; low cost), checking a plan Deviation's reason against the log (covered by the review that caught it).
 - 2026-12-04 done review-sources round 3 (.claude/agents/review-sources.md, 3ec1833..a34d2b4): the rule is stated alike in the note and ADR, every list and table follows it, the moved items' citations hold against `arm-arm` M.d §D8.4.1.2.3 and §D8.1.8; 2 should-fix (the §3.3 feature table still said "documentation only" and "not checked" for XN, PXN and the 48-bit width; the note and ADR named only one way the rule differs from spec §4.2), 1 nit (execute-never enforcement beside "counts as measured"). All fixed; the main session checked the fixed cells, legend and both difference sentences against the report, with no further round, since the author and reviewer agree.
 - 2026-12-04 lesson? When a fix relabels a feature in a summary list, update its row in the detailed table whose QEMU column was the basis for the old label (review-sources round 3); folded into docs-5 ("every row, table and summary bullet").
+- 2026-12-04 done stage 7: PR #42 opened; close-out commit (spec Implemented, plan and log Historical, done-when ticked, CHANGELOG). No follow-up issues (step 12). The note keeps its Draft status, as dev-environment.md did after M0.1.
