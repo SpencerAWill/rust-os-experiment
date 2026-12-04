@@ -4,7 +4,7 @@
 
 ## The loop
 
-Each chunk goes through seven stages, and the next chunk starts in a new session. The loop waits for the maintainer four times: at the end of stages 2, 3, 4 and 7. This table and the two pause bullets below are the single copy of that rule.
+Each chunk goes through seven stages, and the next chunk starts in a new session. The loop waits for the maintainer four times: at the end of stages 2, 3 and 4, and before the merge in stage 7. This table and the two pause bullets below are the authoritative copy of that rule; `AGENTS.md` and the chunk skill still list the waits and link here, so change all three together until [#23](https://github.com/SpencerAWill/rust-os-experiment/issues/23) is settled (lesson docs-1).
 
 | Stage | Done by | Model | Produces | Waits for the maintainer |
 |---|---|---|---|---|
