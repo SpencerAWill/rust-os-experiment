@@ -90,8 +90,8 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 ## 5. Deviations
 
 - Step 1: the `docs/chunks/README.md` Contents wildcard is `0*/`, not `[0-9]*/`: `check-docs` supports only `*`, and `[0-9]*` matched nothing.
+- Step 1: plain `chunks/<old>` paths inside the six renamed folders (commands and log entries) were rewritten, then reverted in review (spec §4.4 allows only broken relative links, and none broke); the old-path grep of step 1's Verify now prints only lines inside `docs/chunks/00[0-5]-*/`, which keep their history as written. This supersedes the plain-path part of §1 and of the step 1 `log.md` entry.
 - Step 3: `stages/6-compound.md` also changed (its commit example `(<id>)`), though not in the step's file list; spec §4.2 covers every stage file's commit examples.
 - Step 4: the two issue forms (`.github/ISSUE_TEMPLATE/{feature_request,infrastructure}.yml`) also changed: their dependency field's example named `M1.2`, which the 006-R8 grep (`*.md`, `*.ts`) does not cover.
-- Step 6: the trial's findings led to three small edits of `.claude/skills/chunk/SKILL.md` (a step 3 file): the slug drops an old title prefix (removed in review, below); `resume` reads the issue from the branch name (the spec's Issue line is blank after a claim); `resume` step 2 gains the "One, and on origin" bullet.
 - Step 4: `docs/adr/0002-unsafe-policy-undecided.md` and `spikes/entry-state/README.md` also changed, under the step's "any other match": both named unstarted chunks by old ID.
-- Step 6: the trial-fix edit that dropped an old `M<N>.<n>: ` prefix from the slug was itself removed in review: the open issues are retitled at stage 7 step 5, before any `next` runs.
+- Step 6: the trial's findings led to three small edits of `.claude/skills/chunk/SKILL.md` (a step 3 file): the slug drops an old `M<N>.<n>: ` title prefix (removed in review: the open issues are retitled at stage 7 step 5, before any `next` runs); `resume` reads the issue from the branch name (the spec's Issue line holds the template's `#<issue>` after a claim); `resume` step 2 gains the "One, and on origin" bullet.
