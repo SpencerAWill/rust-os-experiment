@@ -123,6 +123,7 @@ Agents get killed and sessions end; what is not on disk is lost.
 - **Written** in stage 6, from the `lesson?` entries in `log.md`, as single-bullet edits in the chunk's own pull request, listed in its Lessons section. Prefer a test or check over a lesson whenever one can enforce it.
 - **Traced** in stage 6 from each review `blocker` and `should-fix`: the template, skill step, agent file or check that should have prevented it is edited, a lesson is written, a lesson that already covered it gets a `*Recurred:*` entry (enforced, or given a reason, from its second), or the log says `none: <reason>`; the Lessons section lists each outcome ([stage 6](../.claude/skills/chunk/stages/6-compound.md)).
 - **Read** from stage 1: before the spec is written, `lessons-researcher` returns the lessons whose `applies_to` matches the paths the draft spec touches plus `docs/chunks/**`, and `log.md` records the IDs; the grill's cold read gets them. Stage 3 extends the list for paths the accepted spec or the plan adds. The plan lists each as followed or deviated from, with the reason; reviewers get the same list.
+- **In a chore**, which has no log: its builder gets the lessons for the paths its issue names, and before the pull request its reports' `lesson?` lines and review findings go through stage 6's gate and trace ([chore steps 3 and 6](../.claude/skills/chunk/SKILL.md#chore-n)).
 - **Kept current** by `/lessons-refresh` at each milestone boundary.
 
 ## The grill

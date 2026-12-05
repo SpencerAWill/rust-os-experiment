@@ -6,7 +6,7 @@ A lesson is guidance an agent or contributor follows by default and may deviate 
 
 ## When this applies
 
-- You write a chunk's spec or plan: `lessons-researcher` returns the lessons whose `applies_to` matches the paths the spec or plan touches.
+- You write a chunk's spec or plan: `lessons-researcher` returns the lessons whose `applies_to` matches the paths the spec or plan touches. For a chore, the same for its builder's brief ([chore step 3](../../.claude/skills/chunk/SKILL.md#chore-n)).
 - You change files a lesson applies to, or write or edit a lesson (stage 6 of the [workflow](../workflow.md)).
 
 ## Contents
