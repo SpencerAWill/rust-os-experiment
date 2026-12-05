@@ -37,14 +37,14 @@ Work is done in chunks, each one GitHub issue scheduled in a milestone, each thr
 - **Pushes to `main` and force pushes are blocked** for agents by a hook (`.claude/hooks/guard-push.sh`). Do not work around it; the maintainer runs such a push themselves.
 - **Write it down as it happens** in the chunk's `log.md` (decisions, surprises, `lesson?` candidates). Agents get killed; what is not on disk is lost.
 - **Lessons** in [docs/lessons/](docs/lessons/) are retrieved by path when planning. Follow them by default; say why when you deviate.
-- **Plugins** may be used inside any stage, but this workflow decides where files go: specs, plans and logs live in `docs/chunks/<id>-<slug>/`, never in a plugin's own folder.
+- **Plugins** may be used inside any stage, but this workflow decides where files go: specs, plans and logs live in `docs/chunks/<NNN>-<slug>/`, never in a plugin's own folder.
 
 ## Always
 
 - **Test first.** For a bug fix, write the test, watch it fail for the reason you expect, then fix the code. Never weaken or delete a failing test without saying so.
 - **Verify before claiming.** Run the command and read its output; do not infer success from the diff. In research, a claim needs a cited source or a command that was run.
 - **Specifications**: check a claim against `reference/text/` first, then the publisher's site, then write it as unverified; cite the document id, version and section ([reference/README.md](reference/README.md#citing-a-specification)).
-- **Small logical commits**, conventional messages ending with the chunk ID (for a chore, ` (#N)`, its issue number), files staged by explicit path. Say in the pull request that an assistant was used.
+- **Small logical commits**, conventional messages ending with ` (#N)`, the chunk's or chore's issue number, files staged by explicit path. Say in the pull request that an assistant was used.
 - **Report honestly**: a failed test, a skipped step or an unverified claim is said, with the evidence.
 - **Issues**: the path from issue to chunk and the Definition of Ready are in [docs/workflow.md](docs/workflow.md#from-issue-to-chunk); `/triage` defines issues without building anything.
 - **Docs**: new documents get a status line; hard-to-reverse decisions get an ADR; spec section numbers stay stable; write the minimum and link instead of copying.

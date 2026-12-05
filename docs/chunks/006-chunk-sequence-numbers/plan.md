@@ -22,7 +22,7 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 
 ### Step 2: the identity rules and the process documents (006-R5, 006-R6, 006-R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/workflow.md`, `docs/maintainers.md`, `docs/README.md`, `docs/chunks/README.md`, `docs/chunks/_template/{spec,plan,log}.md`, `docs/lessons/README.md`, `docs/roadmap.md` (its description of chunk issues only), `AGENTS.md`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `CHANGELOG.md`.
 - **Test first:** spec §8's 006-R6 grep, over these files only, prints the old-scheme lines (expected: the lines found in stage 1).
 - **Change:** in `docs/workflow.md` "From issue to chunk", one place stating spec §4.1 (Size rule, number given at start and never reused, naming of folder, branch, commit suffix, requirement IDs and `From:`, abandoned chunks merged as `Dropped`); the vocabulary line, scheduling step and split rule updated; the simplify commit example ends `(#<issue>)`. Everything else in the list links to that section instead of restating it: `maintainers.md` (scheduling without an ID, "Another author's issue" comment `Scheduled in #<chunk issue>`, Order ties by issue number, merge checklist `(#<issue>)`), `docs/README.md` (the `chunks/` row and "Chunk folders"), the templates (`# <NNN>: <title>`, `<NNN>-R<k>`, commit `(#<issue>)`, the Issue line without a title format), `lessons/README.md` (`*From:* <NNN>` or `#<issue>` for a chore), `AGENTS.md` (must stay under 80 lines), `CONTRIBUTING.md`, the pull request template, the roadmap's intro sentence. `CHANGELOG.md`: an entry `006 (#50): ...` at the top of Unreleased.

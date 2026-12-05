@@ -1,8 +1,8 @@
-# M<N>.<n>: <title>
+# <NNN>: <title>
 
-- **Status:** Template (2026-11-17). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** M<N>.<k>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #N, the chunk issue (required; its title is `M<N>.<n>: <title>`, and the pull request closes it)
+- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
+- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
+- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
 - **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
 
 Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
@@ -29,9 +29,9 @@ Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www
 
 ## 5. Requirements
 
-<!-- Numbered M<N>.<n>-R<k>. Each one testable and using an RFC 2119 keyword. -->
+<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
 
-- **M<N>.<n>-R1** ...
+- **<NNN>-R1** ...
 
 ## 6. Cross-cutting concerns
 
