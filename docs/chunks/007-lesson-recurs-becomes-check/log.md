@@ -15,3 +15,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-05 decision A recurrence of a lesson that already has an enforcement field reopens it every time: fix the enforcement or rewrite the field; for "not yet", re-decide and comment on the follow-up. Stage 6 rule, not checked (maintainer chose the recommended option).
 - 2026-12-05 decision Spec accepted by the maintainer.
 - 2026-12-05 done Plan written and accepted: 4 steps (check, format and backfill, stage 6 text, stage 6 trial). No new paths beyond the stage 1 lessons list.
+- 2026-12-05 done Step 1: `recurrence.rs` checks §4.2 cases 1-9, called from `check_lesson`. Red run: 9 rejecting tests failed on the count assertion, 3 accepting passed; then 328/328 pass, `check-docs` 0 problems, `ci --quick` exit 0 (uncommitted tree on e28322c).
+- 2026-12-05 done Mutation: dropping case 8's count condition, and lowering it to `>= 1`, each fail `valid_fields_report_nothing` (the one-recurrence input); case 8's own test cannot catch a mutation that only adds reports.
+- 2026-12-05 decision (builder's call) Where §4.2 is silent: a repeated marker is reported once and the first value is checked; one problem per bad entry; entries split on `,`; an `*Enforced by:*` path must be a tracked file, not a directory; case 9 accepts any `#<n>` with n > 0.
+- 2026-12-05 lesson? `cargo xtask test` uses nextest's fail-fast, so a mutation run shows only the first failures; run `cargo nextest run -p xtask --no-fail-fast <filter>` to see which test catches it.

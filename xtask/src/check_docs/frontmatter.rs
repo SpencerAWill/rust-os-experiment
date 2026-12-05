@@ -6,8 +6,8 @@
 
 use std::collections::BTreeSet;
 
-use super::markdown;
 use super::{Problem, glob};
+use super::{markdown, recurrence};
 
 /// Checks a `docs/lessons/*.md` file: frontmatter with `applies_to:`, then the heading, status
 /// line and lessons of `docs/lessons/README.md`.
@@ -84,6 +84,13 @@ pub(super) fn check_lesson(path: &str, text: &str, files: &BTreeSet<String>) -> 
                 ));
             }
         }
+        problems.extend(recurrence::check(
+            path,
+            item.line,
+            &name,
+            &item.source,
+            files,
+        ));
     }
     problems
 }

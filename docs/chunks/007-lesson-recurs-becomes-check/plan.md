@@ -11,7 +11,7 @@ The check goes first, so the backfill is validated by it when it lands. The fiel
 
 ### Step 1: Check the recurrence fields (R2)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_docs/recurrence.rs` (new), `xtask/src/check_docs.rs` (`mod recurrence;`), `xtask/src/check_docs/frontmatter.rs` (one call in `check_lesson`'s item loop).
 - **Signature:** `pub(super) fn check(path: &str, line: usize, name: &str, source: &str, files: &BTreeSet<String>) -> Vec<Problem>`. `name` is the label `check_lesson` already builds (`` `demo-1` `` or `this lesson`); `source` is the bullet's text.
 - **Test first:** in `recurrence.rs`'s `mod tests`, a `fixture` whose files include `docs/chunks/003-a/spec.md`, `docs/chunks/004-b/spec.md` and `xtask/src/a.rs`. One accepting test with all valid forms: `*Recurred:* 003, #12 · *Enforced by:* `xtask/src/a.rs``, and separately a `*Not enforced:* not yet; follow-up #5`. Then one rejecting test per §4.2 case 1 to 9, each input broken in that case only, asserting exactly one problem and its fragment (lesson xtask-6). Include `0031`, `03` and `#012` (case 2), `005` with no folder (case 3), `003, 003` (case 4), a bare unquoted path and a missing path (case 5), `not yet, see later` (case 9). Add a marker quoted in *Why:* before `*From:*`, which produces nothing, and a CRLF copy of the accepting input (lesson xtask-2). Run `cargo xtask test` with `check` returning an empty `Vec`; every rejecting test fails on its count assertion.
