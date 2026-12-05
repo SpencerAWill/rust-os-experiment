@@ -31,9 +31,10 @@ applies_to:
 
 - Status: Living (<date>)
 
-- **<topic>-<n>.** The lesson, in one or two sentences. *Why:* what went wrong without it. *Deviate when:* (optional) the case it does not fit. *Retire when:* (optional) the change that makes it obsolete. *From:* <NNN> (the chunk number) or #<issue> (a chore) · *Confirmed:* <date>
+- **<topic>-<n>.** The lesson, in one or two sentences. *Why:* what went wrong without it. *Deviate when:* (optional) the case it does not fit. *Retire when:* (optional) the change that makes it obsolete. *From:* <NNN> (the chunk number) or #<issue> (a chore) · *Recurred:* (optional) <NNN>, #<issue> · *Enforced by:* (optional) `<path>`, `<path>` · *Not enforced:* (optional) <reason> · *Confirmed:* <date>
 ```
 
+- **Recurrence.** A recurrence is a `lesson?` line or a review finding, in this repository's chunk or chore after the one that wrote the lesson, that the lesson already covered; a chunk that adds a new point to it is not one, and a repeat in another repository stays in *Why:*. `*Recurred:*` lists those chunks (`<NNN>`) and chores (`#<issue>`), oldest first; `*From:*` still lists every chunk that wrote or edited the lesson. With two or more entries the lesson needs one of: `*Enforced by:*`, the tracked file (a check, template, skill or agent file) that now catches the mistake; or `*Not enforced:*`, a one-line reason, which names a follow-up issue (`not yet; follow-up #<n>`) when the reason is "not yet". [Stage 6](../../.claude/skills/chunk/stages/6-compound.md) records recurrences and applies this rule.
 - IDs are never reused. A retired lesson is deleted; git history is the archive.
 - **Capture gate:** write a lesson only if it is non-obvious from the code, likely to recur, and costly to miss. If a test, lint or `xtask` check can enforce it, write that instead.
 - **Checked:** `cargo xtask check-docs` enforces this format; its globs use `*`, `?` and `**` only.
