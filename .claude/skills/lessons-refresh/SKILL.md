@@ -19,6 +19,6 @@ For each lesson file:
    - **Merge:** two lessons say the same thing; keep the older ID, fold the other in, delete it.
    - **Replace with a check:** a test, lint or `xtask` check now enforces it (or could, cheaply: add it through a builder); delete the lesson, unless it carries `*Enforced by:*`, `*Not enforced:*` or `*Recurred:*`. Such a lesson stays, because it keeps the explanation and history the check does not give: write or keep `*Enforced by:*` with the check's path (replacing `*Not enforced:*`), and close a "not yet" follow-up issue through the pull request (`Closes #<n>`), with a comment on it naming that path.
    - **Delete:** its *Retire when* happened, or it no longer applies. Git history is the archive.
-3. Edit single bullets; never regenerate a file. Never reuse a deleted ID. A **Merge** also merges the two `*Recurred:*` lists, and **Keep** and **Edit** also check that a lesson's `*Enforced by:*` path still catches the mistake.
+3. Edit single bullets; never regenerate a file. Never reuse a deleted ID. A **Merge** also merges the two `*Recurred:*` lists and carries a "not yet" follow-up to the kept lesson (editing the issue's title to its ID); a **Delete** closes a lesson's "not yet" follow-up through the pull request, with a comment saying why; and **Keep** and **Edit** also check that a lesson's `*Enforced by:*` path still catches the mistake.
 
 Update `docs/lessons/README.md`'s Contents if a file was added or removed. The pull request lists every lesson by ID with its outcome.
