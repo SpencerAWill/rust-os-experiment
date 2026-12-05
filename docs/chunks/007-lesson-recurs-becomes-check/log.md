@@ -72,3 +72,4 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
   - R2 docs (status line lacked the amendment): the spec template's status list gains the `Amended` form (`docs/chunks/_template/spec.md`).
   - R3 docs S1 (docs-3's *Why:* lacked 005): none: the README does not ask *Why:* to explain each local recurrence; only spec §4.4's lead sentence read so, fixed in 7cedc81.
   - R3 docs S2 (stage 7 did not close the follow-ups): tooling-20, above.
+- 2026-12-05 done review-security (`.claude/agents/review-security.md`) on the stage 6 commit 066365a (`HEAD~1..HEAD`): no findings.
