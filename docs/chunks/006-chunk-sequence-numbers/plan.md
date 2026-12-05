@@ -58,7 +58,7 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 
 ### Step 6: trial of the changed skill (006-R2 to 006-R5)
 
-- [ ] **Who:** a fresh read-only `general-purpose` agent (tooling-7), holding only `.claude/skills/chunk/SKILL.md`, its stage files and the `docs/workflow.md` section; the main session logs the result.
+- [x] **Who:** a fresh read-only `general-purpose` agent (tooling-7), holding only `.claude/skills/chunk/SKILL.md`, its stage files and the `docs/workflow.md` section; the main session logs the result.
 - **Files:** `log.md`.
 - **Test first:** n/a; the trial's expectations are fixed before it runs (spec §8): with this branch's `HEAD` standing in for `origin/main` and #50 counted as closed, `next` picks #33, number `007`, branch `chunk/33-<slug>`, first commit `docs: start chunk 007 (#33)`; `resume` on this branch finds `docs/chunks/006-chunk-sequence-numbers/`. The agent runs only read commands.
 - **Change:** none, unless the trial finds a gap; then fix the skill text in this step and re-run the trial with a new agent.
@@ -92,3 +92,4 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 - Step 1: the `docs/chunks/README.md` Contents wildcard is `0*/`, not `[0-9]*/`: `check-docs` supports only `*`, and `[0-9]*` matched nothing.
 - Step 3: `stages/6-compound.md` also changed (its commit example `(<id>)`), though not in the step's file list; spec §4.2 covers every stage file's commit examples.
 - Step 4: the two issue forms (`.github/ISSUE_TEMPLATE/{feature_request,infrastructure}.yml`) also changed: their dependency field's example named `M1.2`, which the 006-R8 grep (`*.md`, `*.ts`) does not cover.
+- Step 6: the trial's findings led to three small edits of `.claude/skills/chunk/SKILL.md` (a step 3 file): the slug drops an old `M<N>.<n>: ` prefix; `resume` reads the issue from the branch name (the spec's Issue line is blank after a claim); `resume` step 2 gains the "One, and on origin" bullet.
