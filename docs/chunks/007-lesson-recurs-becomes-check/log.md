@@ -1,6 +1,6 @@
 # 007 log: A lesson that recurs becomes a check
 
-- **Status:** Living (2026-12-05)
+- **Status:** Historical: PR #57 (2026-12-05)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -73,3 +73,4 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
   - R3 docs S1 (docs-3's *Why:* lacked 005): none: the README does not ask *Why:* to explain each local recurrence; only spec §4.4's lead sentence read so, fixed in 7cedc81.
   - R3 docs S2 (stage 7 did not close the follow-ups): tooling-20, above.
 - 2026-12-05 done review-security (`.claude/agents/review-security.md`) on the stage 6 commit 066365a (`HEAD~1..HEAD`): no findings.
+- 2026-12-05 done Pull request #57 opened; the full `cargo xtask ci` passed on 283cb95cd5f71a2924c0271ac3c140d0623e6c96 before the push (exit 0, 330 tests, check-docs 0 problems).

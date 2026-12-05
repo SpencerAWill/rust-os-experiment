@@ -1,6 +1,6 @@
 # 007 plan: A lesson that recurs becomes a check
 
-- **Status:** Accepted (2026-12-05)
+- **Status:** Historical: executed in PR #57 (2026-12-05); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach

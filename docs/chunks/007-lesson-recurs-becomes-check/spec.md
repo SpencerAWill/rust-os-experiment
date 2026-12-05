@@ -1,6 +1,6 @@
 # 007: A lesson that recurs becomes a check
 
-- **Status:** Accepted (2026-12-05). Amended (2026-12-05): §4.1 recurrence definition, §4.2 case 9 in any letter case and new case 10, §4.4 tooling-15's 004 dropped and docs-3's 005 counted, with a fourth follow-up (review rounds 1 and 2, approved by the maintainer).
+- **Status:** Implemented (PR #57, 2026-12-05). Accepted (2026-12-05). Amended (2026-12-05): §4.1 recurrence definition, §4.2 case 9 in any letter case and new case 10, §4.4 tooling-15's 004 dropped and docs-3's 005 counted, with a fourth follow-up (review rounds 1 and 2, approved by the maintainer).
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions; this chunk is process work scheduled in it) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #33
 - **Estimated size:** about 180 changed lines, excluding tests
@@ -131,9 +131,9 @@ The follow-up issues ("Enforce lesson <ID>"; three, and docs-3's fourth from the
 
 ## 9. Done when
 
-- [ ] The format, the check and its tests, the stage 6 rule, the workflow and refresh lines, and the backfill are merged.
-- [ ] The four follow-up issues are open in the Inbox.
-- [ ] `cargo xtask ci` passes.
+- [ ] The format, the check and its tests, the stage 6 rule, the workflow and refresh lines, and the backfill are merged (pending: PR #57 open).
+- [x] The four follow-up issues are open in the Inbox (#53 to #56, checked by review-spec round 3).
+- [x] `cargo xtask ci` passes (283cb95, [log.md](log.md); CI on PR #57 pending).
 
 ## 10. Open questions
 
