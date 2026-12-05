@@ -19,3 +19,6 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-05 done Mutation: dropping case 8's count condition, and lowering it to `>= 1`, each fail `valid_fields_report_nothing` (the one-recurrence input); case 8's own test cannot catch a mutation that only adds reports.
 - 2026-12-05 decision (builder's call) Where §4.2 is silent: a repeated marker is reported once and the first value is checked; one problem per bad entry; entries split on `,`; an `*Enforced by:*` path must be a tracked file, not a directory; case 9 accepts any `#<n>` with n > 0.
 - 2026-12-05 lesson? `cargo xtask test` uses nextest's fail-fast, so a mutation run shows only the first failures; run `cargo nextest run -p xtask --no-fail-fast <filter>` to see which test catches it.
+- 2026-12-05 done Step 2 follow-ups opened in the Inbox: #53 (specs-4), #54 (xtask-6), #55 (tooling-7), labelled `ai-assisted`.
+- 2026-12-05 done Step 2 test first: `*Recurred:* 003, 004` on xtask-6 alone made `check-docs` fail with case 8 (`recurred twice or more`).
+- 2026-12-05 done Step 2 on 5605ab0: `cargo xtask check-docs` 0 problems; `git grep 'Recurred:' docs/lessons/` shows §4.4's eight lessons with its entries and the README's format line and definition bullet (2 lines in the README).

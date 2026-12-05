@@ -21,7 +21,7 @@ The check goes first, so the backfill is validated by it when it lands. The fiel
 
 ### Step 2: Format and backfill (R1, R3, R5)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/lessons/README.md` (Format block and the bullet after it), `docs/lessons/specs.md`, `docs/lessons/xtask.md`, `docs/lessons/tooling.md`, `docs/lessons/docs.md`.
 - **Before the edit:** open three Inbox issues, "Enforce lesson specs-4", "Enforce lesson xtask-6" and "Enforce lesson tooling-7", with the Definition of Ready headings, each with the `ai-assisted` label, and log their numbers.
 - **Test first:** add `*Recurred:* 003, 004` to xtask-6 alone, with no enforcement field. `cargo xtask check-docs` fails with case 8.
