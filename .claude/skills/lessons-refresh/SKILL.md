@@ -19,6 +19,6 @@ For each lesson file:
    - **Merge:** two lessons say the same thing; keep the older ID, fold the other in, delete it.
    - **Replace with a check:** a test, lint or `xtask` check now enforces it (or could, cheaply: add it through a builder); delete the lesson.
    - **Delete:** its *Retire when* happened, or it no longer applies. Git history is the archive.
-3. Edit single bullets; never regenerate a file. Never reuse a deleted ID.
+3. Edit single bullets; never regenerate a file. Never reuse a deleted ID. A **Merge** also merges the two `*Recurred:*` lists, and **Keep** and **Edit** also check that a lesson's `*Enforced by:*` path still catches the mistake.
 
 Update `docs/lessons/README.md`'s Contents if a file was added or removed. The pull request lists every lesson by ID with its outcome.

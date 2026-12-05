@@ -31,7 +31,7 @@ The check goes first, so the backfill is validated by it when it lands. The fiel
 
 ### Step 3: Stage 6, workflow and lessons-refresh (R4, R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/stages/6-compound.md` (step 2 and "Trace each finding"), `docs/workflow.md` (the "Traced" bullet under Lessons), `.claude/skills/lessons-refresh/SKILL.md` (one line).
 - **Test first:** `git grep -n 'Recurred' .claude/skills/ docs/workflow.md` prints nothing.
 - **Change:** §4.3: the overlap case; the trace target `recurred: <ID>`; the second-recurrence rule; the rule for re-recurrence. In the workflow, one clause linking to stage 6 (lesson docs-1). In lessons-refresh: merging two lessons merges their `*Recurred:*`, and *Keep*/*Edit* check that an `*Enforced by:*` path still catches the mistake.
