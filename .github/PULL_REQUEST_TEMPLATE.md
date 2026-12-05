@@ -39,7 +39,7 @@ Research chunk:
 
 ## Lessons
 
-<!-- Lessons added, edited or deleted in docs/lessons/, by ID, one line each. "None" if none. -->
+<!-- Lessons added, edited or deleted in docs/lessons/, by ID, one line each. Then each review `blocker` and `should-fix`, one line each: the file or check edited to prevent it, the lesson ID, or "none: <reason>". "None" if none. -->
 
 ## Follow-ups
 
