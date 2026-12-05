@@ -4,7 +4,7 @@ Thanks for your interest. This is an experiment in operating-system design: noth
 
 ## How work is organized
 
-- Work is planned as milestones (goals and exit criteria in [docs/roadmap.md](docs/roadmap.md)) broken into **chunks** of exactly one pull request each. Each chunk is a GitHub issue, scheduled with its milestone and an order in the "OS backlog" Project ([docs/workflow.md](docs/workflow.md#from-issue-to-chunk)); small scheduled build work (Size S, not `research`) is a chore.
+- Work is planned as milestones (goals and exit criteria in [docs/roadmap.md](docs/roadmap.md)) broken into **chunks** of exactly one pull request each. Each chunk is a GitHub issue, scheduled with its milestone and an order in the "OS backlog" Project ([docs/workflow.md](docs/workflow.md#from-issue-to-chunk)); small scheduled build work is a chore.
 - Each chunk goes through the loop in [docs/workflow.md](docs/workflow.md): its `spec.md`, `plan.md` and `log.md` live in `docs/chunks/<NNN>-<slug>/`, copied from [docs/chunks/_template/](docs/chunks/_template/). A chunk is of kind `build` (code) or `research` (a document, and an ADR when it decides something). The maintainer approves the spec before the work starts, and gives the go-ahead to merge.
 - Pull request titles end with the issue number, for a chunk or a chore alike, for example `docs: research the privilege model (#3)` or `chore(xtask): drop an unused dependency (#42)`.
 - Ideas and bugs go into issues; questions go to [Discussions](https://github.com/SpencerAWill/rust-os-experiment/discussions). When an issue is scheduled, a chunk spec links it.
