@@ -17,6 +17,7 @@ mod glob;
 mod links;
 mod markdown;
 mod readme;
+mod recurrence;
 
 /// Where lesson files live (every `*.md` directly inside, except `README.md`).
 const LESSON_DIR: &str = "docs/lessons/";
