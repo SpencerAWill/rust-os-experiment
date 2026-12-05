@@ -9,4 +9,8 @@ For each `lesson?` line in `log.md`, and anything the reviewers reported as `les
 3. **Write** the new bullet in the right topic file (create the file, with `applies_to`, and add it to `docs/lessons/README.md` if no topic fits), in the format of `docs/lessons/README.md`. Edit single bullets; never rewrite a file.
 4. Note the ID and whether it was added, edited or deleted, for the PR's Lessons section.
 
-A lesson may also belong somewhere other than `docs/lessons/`: a fix to a template, a skill, an agent file or `AGENTS.md`. Make that edit directly and list it the same way. Commit: `docs: record the lessons of <id> (<id>)`. Go to [stage 7](7-close-out.md).
+A lesson may also belong somewhere other than `docs/lessons/`: a fix to a template, a skill, an agent file or `AGENTS.md`. Make that edit directly and list it the same way.
+
+**Trace each finding.** For each finding a reviewer reported as `blocker` or `should-fix` in any review round (the highest severity it was given), from every reviewer (`review-sources` included) and whether fixed or not, name the template, skill step, agent file or check that should have prevented it. Then do one of: edit that file (a check through a builder); send a lesson through steps 1 to 4, or name the lesson they already added or edited for it; or log `none: <reason>` (for example, the instruction exists and was followed). Log the outcome in `log.md`, one line per finding, for the PR's Lessons section.
+
+Commit: `docs: record the lessons of <id> (<id>)`. Go to [stage 7](7-close-out.md).
