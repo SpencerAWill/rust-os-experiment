@@ -40,6 +40,7 @@ The maintainer schedules a chunk issue as before, minus the ID: milestone, Statu
 - **When it starts**, it gets a **chunk number**: three decimal digits, zero-padded, one above the highest number among the folders `docs/chunks/[0-9][0-9][0-9]-*` on `main` and on every chunk branch on origin. The branches are read from the remote, not from local tracking refs, which keep deleted branches: `git ls-remote --heads origin 'chunk/*'` lists them, `git fetch origin main <each branch>` fetches them, and `git ls-tree --name-only <ref> docs/chunks/` lists each one's folders. If the fetch fails, or `main` has no numbered folder, `next` reports it and stops instead of numbering. *(main session's call, tooling-13)* Numbers are never reused or renumbered once pushed. The first chunk number under this scheme after this chunk is `007`.
 - **Folder** `docs/chunks/<NNN>-<slug>/`. **Branch** `chunk/<issue>-<slug>`. **Commit messages and pull request titles** end with ` (#<issue>)`, as a chore's do. **Requirement IDs** are `<NNN>-R<k>`. **Spec and plan titles** start with `<NNN>:`; a reference from another document after the chunk started says `chunk <NNN>` (a section: `spec 006 §4.2`). **Lesson `From:`** for a new lesson names the chunk number (`006`) or, for a chore, `#<issue>`.
 - **Claiming** (`next` step 3): create the branch, copy `spec.md` and `log.md` from `_template/` into the folder, commit `docs: start chunk <NNN> (#<issue>)` by explicit path, and push with `git push -u origin chunk/<issue>-<slug>` before stage 1. The push claims the number and marks the chunk in flight. Stage 1 then fills in the copied files instead of copying them. *My call:* claiming in the first push, rather than pushing an empty branch, so a second session computing a number sees the folder.
+- **An abandoned chunk** keeps its number: its branch is merged in a pull request titled `docs: drop chunk <NNN> (#<issue>)` with its spec set to `Dropped (<reason>, <date>)` and its log's last line saying why, so the sequence has no gap and the reason stays in the repository (maintainer, 2026-12-05). The pull request says `Refs #<issue>`, not `Closes`: whether the issue goes back to the Inbox or is closed as not planned is the maintainer's choice at the time. Code on the branch is not merged; only the chunk folder is. *(main session's call, for the last two points)* `docs/workflow.md` "From issue to chunk" states this rule.
 - **An interrupted claim** is finished by `resume`, which is then the only other place a claim happens (stage 1's "push if not on origin" step points to it). On a chunk branch that is not on origin: if the branch added no chunk folder, `resume` runs the claim from the number rule onward; if it added one, `resume` recomputes the number, and if it differs, `git mv`s the folder, fixes the number in its `spec.md` and `log.md` titles, commits `docs: renumber chunk <old> to <new> (#<issue>)`, then pushes. *(main session's call)*
 
 ### 4.2 `/chunk` skill (`.claude/skills/chunk/`)
@@ -85,6 +86,7 @@ The maintainer schedules a chunk issue as before, minus the ID: milestone, Statu
 - **006-R8** References to unstarted chunks outside `docs/chunks/` MUST use issue numbers as in §4.4.
 - **006-R9** Every relative link in the repository MUST resolve after the renames.
 - **006-R10** The GitHub changes of §4.5 MUST be made at the stage it names.
+- **006-R11** `docs/workflow.md` MUST state that an abandoned chunk's folder is merged with its spec `Dropped`, as in §4.1, and that numbers are never reused.
 
 ## 6. Cross-cutting concerns
 
@@ -118,6 +120,7 @@ The maintainer schedules a chunk issue as before, minus the ID: milestone, Statu
 | 006-R7 | review of `docs/chunks/README.md` |
 | 006-R8 | `grep -rnE '\bM1\.([1-6]\|8\|9\|1[0-2])\b' --include='*.md' --include='*.ts' . --exclude-dir=chunks --exclude-dir=target` prints nothing, apart from `CHANGELOG.md` history and lines listed in the log |
 | 006-R9 | `cargo xtask check-docs` (in `cargo xtask ci`), which resolves every relative link and anchor |
+| 006-R11 | review of `docs/workflow.md` "From issue to chunk" |
 | 006-R10 | `gh project item-list` shows Size M on #3 to #8 (stage 4); after the merge, `gh issue list --state open --limit 1000` shows no open issue title matching `^M[0-9]+\.[0-9]+:` |
 
 ## 9. Done when
