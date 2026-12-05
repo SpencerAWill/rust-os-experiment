@@ -36,15 +36,16 @@ The lesson format in [`docs/lessons/README.md`](../../lessons/README.md#format) 
 *From:* <NNN> · *Recurred:* <NNN>, #<issue> · *Not enforced:* <reason> · *Confirmed:* <date>
 ```
 
-- **`*Recurred:*`** lists the later chunks (`<NNN>`) or chores (`#<issue>`) in which the mistake the lesson covers happened again, oldest first. A recurrence is a `lesson?` line or a review finding in a chunk after the one that wrote the lesson, where the existing lesson already covered it. A chunk that adds a new point to the lesson is not a recurrence.
+- **`*Recurred:*`** lists the later chunks (`<NNN>`) or chores (`#<issue>`) in which the mistake the lesson covers happened again, oldest first. A recurrence is a `lesson?` line or a review finding in a chunk after the one that wrote the lesson, where the existing lesson already covered it. A chunk that adds a new point to the lesson is not a recurrence. Entries name this repository's chunks and chores only: a recurrence in another repository (such as `rust-engine-experiment`) stays in *Why:* and is not counted. For a lesson ported from another repository, the chunk that ported it is not a recurrence; a later local repeat is *(main session's call)*.
+- **`*From:*` is unchanged:** it lists the chunks that wrote or edited the lesson, so a recurrence that also sharpened the wording appears in both fields *(main session's call: trimming `*From:*` would churn bullets for no check)*.
 - **`*Enforced by:*`** names, as one or more backticked repository paths separated by `, `, the check, template, skill or agent file that now catches the mistake.
-- **`*Not enforced:*`** gives a one-line reason why it is not enforced. Where the reason is "not yet", it names a follow-up issue (`not yet; follow-up #<n>`).
+- **`*Not enforced:*`** gives a one-line reason why it is not enforced. Where the reason is "not yet", it names a follow-up issue (`not yet; follow-up #<n>`), and the check enforces that (§4.2 case 9).
 
 The lesson stays in place when it is enforced: it keeps the explanation that the check does not give (my call).
 
 ### 4.2 The check
 
-`check_lesson` in `xtask/src/check_docs/frontmatter.rs` reads each field's value as the text after its marker (`*Recurred:*`, `*Enforced by:*`, `*Not enforced:*`), trimmed, up to the next ` · ` or the end of the bullet. It reports one problem, with the lesson's ID and line and a fix in the message (the existing message style), for each of these:
+`check_lesson` in `xtask/src/check_docs/frontmatter.rs` reads each field's value as the text after its marker (`*Recurred:*`, `*Enforced by:*`, `*Not enforced:*`), trimmed, up to the next ` · ` or the end of the bullet. Markers are looked for only after the bullet's `*From:*` marker, so a *Why:* that quotes a marker is not read as a field *(main session's call)*. It reports one problem, with the lesson's ID and line and a fix in the message (the existing message style), for each of these:
 
 1. A marker appears more than once in a bullet.
 2. `*Recurred:*` has an empty value, or an entry (split on `,`, trimmed) that is neither exactly three ASCII digits nor `#` followed by a positive decimal integer with no leading zero.
@@ -54,6 +55,7 @@ The lesson stays in place when it is enforced: it keeps the explanation that the
 6. `*Not enforced:*` has an empty value.
 7. Both `*Enforced by:*` and `*Not enforced:*` are present.
 8. `*Recurred:*` has two or more entries and neither `*Enforced by:*` nor `*Not enforced:*` is present.
+9. A `*Not enforced:*` value that starts with `not yet` contains no `#` followed by a positive decimal integer *(main session's call: the maintainer rejected a prose-only rule)*.
 
 The order of the fields within the bullet is not checked (my call: it adds a rule without catching a mistake that matters).
 
@@ -62,7 +64,7 @@ The order of the fields within the bullet is not checked (my call: it adds a rul
 In `.claude/skills/chunk/stages/6-compound.md`:
 
 - Step 2 (**Overlap**): when an existing lesson already covered the `lesson?` line, so the mistake happened again rather than a new point being found, the chunk's number is added to that lesson's `*Recurred:*`.
-- **Trace each finding**: when the trace lands on an existing lesson (one not added or edited for this chunk's own `lesson?` lines), the chunk's number is added to its `*Recurred:*`, once per chunk however many findings trace to it. This extends the existing step; it is not a parallel one.
+- **Trace each finding**: an existing lesson becomes a valid trace target, with the outcome `recurred: <ID>` in `log.md`. A finding the lesson already covered traces there (the lesson existed and was not followed), not to `none: <reason>`. Lessons added or edited for this chunk's own `lesson?` lines are not existing lessons. The chunk's number is added to the lesson's `*Recurred:*` once per chunk, however many findings trace to it. This extends the existing step; it is not a parallel one *(main session's call on the outcome's wording)*.
 - When that addition gives the lesson two or more entries, and it has neither enforcement field, stage 6 does one of these: adds the enforcement (an `xtask` check through a builder, a template field, a skill step, an agent or reviewer checklist item) and writes `*Enforced by:*`; or writes `*Not enforced:*` with a reason, opening a follow-up issue first if the reason is "not yet". The outcome goes in `log.md` with the finding's trace line.
 
 [`docs/workflow.md`](../../workflow.md#lessons)'s "Traced" bullet gets one clause that links to stage 6, and does not copy the rule (lesson docs-1). The `/lessons-refresh` skill gets one line: merging two lessons merges their `*Recurred:*` lists, and its *Keep* and *Edit* outcomes also check that an `*Enforced by:*` path still catches the mistake.
@@ -77,16 +79,19 @@ Counted from each lesson's *Why:*, with old IDs mapped through [`docs/chunks/REA
 | xtask-6 | 003, 004 | `*Not enforced:* not yet; follow-up #<n>` |
 | tooling-7 | 002, 006 | `*Not enforced:* not yet; follow-up #<n>` |
 | docs-3 | 003 | none |
+| docs-5 | 006 | none |
 | tooling-3 | 003 | none |
-| tooling-12 | 002 | none |
+| tooling-4 | 003 | none |
 | tooling-15 | 004 | none |
+
+Every lesson whose `*From:*` names two or more of this repository's chunks was read; the others have no local recurrence. tooling-12 has none: chunk 002 ported it, and its *Why:* names no local repeat. docs-3's 005 added a new point (the web-search sentence). docs-5's 006 counts, because 006 repeated the incomplete grep the lesson already covered and only sharpened its wording.
 
 The three follow-up issues ("Enforce lesson <ID>") are opened in the Inbox before the backfill commit, using the Definition of Ready headings, so their numbers are real. Each bullet's *Confirmed:* date is left alone: backfilling a field does not re-check the lesson against the code.
 
 ## 5. Requirements
 
 - **007-R1** The lesson format in `docs/lessons/README.md` MUST describe `*Recurred:*`, `*Enforced by:*` and `*Not enforced:*` as in §4.1.
-- **007-R2** `check-docs` MUST report each case in §4.2's list, and MUST accept a lesson that uses the fields correctly.
+- **007-R2** `check-docs` MUST report each of the nine cases in §4.2's list, and MUST accept a lesson that uses the fields correctly.
 - **007-R3** `check-docs` MUST still accept every lesson file on the branch after the backfill.
 - **007-R4** Stage 6 MUST record recurrences from both the overlap step and the trace step, and MUST apply the second-recurrence rule, as in §4.3.
 - **007-R5** The lessons in §4.4's table MUST carry exactly those `*Recurred:*` entries, and the three with two entries MUST each carry `*Not enforced:*` naming an open follow-up issue.
@@ -117,7 +122,7 @@ The three follow-up issues ("Enforce lesson <ID>") are opened in the Inbox befor
 | Requirement | Verified by |
 |---|---|
 | 007-R1 | Review of `docs/lessons/README.md` against §4.1 |
-| 007-R2 | `check-docs` unit tests: one rejecting input per case 1 to 8 of §4.2, each reaching only that case (lesson xtask-6), including an entry such as `0031` or `#012` that a naive digit parse accepts; one accepting input that uses all three fields; the same inputs with CRLF line endings (lesson xtask-2) |
+| 007-R2 | `check-docs` unit tests: one rejecting input per case 1 to 9 of §4.2; one marker quoted before `*From:*` that is ignored, each reaching only that case (lesson xtask-6), including an entry such as `0031` or `#012` that a naive digit parse accepts; one accepting input that uses all three fields; the same inputs with CRLF line endings (lesson xtask-2) |
 | 007-R3 | `cargo xtask ci` on the final commit, logged with its hash (lesson specs-4) |
 | 007-R4 | Review of the stage 6 diff; a fresh agent trial of the changed stage 6, read-only, against this chunk's log (lesson tooling-7), with its findings logged |
 | 007-R5 | `git grep -n 'Recurred:' docs/lessons/` matches §4.4's table; `gh issue view` on each follow-up shows it open |
