@@ -1,6 +1,6 @@
 ## Chunk
 
-<!-- A chunk: its ID, its kind (build or research), its issue ("Closes #N") and links. A chore: "None (chore, #N)" and "Closes #N". Otherwise "None", for example for a dependency update. The title ends with the chunk ID, for example "(M1.1)", or for a chore with its issue number, "(#42)". -->
+<!-- A chunk: its number, its kind (build or research), its issue ("Closes #N") and links. A chore: "None (chore, #N)" and "Closes #N". Otherwise "None", for example for a dependency update. The title ends with the issue number, for a chunk or a chore alike, for example "(#42)". -->
 
 - Chunk:
 - Kind:

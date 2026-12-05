@@ -10,7 +10,7 @@ Status: Living (2026-11-27). A local library of the specifications this project 
 ## Contents
 
 - `README.md`: this file.
-- `manifest.toml`: one `[[doc]]` table per document, pinned by version and checksum. `cargo xtask refs` reports each entry's state offline; `cargo xtask refs --fetch` downloads what is missing or changed. The fields and the rules `xtask` enforces are in [spec §4.4 of M0.1](../docs/chunks/m0.1-dev-environment/spec.md#44-reference-library).
+- `manifest.toml`: one `[[doc]]` table per document, pinned by version and checksum. `cargo xtask refs` reports each entry's state offline; `cargo xtask refs --fetch` downloads what is missing or changed. The fields and the rules `xtask` enforces are in [spec §4.4 of M0.1](../docs/chunks/001-dev-environment/spec.md#44-reference-library).
 
 ## Licences
 

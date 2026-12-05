@@ -47,7 +47,7 @@ const repo = new github.Repository(
         allowUpdateBranch: false,
         deleteBranchOnMerge: true,
         // PR_TITLE, not COMMIT_OR_PR_TITLE: a one-commit pull request would otherwise take that
-        // commit's subject, which may lack the chunk ID the title carries.
+        // commit's subject, which may lack the issue number the title carries.
         squashMergeCommitTitle: "PR_TITLE",
         squashMergeCommitMessage: "COMMIT_MESSAGES",
 

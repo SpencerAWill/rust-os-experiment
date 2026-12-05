@@ -4,9 +4,9 @@ Thanks for your interest. This is an experiment in operating-system design: noth
 
 ## How work is organized
 
-- Work is planned as milestones (goals and exit criteria in [docs/roadmap.md](docs/roadmap.md)) broken into **chunks** of exactly one pull request each. Each chunk is a GitHub issue, scheduled with its milestone and an order in the "OS backlog" Project ([docs/workflow.md](docs/workflow.md#from-issue-to-chunk)); small scheduled build work without a chunk ID is a chore.
-- Each chunk goes through the loop in [docs/workflow.md](docs/workflow.md): its `spec.md`, `plan.md` and `log.md` live in `docs/chunks/<id>-<slug>/`, copied from [docs/chunks/_template/](docs/chunks/_template/). A chunk is of kind `build` (code) or `research` (a document, and an ADR when it decides something). The maintainer approves the spec before the work starts, and gives the go-ahead to merge.
-- Pull request titles end with the chunk ID, for example `docs: research the privilege model (M1.1)`; a chore's end with its issue number, for example `chore(xtask): drop an unused dependency (#42)`.
+- Work is planned as milestones (goals and exit criteria in [docs/roadmap.md](docs/roadmap.md)) broken into **chunks** of exactly one pull request each. Each chunk is a GitHub issue, scheduled with its milestone and an order in the "OS backlog" Project ([docs/workflow.md](docs/workflow.md#from-issue-to-chunk)); small scheduled build work is a chore.
+- Each chunk goes through the loop in [docs/workflow.md](docs/workflow.md): its `spec.md`, `plan.md` and `log.md` live in `docs/chunks/<NNN>-<slug>/`, copied from [docs/chunks/_template/](docs/chunks/_template/). A chunk is of kind `build` (code) or `research` (a document, and an ADR when it decides something). The maintainer approves the spec before the work starts, and gives the go-ahead to merge.
+- Pull request titles end with the issue number, for a chunk or a chore alike, for example `docs: research the privilege model (#3)` or `chore(xtask): drop an unused dependency (#42)`.
 - Ideas and bugs go into issues; questions go to [Discussions](https://github.com/SpencerAWill/rust-os-experiment/discussions). When an issue is scheduled, a chunk spec links it.
 
 ## Issues
@@ -60,7 +60,7 @@ This repository is developed on one machine that also holds other work, so comma
 
 Rules for QEMU commands. `cargo xtask spike run` enforces 1 to 6 through its allowlist of QEMU arguments ([spikes/README.md](spikes/README.md#runs)); `cargo xtask run` follows them from M2:
 
-1. The gdb stub listens on loopback only: `-gdb tcp:127.0.0.1:<port>`, never `-s`, which listens on every interface (checked with `lsof`, [M0.3 log](docs/chunks/m0.3-host-safety/log.md)).
+1. The gdb stub listens on loopback only: `-gdb tcp:127.0.0.1:<port>`, never `-s`, which listens on every interface (checked with `lsof`, [M0.3 log](docs/chunks/003-host-safety/log.md)).
 2. QMP and the monitor are Unix sockets under `target/`, or `-monitor none`; no TCP monitor.
 3. No VNC or SPICE server (`-vnc`, `-spice`); a display, when needed, is a local window (`-display cocoa` on macOS).
 4. Disk images live only under `target/`, attached with `readonly=on` or `snapshot=on` unless the guest must write.
@@ -91,7 +91,7 @@ How to run each tool, what its output means and its rules live next to it: every
 - Use conventional commit messages (`feat:`, `fix:`, `perf:`, `refactor:`, `test:`, `docs:`, `ci:`, `chore:`), and split work into small logical commits that each pass `cargo xtask ci`.
 - Explain why, not just what. Mention any change to an interface another component depends on, or to a policy, explicitly.
 - Add or update an ADR in `docs/adr/` for a decision that is hard to reverse.
-- Pull requests are squash-merged, the only merge method `main` allows. The pull request title becomes the commit subject on `main`, so it MUST be a conventional commit message (for a chunk, ending with the chunk ID; for a chore, with its issue number).
+- Pull requests are squash-merged, the only merge method `main` allows. The pull request title becomes the commit subject on `main`, so it MUST be a conventional commit message (ending with its issue number).
 
 ## Reviews before a pull request
 

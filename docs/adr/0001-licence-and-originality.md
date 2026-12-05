@@ -1,6 +1,6 @@
 # ADR 0001: Licence and originality
 
-Status: Accepted (2026-11-17), in [M0.0](../chunks/m0.0-foundations/spec.md).
+Status: Accepted (2026-11-17), in [M0.0](../chunks/000-foundations/spec.md).
 
 ## Context
 

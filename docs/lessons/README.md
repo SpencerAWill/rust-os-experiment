@@ -1,6 +1,6 @@
 # docs/lessons/
 
-- **Status:** Living (2026-11-28). The workflow that writes and reads these is in [docs/workflow.md](../workflow.md).
+- **Status:** Living (2026-12-05). The workflow that writes and reads these is in [docs/workflow.md](../workflow.md).
 
 A lesson is guidance an agent or contributor follows by default and may deviate from, saying why. Lessons are written when a chunk learns something non-obvious, and read when a later chunk's spec or plan touches the same paths. Nothing loads all of them.
 
@@ -31,7 +31,7 @@ applies_to:
 
 - Status: Living (<date>)
 
-- **<topic>-<n>.** The lesson, in one or two sentences. *Why:* what went wrong without it. *Deviate when:* (optional) the case it does not fit. *Retire when:* (optional) the change that makes it obsolete. *From:* <chunk> · *Confirmed:* <date>
+- **<topic>-<n>.** The lesson, in one or two sentences. *Why:* what went wrong without it. *Deviate when:* (optional) the case it does not fit. *Retire when:* (optional) the change that makes it obsolete. *From:* <NNN> (the chunk number) or #<issue> (a chore) · *Confirmed:* <date>
 ```
 
 - IDs are never reused. A retired lesson is deleted; git history is the archive.

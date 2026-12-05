@@ -1,6 +1,6 @@
 # ADR 0002: The `unsafe` policy is undecided
 
-Status: Accepted (2026-11-17), in [M0.0](../chunks/m0.0-foundations/spec.md), as a placeholder. To be superseded by the M1 chunk that sets the policy (roadmap M1.3).
+Status: Accepted (2026-11-17), in [M0.0](../chunks/000-foundations/spec.md), as a placeholder. To be superseded by the M1 chunk that sets the policy ([#5](https://github.com/SpencerAWill/rust-os-experiment/issues/5)).
 
 ## Context
 
