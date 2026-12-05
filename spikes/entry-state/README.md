@@ -1,6 +1,6 @@
 # spikes/entry-state/
 
-Status: Living (2026-11-28). What state the CPU is in when QEMU's `-kernel` enters a bare ELF at its entry point, on the `virt` machines of aarch64 and riscv64. Serves [M0.4](../../docs/chunks/004-spike-runner/spec.md) (spec §4.1, §4.7) and is the template for M1.1's spikes.
+Status: Living (2026-11-28). What state the CPU is in when QEMU's `-kernel` enters a bare ELF at its entry point, on the `virt` machines of aarch64 and riscv64. Serves [M0.4](../../docs/chunks/004-spike-runner/spec.md) (spec §4.1, §4.7) and is the template for [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3)'s spikes.
 
 ## When this applies
 
@@ -37,5 +37,5 @@ QEMU 11.1.3 on an Apple M4 Pro (macOS 26.6.2, [M0.1 log](../../docs/chunks/001-d
 
 - aarch64 enters a bare ELF at EL1 with `x0` = 0, under both TCG and HVF: no device-tree pointer is passed.
 - riscv64 enters with `a0` = hart 0 and `a1` = the device tree at `0x8fe0_0000`, in S-mode behind OpenSBI v1.8.1 and in M-mode without firmware.
-- x86_64 (a throwaway ELF64, not kept) is refused: `Error loading uncompressed kernel without PVH ELF Note`. A boot protocol is M1.2's question.
-- Not measured: where QEMU puts the aarch64 device tree for a bare ELF, and `virtualization=on` or the H extension (M1.1).
+- x86_64 (a throwaway ELF64, not kept) is refused: `Error loading uncompressed kernel without PVH ELF Note`. A boot protocol is [#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4)'s question.
+- Not measured: where QEMU puts the aarch64 device tree for a bare ELF, and `virtualization=on` or the H extension (#3).

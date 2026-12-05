@@ -4,7 +4,7 @@ Status: Accepted (2026-12-04), in [M1.7](../chunks/005-goals-hardware-baseline/s
 
 ## Context
 
-The project builds an exokernel, library OSes or other kernels on it, and a shim. Before the privilege model (M1.1), the boot stack (M1.2), the testing and `unsafe` policy (M1.3) and the interface (M1.4) are chosen, they need fixed goals to be judged against, a stated minimum CPU per architecture, and a statement of what any design has to trust.
+The project builds an exokernel, library OSes or other kernels on it, and a shim. Before the privilege model ([#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3)), the boot stack ([#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4)), the testing and `unsafe` policy ([#5](https://github.com/SpencerAWill/rust-os-experiment/issues/5)) and the interface ([#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6)) are chosen, they need fixed goals to be judged against, a stated minimum CPU per architecture, and a statement of what any design has to trust.
 
 ## Decision
 
@@ -31,7 +31,7 @@ The project builds an exokernel, library OSes or other kernels on it, and a shim
 - they exchange a typed message using only permissions they were given;
 - one guest's crash leaves the other running.
 
-Multicore, forced revocation of memory and shared devices are designed for, not demonstrated. This chooses no CPU mode (M1.1) and does not stop a guest from isolating its own programs with the compiler.
+Multicore, forced revocation of memory and shared devices are designed for, not demonstrated. This chooses no CPU mode (#3) and does not stop a guest from isolating its own programs with the compiler.
 
 **Not attempted,** until a later ADR says otherwise: 32-bit; compatibility with existing software in the core (a guest or a layer above may provide it); stable interfaces; a daily-use desktop; a commitment to formal verification or security certification (the design tries not to rule verification out); defence against physical attacks. Confidential computing, full virtual machines and GPUs or accelerators stay open options.
 
@@ -45,17 +45,17 @@ Multicore, forced revocation of memory and shared devices are designed for, not 
 | aarch64 | AArch64 at EL1 and EL0; a 48-bit virtual address space; execute-never and privileged execute-never | GICv3 with its system-register CPU interface; the generic timer; PAN | VHE, LSE, the GIC ITS, MTE; SMMUv3, PAuth, BTI, LPA2, GCS |
 | riscv64 | RV64 with S- and U-mode, the core in S-mode on M-mode SBI firmware; Sv39 with the R, W and X bits, SUM and MXR | the machine timer and its `timebase-frequency`; a PLIC | Sv48, Svpbmt, Sscofpmf; Sstc, Svinval, Svnapot, ACLINT SSWI, AIA, the RISC-V IOMMU, Zicfiss, Zicfilp, Ssnpm |
 
-Virtualization features (VMX with EPT, SVM with nested paging, EL2 with stage 2, the H extension) are required on no architecture; they are assessed per M1.1 option. The weaker evidence is stated, not hidden:
+Virtualization features (VMX with EPT, SVM with nested paging, EL2 with stage 2, the H extension) are required on no architecture; they are assessed for each option of #3. The weaker evidence is stated, not hidden:
 
 - AMD's SMEP and SMAP rest on third-party CPUID dumps, and its I/O APIC and MSI delivery on its manual and one laptop's boot log. How the core calibrates its timer on an AMD client machine is open, for the first chunk that takes a timer interrupt.
 - On aarch64, execute-never and the 48-bit address space rest on the architecture manual, not product sources; whether products implement the 4 KB translation granule was not checked.
 - Requiring GICv3 excludes the Raspberry Pi 5, and Apple M1 and M2 running bare-metal (later Apple chips were not checked).
 - Requiring a PLIC excludes the SpacemiT K3, the one part found with RVA23, the H extension, AIA and an IOMMU. The PLIC is revisited when AIA has a second vendor.
-- How riscv64 arms its timer and sends inter-processor interrupts (Sstc, SBI TIME, SBI IPI, ACLINT or IMSIC) is not settled: no product source names the SBI extensions vendor firmware implements. The shared design depends on "arm a timer on this core" and "interrupt core N", chosen at boot; the boot stack is M1.2's.
+- How riscv64 arms its timer and sends inter-processor interrupts (Sstc, SBI TIME, SBI IPI, ACLINT or IMSIC) is not settled: no product source names the SBI extensions vendor firmware implements. The shared design depends on "arm a timer on this core" and "interrupt core N", chosen at boot; the boot stack is #4's.
 
 What the shared design may depend on, and what it may not, is the note's §3.5 table. In particular it may not assume an IOMMU, which is optional on aarch64 and riscv64, or interrupts a device cannot forge, which are optional on all three.
 
-**Trusted components**, stated as roles that hold whatever boot path M1.2 chooses (the note, §1; examples there):
+**Trusted components**, stated as roles that hold whatever boot path #4 chooses (the note, §1; examples there):
 
 - **A. Boot code that ran before the core:** trusted for the memory map, hardware description and machine state it hands over.
 - **B. Code that stays resident with more privilege than the core** (for example SMM on x86_64, EL3 firmware on aarch64, M-mode SBI firmware on riscv64): trusted for everything, since it can read or change any state the core relies on, and its running time is invisible to the core.
@@ -70,5 +70,5 @@ So no isolation the core offers guests, S4's included, can exclude these roles, 
 
 - Specs for later chunks are checked against the goal roles and S1 to S4, through the spec template and the spec conformance review item in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 - The provisional features are confirmed or dropped by the chunks the note names; dropping a required feature, or making an optional one required, supersedes this ADR.
-- The options for M1.1, M1.2, M1.3, M1.4 and M1.5 are in the note's §4 and §5. Where the evidence leans, the note says so; this ADR decides none of them.
+- The options for #3, #4, #5, #6 and [#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7) are in the note's §4 and §5. Where the evidence leans, the note says so; this ADR decides none of them.
 - [ADR 0002](0002-unsafe-policy-undecided.md) stands: this ADR sets no `unsafe` or testing policy.

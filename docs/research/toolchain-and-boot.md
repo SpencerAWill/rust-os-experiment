@@ -16,7 +16,7 @@ Targets: x86_64, aarch64 and riscv64. Rust's bare-metal targets (`x86_64-unknown
 | The `bootloader` crate | Rust, x86_64 only, builds a disk image with the kernel |
 | Our own | Possible, but a project of its own; most hobby kernels do not |
 
-Bootloaders range from a 512-byte boot sector to tens of thousands of lines for UEFI loaders (unsourced). The conversation recommended Limine for three architectures. To verify in M1.2: Limine's licence, its architectures and their firmware requirements (UEFI on aarch64 and riscv64 under QEMU), and the stable-or-nightly question for our targets.
+Bootloaders range from a 512-byte boot sector to tens of thousands of lines for UEFI loaders (unsourced). The conversation recommended Limine for three architectures. To verify in [#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4): Limine's licence, its architectures and their firmware requirements (UEFI on aarch64 and riscv64 under QEMU), and the stable-or-nightly question for our targets.
 
 ## How far down Rust reaches
 
@@ -28,7 +28,7 @@ All the software layers can be Rust: user space, microkernels, the exokernel, a 
 - Nothing touches the Mac's own boot; a crashed kernel only resets the VM.
 - The usual pattern is `cargo xtask build/run --arch <arch>`: compile each binary for its target, build the boot image, start QEMU with the right flags. Headless tests exit QEMU with a status through a debug-exit device (`isa-debug-exit` on x86) or semihosting, so CI can run them.
 - Debugging: serial logging from the first instruction, a panic handler with file and line, and QEMU's GDB stub.
-- Whether QEMU with HVF exposes EL2 (nested virtualization) to a guest on an M4 Pro: QEMU starts with `-M virt,virtualization=on` ([dev-environment](dev-environment.md)) and the CPU then reports `has_el2` (queried on a stopped machine in M1.7, [goals-and-hardware](goals-and-hardware.md) §3.3), but no guest has run at EL2. To verify in M1.1, which matters if the exokernel uses the virtualization extensions; a spike candidate.
+- Whether QEMU with HVF exposes EL2 (nested virtualization) to a guest on an M4 Pro: QEMU starts with `-M virt,virtualization=on` ([dev-environment](dev-environment.md)) and the CPU then reports `has_el2` (queried on a stopped machine in M1.7, [goals-and-hardware](goals-and-hardware.md) §3.3), but no guest has run at EL2. To verify in [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3), which matters if the exokernel uses the virtualization extensions; a spike candidate.
 
 ## Corrections
 

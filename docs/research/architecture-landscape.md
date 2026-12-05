@@ -56,7 +56,7 @@ They blur: paravirtualized hypervisors with device pass-through and virtio behav
 
 ## Corrections
 
-- The conversation claims the exokernel needs no virtualization *and* hosts microkernels; a microkernel needs privileged control (page tables, interrupts), so either the "microkernels" are user-mode library OSes that ask the exokernel for every mapping, or the exokernel uses the virtualization extensions. M1.1 decides.
+- The conversation claims the exokernel needs no virtualization *and* hosts microkernels; a microkernel needs privileged control (page tables, interrupts), so either the "microkernels" are user-mode library OSes that ask the exokernel for every mapping, or the exokernel uses the virtualization extensions. [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3) decides.
 - Its line counts (exokernel 2,000-5,000 lines, microkernel 5,000-15,000) and the "under 1-2 %" layering overhead have no source.
 - Checked in M1.7 ([goals-and-hardware](goals-and-hardware.md) §2): seL4 does not make "the parent grants unforgeable handles" a kernel rule. The initial thread holds all capabilities (seL4 manual §9.1), and granting from parent to child is how they are used.
 - Checked in M1.7: Theseus does not have "no global state"; it minimises state spill and keeps some (Theseus §8; [goals-and-hardware](goals-and-hardware.md) §2).

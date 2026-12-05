@@ -8,7 +8,7 @@ Work is organized as **milestones** (a goal with exit criteria) broken into **ch
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
-| M0 | Repository foundations | The workflow, CI, settings and research seed are merged; the development environment is checked by `cargo xtask doctor`; the process matches `rust-engine-experiment`'s (M0.2); the host-safety guardrails are in (M0.3); `cargo xtask spike` runs a spike (M0.4); `/chunk next` starts M1.1 |
+| M0 | Repository foundations | The workflow, CI, settings and research seed are merged; the development environment is checked by `cargo xtask doctor`; the process matches `rust-engine-experiment`'s (M0.2); the host-safety guardrails are in (M0.3); `cargo xtask spike` runs a spike (M0.4); `/chunk next` starts [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3) |
 | M1 | Research and architecture decisions | ADRs accepted for the privilege model, the boot path and toolchain, the test strategy and `unsafe` policy, the exokernel interface, the shim's placement and the crate layout, each backed by a research note in `research/` |
 | M2 | Boot skeleton | One binary boots under QEMU on x86_64, aarch64 and riscv64, prints over serial, and is tested headless in CI |
 | M3 | Exokernel core | Physical memory, capabilities and domains, tested on all three architectures |
@@ -34,7 +34,7 @@ Rough lists, refined when each becomes current: then its list becomes chunk issu
 | Milestone | Rough chunks | Open question |
 |---|---|---|
 | M2 | `cargo xtask build/run --arch`; serial output and panic handler per architecture; headless QEMU boot tests in CI | Which QEMU machines; whether CI runs all three architectures on every pull request |
-| M3 | Frame allocator; page tables per architecture; capability table; domain creation; revocation | From M1.4 |
+| M3 | Frame allocator; page tables per architecture; capability table; domain creation; revocation | From [#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6) |
 | M4 | Domain loader; scheduling between domains; two personalities; the typed message | Which two microkernels or library OSes |
-| M5 | Interposition trait at the trap boundary; first features (from M1.5) | From M1.5 |
+| M5 | Interposition trait at the trap boundary; first features (from [#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7)) | From #7 |
 | Later | Compatibility adapters (WASI first, per the research); drivers beyond VirtIO; real hardware; fuzzing, coverage and mutation testing of host-testable code | Unnumbered until scheduled |

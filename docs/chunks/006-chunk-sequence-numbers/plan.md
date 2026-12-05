@@ -40,7 +40,7 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 
 ### Step 4: references to unstarted chunks (006-R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** found by spec §8's 006-R8 grep: `docs/research/{goals-and-hardware,open-questions,toolchain-and-boot,shim-layer,realities-checklist,...}.md`, `docs/adr/0003-goals-and-minimum-hardware.md`, `docs/roadmap.md`, and any other match; `infra/github/index.ts` (line 50 comment).
 - **Test first:** the 006-R8 grep prints the M1.1 to M1.6 and M1.8 to M1.12 references.
 - **Change:** each reference becomes its issue number (M1.1 #3, M1.2 #4, M1.3 #5, M1.4 #6, M1.5 #7, M1.6 #8, M1.8 #33, M1.9 #39, M1.10 #40, M1.11 #41, M1.12 #50), the first per file a link to the issue (spec §4.4). A sentence that only made sense with an ID is reworded, not just substituted. The `index.ts` comment says "the issue number".
@@ -91,3 +91,4 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 
 - Step 1: the `docs/chunks/README.md` Contents wildcard is `0*/`, not `[0-9]*/`: `check-docs` supports only `*`, and `[0-9]*` matched nothing.
 - Step 3: `stages/6-compound.md` also changed (its commit example `(<id>)`), though not in the step's file list; spec §4.2 covers every stage file's commit examples.
+- Step 4: the two issue forms (`.github/ISSUE_TEMPLATE/{feature_request,infrastructure}.yml`) also changed: their dependency field's example named `M1.2`, which the 006-R8 grep (`*.md`, `*.ts`) does not cover.
