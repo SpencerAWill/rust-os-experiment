@@ -6,8 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{Problem, glob};
-use super::{markdown, recurrence};
+use super::{Problem, glob, markdown, recurrence};
 
 /// Checks a `docs/lessons/*.md` file: frontmatter with `applies_to:`, then the heading, status
 /// line and lessons of `docs/lessons/README.md`.

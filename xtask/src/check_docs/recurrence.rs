@@ -58,13 +58,14 @@ pub(super) fn check(
             let mut seen = BTreeSet::new();
             for entry in value.split(',').map(str::trim) {
                 recurrences += 1;
-                if !(is_chunk(entry) || is_issue(entry)) {
+                let chunk = is_chunk(entry);
+                if !(chunk || is_issue(entry)) {
                     report(format!(
                         "has `{RECURRED}` entry `{entry}`: write a chunk as three digits (`003`) or a chore as `#<issue>`"
                     ));
                 } else if !seen.insert(entry) {
                     report(format!("lists `{entry}` twice in `{RECURRED}`; remove one"));
-                } else if is_chunk(entry) {
+                } else if chunk {
                     let folder = format!("docs/chunks/{entry}-");
                     if !files.iter().any(|f| f.starts_with(&folder)) {
                         report(format!(
@@ -80,20 +81,17 @@ pub(super) fn check(
             report(format!(
                 "has an empty `{ENFORCED}`; name the file that catches the mistake as a backticked path"
             ));
-        }
-        for entry in value
-            .split(',')
-            .map(str::trim)
-            .filter(|_| !value.is_empty())
-        {
-            match backticked(entry) {
-                None => report(format!(
-                    "has `{ENFORCED}` entry `{entry}`: write one backticked path per entry, separated by `, `"
-                )),
-                Some(file) if !files.contains(file) => report(format!(
-                    "names `{file}` in `{ENFORCED}`, which is not a tracked file; fix the path"
-                )),
-                Some(_) => {}
+        } else {
+            for entry in value.split(',').map(str::trim) {
+                match backticked(entry) {
+                    None => report(format!(
+                        "has `{ENFORCED}` entry `{entry}`: write one backticked path per entry, separated by `, `"
+                    )),
+                    Some(file) if !files.contains(file) => report(format!(
+                        "names `{file}` in `{ENFORCED}`, which is not a tracked file; fix the path"
+                    )),
+                    Some(_) => {}
+                }
             }
         }
     }
@@ -141,11 +139,11 @@ fn backticked(entry: &str) -> Option<&str> {
 /// Whether `text` holds `#` followed by a positive decimal integer.
 fn names_issue(text: &str) -> bool {
     text.match_indices('#').any(|(at, _)| {
-        let digits: String = text[at + 1..]
-            .chars()
-            .take_while(char::is_ascii_digit)
-            .collect();
-        digits.parse::<u64>().is_ok_and(|n| n > 0)
+        let rest = &text[at + 1..];
+        let end = rest
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(rest.len());
+        rest[..end].parse::<u64>().is_ok_and(|n| n > 0)
     })
 }
 
