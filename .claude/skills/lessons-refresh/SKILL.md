@@ -17,7 +17,7 @@ For each lesson file:
    - **Code disagrees:** the lesson is right but existing code breaks it. Narrow the lesson to what is true (for example, "new tests"), and open an issue to bring the code in line; set *Confirmed*.
    - **Edit:** the lesson is right but its details moved; fix them and set *Confirmed* (any outcome that checked the evidence sets it).
    - **Merge:** two lessons say the same thing; keep the older ID, fold the other in, delete it.
-   - **Replace with a check:** a test, lint or `xtask` check now enforces it (or could, cheaply: add it through a builder); delete the lesson, unless it carries `*Enforced by:*`, `*Not enforced:*` or `*Recurred:*`. Such a lesson stays, because it keeps the explanation and history the check does not give: write or keep `*Enforced by:*` with the check's path (replacing `*Not enforced:*`), and close a "not yet" follow-up issue with a comment naming that path.
+   - **Replace with a check:** a test, lint or `xtask` check now enforces it (or could, cheaply: add it through a builder); delete the lesson, unless it carries `*Enforced by:*`, `*Not enforced:*` or `*Recurred:*`. Such a lesson stays, because it keeps the explanation and history the check does not give: write or keep `*Enforced by:*` with the check's path (replacing `*Not enforced:*`), and close a "not yet" follow-up issue through the pull request (`Closes #<n>`), with a comment on it naming that path.
    - **Delete:** its *Retire when* happened, or it no longer applies. Git history is the archive.
 3. Edit single bullets; never regenerate a file. Never reuse a deleted ID. A **Merge** also merges the two `*Recurred:*` lists, and **Keep** and **Edit** also check that a lesson's `*Enforced by:*` path still catches the mistake.
 
