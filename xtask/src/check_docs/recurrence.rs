@@ -33,6 +33,7 @@ pub(super) fn check(
     let Some((_, fields)) = source.split_once("*From:*") else {
         return problems;
     };
+    misplaced_colons(fields).for_each(&mut report);
     let [recurred, enforced, not_enforced] = [RECURRED, ENFORCED, NOT_ENFORCED].map(|marker| {
         let mut values = fields.match_indices(marker).map(|(at, _)| {
             let rest = &fields[at + marker.len()..];
@@ -100,7 +101,11 @@ pub(super) fn check(
             report(format!(
                 "has an empty `{NOT_ENFORCED}`; give the reason it is not enforced"
             ));
-        } else if value.starts_with("not yet") && !names_issue(value) {
+        } else if value
+            .get(..7)
+            .is_some_and(|start| start.eq_ignore_ascii_case("not yet"))
+            && !names_issue(value)
+        {
             report(format!(
                 "has `{NOT_ENFORCED}` \"not yet\" with no follow-up issue; write `not yet; follow-up #<n>`"
             ));
@@ -116,6 +121,23 @@ pub(super) fn check(
         _ => {}
     }
     problems
+}
+
+/// One message per marker in `fields` written with its colon outside the emphasis (such as
+/// `*Recurred*:`), which the field reads would skip.
+fn misplaced_colons(fields: &str) -> impl Iterator<Item = String> + '_ {
+    [RECURRED, ENFORCED, NOT_ENFORCED]
+        .into_iter()
+        .flat_map(move |marker| {
+            let misplaced = format!("*{}*:", &marker[1..marker.len() - 2]);
+            let count = fields.matches(&misplaced).count();
+            std::iter::repeat_n(
+                format!(
+                    "writes `{misplaced}` with its colon outside the emphasis; write `{marker}`"
+                ),
+                count,
+            )
+        })
 }
 
 /// A chunk number: exactly three ASCII digits.
@@ -175,13 +197,21 @@ mod tests {
         VALID.replace(from, to)
     }
 
-    /// Exactly one problem, at line 9, naming the lesson and containing `fragment`.
+    /// `source` as a bullet wrapped before each ` · ` with CRLF line endings (lesson xtask-2).
+    fn crlf(source: &str) -> String {
+        format!("{}\r", source.replace(" · ", "\r\n  · "))
+    }
+
+    /// Exactly one problem, at line 9, naming the lesson and containing `fragment`, for `source`
+    /// and for its CRLF copy.
     fn expect_one(source: &str, fragment: &str) {
-        let problems = run(source);
-        assert_eq!(problems.len(), 1, "{source}\n{problems:#?}");
-        let p = &problems[0];
-        assert!(p.starts_with(&format!("{PATH}:9: lesson {NAME} ")), "{p}");
-        assert!(p.contains(fragment), "{p}");
+        for source in [source.to_string(), crlf(source)] {
+            let problems = run(&source);
+            assert_eq!(problems.len(), 1, "{source:?}\n{problems:#?}");
+            let p = &problems[0];
+            assert!(p.starts_with(&format!("{PATH}:9: lesson {NAME} ")), "{p:?}");
+            assert!(p.contains(fragment), "{p:?}");
+        }
     }
 
     #[test]
@@ -312,7 +342,13 @@ mod tests {
 
     #[test]
     fn case_9_not_yet_without_an_issue() {
-        for reason in ["not yet, see later", "not yet; follow-up #0", "not yet #"] {
+        for reason in [
+            "not yet, see later",
+            "not yet; follow-up #0",
+            "not yet #",
+            "Not yet, no issue",
+            "NOT YET",
+        ] {
             expect_one(
                 &valid_with(
                     "*Enforced by:* `xtask/src/a.rs`",
@@ -320,6 +356,44 @@ mod tests {
                 ),
                 "follow-up issue",
             );
+        }
+    }
+
+    #[test]
+    fn case_10_a_colon_outside_the_emphasis() {
+        for (bad, good) in [
+            ("*Recurred*:", "*Recurred:*"),
+            ("*Enforced by*:", "*Enforced by:*"),
+            ("*Not enforced*:", "*Not enforced:*"),
+        ] {
+            // The malformed marker is the only field after `*From:*`; a copy quoted in *Why:*
+            // before it is ignored.
+            let source = format!(
+                "**demo-1.** Do x. *Why:* y wrote `{bad} 0031`. *From:* 001 · {bad} 003, 004 · *Confirmed:* 2026-11-15"
+            );
+            expect_one(&source, &format!("`{bad}`"));
+            expect_one(&source, &format!("write `{good}`"));
+        }
+        // Lesson xtask-6's shape: two recurrences under a malformed marker and no enforcement
+        // field. The field is not read, so case 8 does not fire; only case 10 does.
+        expect_one(
+            "**demo-1.** Do x. *Why:* y. *From:* 001 · *Recurred*: 003, 004 · *Confirmed:* 2026-11-15",
+            "`*Recurred*:`",
+        );
+        // Beside a well-formed field, the malformed marker is still reported on its own.
+        expect_one(
+            &valid_with(
+                " · *Confirmed:*",
+                " · *Not enforced*: a reason · *Confirmed:*",
+            ),
+            "`*Not enforced*:`",
+        );
+    }
+
+    #[test]
+    fn a_crlf_copy_of_a_valid_bullet_reports_nothing() {
+        for source in [VALID, NOT_YET] {
+            assert_eq!(run(&crlf(source)), Vec::<String>::new());
         }
     }
 }
