@@ -1,6 +1,6 @@
 # 006: Number chunks in the order they run
 
-- **Status:** Draft (2026-12-05)
+- **Status:** Accepted (2026-12-05)
 - **Kind:** build · **Milestone:** M1 (Research and architecture decisions) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #50, the chunk issue (the pull request closes it)
 - **Estimated size:** about 250 changed lines of Markdown, excluding the six folder renames
