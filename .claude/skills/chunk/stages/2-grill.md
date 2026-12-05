@@ -1,6 +1,6 @@
 # Stage 2: grill
 
-Run `/grill` on the spec (`.claude/skills/grill/SKILL.md`). It ends with the maintainer's approval or a list of changes.
+Run `/grill` on the spec (`.claude/skills/grill/SKILL.md`); its cold read gets the lesson IDs stage 1 logged. It ends with the maintainer's approval or a list of changes.
 
 On approval: set the spec to `Accepted (<date>)`, log it, commit (`docs: accept the <title> spec (<id>)`), and go to [stage 3](3-plan.md) without waiting.
 

@@ -2,11 +2,11 @@
 
 - **Status:** Living (2026-11-28). The workflow that writes and reads these is in [docs/workflow.md](../workflow.md).
 
-A lesson is guidance an agent or contributor follows by default and may deviate from, saying why. Lessons are written when a chunk learns something non-obvious, and read when a later chunk's plan touches the same paths. Nothing loads all of them.
+A lesson is guidance an agent or contributor follows by default and may deviate from, saying why. Lessons are written when a chunk learns something non-obvious, and read when a later chunk's spec or plan touches the same paths. Nothing loads all of them.
 
 ## When this applies
 
-- You plan a chunk: `lessons-researcher` returns the lessons whose `applies_to` matches the paths the spec touches.
+- You write a chunk's spec or plan: `lessons-researcher` returns the lessons whose `applies_to` matches the paths the spec or plan touches.
 - You change files a lesson applies to, or write or edit a lesson (stage 6 of the [workflow](../workflow.md)).
 
 ## Contents
@@ -20,7 +20,7 @@ A lesson is guidance an agent or contributor follows by default and may deviate 
 
 ## Format
 
-One file per topic. Its frontmatter lists the paths the lessons apply to; the planning stage matches the paths a spec touches against them.
+One file per topic. Its frontmatter lists the paths the lessons apply to; stages 1 and 3 match the paths a spec or plan touches against them.
 
 ```markdown
 ---

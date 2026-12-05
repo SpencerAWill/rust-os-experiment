@@ -14,7 +14,7 @@ Document: `$ARGUMENTS` (default: the `spec.md` of the chunk on the current branc
 
 ## 1. Cold read
 
-Dispatch `spec-reader` (`.claude/agents/spec-reader.md`) with only the document's path. It returns the questions a builder would have to guess at, ranked.
+Dispatch `spec-reader` (`.claude/agents/spec-reader.md`) with only the document's path and the lesson IDs from the `lessons:` lines in its chunk's `log.md` (none if there are none). It returns the questions a builder would have to guess at, ranked.
 
 While it reads, if the document declares Rust API (signatures, trait shapes or usage examples), check that API yourself:
 
