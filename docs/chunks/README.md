@@ -13,3 +13,4 @@ How far to trust a spec, a plan and a log: the `chunks/` row of [docs/README.md]
 
 - `_template/`: `spec.md`, `plan.md` and `log.md`, copied into a new chunk's folder.
 - `m*/`: one folder per chunk, `m<N>.<n>-<slug>/`, holding `spec.md`, `plan.md` and `log.md` .
+- `0*/`: chunks numbered in the order they run ([chunk 006](006-chunk-sequence-numbers/spec.md), in progress).
