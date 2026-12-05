@@ -49,7 +49,7 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 
 ### Step 5: Size on #3 to #8 (006-R10, first half)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md` only.
 - **Test first:** `gh project item-list 8 --owner SpencerAWill --limit 1000 --format json --jq '...'` shows no Size on #3 to #8.
 - **Change:** `gh project item-edit` Size M on each, one call per item, alone in its call.
