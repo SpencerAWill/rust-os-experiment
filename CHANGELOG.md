@@ -4,6 +4,7 @@ All notable changes are listed here, newest first. The project has no releases y
 
 ## Unreleased
 
+- #36: stage 6 traces each review `blocker` and `should-fix` to the template, skill step, agent file or check that should have prevented it (edited, a lesson, or `none: <reason>`), listed in the pull request's Lessons section; a stage 6 commit that edits `AGENTS.md`, `.claude/`, `.github/` or `xtask/` gets a fresh `review-security`.
 - #35: lessons are read at spec time: stage 1 dispatches `lessons-researcher` (paths found in the repository plus `docs/chunks/**`) and logs the IDs, the grill's `spec-reader` gets them, and stage 3 extends the list.
 - #43: a fourth wait in the chunk loop, a pause before review at the end of stage 4, so review can start in a clean context.
 - M1.7: goals, reference scenarios and minimum hardware: the research note `docs/research/goals-and-hardware.md` (goals and trusted components, prior work, hardware per architecture measured in QEMU, decisions expensive to reverse against scenarios S1 to S4, measuring and verifying, five candidate experiments); ADR 0003 (goal roles, scenarios, what M4 must show, minimum CPU per architecture, trusted components); open questions assigned to M1 chunks and seed notes corrected; later specs checked against ADR 0003; a Walkthrough section in pull requests with Rust code.
