@@ -1,7 +1,13 @@
-# <NNN> log: <title>
+# 007 log: A lesson that recurs becomes a check
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-05)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-05 done Claimed chunk 007 for #33 (Order 1, M1); branch chunk/33-lesson-recurs-becomes-check pushed. Agents are registered in this session, dispatched by name.
+- 2026-12-05 decision check-docs enforces the second-recurrence rule: a lesson with 2+ `*Recurred:*` entries needs `*Enforced by:* <existing path>` or `*Not enforced:* <reason>` (maintainer chose the recommended option).
+- 2026-12-05 decision Backfilled lessons with 2+ recurrences get `*Not enforced:* not yet; follow-up #N`, one Inbox follow-up issue per lesson (maintainer chose the recommended option). The issues must exist before the backfill commit so the numbers are real.
+- 2026-12-05 done lessons: docs/lessons/README.md, docs/lessons/*.md, xtask/src/check_docs/frontmatter.rs, xtask/src/check_docs.rs, xtask/README.md, .claude/skills/chunk/stages/6-compound.md, .claude/skills/lessons-refresh/SKILL.md, docs/workflow.md, docs/chunks/** -> docs-1, docs-2, docs-4, docs-5, specs-4, specs-6, tooling-7, xtask-1, xtask-2, xtask-6
+- 2026-12-05 decision (my call) Backfill counts a recurrence only where a lesson's *Why:* names a later chunk making the same mistake again, not a chunk that added a new point: docs-3's M1.7 (005) edit added the web-search sentence, so docs-3 recurred once (003). Result: specs-4 (001, 003, 006), xtask-6 (003, 004), tooling-7 (002, 006) reach two.

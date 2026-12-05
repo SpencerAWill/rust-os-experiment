@@ -1,75 +1,134 @@
-# <NNN>: <title>
+# 007: A lesson that recurs becomes a check
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied.
+- **Status:** Draft (2026-12-05)
+- **Kind:** build · **Milestone:** M1 (research and architecture decisions; this chunk is process work scheduled in it) · **Depends on:** none · **Decides:** no ADR
+- **Issue:** #33
+- **Estimated size:** about 180 changed lines, excluding tests
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+A lesson whose mistake happens again only gets longer wording: specs-4 now cites five chunks. This chunk adds an optional `*Recurred:*` field to lessons, has stage 6 fill it in when a finding traces to an existing lesson, and makes `cargo xtask check-docs` fail when a lesson has recurred twice and is neither enforced nor given a reason. At the end, the existing lessons are backfilled, and `check-docs` rejects a lesson with two recurrences and no `*Enforced by:*` or `*Not enforced:*` field.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- The lesson format has `*Recurred:*`, `*Enforced by:*` and `*Not enforced:*`, and `check-docs` checks them (§4.1, §4.2).
+- Stage 6's "Trace each finding" step, and its `lesson?` overlap step, record recurrences and apply the second-recurrence rule (§4.3).
+- The existing lessons are backfilled (§4.4).
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- Enforcing the backfilled lessons. Each gets a follow-up issue (§4.4).
+- Recording recurrences in chores. Chores have no stage 6 today (#37 covers that); the `#<issue>` entry form is accepted so that #37 needs no format change.
+- Checking that a `#<issue>` entry exists on GitHub. `check-docs` runs offline.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Format
+
+The lesson format in [`docs/lessons/README.md`](../../lessons/README.md#format) gains three optional fields. They sit between `*From:*` and `*Confirmed:*`, each separated by ` · `, in this order:
+
+```markdown
+*From:* <NNN> · *Recurred:* <NNN>, <NNN> · *Enforced by:* `<path>` · *Confirmed:* <date>
+*From:* <NNN> · *Recurred:* <NNN>, #<issue> · *Not enforced:* <reason> · *Confirmed:* <date>
+```
+
+- **`*Recurred:*`** lists the later chunks (`<NNN>`) or chores (`#<issue>`) in which the mistake the lesson covers happened again, oldest first. A recurrence is a `lesson?` line or a review finding in a chunk after the one that wrote the lesson, where the existing lesson already covered it. A chunk that adds a new point to the lesson is not a recurrence.
+- **`*Enforced by:*`** names, as one or more backticked repository paths separated by `, `, the check, template, skill or agent file that now catches the mistake.
+- **`*Not enforced:*`** gives a one-line reason why it is not enforced. Where the reason is "not yet", it names a follow-up issue (`not yet; follow-up #<n>`).
+
+The lesson stays in place when it is enforced: it keeps the explanation that the check does not give (my call).
+
+### 4.2 The check
+
+`check_lesson` in `xtask/src/check_docs/frontmatter.rs` reads each field's value as the text after its marker (`*Recurred:*`, `*Enforced by:*`, `*Not enforced:*`), trimmed, up to the next ` · ` or the end of the bullet. It reports one problem, with the lesson's ID and line and a fix in the message (the existing message style), for each of these:
+
+1. A marker appears more than once in a bullet.
+2. `*Recurred:*` has an empty value, or an entry (split on `,`, trimmed) that is neither exactly three ASCII digits nor `#` followed by a positive decimal integer with no leading zero.
+3. A `<NNN>` entry with no folder `docs/chunks/<NNN>-*` among the tracked files (the `files` set `check_lesson` already receives).
+4. The same entry listed twice.
+5. `*Enforced by:*` has an empty value, or an entry that is not one backticked path, or a path that is not among the tracked files.
+6. `*Not enforced:*` has an empty value.
+7. Both `*Enforced by:*` and `*Not enforced:*` are present.
+8. `*Recurred:*` has two or more entries and neither `*Enforced by:*` nor `*Not enforced:*` is present.
+
+The order of the fields within the bullet is not checked (my call: it adds a rule without catching a mistake that matters).
+
+### 4.3 Stage 6
+
+In `.claude/skills/chunk/stages/6-compound.md`:
+
+- Step 2 (**Overlap**): when an existing lesson already covered the `lesson?` line, so the mistake happened again rather than a new point being found, the chunk's number is added to that lesson's `*Recurred:*`.
+- **Trace each finding**: when the trace lands on an existing lesson (one not added or edited for this chunk's own `lesson?` lines), the chunk's number is added to its `*Recurred:*`, once per chunk however many findings trace to it. This extends the existing step; it is not a parallel one.
+- When that addition gives the lesson two or more entries, and it has neither enforcement field, stage 6 does one of these: adds the enforcement (an `xtask` check through a builder, a template field, a skill step, an agent or reviewer checklist item) and writes `*Enforced by:*`; or writes `*Not enforced:*` with a reason, opening a follow-up issue first if the reason is "not yet". The outcome goes in `log.md` with the finding's trace line.
+
+[`docs/workflow.md`](../../workflow.md#lessons)'s "Traced" bullet gets one clause that links to stage 6, and does not copy the rule (lesson docs-1). The `/lessons-refresh` skill gets one line: merging two lessons merges their `*Recurred:*` lists, and its *Keep* and *Edit* outcomes also check that an `*Enforced by:*` path still catches the mistake.
+
+### 4.4 Backfill
+
+Counted from each lesson's *Why:*, with old IDs mapped through [`docs/chunks/README.md`](../README.md#old-chunk-ids) (my call: see `log.md`):
+
+| Lesson | `*Recurred:*` | Enforcement field |
+|---|---|---|
+| specs-4 | 001, 003, 006 | `*Not enforced:* not yet; follow-up #<n>` |
+| xtask-6 | 003, 004 | `*Not enforced:* not yet; follow-up #<n>` |
+| tooling-7 | 002, 006 | `*Not enforced:* not yet; follow-up #<n>` |
+| docs-3 | 003 | none |
+| tooling-3 | 003 | none |
+| tooling-12 | 002 | none |
+| tooling-15 | 004 | none |
+
+The three follow-up issues ("Enforce lesson <ID>") are opened in the Inbox before the backfill commit, using the Definition of Ready headings, so their numbers are real. Each bullet's *Confirmed:* date is left alone: backfilling a field does not re-check the lesson against the code.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **007-R1** The lesson format in `docs/lessons/README.md` MUST describe `*Recurred:*`, `*Enforced by:*` and `*Not enforced:*` as in §4.1.
+- **007-R2** `check-docs` MUST report each case in §4.2's list, and MUST accept a lesson that uses the fields correctly.
+- **007-R3** `check-docs` MUST still accept every lesson file on the branch after the backfill.
+- **007-R4** Stage 6 MUST record recurrences from both the overlap step and the trace step, and MUST apply the second-recurrence rule, as in §4.3.
+- **007-R5** The lessons in §4.4's table MUST carry exactly those `*Recurred:*` entries, and the three with two entries MUST each carry `*Not enforced:*` naming an open follow-up issue.
+- **007-R6** `docs/workflow.md` and `/lessons-refresh` MUST be updated as in §4.3, linking to the rule and not copying it.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** n/a, because the change is `xtask` text checks and documents.
+- **Privilege and trust boundaries:** n/a, because `check-docs` reads tracked files only and opens no new input.
+- **Architecture portability:** n/a, because no kernel code changes.
+- **Concurrency and memory ordering:** n/a, because the code is single-threaded host code.
+- **Interfaces and ABI:** the lesson format is read by agents and `check-docs` only. It is not frozen.
+- **Goals and scenarios (ADR 0003):** no effect, because this is process tooling.
+- **Hardware and specification assumptions:** n/a.
+- **Testing level:** host unit tests in `xtask` (lessons xtask-2 and xtask-6 apply).
+- **Performance:** n/a; one more pass over each lesson bullet.
+- **Documentation:** `docs/lessons/README.md`, `docs/workflow.md`, stage 6, `/lessons-refresh`. The `xtask/README.md` line on `check-docs` is updated if it lists the lesson checks.
+- **Policy changes:** a new CI-enforced rule on lesson files, which this spec names.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **The second-recurrence rule in stage 6 prose only.** Rejected by the maintainer: a prose rule is what failed in the first place.
+- **One umbrella follow-up issue for the backfill.** Rejected by the maintainer in favour of one issue per lesson, so that each gap shows on the board.
+- **Recurrences counted from `*From:*` alone.** Rejected (my call): `*From:*` also lists chunks that added a new point (docs-3's 005), which would count as false recurrences.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 007-R1 | Review of `docs/lessons/README.md` against §4.1 |
+| 007-R2 | `check-docs` unit tests: one rejecting input per case 1 to 8 of §4.2, each reaching only that case (lesson xtask-6), including an entry such as `0031` or `#012` that a naive digit parse accepts; one accepting input that uses all three fields; the same inputs with CRLF line endings (lesson xtask-2) |
+| 007-R3 | `cargo xtask ci` on the final commit, logged with its hash (lesson specs-4) |
+| 007-R4 | Review of the stage 6 diff; a fresh agent trial of the changed stage 6, read-only, against this chunk's log (lesson tooling-7), with its findings logged |
+| 007-R5 | `git grep -n 'Recurred:' docs/lessons/` matches §4.4's table; `gh issue view` on each follow-up shows it open |
+| 007-R6 | Review of the `docs/workflow.md` and `lessons-refresh` diff |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] The format, the check and its tests, the stage 6 rule, the workflow and refresh lines, and the backfill are merged.
+- [ ] The three follow-up issues are open in the Inbox.
+- [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
-
-## 11. Prior art and sources (optional for a small chunk)
-
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+None.
