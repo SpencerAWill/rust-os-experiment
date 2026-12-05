@@ -4,7 +4,7 @@ All notable changes are listed here, newest first. The project has no releases y
 
 ## Unreleased
 
-- 006 (#50): chunks are numbered in the order they start (`docs/chunks/<NNN>-<slug>/`), named by their issue number until then; branches are `chunk/<issue>-<slug>` and commits end with `(#<issue>)`; the six existing folders are `000` to `005`, mapped from their old IDs in `docs/chunks/README.md`; `/chunk next` claims the number in the branch's first push, and an abandoned chunk merges its folder as `Dropped`.
+- 006 (#50): chunks are numbered in the order they start (`docs/chunks/<NNN>-<slug>/`), named by their issue number until then; branches are `chunk/<issue>-<slug>` and commits end with `(#<issue>)`; the six existing folders are `000` to `005`, mapped from their old IDs in `docs/chunks/README.md`; `/chunk next` claims the number in the branch's first push, `/chunk resume` pushes an interrupted claim only after checking its content against the templates, and an abandoned chunk merges its folder as `Dropped`.
 - #36: stage 6 traces each review `blocker` and `should-fix` to the template, skill step, agent file or check that should have prevented it (edited, a lesson, or `none: <reason>`), listed in the pull request's Lessons section; a stage 6 commit that edits `AGENTS.md`, `.claude/`, `.github/` or `xtask/` gets a fresh `review-security`.
 - #35: lessons are read at spec time: stage 1 dispatches `lessons-researcher` (paths found in the repository plus `docs/chunks/**`) and logs the IDs, the grill's `spec-reader` gets them, and stage 3 extends the list.
 - #43: a fourth wait in the chunk loop, a pause before review at the end of stage 4, so review can start in a clean context.

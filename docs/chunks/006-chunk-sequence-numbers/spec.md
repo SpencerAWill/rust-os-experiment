@@ -1,6 +1,6 @@
 # 006: Number chunks in the order they run
 
-- **Status:** Accepted (2026-12-05)
+- **Status:** Implemented (PR #52, 2026-12-05)
 - **Kind:** build · **Milestone:** M1 (Research and architecture decisions) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #50, the chunk issue (the pull request closes it)
 - **Estimated size:** about 250 changed lines of Markdown, excluding the six folder renames
@@ -125,12 +125,12 @@ The maintainer schedules a chunk issue as before, minus the ID: milestone, Statu
 
 ## 9. Done when
 
-- [ ] Folders renamed and the mapping table written.
-- [ ] Skills, templates and process documents use the new scheme.
-- [ ] Forward references use issue numbers.
-- [ ] `cargo xtask ci` passes.
-- [ ] The skill trial reports the expected `next` and `resume` results.
-- [ ] Sizes set; after the merge, open chunk issues retitled.
+- [x] Folders renamed and the mapping table written: `ls docs/chunks` shows `000-` to `006-`, the six are R100 renames; table in `docs/chunks/README.md`.
+- [x] Skills, templates and process documents use the new scheme: the 006-R6 grep prints only history lines (log).
+- [x] Forward references use issue numbers: the 006-R8 grep prints only listed lines (log).
+- [x] `cargo xtask ci` passes: exit 0 on 1ffe3fa. CI green on the PR: pending.
+- [x] The skill trial reports the expected `next` and `resume` results: final trial on c5b58d2 (log), the gate fix after it re-read by review-security round 4.
+- [ ] Sizes set (done, log step 5); after the merge, open chunk issues retitled: pending until the merge.
 
 ## 10. Open questions
 

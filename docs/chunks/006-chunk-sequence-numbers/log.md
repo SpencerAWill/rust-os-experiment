@@ -1,6 +1,6 @@
 # 006 log: Number chunks in the order they run
 
-- **Status:** Living (2026-12-05)
+- **Status:** Historical: PR #52 (2026-12-05)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
