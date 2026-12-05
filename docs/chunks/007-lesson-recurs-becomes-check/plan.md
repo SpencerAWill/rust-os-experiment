@@ -40,7 +40,7 @@ The check goes first, so the backfill is validated by it when it lands. The fiel
 
 ### Step 4: Trial the changed stage 6 (R4)
 
-- [ ] **Who:** main session dispatches a fresh general-purpose agent (lesson tooling-7)
+- [x] **Who:** main session dispatches a fresh general-purpose agent (lesson tooling-7)
 - **Files:** `log.md` only.
 - **Test first:** n/a; the trial is the evidence.
 - **Change:** the agent gets the stage 6 file, `docs/lessons/README.md` and nothing narrower. It follows stage 6 read-only against a constructed case: three findings, one of them traced to xtask-6 (now at two recurrences with `*Not enforced:*`), one to a lesson with one recurrence, and one `lesson?` line that adds a new point to an existing lesson. It reports, for each, the edits it would make and anything it had to guess. Gaps are fixed in the stage 6 text (step 3's files) and the trial is re-run with a fresh agent.
@@ -66,4 +66,4 @@ The check goes first, so the backfill is validated by it when it lands. The fiel
 
 ## 5. Deviations
 
-None.
+- **Step 4:** three trials, not "until the last reports no guess". Trials 1 and 2 found gaps, fixed in 2372cb7 and f080501; trial 3 reached the intended outcome on all three items, and its remaining guesses are judgment calls (recurrence or new point where two lessons partly cover a mistake). Its two wording gaps were fixed without a fourth trial ([log.md](log.md)).
