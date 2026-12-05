@@ -8,7 +8,7 @@ Each chunk goes through seven stages, and the next chunk starts in a new session
 
 | Stage | Done by | Model | Produces | Waits for the maintainer |
 |---|---|---|---|---|
-| 1. Brainstorm | main session, with the maintainer | Opus | `spec.md` (Draft), `log.md` | no (the maintainer is in the conversation) |
+| 1. Brainstorm | main session, with the maintainer; `lessons-researcher` | Opus; Haiku | `spec.md` (Draft), `log.md` | no (the maintainer is in the conversation) |
 | 2. Grill | main session, with the maintainer; `spec-reader` | Opus | spec edits, `log.md` entries | **yes: spec approval, at its end** |
 | 3. Plan | main session; `lessons-researcher` | Opus; Haiku | `plan.md` | **yes: a pause after the plan commit, to clear the context** |
 | 4. Work | `builder`, one per plan step | Sonnet | one commit per step | **yes: a pause before review, to clear the context** |
@@ -112,14 +112,14 @@ Agents get killed and sessions end; what is not on disk is lost.
 [`docs/lessons/`](lessons/) holds guidance learned in earlier chunks, one file per topic, each with the paths it `applies_to`. The format and the capture gate are in its [README](lessons/README.md).
 
 - **Written** in stage 6, from the `lesson?` entries in `log.md`, as single-bullet edits in the chunk's own pull request, listed in its Lessons section. Prefer a test or check over a lesson whenever one can enforce it.
-- **Read** in stage 3: `lessons-researcher` returns the lessons whose `applies_to` matches the paths the spec touches. The plan lists each as followed or deviated from, with the reason; reviewers get the same list.
+- **Read** from stage 1: before the spec is written, `lessons-researcher` returns the lessons whose `applies_to` matches the paths the draft spec touches plus `docs/chunks/**`, and `log.md` records the IDs; the grill's cold read gets them. Stage 3 extends the list for paths the accepted spec or the plan adds. The plan lists each as followed or deviated from, with the reason; reviewers get the same list.
 - **Kept current** by `/lessons-refresh` at each milestone boundary.
 
 ## The grill
 
 `/grill` turns a draft spec into an approved one. It follows the method of Matt Pocock's [`grilling` skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling), written for this repository.
 
-1. `spec-reader` reads the spec cold and returns the questions a builder would have to guess at.
+1. `spec-reader` reads the spec cold, with the lesson IDs stage 1 logged, and returns the questions a builder would have to guess at.
 2. The main session answers what the repository or the conversation already answers, settles minor points as its own call (marked in the spec), and keeps the rest for the maintainer.
 3. Questions go one at a time, each with a recommended answer and its trade-off, worded so "yes" accepts it, and the next built on the answer. Up to three may be batched only if they are independent: no answer to one changes whether another is asked, its options or its recommendation. Facts are looked up, never asked. Questions probe the design; they do not quiz the maintainer.
 4. Each answer goes into the spec and `log.md` before the next question.
