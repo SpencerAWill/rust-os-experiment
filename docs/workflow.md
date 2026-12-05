@@ -29,7 +29,7 @@ In Claude Code, `/chunk next` starts stage 1 for the next chunk, `/chunk resume`
 
 ### When to stop and ask
 
-Outside the four waits, an agent stops and asks only for the escalations listed in [AGENTS.md](../AGENTS.md#the-loop) ("Stop and ask"), which is the single copy of that list. A wrong or silent spec is fixed by an amendment, grilled and approved like the spec.
+Outside the four waits, an agent stops and asks only for the escalations listed in [AGENTS.md](../AGENTS.md#the-loop) ("Stop and ask"), which is the single copy of that list. A wrong or silent spec is fixed by an amendment, grilled and approved like the spec. A chore waits only for the merge go-ahead, and, when a session died before pushing, for the maintainer to confirm on resume that the unpushed commits are the chore's ([chore resume](../.claude/skills/chunk/SKILL.md#resume)).
 
 ### Plugins
 
