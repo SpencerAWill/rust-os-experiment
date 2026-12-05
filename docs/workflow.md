@@ -1,6 +1,6 @@
 # Workflow
 
-- **Status:** Accepted (2026-11-17), from [M0.0](chunks/m0.0-foundations/spec.md), ported from the workflow of `rust-engine-experiment` and brought up to date with it in [M0.2](chunks/m0.2-process-sync/spec.md) (2026-11-27); amended by #20 (2026-11-28) and #43 (2026-12-04). How one chunk goes from idea to merge, for people and agents. The rules a change must meet are in [CONTRIBUTING.md](../CONTRIBUTING.md); what is scheduled is on GitHub ([below](#from-issue-to-chunk)), and the milestone goals are in the [roadmap](roadmap.md).
+- **Status:** Accepted (2026-11-17), from [M0.0](chunks/000-foundations/spec.md), ported from the workflow of `rust-engine-experiment` and brought up to date with it in [M0.2](chunks/002-process-sync/spec.md) (2026-11-27); amended by #20 (2026-11-28) and #43 (2026-12-04). How one chunk goes from idea to merge, for people and agents. The rules a change must meet are in [CONTRIBUTING.md](../CONTRIBUTING.md); what is scheduled is on GitHub ([below](#from-issue-to-chunk)), and the milestone goals are in the [roadmap](roadmap.md).
 
 ## The loop
 
@@ -37,7 +37,7 @@ Techniques from installed plugins (such as superpowers' brainstorming, test-driv
 
 ## From issue to chunk
 
-An idea becomes a chunk through GitHub issues, before the loop above starts. Planning state (what is scheduled, its order, its milestone, its status) lives on GitHub; documents (specs, plans, logs, ADRs, lessons, milestone goals) live in the repository. The reasoning is in the [M0.2 spec](chunks/m0.2-process-sync/spec.md), which follows `rust-engine-experiment`'s M3.20; the Project's setup is in [maintainers.md](maintainers.md#issue-tracking).
+An idea becomes a chunk through GitHub issues, before the loop above starts. Planning state (what is scheduled, its order, its milestone, its status) lives on GitHub; documents (specs, plans, logs, ADRs, lessons, milestone goals) live in the repository. The reasoning is in the [M0.2 spec](chunks/002-process-sync/spec.md), which follows `rust-engine-experiment`'s M3.20; the Project's setup is in [maintainers.md](maintainers.md#issue-tracking).
 
 **Vocabulary.** An *issue* is a request, not yet designed. A *chunk* is a pull-request-sized story with a spec (this repository's own term). A *chunk issue* is the one issue of a chunk, titled `M<N>.<n>: <title>` and authored by the maintainer's account (another author's issue is linked from one, never retitled, and closed as its duplicate when it is scheduled). A *chore* is a scheduled issue without a chunk ID: Size S build work done as one small pull request, not the loop. A *research issue* (label `research`) asks a question a research chunk answers; it is scheduled like any other issue, and always as a chunk, never as a chore. A *tracking issue* is an issue whose sub-issues are the work of one effort. *Triage* is reviewing and defining unscheduled issues.
 

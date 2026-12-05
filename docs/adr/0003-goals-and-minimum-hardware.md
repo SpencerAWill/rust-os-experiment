@@ -1,6 +1,6 @@
 # ADR 0003: Goals, reference scenarios and minimum hardware
 
-Status: Accepted (2026-12-04), in [M1.7](../chunks/m1.7-goals-hardware-baseline/spec.md). Evidence and sources: [goals-and-hardware.md](../research/goals-and-hardware.md) ("the note" below).
+Status: Accepted (2026-12-04), in [M1.7](../chunks/005-goals-hardware-baseline/spec.md). Evidence and sources: [goals-and-hardware.md](../research/goals-and-hardware.md) ("the note" below).
 
 ## Context
 

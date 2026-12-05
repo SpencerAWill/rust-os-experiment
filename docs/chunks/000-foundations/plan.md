@@ -15,7 +15,7 @@
 - Toolchain `1.100.0`, edition 2024, licence `MIT OR Apache-2.0`, `publish = false`.
 - Nothing copied from other projects; the transcript is not committed and its code is not reused.
 - Ported files must not mention the engine's domain. **Leak check** (used in several steps), run in the new repo:
-  `git grep -nIiE '\b(engine|genid|prng|ecs|gungraun|bench-regress|bench-run|mutants|fuzz|determinis|wasm|no-std)' -- . ':!docs/research/**' ':!docs/lessons/**' ':!docs/chunks/m0.0-foundations/**' ':!CHANGELOG.md'`
+  `git grep -nIiE '\b(engine|genid|prng|ecs|gungraun|bench-regress|bench-run|mutants|fuzz|determinis|wasm|no-std)' -- . ':!docs/research/**' ':!docs/lessons/**' ':!docs/chunks/000-foundations/**' ':!CHANGELOG.md'`
   Expected: only lines naming `rust-engine-experiment` as the source of ported files or lessons (*From:* fields), and the words in `docs/roadmap.md`'s "Later" rows that name future tooling (fuzzing, mutation testing). Every other hit is fixed.
 
 ## Review focus
@@ -37,7 +37,7 @@ Copy each engine file into the new tree, then edit it down; never regenerate fro
 ### Step 1: repository, branch, chunk documents
 
 - [x] **Who:** main session
-- **Do:** `gh repo create SpencerAWill/rust-os-experiment --public --add-readme --description "Experimenting with an exokernel, an interposition shim and microkernels in Rust (x86_64, aarch64, riscv64)"`; `git clone` into `~/Repos/rust-os-experiment`; `git switch -c m0.0-foundations`. Create `docs/chunks/m0.0-foundations/` with `spec.md` (the approved design reshaped into the new template's sections 1-11: §1 Summary from design §1; §2 from §2; §4 from §5-6; §5 requirements `M0.0-R1..` one per design goal and per §5.x subsection; §6 the new cross-cutting list answered; §7 from §4; §8 table mapping each R to the step below that verifies it; §9 done-when; §10 empty; header `Kind: build`, status `Accepted (2026-11-17)`), this `plan.md`, and `log.md` (`Living (2026-11-17)`, first entries: the maintainer's decisions of design §8a).
+- **Do:** `gh repo create SpencerAWill/rust-os-experiment --public --add-readme --description "Experimenting with an exokernel, an interposition shim and microkernels in Rust (x86_64, aarch64, riscv64)"`; `git clone` into `~/Repos/rust-os-experiment`; `git switch -c m0.0-foundations`. Create `docs/chunks/000-foundations/` with `spec.md` (the approved design reshaped into the new template's sections 1-11: §1 Summary from design §1; §2 from §2; §4 from §5-6; §5 requirements `M0.0-R1..` one per design goal and per §5.x subsection; §6 the new cross-cutting list answered; §7 from §4; §8 table mapping each R to the step below that verifies it; §9 done-when; §10 empty; header `Kind: build`, status `Accepted (2026-11-17)`), this `plan.md`, and `log.md` (`Living (2026-11-17)`, first entries: the maintainer's decisions of design §8a).
 - **Verify:** `gh repo view SpencerAWill/rust-os-experiment --json visibility -q .visibility` prints `PUBLIC`; `git -C ~/Repos/rust-os-experiment branch --show-current` prints `m0.0-foundations`.
 - **Commit:** `docs: add the foundations spec, plan and log (M0.0)`
 

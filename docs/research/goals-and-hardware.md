@@ -2,7 +2,7 @@
 
 Status: Draft (2026-11-29). Reference: not a decision.
 
-> **Provenance.** Written from 2026-11-29 to 2026-12-04 from primary sources: the specifications in [`reference/text/`](../../reference/README.md) (cited by document id, version and section), vendor and project documentation (cited by URL), and read-only QEMU 11.1.3 queries run on the maintainer's M4 Pro (each marked "measured here", with the command and output in the [M1.7 log](../chunks/m1.7-goals-hardware-baseline/log.md)). The goals, scenarios, M4 demonstration and exclusions in §1 are decisions made with the maintainer, stated here as "decided for this project". Statements of what a design must do that follow from those decisions, rather than from a source, are labelled *reasoning*. Nothing is taken from the seed conversation without an independent source.
+> **Provenance.** Written from 2026-11-29 to 2026-12-04 from primary sources: the specifications in [`reference/text/`](../../reference/README.md) (cited by document id, version and section), vendor and project documentation (cited by URL), and read-only QEMU 11.1.3 queries run on the maintainer's M4 Pro (each marked "measured here", with the command and output in the [M1.7 log](../chunks/005-goals-hardware-baseline/log.md)). The goals, scenarios, M4 demonstration and exclusions in §1 are decisions made with the maintainer, stated here as "decided for this project". Statements of what a design must do that follow from those decisions, rather than from a source, are labelled *reasoning*. Nothing is taken from the seed conversation without an independent source.
 
 ## 1. Goals and trust
 

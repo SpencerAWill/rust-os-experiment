@@ -60,7 +60,7 @@ This repository is developed on one machine that also holds other work, so comma
 
 Rules for QEMU commands. `cargo xtask spike run` enforces 1 to 6 through its allowlist of QEMU arguments ([spikes/README.md](spikes/README.md#runs)); `cargo xtask run` follows them from M2:
 
-1. The gdb stub listens on loopback only: `-gdb tcp:127.0.0.1:<port>`, never `-s`, which listens on every interface (checked with `lsof`, [M0.3 log](docs/chunks/m0.3-host-safety/log.md)).
+1. The gdb stub listens on loopback only: `-gdb tcp:127.0.0.1:<port>`, never `-s`, which listens on every interface (checked with `lsof`, [M0.3 log](docs/chunks/003-host-safety/log.md)).
 2. QMP and the monitor are Unix sockets under `target/`, or `-monitor none`; no TCP monitor.
 3. No VNC or SPICE server (`-vnc`, `-spice`); a display, when needed, is a local window (`-display cocoa` on macOS).
 4. Disk images live only under `target/`, attached with `readonly=on` or `snapshot=on` unless the guest must write.

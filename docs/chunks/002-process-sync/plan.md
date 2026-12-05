@@ -14,7 +14,7 @@ This chunk runs under the loop as it was when the spec was approved, so stage 7 
 ### Step 1: chunk issue and Order field (R11, items 1 and 2)
 
 - [x] **Who:** main session
-- **Files:** `docs/chunks/m0.2-process-sync/spec.md` (the `**Issue:**` line), `log.md`
+- **Files:** `docs/chunks/002-process-sync/spec.md` (the `**Issue:**` line), `log.md`
 - **Test first:** `gh project field-list 8 --owner SpencerAWill --format json` lists no `Order` field, and `gh issue list --state all --limit 1000 --search 'M0.2 in:title'` lists no issue.
 - **Change:** open the chunk issue `M0.2: Process sync with rust-engine-experiment`, with the Definition of Ready headings and the `ai-assisted` label (and `infrastructure`). Add it to Project 8 and set its Status to Scheduled. Create the `Order` number field and set Order 10 on the issue. Write the issue number into the spec header.
 - **Verify:** read back the issue (`gh issue view <n> --json title,author,labels,projectItems`) and its item (`gh project item-list 8 --owner SpencerAWill --limit 1000 --format json`): status `Scheduled`, `order` the JSON number `10`. Run the triage field check as a dry run (tooling-11): `Order` is a number in the item values. Record all of it in `log.md`.
@@ -89,7 +89,7 @@ This chunk runs under the loop as it was when the spec was approved, so stage 7 
 - **Files:** `CHANGELOG.md`, `log.md`
 - **Test first:** `CHANGELOG.md` has no M0.2 entry.
 - **Change:** a trial agent follows the new `next` section read-only against GitHub as it is now (no milestones yet), with only the skill's own rules, and reports what it had to guess. Gaps it finds are fixed in the skill and committed here. Then record R3's grep (`git grep -n -i roadmap .claude/`) and R8's grep and `git diff --stat main...HEAD` in `log.md`, check each of spec §4.8's seven items against its file (R10), and add a "Changed" entry to `CHANGELOG.md`.
-- **Verify:** `log.md` has the trial report, both grep lists and the diff stat with no file under `docs/chunks/m0.0-foundations/`, `docs/chunks/m0.1-dev-environment/` or `docs/adr/`. `typos docs/chunks/m0.2-process-sync` passes.
+- **Verify:** `log.md` has the trial report, both grep lists and the diff stat with no file under `docs/chunks/000-foundations/`, `docs/chunks/001-dev-environment/` or `docs/adr/`. `typos docs/chunks/002-process-sync` passes.
 - **Commit:** `docs: record the skill trial and the grep evidence (M0.2)`
 
 ## 3. Final verification

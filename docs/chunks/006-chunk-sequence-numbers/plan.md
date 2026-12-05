@@ -13,7 +13,7 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 
 ### Step 1: rename the six folders and fix links (006-R1, 006-R7, 006-R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/{m0.0-foundations,m0.1-dev-environment,m0.2-process-sync,m0.3-host-safety,m0.4-spike-runner,m1.7-goals-hardware-baseline}/` → `000-` to `005-` (spec §4.4); every file containing `chunks/<old>` (`grep -rlE 'chunks/m[01]\.[0-9]-' --include='*.md' --include='*.ts' --include='*.rs' . --exclude-dir=target`); `docs/chunks/README.md`.
 - **Test first:** after the `git mv`s and before the rewrite, `cargo xtask check-docs` fails with broken relative links.
 - **Change:** `git mv` each folder; replace `chunks/<old>` with `chunks/<new>` in the files found, for each of the six; in `docs/chunks/README.md`, replace the `m*/` and `0*/` Contents bullets with one `[0-9]*/` bullet and add the mapping table (spec §4.3), status date 2026-12-05.
@@ -89,4 +89,4 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 
 ## 5. Deviations
 
-None yet.
+- Step 1: the `docs/chunks/README.md` Contents wildcard is `0*/`, not `[0-9]*/`: `check-docs` supports only `*`, and `[0-9]*` matched nothing.

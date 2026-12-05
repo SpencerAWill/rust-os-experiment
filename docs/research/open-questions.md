@@ -1,6 +1,6 @@
 # Open questions
 
-Status: Reference: not a decision (2026-11-17); amended by [M1.7](../chunks/m1.7-goals-hardware-baseline/spec.md) (2026-12-04), which widened rows 1 to 5 and added the assignments below. The questions M1 answers, most blocking first. Each maps to a research chunk, a chunk issue in the [M1 milestone](https://github.com/SpencerAWill/rust-os-experiment/milestones) (goals in the [roadmap](../roadmap.md)).
+Status: Reference: not a decision (2026-11-17); amended by [M1.7](../chunks/005-goals-hardware-baseline/spec.md) (2026-12-04), which widened rows 1 to 5 and added the assignments below. The questions M1 answers, most blocking first. Each maps to a research chunk, a chunk issue in the [M1 milestone](https://github.com/SpencerAWill/rust-os-experiment/milestones) (goals in the [roadmap](../roadmap.md)).
 
 | # | Question | Blocks | Chunk |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: Accepted (2026-11-17); amended by [M0.2](chunks/m0.2-process-sync/spec.md) (2026-11-27) and by [M1.7](chunks/m1.7-goals-hardware-baseline/spec.md) (2026-12-04: M4's exit criteria point to ADR 0003). The milestone goals and exit criteria, the later milestones' rough lists, and the history of the chunks up to M0.2. What is scheduled, its order and its status are on GitHub: chunk issues, [milestones](https://github.com/SpencerAWill/rust-os-experiment/milestones) and the "OS backlog" Project ([workflow.md](workflow.md#from-issue-to-chunk)).
+Status: Accepted (2026-11-17); amended by [M0.2](chunks/002-process-sync/spec.md) (2026-11-27) and by [M1.7](chunks/005-goals-hardware-baseline/spec.md) (2026-12-04: M4's exit criteria point to ADR 0003). The milestone goals and exit criteria, the later milestones' rough lists, and the history of the chunks up to M0.2. What is scheduled, its order and its status are on GitHub: chunk issues, [milestones](https://github.com/SpencerAWill/rust-os-experiment/milestones) and the "OS backlog" Project ([workflow.md](workflow.md#from-issue-to-chunk)).
 
 Work is organized as **milestones** (a goal with exit criteria) broken into **chunks** (one small pull request each, with its own spec and plan in [`chunks/`](chunks/)). Only the current milestone is broken into chunks, each a GitHub issue titled with its ID; later ones carry a rough list below that becomes chunk issues when they become current. Chunk IDs (`M1.1`) are never reused or renumbered; order comes from the Project's Order field and "blocked by" links (the dependency column below is history). The process is in [workflow.md](workflow.md).
 
@@ -23,9 +23,9 @@ This table is frozen at M0.2: later chunks, M0.3 and M0.4 included, are GitHub i
 
 | Chunk | Title | Depends on | Status | Spec and plan |
 |---|---|---|---|---|
-| M0.0 | Repository foundations: the chunk workflow with build and research chunks, agent roles and skills, the push guard, `cargo xtask` process checks, CI, Pulumi-managed settings, the issue Project, ADRs 0001-0002, research notes from the initial architecture conversation | none | Done (PR #1) | [spec](chunks/m0.0-foundations/spec.md), [plan](chunks/m0.0-foundations/plan.md) |
-| M0.1 | Development environment: host tools and Rust targets, `cargo xtask doctor`, a local reference library of specifications, and the tool survey as a research note | M0.0 | Done (PR #11) | [spec](chunks/m0.1-dev-environment/spec.md), [plan](chunks/m0.1-dev-environment/plan.md) |
-| M0.2 | Process sync with rust-engine-experiment: planning state on GitHub (chunk issues, milestones, the Project's Order field), chores, the pause after the plan, the newer builder, simplify, re-verify and grill rules, and the engine's general lessons | M0.1 | Done (PR #14) | [spec](chunks/m0.2-process-sync/spec.md) |
+| M0.0 | Repository foundations: the chunk workflow with build and research chunks, agent roles and skills, the push guard, `cargo xtask` process checks, CI, Pulumi-managed settings, the issue Project, ADRs 0001-0002, research notes from the initial architecture conversation | none | Done (PR #1) | [spec](chunks/000-foundations/spec.md), [plan](chunks/000-foundations/plan.md) |
+| M0.1 | Development environment: host tools and Rust targets, `cargo xtask doctor`, a local reference library of specifications, and the tool survey as a research note | M0.0 | Done (PR #11) | [spec](chunks/001-dev-environment/spec.md), [plan](chunks/001-dev-environment/plan.md) |
+| M0.2 | Process sync with rust-engine-experiment: planning state on GitHub (chunk issues, milestones, the Project's Order field), chores, the pause after the plan, the newer builder, simplify, re-verify and grill rules, and the engine's general lessons | M0.1 | Done (PR #14) | [spec](chunks/002-process-sync/spec.md) |
 
 ## Later milestones
 

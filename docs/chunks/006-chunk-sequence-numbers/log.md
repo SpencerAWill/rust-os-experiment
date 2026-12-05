@@ -19,3 +19,5 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-05 decision An abandoned chunk merges its folder with the spec `Dropped (reason, date)`, so numbers have no gaps and are never reused (maintainer). Main session calls: that pull request says `Refs #<issue>`, not `Closes`, and merges only the chunk folder.
 - 2026-12-05 decision Spec accepted by the maintainer.
 - 2026-12-05 done Plan written, 6 steps, all main session (docs, skills, GitHub fields) plus a trial agent; no new paths beyond the lessons line.
+- 2026-12-05 surprise `check-docs` Contents wildcards support only `*`: `[0-9]*/` matched nothing, so the entry is `0*/` (plan deviation).
+- 2026-12-05 done step 1: six folders `git mv`ed to 000 to 005; `chunks/<old>` rewritten in 19 files (links and plain paths, including grep lines in old plans and logs); mapping table in `docs/chunks/README.md`. `check-docs` failed with 33 problems after the moves, then 0 problems; old-path grep prints nothing.

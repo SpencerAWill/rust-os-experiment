@@ -1,6 +1,6 @@
 # Maintainer notes
 
-Status: Accepted (2026-11-17); amended by [M0.2](chunks/m0.2-process-sync/spec.md) (2026-11-27). Operational checklists for the repository; the engineering rules are in [CONTRIBUTING.md](../CONTRIBUTING.md).
+Status: Accepted (2026-11-17); amended by [M0.2](chunks/002-process-sync/spec.md) (2026-11-27). Operational checklists for the repository; the engineering rules are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Repository settings
 

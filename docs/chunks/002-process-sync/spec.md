@@ -183,7 +183,7 @@ These writes change GitHub, not the repository. Each is read back and recorded i
 | R5 | The triage skill's text; a dry run of its field check after the Order field exists, recorded in `log.md` |
 | R6 | `pulumi preview` output in `log.md`, run by the maintainer |
 | R7 | review-spec against §4.6; `cargo xtask check-docs` |
-| R8 | `git grep -n -i roadmap` over the §4.7 files, each remaining mention checked and named in `log.md`; `git diff --stat main...HEAD` shows no file under `docs/chunks/m0.0-foundations/`, `docs/chunks/m0.1-dev-environment/` or `docs/adr/` |
+| R8 | `git grep -n -i roadmap` over the §4.7 files, each remaining mention checked and named in `log.md`; `git diff --stat main...HEAD` shows no file under `docs/chunks/000-foundations/`, `docs/chunks/001-dev-environment/` or `docs/adr/` |
 | R9 | The two templates |
 | R10 | review-spec of each item of §4.8 against its file |
 | R11 | `gh issue view`, `gh project item-list --limit 1000` and `gh api --method GET` read-backs in `log.md`, per item |

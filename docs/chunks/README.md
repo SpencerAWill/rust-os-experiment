@@ -1,6 +1,6 @@
 # Chunks
 
-Status: Living (2026-11-27). One folder per chunk: its spec, plan and log. Each chunk is a GitHub issue titled with its ID, which holds its status and order; the [roadmap](../roadmap.md)'s history table indexes the chunks up to M0.2.
+Status: Living (2026-12-05). One folder per chunk, numbered in the order the chunks started: its spec, plan and log. Each chunk is a GitHub issue, which holds its status and order; how a chunk is named before and after it starts is in [workflow.md](../workflow.md#from-issue-to-chunk). The [roadmap](../roadmap.md)'s history table indexes the chunks up to M0.2.
 
 ## When this applies
 
@@ -12,5 +12,17 @@ How far to trust a spec, a plan and a log: the `chunks/` row of [docs/README.md]
 ## Contents
 
 - `_template/`: `spec.md`, `plan.md` and `log.md`, copied into a new chunk's folder.
-- `m*/`: one folder per chunk, `m<N>.<n>-<slug>/`, holding `spec.md`, `plan.md` and `log.md` .
-- `0*/`: chunks numbered in the order they run ([chunk 006](006-chunk-sequence-numbers/spec.md), in progress).
+- `0*/`: one folder per chunk, `<NNN>-<slug>/`, holding `spec.md`, `plan.md` and `log.md`.
+
+## Old chunk IDs
+
+History: chunks that ran before [chunk 006](006-chunk-sequence-numbers/spec.md) were named `M<N>.<n>` and their folders `m<N>.<n>-<slug>/`. Their documents, commits and issues still use those IDs; this table maps them.
+
+| Old ID | Number | Pull request |
+|---|---|---|
+| M0.0 | [000](000-foundations/spec.md) | #1 |
+| M0.1 | [001](001-dev-environment/spec.md) | #11 |
+| M0.2 | [002](002-process-sync/spec.md) | #14 |
+| M0.3 | [003](003-host-safety/spec.md) | #17 |
+| M0.4 | [004](004-spike-runner/spec.md) | #19 |
+| M1.7 | [005](005-goals-hardware-baseline/spec.md) | #42 |
