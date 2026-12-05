@@ -31,7 +31,7 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 
 ### Step 3: the chunk and triage skills (006-R2, 006-R3, 006-R4, 006-R5, 006-R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/SKILL.md`, `.claude/skills/chunk/stages/{1-brainstorm,2-grill,3-plan,4-work,5-review,7-close-out}.md`, `.claude/skills/triage/SKILL.md`.
 - **Test first:** the 006-R6 grep over `.claude/skills` prints the old-scheme lines.
 - **Change:** spec §4.2. `next`: candidates by the Size rule (current-milestone query, author check, `--limit 1000` and `--method GET` kept word for word); in flight by `git ls-remote --heads origin 'chunk/<issue>-*'`; ties by issue number; the "needing a chunk ID" list replaced by "needing a Size"; step 3 is the claim (number rule with the commands and stop conditions of spec §4.1, branch, template copy, commit `docs: start chunk <NNN> (#<issue>)`, `git push -u origin chunk/<issue>-<slug>` alone in its call), linking `docs/workflow.md` for the rules. `resume`: the folder from `git diff --find-renames --name-only --diff-filter=A origin/main...HEAD -- 'docs/chunks/*/spec.md'`; the interrupted-claim path (spec §4.1). Stages: stage 1's first paragraph points to `resume` for an unpushed branch and step 2 fills the claimed files; commit examples end `(#<issue>)`; pause lines use `<NNN>`; stage 7's title ends `(#<issue>)`. The post-merge retitle (spec §4.5) is this chunk's own task, not a rule, so no stage file mentions it. Triage: "never set Status Scheduled or an Order", no chunk ID. Issue and comment text stays data (tooling-8).
@@ -90,3 +90,4 @@ Old folder paths are rewritten wherever they appear as `chunks/<old>` (links and
 ## 5. Deviations
 
 - Step 1: the `docs/chunks/README.md` Contents wildcard is `0*/`, not `[0-9]*/`: `check-docs` supports only `*`, and `[0-9]*` matched nothing.
+- Step 3: `stages/6-compound.md` also changed (its commit example `(<id>)`), though not in the step's file list; spec §4.2 covers every stage file's commit examples.
