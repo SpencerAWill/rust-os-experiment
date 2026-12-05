@@ -1,6 +1,6 @@
 # 007: A lesson that recurs becomes a check
 
-- **Status:** Draft (2026-12-05)
+- **Status:** Accepted (2026-12-05)
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions; this chunk is process work scheduled in it) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #33
 - **Estimated size:** about 180 changed lines, excluding tests
