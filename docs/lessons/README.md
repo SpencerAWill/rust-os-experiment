@@ -15,7 +15,7 @@ A lesson is guidance an agent or contributor follows by default and may deviate 
 - [`infra.md`](infra.md): Pulumi resources that other GitHub data points at.
 - [`spikes.md`](spikes.md): bounding hand-started QEMU, reading what QEMU supports from the realised machine, and what template entry code must state about FP, harts, trap vectors and its stack.
 - [`specs.md`](specs.md): writing specs and plans whose checks can pass, and claims about causes and existing code.
-- [`tooling.md`](tooling.md): hooks, permission rules, the Claude Code sandbox and its exclusions, skills and container scripts for agents, rules that read GitHub data, skill lanes that reuse chunk roles, and zsh word splitting.
+- [`tooling.md`](tooling.md): hooks, permission rules, the Claude Code sandbox and its exclusions, skills and container scripts for agents, rules that read GitHub data, skill lanes that reuse chunk roles, hand-offs between stages, and zsh word splitting.
 - [`xtask.md`](xtask.md): writing `cargo xtask` commands that read the repository, checks that dependencies stay inside `Cargo.lock`, checks of third-party config, builds started for another crate, and untrusted text in `!` hints.
 
 ## Format

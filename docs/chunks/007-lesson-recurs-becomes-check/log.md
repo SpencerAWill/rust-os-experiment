@@ -57,3 +57,18 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-05 lesson? A stage that hands an action to a later stage ("the pull request closes it") must have the later stage's step name it; a one-way link is lost when that stage runs from its own text (review-code and review-docs, round 3).
 - 2026-12-05 lesson? A rule that changes what an older sentence means edits or links that sentence (the README capture gate against "an enforced lesson stays"; review-spec, round 3).
 - 2026-12-05 lesson? After the last fix commit of each review round, re-run and log the full `ci`; a run before it is not evidence for the final commit (specs-4 again, in stage 5; review-spec, round 3).
+- 2026-12-05 done Full `cargo xtask ci` passed on 7cedc814e730c62e308b25c5bbe32510114c55e1 (exit 0; nextest 330 run, 330 passed; check-docs 0 problems), the last commit of stage 5.
+- 2026-12-05 done Reviews, agent files: round 1 `.claude/agents/review-code.md`, `review-security.md`, `review-docs.md`, `review-spec.md` (results above, 7f41be8); round 2 `review-code.md`, `review-docs.md`, `review-spec.md` (d9538e7); round 3 the same three (1accadb). `review-conditional.md` n/a (reasons above).
+- 2026-12-05 decision Stage 6, `lesson?` lines:
+  - `cargo xtask test` fail-fast hides which test catches a mutation: edit xtask-6 (new point: how to run the mutation check); *From:* adds 007.
+  - stage hand-off named in the later stage: added tooling-20 (no check can read intent across skill files).
+  - a rule that changes an older sentence edits it (README capture gate): recurred docs-1, below.
+  - re-run `ci` after each round's last fix: dropped; stage 5 step 6 already says so and the run was pending, not missed (7cedc81 logged).
+- 2026-12-05 decision Trace (highest severity, all rounds):
+  - R1 code S1 and R2 A (lessons-refresh Replace deletes an enforced lesson), R1 code S2 (stage 6 "covered" against the §4.4 backfill), R2 B (docs-3's 005 not re-judged after the amendment): recurred: docs-5, a changed rule or definition not re-applied to every place that uses it. Now 006, 007: enforced by a new `.claude/agents/review-docs.md` item (grep every place that states or applies a changed rule); no stop-and-ask (an agent checklist item).
+  - R1 docs S1, R1 spec R3 (no full `ci` on the final commit): none: stage 5 step 6 re-runs it after the fixes, and it did (a185973, 7cedc81).
+  - R1 docs S2 (§4.4 "two or more of this repository's chunks" false): edit specs-6 to cover claims about existing documents (new point; it named code only).
+  - R1 docs S3 (README capture gate lacks "true", which this chunk added to stage 6 only): recurred: docs-1 (`*Recurred:* 007`, one entry, no enforcement field needed).
+  - R2 docs (status line lacked the amendment): the spec template's status list gains the `Amended` form (`docs/chunks/_template/spec.md`).
+  - R3 docs S1 (docs-3's *Why:* lacked 005): none: the README does not ask *Why:* to explain each local recurrence; only spec §4.4's lead sentence read so, fixed in 7cedc81.
+  - R3 docs S2 (stage 7 did not close the follow-ups): tooling-20, above.
