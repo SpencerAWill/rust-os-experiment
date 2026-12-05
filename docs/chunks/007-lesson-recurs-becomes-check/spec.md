@@ -1,6 +1,6 @@
 # 007: A lesson that recurs becomes a check
 
-- **Status:** Accepted (2026-12-05)
+- **Status:** Accepted (2026-12-05). Amended (2026-12-05): §4.1 recurrence definition, §4.2 case 9 in any letter case and new case 10, §4.4 tooling-15's 004 dropped and docs-3's 005 counted, with a fourth follow-up (review rounds 1 and 2, approved by the maintainer).
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions; this chunk is process work scheduled in it) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #33
 - **Estimated size:** about 180 changed lines, excluding tests
@@ -80,14 +80,14 @@ Counted from each lesson's *Why:*, with old IDs mapped through [`docs/chunks/REA
 | specs-4 | 001, 003, 006 | `*Not enforced:* not yet; follow-up #<n>` |
 | xtask-6 | 003, 004 | `*Not enforced:* not yet; follow-up #<n>` |
 | tooling-7 | 002, 006 | `*Not enforced:* not yet; follow-up #<n>` |
-| docs-3 | 003 | none |
+| docs-3 | 003, 005 | `*Not enforced:* not yet; follow-up #<n>` |
 | docs-5 | 006 | none |
 | tooling-3 | 003 | none |
 | tooling-4 | 003 | none |
 
-Every lesson whose `*From:*` names two or more chunks, in either repository, was read; the others have no local recurrence. Each row was checked again against the amendment of 2026-12-05 ([log.md](log.md)); tooling-15's 004 was dropped, because its mistake (zsh's `echo` expanding `\n`) is of a kind the lesson did not yet state. tooling-12 has none: chunk 002 ported it, and its *Why:* names no local repeat. docs-3's 005 added a new point (the web-search sentence). docs-5's 006 counts, because 006 repeated the incomplete grep the lesson already covered and only sharpened its wording.
+Every lesson whose `*From:*` names two or more chunks, in either repository, was read; the others have no local recurrence. Each row was checked again against the amendment of 2026-12-05 ([log.md](log.md)); tooling-15's 004 was dropped, because its mistake (zsh's `echo` expanding `\n`) is of a kind the lesson did not yet state. tooling-12 has none: chunk 002 ported it, and its *Why:* names no local repeat. docs-3's 005 counts (second amendment of 2026-12-05, maintainer's decision): before 005 the lesson already said to grep the log before citing it for any claim, and 005 cited "(log)" for searches the log did not hold; the web-search sentence only sharpened the wording. docs-5's 006 counts, because 006 repeated the incomplete grep the lesson already covered and only sharpened its wording.
 
-The three follow-up issues ("Enforce lesson <ID>") are opened in the Inbox before the backfill commit, using the Definition of Ready headings, so their numbers are real. Each bullet's *Confirmed:* date is left alone: backfilling a field does not re-check the lesson against the code.
+The follow-up issues ("Enforce lesson <ID>"; three, and docs-3's fourth from the second amendment) are opened in the Inbox before the lesson is edited, using the Definition of Ready headings, so their numbers are real. Each bullet's *Confirmed:* date is left alone: backfilling a field does not re-check the lesson against the code.
 
 ## 5. Requirements
 
@@ -95,7 +95,7 @@ The three follow-up issues ("Enforce lesson <ID>") are opened in the Inbox befor
 - **007-R2** `check-docs` MUST report each of the ten cases in §4.2's list, and MUST accept a lesson that uses the fields correctly.
 - **007-R3** `check-docs` MUST still accept every lesson file on the branch after the backfill.
 - **007-R4** Stage 6 MUST record recurrences from both the overlap step and the trace step, and MUST apply the second-recurrence rule, as in §4.3.
-- **007-R5** The lessons in §4.4's table MUST carry exactly those `*Recurred:*` entries, and the three with two entries MUST each carry `*Not enforced:*` naming an open follow-up issue.
+- **007-R5** The lessons in §4.4's table MUST carry exactly those `*Recurred:*` entries, and the four with two or more entries MUST each carry `*Not enforced:*` naming an open follow-up issue.
 - **007-R6** `docs/workflow.md` and `/lessons-refresh` MUST be updated as in §4.3, linking to the rule and not copying it.
 
 ## 6. Cross-cutting concerns
@@ -116,7 +116,7 @@ The three follow-up issues ("Enforce lesson <ID>") are opened in the Inbox befor
 
 - **The second-recurrence rule in stage 6 prose only.** Rejected by the maintainer: a prose rule is what failed in the first place.
 - **One umbrella follow-up issue for the backfill.** Rejected by the maintainer in favour of one issue per lesson, so that each gap shows on the board.
-- **Recurrences counted from `*From:*` alone.** Rejected (my call): `*From:*` also lists chunks that added a new point (docs-3's 005), which would count as false recurrences.
+- **Recurrences counted from `*From:*` alone.** Rejected (my call): `*From:*` also lists chunks that added a new point (tooling-15's 004), which would count as false recurrences.
 
 ## 8. Verification
 
@@ -132,7 +132,7 @@ The three follow-up issues ("Enforce lesson <ID>") are opened in the Inbox befor
 ## 9. Done when
 
 - [ ] The format, the check and its tests, the stage 6 rule, the workflow and refresh lines, and the backfill are merged.
-- [ ] The three follow-up issues are open in the Inbox.
+- [ ] The four follow-up issues are open in the Inbox.
 - [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions

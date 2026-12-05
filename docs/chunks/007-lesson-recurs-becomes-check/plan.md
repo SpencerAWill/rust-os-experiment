@@ -69,3 +69,5 @@ The check goes first, so the backfill is validated by it when it lands. The fiel
 - **Step 4:** three trials, not "until the last reports no guess". Trials 1 and 2 found gaps, fixed in 2372cb7 and f080501; trial 3 reached the intended outcome on all three items, and its remaining guesses are judgment calls (recurrence or new point where two lessons partly cover a mistake). Its two wording gaps were fixed without a fourth trial ([log.md](log.md)).
 - **Step 4 commits:** trial 3's one-line fix to `6-compound.md` went into f24fb7c, labelled `docs: log the stage 6 trial`, not a `fix:` commit of its own.
 - **Amendment of 2026-12-05 (review round 1):** the recurrence definition, case 9's letter case and a new case 10 ([spec](spec.md) §4.1, §4.2, §4.4); tooling-15's backfilled 004 dropped.
+- **Second amendment of 2026-12-05 (review round 2):** docs-3's 005 counted, with follow-up #56; §4.4 now holds seven lessons, not step 2's eight.
+- **Step 4 after review:** trials 4 and 5 re-ran the trial on the stage 6 text changed by review fixes (lesson tooling-7).
