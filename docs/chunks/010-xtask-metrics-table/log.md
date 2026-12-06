@@ -1,6 +1,6 @@
 # 010 log: cargo xtask metrics
 
-- **Status:** Living (2026-12-06)
+- **Status:** Historical: PR #79 (2026-12-06)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>

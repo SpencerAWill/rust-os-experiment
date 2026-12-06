@@ -1,6 +1,6 @@
 # 010: cargo xtask metrics
 
-- **Status:** Accepted (2026-12-06)
+- **Status:** Implemented (PR #79, 2026-12-06)
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions) · **Depends on:** #34 (merged: the `## Metrics` block) · **Decides:** no ADR
 - **Issue:** #40
 - **Estimated size:** about 450 changed lines, excluding tests
@@ -101,10 +101,10 @@ A plain-text table, columns separated by two spaces, left-aligned chunk id then 
 
 ## 9. Done when
 
-- [ ] `cargo xtask metrics` prints a row for each chunk folder (000 to 010)
-- [ ] `cargo xtask metrics --fetch` fetches a missing PR head ref and fills in that chunk's stage times
-- [ ] documented in `xtask/README.md` and `CHANGELOG.md`
-- [ ] `cargo xtask ci` passes
+- [x] `cargo xtask metrics` prints a row for each chunk folder (000 to 010) (run on def6305: rows 000 to 010)
+- [x] `cargo xtask metrics --fetch` fetches a missing PR head ref and fills in that chunk's stage times (run for real: chunks 006 to 009 filled; fixture test for the fetch)
+- [x] documented in `xtask/README.md` and `CHANGELOG.md`
+- [x] `cargo xtask ci` passes (exit 0 on def6305; CI on the PR pending)
 
 ## 10. Open questions
 
