@@ -1,10 +1,18 @@
-# <NNN> log: <title>
+# 011 log: Token usage by role per chunk
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-06)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+- 2026-12-06 done Measurement (issue's first step), on 45 session logs in `~/.claude/projects/<project>/`: a main session is `<id>.jsonl`; its subagents are `<id>/subagents/agent-<hash>.jsonl` with an `agent-<hash>.meta.json` (`agentType`, `model`, `description`, `finished`); `<id>/custom-title.json` holds the `/rename` title. Line types are many and mostly irrelevant; the ones needed are `assistant` (has `message.model`, `message.id`, `message.usage.{input_tokens,output_tokens,cache_read_input_tokens,cache_creation_input_tokens}`, and the 5m/1h cache split in `usage.cache_creation`), and `cost-state` (one per session: `modelUsage` per model).
+- 2026-12-06 surprise An API message is written once per content block: 255 `assistant` lines for 110 distinct `message.id` (up to 10 copies, identical usage). Summing lines overcounts; the reader must dedupe by `message.id`.
+- 2026-12-06 surprise Sessions cross branches: 29 of 45 span two branches (most start on `main` and then switch) (the claim creates the branch), so `gitBranch` is per line, not per session. Subagent lines carry the same `gitBranch` as the parent. A chunk's tokens are the lines whose `gitBranch` is its branch.
+- 2026-12-06 surprise `cost-state.modelUsage` is not an exact cross-check: for sessions without subagents, 9 of 12 deduped sums match it exactly on output and cache-read tokens; the other 3 are lower (e.g. 20642 vs 30916 output) and it holds extra haiku calls (side requests not written as `assistant` lines). So the check needs a stated tolerance, and `cost-state` is an upper bound, not the truth.
+- 2026-12-06 surprise `meta.json` `model` can differ from the `message.model` of the subagent's lines (a `trial-replay` agent says `claude-opus-5-5`; its lines too, but the `pickedEffortModel` field says sonnet). Role = `agentType`; model = `message.model` of the lines.
+- 2026-12-06 decision (main session's call) The reader fails loudly on: an unreadable line, an `assistant` line without `message.id`/`model`/`usage` token fields, a `meta.json` without `agentType`. Unknown extra keys and line types are ignored; those are the undocumented, changing parts, so only the fields it uses are checked.
+- 2026-12-06 done lessons: xtask/src/**, xtask/README.md, docs/chunks/**, .claude/skills/chunk/stages/7-close-out.md, docs/workflow.md, CHANGELOG.md -> xtask-1, xtask-2, xtask-6, xtask-11, xtask-12, tooling-8, tooling-16, tooling-17, docs-1, docs-2, docs-3, docs-4, docs-5, specs-3, specs-4, specs-6
+- 2026-12-06 decision Output shape: `cargo xtask tokens <NNN>` prints a `[tokens]` TOML fragment; the main session pastes it at close-out; `metrics` reads it (maintainer chose this over live columns and over a command that writes log.md). Chunk identification by `gitBranch`, columns `tok-main`/`tok-agents`, and exclusion of cache reads are the main session's calls, for the grill.
 
 ## Metrics
 
