@@ -10,7 +10,10 @@
 //! guest's stage 1 in B (off); the interrupt controller beyond one PPI (the timer) on GICv3,
 //! single core, no priorities or groups beyond group 1; FP/SIMD for the guest (the core gets
 //! access: `CPTR_EL2` at EL2, `CPACR_EL1` at EL1); saving more guest registers than x0 to x3; more
-//! than one guest; and the core's own exceptions (it keeps DAIF masked).
+//! than one guest; and the core's own exceptions (it keeps DAIF masked). Also not done: `.bss` is
+//! never zeroed, so the invalid table entries (including the hole check 3 relies on) depend on
+//! QEMU's ELF loader zero-filling it; and no TLB invalidation before stage 1 (A) or stage 2 (B)
+//! is enabled.
 
 use crate::Outcome::{Fail, NotRun, Pass};
 use crate::{check, finish, halt, put_byte, put_hex, put_str};
@@ -196,7 +199,7 @@ fn enter_guest() -> ! {
         }
         (entry, spsr) = (guest_b as *const () as u64, 0x3c5); // EL1h, DAIF masked: IRQs go to EL2 anyway
     } else {
-        l1.0[0] = 0x401; // 0 to 1 GiB: device-nGnRnE, core only
+        l1.0[0] = 0x401 | 3 << 53; // 0 to 1 GiB: device-nGnRnE, core only, no execute (PXN, UXN)
         l1.0[1] = l2 as *mut Table as u64 | 3;
         l2.0[1] = 0x4020_0000 | 0x705 | 1 << 54; // the core: normal WB, EL1 only, not executable at EL0
         l2.0[2] = GUEST | 0x745; // the guest: read/write at EL0 and EL1
@@ -234,8 +237,9 @@ extern "C" fn entry_rust() -> ! {
     put_str(if level == 2 { "mode: option B, core at EL" } else { "mode: option A, core at EL" });
     put_byte(b'0' + level as u8);
     put_str("\n");
-    if level != 1 && level != 2 {
-        check(1, "core mode", Fail("entered at neither EL1 nor EL2"));
+    let want = if cfg!(feature = "el2") { 2 } else { 1 };
+    if level != want {
+        check(1, "core mode", Fail("CurrentEL differs from the option this run is named for"));
         finish();
     }
     check(1, "core mode", Pass);
@@ -256,7 +260,7 @@ extern "C" fn trap(idx: u64, frame: &mut [u64; 4]) {
     let (esr, elr, b) = (rd!("esr"), rd!("elr"), el() == 2);
     let ec = esr >> 26;
     put_str("  trap idx=");
-    put_byte(b'0' + idx as u8 % 10);
+    put_hex(idx);
     put_str(" esr=");
     put_hex(esr);
     put_str(" elr=");

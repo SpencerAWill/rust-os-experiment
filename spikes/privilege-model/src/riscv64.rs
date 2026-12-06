@@ -12,7 +12,9 @@
 //! writing 0 (nothing goes to the guest); `sstatus.FS` is set to Initial for the core and the
 //! guest's FP state is not saved; saving more guest registers than a0 to a3 (the trap code uses
 //! its own stack and clobbers every other register, which the guest does not use); more than one
-//! guest; the core's own traps (`sie` is left to the timer bit only); the M-mode path (#4).
+//! guest; the core's own traps (`sie` is left to the timer bit only); the M-mode path (#4); zeroing
+//! `.bss` (the invalid table entries, including the hole check 3 relies on, depend on QEMU's ELF
+//! loader zero-filling it).
 
 use crate::Outcome::{Fail, NotRun, Pass};
 use crate::{check, finish, halt, put_hex, put_str};
@@ -145,7 +147,7 @@ fn enter_guest() -> ! {
         csrw!("0x680", 8u64 << 60 | root_pa >> 12); // hgatp: Sv39x4, VMID 0
         // SAFETY: `hfence.gvma zero, zero`, spelled as a word so no `h` target feature is needed.
         unsafe { asm!(".word 0x62000073") }
-        csrw!("0x600", 1u64 << 7); // hstatus.SPV: `sret` enters virtualized
+        csrw!("0x600", csrr!("0x600") | 1 << 7); // hstatus.SPV: `sret` enters virtualized
         csrw!("sstatus", csrr!("sstatus") | 1 << 8); // SPP: VS-mode is supervisor level
     } else {
         root.0[0] = pte(0, 0xc7); // 0 to 1 GiB: V R W A D, device space, core only
