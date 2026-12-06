@@ -69,7 +69,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ### Step 7: The trial check (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_docs/trials.rs` (new), `xtask/src/check_docs.rs` (`mod trials;`, one call in `check`, and the module doc's list), `xtask/README.md` (`check-docs` row: "skill trials").
 - **Signature:** `pub(super) fn check(files: &BTreeSet<String>, texts: &BTreeMap<String, String>) -> Vec<Problem>`. Globs in `**Reads:**` reuse `glob::validate` and `glob::matches`.
 - **Test first:** in `trials.rs`'s `mod tests`, an accepting fixture with two skills, one trial having `**Reads:**`, a `from` ref, a multi-line gap and a `None.` trial. Then one rejecting test per §4.4 case 1 to 8, each broken in that case only and asserting exactly one problem and its fragment (xtask-6). Include `G01`, a `*Closed:*` of `fixed`, a 6-character hash, a `**Reads:**` glob that matches nothing, and a `trials/` directory with no `SKILL.md`. Add a CRLF copy of the accepting fixture (xtask-2). With `check` returning an empty `Vec`, every rejecting test fails on its count assertion.
