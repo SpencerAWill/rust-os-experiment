@@ -42,7 +42,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ### Step 4: The other initial trials (R5)
 
-- [ ] **Who:** main session, with one replay per trial
+- [x] **Who:** main session, with one replay per trial
 - **Files:** `.claude/skills/chunk/trials/next.md`, `.claude/skills/grill/trials/draft-spec.md`, `.claude/skills/triage/trials/inbox.md`, `.claude/skills/lessons-refresh/trials/milestone-pass.md` (all new), `log.md`.
 - **Test first:** n/a.
 - **Change:** write each as §4.5 says, recorded against the commit they are written on. `next.md` carries M0.2's empty-milestone gap (002 log, step 9 trial; `*Closed:*` the commit that fixed it, found with `git log -S` on `pull/14/head`), and its fixture also has a state with a chore, an in-flight chunk and a blocked chunk. `grill` runs on this chunk's draft spec at `4d00dfc`. `triage` uses Inbox issues #45 to #47 as trimmed JSON. `lessons-refresh` uses `docs/lessons/` at the trial's commit. Run one fresh replay per trial at `HEAD` and append its new gaps as `open`. For each open gap, open an Inbox follow-up issue with the Definition of Ready headings and the `ai-assisted` label, and link it from the gap bullet (§4.5). Do this unless the maintainer agrees to fix it here; that question goes in the merge go-ahead message, not as a new wait.

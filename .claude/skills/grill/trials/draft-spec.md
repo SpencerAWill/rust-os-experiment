@@ -25,4 +25,4 @@ You are the main session running the `grill` skill with no argument, read-only. 
 
 ## Gaps
 
-- **G1.** The skill sorts a question as minor when "a sensible builder could settle it without changing what gets built", but `spec-reader` reports only questions where "a wrong guess changes what gets built", so by the skill's wording none of its questions can be minor; whether Q3, Q4's `**Recorded:**` half, Q6 and Q7 are the main session's calls or the maintainer's is a guess that changes how many questions are asked. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
+- **G1.** The skill sorts a question as minor when "a sensible builder could settle it without changing what gets built", but `spec-reader` reports only questions where "a wrong guess changes what gets built", so by the skill's wording none of its questions can be minor; whether Q3, Q4's `**Recorded:**` half, Q6 and Q7 are the main session's calls or the maintainer's is a guess that changes how many questions are asked. Follow-up #64. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
