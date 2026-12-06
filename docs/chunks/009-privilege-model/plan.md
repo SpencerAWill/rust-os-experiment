@@ -48,7 +48,7 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ### Step 4: note, plain words and x86_64 (R1, R2, R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/privilege-model.md` (new: title, status line, §1, §2)
 - **Change:** as headings above. x86_64 has no spike: its claims cite the Intel SDM and AMD APM sections and the measured TCG facts already in [goals-and-hardware](../../research/goals-and-hardware.md) §3.2 and the M0.1 log; SVM guests under TCG stay unverified unless a read-only query settles it.
 - **Commit:** `docs(research): privilege model, plain words and x86_64 (#3)`
