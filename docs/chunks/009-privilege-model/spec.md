@@ -57,7 +57,7 @@ Runs: aarch64 under TCG and, if it works, HVF; riscv64 under TCG with `-cpu` ena
 
 ### 4.5 ADR 0004
 
-Records the decision, the options given up and why, and what the decision means for ADR 0003's scenarios. If an option rules out a role-2 goal or a scenario, the ADR says what is lost ([ADR 0003](../../adr/0003-goals-and-minimum-hardware.md), "How later work uses this ADR"). ADR 0003 makes virtualization features (VMX with EPT, SVM with nested paging, EL2 with stage 2, the H extension) optional on every architecture and says that making an optional feature required supersedes it. *Decided by the maintainer:* see §10; if an option needs them, ADR 0004 does what §10 records, in the same pull request.
+Records the decision, the options given up and why, and what the decision means for ADR 0003's scenarios. If an option rules out a role-2 goal or a scenario, the ADR says what is lost ([ADR 0003](../../adr/0003-goals-and-minimum-hardware.md), "How later work uses this ADR"). ADR 0003 makes virtualization features (VMX with EPT, SVM with nested paging, EL2 with stage 2, the H extension) optional on every architecture and says that making an optional feature required supersedes it. *Decided by the maintainer (2026-12-06):* ADR 0004 does not amend ADR 0003 on its own. If the evidence points to an option that needs those features required, the chunk stops before writing the ADR and asks the maintainer, who decides whether ADR 0004 amends ADR 0003's minimum-CPU table in this pull request, whether the choice falls back to A, or whether a separate chunk supersedes ADR 0003.
 
 ## 5. Requirements
 
@@ -109,7 +109,7 @@ Records the decision, the options given up and why, and what the decision means 
 
 ## 10. Open questions
 
-(Filled in by the grill.)
+None. The one the grill raised, whether this chunk may require virtualization features, is decided in §4.5 (the chunk stops and asks at that point).
 
 *(main session's call)* Plan step 1 extracts the text of `arm-arm` and `amd-apm`: their PDFs are in `reference/files/` but `reference/text/` has no `arm-arm.txt` or `amd-apm.txt`, so `cargo xtask refs` is run for them, outside the sandbox if it needs it and with a memory bound (the Arm manual is 129 MB).
 
