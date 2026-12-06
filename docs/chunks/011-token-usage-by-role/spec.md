@@ -62,7 +62,7 @@ Counts are `u64`. Role and model names MUST match `[A-Za-z0-9._:-]+` (a name tha
 
 ### 4.4 `metrics` columns
 
-`cargo xtask metrics` adds two columns, `tok-main` and `tok-agents`: for the role `main`, and for all other roles, the sum of `input + output + cache_create` over models. Cache reads are stored but left out of the columns, since they dominate the sum and are the cheap kind *(main session's call)*. A chunk with no `[tokens]` table prints `-`; an unreadable one prints `-` with a note, as for the review columns (010 §4.2). With a readable table, a role sum with no entries is a real `0` (a chunk with no subagent roles shows `tok-agents` 0). The token sums are `u64`, read apart from the `u32` review counts.
+`cargo xtask metrics` adds two columns, `tok-main` and `tok-agents`: for the role `main`, and for all other roles, the sum of `input + output + cache_create` over models. Cache reads are stored but left out of the columns, since they dominate the sum and are the cheap kind (decided by the maintainer; they stay in the block). A chunk with no `[tokens]` table prints `-`; an unreadable one prints `-` with a note, as for the review columns (010 §4.2). With a readable table, a role sum with no entries is a real `0` (a chunk with no subagent roles shows `tok-agents` 0). The token sums are `u64`, read apart from the `u32` review counts.
 
 ### 4.5 Close-out
 
@@ -124,7 +124,7 @@ Stage 7's close-out commit step gains: run `cargo xtask tokens <NNN>` and put it
 
 ## 10. Open questions
 
-The column definition of §4.4 is with the maintainer (grill).
+None.
 
 ## 11. Prior art and sources
 
