@@ -48,7 +48,7 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 ### Step 4: note, plain words and bootloaders (R1, R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/boot-path.md` (new: title, status line, §1, §2)
 - **Change:** options A to D per architecture, from the bootloaders' own protocol documents, licence files and QEMU documentation (fetched with citations: document, version, section); EDK2's and OpenSBI's boots already measured in [dev-environment §2](../../research/dev-environment.md) are cited as such.
 - **Commit:** `docs(research): boot path, plain words and bootloaders (#4)`
