@@ -15,6 +15,18 @@ pub(crate) struct Counts {
     pub(crate) cache_create: u64,
 }
 
+impl Counts {
+    /// Field-wise sum; `None` when any field overflows.
+    fn checked_add(self, other: Counts) -> Option<Counts> {
+        Some(Counts {
+            input: self.input.checked_add(other.input)?,
+            output: self.output.checked_add(other.output)?,
+            cache_read: self.cache_read.checked_add(other.cache_read)?,
+            cache_create: self.cache_create.checked_add(other.cache_create)?,
+        })
+    }
+}
+
 /// Which `gitBranch` values belong to the chunk.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Branch {
@@ -132,17 +144,9 @@ impl Acc {
                 .totals
                 .entry((role.to_string(), model.to_string()))
                 .or_default();
-            let overflow = || format!("{at}: token sum overflows u64");
-            sum.input = sum.input.checked_add(counts.input).ok_or_else(overflow)?;
-            sum.output = sum.output.checked_add(counts.output).ok_or_else(overflow)?;
-            sum.cache_read = sum
-                .cache_read
-                .checked_add(counts.cache_read)
-                .ok_or_else(overflow)?;
-            sum.cache_create = sum
-                .cache_create
-                .checked_add(counts.cache_create)
-                .ok_or_else(overflow)?;
+            *sum = sum
+                .checked_add(counts)
+                .ok_or_else(|| format!("{at}: token sum overflows u64"))?;
         }
         Ok(())
     }
@@ -179,11 +183,7 @@ pub(crate) fn parse_issue(spec: &str) -> Result<String, String> {
         .lines()
         .find(|l| l.starts_with("- **Issue:**"))
         .ok_or("spec.md has no `- **Issue:**` line; use --branch")?;
-    let bytes = line.as_bytes();
-    for (i, b) in bytes.iter().enumerate() {
-        if *b != b'#' {
-            continue;
-        }
+    for (i, _) in line.match_indices('#') {
         let digits: String = line[i + 1..]
             .chars()
             .take_while(char::is_ascii_digit)
@@ -648,8 +648,6 @@ mod tests {
     }
 
     // ---- step 2: the command ----
-
-    use std::path::{Path, PathBuf};
 
     fn tmp(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("xtask-tokens-{name}-{}", std::process::id()));
