@@ -5,7 +5,7 @@
 
 ## 1. Approach
 
-One new module, `xtask/src/metrics.rs`, built from pure functions that tests feed strings and commit lists, and a thin git layer on top. No new dependency: `toml` and `serde` are already in `xtask/Cargo.toml`. The pieces are a log parser (§4.2), a stage calculator over `Vec<Commit>` where `Commit { time: i64, subject: String }` (§4.3), a git layer that finds the repository root with `git rev-parse --show-toplevel` and reads `git log --format='%ct%x09%s'`, and a table printer. The git layer uses `std::process::Command` directly, as `check_docs.rs` does; arguments from logs go after `--` and only as parsed digits (R6). Which commits belong to a chunk: a `Historical: PR #<n>` status line gives `refs/pull/<n>/head`, walked first-parent back to the commit whose subject is `docs: start chunk <NNN>`; a `Living` log is the open chunk, walked from `HEAD` the same way. Ending the walk at the claim commit makes the merge base irrelevant *(plan's call)*.
+One new module, `xtask/src/metrics.rs`, built from pure functions that tests feed strings and commit lists, and a thin git layer on top. No new dependency: `toml` and `serde` are already in `xtask/Cargo.toml`. The pieces are a log parser (§4.2), a stage calculator over `Vec<Commit>` where `Commit { time: i64, subject: String }` (§4.3), a git layer that finds the repository root with `git rev-parse --show-toplevel` and reads `git log --format='%ct%x09%s'`, and a table printer. The git layer uses `std::process::Command` directly, as `check_docs.rs` does; arguments from logs go after `--` and only as parsed digits (R6). Which commits belong to a chunk, and how `--fetch` gets them, is spec §4.2, §4.3 and R6.
 
 ## 2. Steps
 
@@ -57,8 +57,12 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 - docs-2, docs-3: followed (no new template field; no unverified evidence cited).
 - docs-4: followed (`typos` in step 4).
 - specs-3: followed (one test per table row, step 2).
-- specs-6: followed (subjects checked against real branches in the grill).
+- specs-6: not followed for the §4.3 subject patterns, which were prefixes of real subjects; caught in step 2 and the spec's wording corrected in stage 5.
 
 ## 5. Deviations
 
 - Step 3's fixture repository has four folders, not three (one has no `log.md`).
+- Step 3 first walked a chunk's commits back to `docs: start chunk <NNN>` instead of to the merge base (spec §4.3); review found it blanked every stage column of chunks without that commit, and stage 5 restored the spec's walk.
+- `STAGES` is named consts with one-`*` globs, not a table; spec §4.3 now says so.
+- R2a sums findings over the template's fixed kinds, not only the keys of `[rounds]`.
+- `--fetch` also writes `refs/remotes/origin/main`; spec R7 now names it, and the fetches pass `--no-write-fetch-head`.

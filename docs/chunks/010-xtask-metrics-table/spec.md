@@ -33,7 +33,7 @@ For each chunk folder, read `log.md`, take the fenced `toml` block under `## Met
 
 The commit list of a chunk is, in order of preference: (a) `refs/pull/<n>/head` of the pull request named by the log's `Historical: PR #<n>` status line, first-parent from that head back to its merge base with `origin/main`; (b) for the chunk whose `spec.md` this checkout's branch added (an open chunk), `origin/main..HEAD`; (c) none, and the stage columns print `-`. A commit's time is its committer date.
 
-Stage ends are found by subject, with the table in code `STAGES`, each an anchored pattern over the subject with its ` (#<issue>)` suffix removed:
+Stage ends are found by subject, with the named patterns in code (`STAGES`), each a glob over the subject with its ` (#<issue>)` suffix removed and one `*` where real subjects carry more (the start, lessons and close-out subjects end in the chunk number):
 
 | Stage | Starts at | Ends at |
 |---|---|---|
@@ -64,7 +64,7 @@ A plain-text table, columns separated by two spaces, left-aligned chunk id then 
 - **010-R4a** The `work+review` column MUST be computed without the simplify commit.
 - **010-R5** The plan pause and the go-ahead wait MUST be reported in their own columns, and the footer MUST say the spec-approval wait is inside the spec stage.
 - **010-R6** Without `--fetch`, `metrics` MUST NOT use the network; with it, it MUST fetch only `main` and `pull/<n>/head` refs from `origin`.
-- **010-R7** The command MUST be read-only: it MUST NOT write to the repository, its refs apart from the fetched `pull/<n>/head` refs, or any file.
+- **010-R7** The command MUST be read-only: it MUST NOT write to the repository, its refs apart from the fetched `pull/<n>/head` refs and `refs/remotes/origin/main` (`--fetch` only), or any file.
 - **010-R8** `metrics` MUST exit non-zero only for a usage error or when it cannot run git or read `docs/chunks/`; unreadable per-chunk data is a note, not a failure.
 - **010-R9** `xtask/README.md` MUST list the command; no existing check changes.
 

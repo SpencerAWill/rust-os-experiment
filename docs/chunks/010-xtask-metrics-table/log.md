@@ -35,37 +35,45 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 done simplify pass over main...HEAD: 12 lines in xtask/src/metrics.rs (redundant test import removed, fetch_pr_args built like fetch_main_args); main.rs unchanged; ci --quick green, 407 tests.
 - 2026-12-06 decision left the duplicate `Command::new("git")` in git() and repository_root() as is; merging them would change error handling.
 
+- 2026-12-06 done review round 1 (registered agents): review-code 2 should-fix 4 nit; review-security 1 should-fix 1 nit; review-docs 2 should-fix 3 nit (1 covered: specs-6); review-spec 1 should-fix (Deviations incomplete; its other points were the same walk/STAGES drift). review-conditional n/a: no interface, concurrency or performance change. trial-replay n/a: no skill or trial path in the diff.
+- 2026-12-06 decision triage: all should-fix and nits fixed. Code: walk back to merge base (spec §4.3, not the start commit), R2a over fixed kinds, `--no-write-fetch-head` plus stderr in the fetch warning, GIT_* scrubbed from git children, fixture dirs removed. Spec: R7 names `refs/remotes/origin/main`, §4.3 says named patterns; plan: specs-6 claim, Deviations, Approach trimmed. R7 and §4.3 wording are spec edits for the merge go-ahead to flag.
+- 2026-12-06 decision walk for merge-commit PRs (000 to 004) is empty on the merge base, so the code falls back to `--exclude-first-parent-only head ^origin/main`; the spec does not cover it.
+- 2026-12-06 lesson? a plan or builder call that changes what a spec algorithm or requirement does (walk boundary, R2a kinds) amends the spec in the same chunk or stops and asks, not only "plan's call" in the plan and log (candidate).
+- 2026-12-06 lesson? a test that builds a git fixture removes GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_COMMON_DIR from the child env (review-security and review-code both verified a hook run would rewrite the real repository) (candidate; compare with xtask-6).
+- 2026-12-06 lesson? a mutation widening a git range survives unless the fixture has an old commit before the base (candidate).
+
+## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). -->
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 1
+security = 1
+docs = 1
+spec = 1
 conditional = 0
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 4
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 1
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 3
 
 [findings.spec]
 blocker = 0
-should_fix = 0
+should_fix = 1
 nit = 0
 
 [findings.conditional]
@@ -84,10 +92,10 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 1
+ids = ["specs-6"]
 
 [simplify]
-files = 0
-lines = 0
+files = 1
+lines = 12
 ```
