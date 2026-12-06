@@ -98,7 +98,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 - **docs-1:** followed: the format lives in `.claude/README.md` and the replay rule in stage 5; other files link to them.
 - **docs-2:** followed: the template block is in the same README section that tells agents to write trials.
 - **docs-3:** followed: every claim in a trial or the log about M0.2 cites 002's log lines or a commit.
-- **docs-4:** followed: `typos` over the chunk folder before the full `ci`; commits are cited in `log.md` by full hash.
+- **docs-4:** followed: `typos` over the chunk folder before the full `ci`; no short hash in `log.md` was flagged.
 - **docs-5:** followed: step 8's `git grep`.
 - **xtask-1:** n/a, because no new command reads the root; `check-docs` already does.
 - **xtask-2:** followed: a CRLF test in step 7.
@@ -112,3 +112,8 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 ## 5. Deviations
 
 - **Step 1 to step 2:** the `.claude/README.md` Contents entry for trial directories moves to step 2, as the wildcard `skills/*/trials/`: `check-docs` rejects a Contents entry that matches no tracked path, and none exists until step 2.
+- **Step 2:** the trial's `**Reads:**` adds `docs/workflow.md` to the plan's two paths, since it holds the Size rule that makes an issue a chore.
+- **Step 3, 008-R6:** "each gap" is read as the M0.2 findings G1 to G11 and the closed G12; G13, found in round 1 at 2224d28, is `open` by definition and reported `still open` at both revisions (log, step 3 round 1 decision). The final-commit half ran in stage 5 at 106eca9: G1 to G12 closed, G13 still open.
+- **Step 4:** committed as `docs: add trials for next, grill, triage and lessons-refresh (#39)`, not the planned message.
+- **Step 5:** the verify "the grep finds all four files" found three; `stages/3-plan.md` says "runs its trial", not the agent name, and was checked by reading.
+- **Step 6, beyond §4.3:** the review-replay trial's gaps made the stage 5 text more specific than §4.3: a fixed gap is recorded in the next commit, `docs: record trial gaps (#<issue>)`, not "the same commit as the fix or the next one" (G2, G5; for a chore, a `docs:` commit on its branch); a reopened gap fixed again gets a new `G<k>` "regression of G<j>" (G1); and a commit that only adds gap bullets or `*Closed:*` values does not replay, although §4.3 replays any trial-only change (G4). Stage 5 review added that a trial recorded on the chunk's branch names `from pull/<n>/head` at close-out, and its ref is fetched before any replay.
