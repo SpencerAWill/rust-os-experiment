@@ -11,11 +11,12 @@ Claude Code configuration shared by everyone who works on this repository: the a
 
 ## Contents
 
-- `agents/`: one file per role, each pinning its model and effort (including `researcher` and `review-sources` for research chunks); the table is in [docs/workflow.md](../docs/workflow.md#roles).
+- `agents/`: one file per role, each pinning its model and effort (including `researcher` and `review-sources` for research chunks, and `trial-replay`, which replays a skill trial); the table is in [docs/workflow.md](../docs/workflow.md#roles).
 - `skills/chunk/`: the loop. `SKILL.md` dispatches `next`, `resume` and single stages; `stages/` holds one file per stage, so only the current one is read.
 - `skills/grill/`: the grill stage, usable on any design document.
 - `skills/triage/`: triage and define the GitHub issue Inbox with only `gh` and file reads, so it can run while a long job occupies the machine; writes only after confirmation.
 - `skills/lessons-refresh/`: the milestone pass over [docs/lessons/](../docs/lessons/).
+- `skills/*/trials/`: each skill's saved trials, replayed when the skill or a file in a trial's `**Reads:**` changes ([below](#skill-trials)).
 - `rules/`: one pointer per area (`xtask/`, `docs/`, `spikes/`, ...). Claude Code loads a rule when it touches a file matching the rule's `paths:`; the rule names the README to read and says to follow the matching lessons. Rules hold no rule text of their own: the README or `CONTRIBUTING.md` does.
 - `hooks/guard-push.sh`: blocks agent pushes to `main` and force pushes; the logic is `cargo xtask guard-push`.
 - `settings.json`: the hook, an allowlist of check commands whose flags `xtask` itself restricts (no bare `cargo test *`: cargo's `--config` and `--manifest-path` flags can run any program), deny rules, and the sandbox ([below](#sandbox-and-deny-rules)). No model is set, so each contributor keeps their own.
@@ -56,6 +57,35 @@ Decided in M0.3 ([spec](../docs/chunks/003-host-safety/spec.md), measurements in
 **Working with exclusions.** An exclusion applies only when every command of a Bash call matches it, from the start of the command text. Run an excluded command alone and in its plain form: `git push origin <branch>`, not `cd x && git push` or `git -C x push`; `gh ... --jq '<filter>'`, not `gh ... | jq` (the pipe case follows the sandboxing docs; the `cd` and `-C` cases were measured). Otherwise it runs sandboxed and fails with an error such as `open ~/.config/gh/config.yml: operation not permitted`. To add one, add it to `excludedCommands` and to `EXCLUDED_ALLOWLIST` in `xtask/src/check_settings.rs` with the failure it fixes, in the same pull request; try a write path or domain first.
 
 **Network.** In auto mode an unlisted host goes to the classifier, not to a prompt. `network.strictAllowlist: true`, which refuses unlisted hosts outright, has no effect in a repository's settings file; set it in your `~/.claude/settings.json` if you want it.
+
+## Skill trials
+
+A trial (lesson [tooling-7](../docs/lessons/tooling.md)) runs one entry point of a skill against a frozen state and records where the skill left the agent to guess. It is saved at `.claude/skills/<skill>/trials/<name>.md` (`<name>` in kebab case), so a later change to the skill is replayed against it by a fresh `trial-replay` ([stage 5](skills/chunk/stages/5-review.md)). `cargo xtask check-docs` fails when a skill has no trial or a trial does not have this format. Copy the template:
+
+```markdown
+# Trial: <name>
+
+- **Skill:** <skill> · **Entry:** <entry point, e.g. `next`, `chore #N`, `resume` on a `chore/*` branch>
+- **Recorded:** <YYYY-MM-DD>, against <commit>[, from `<ref>`]
+- **Reads:** `<path or glob>`, ... (optional)
+
+## Brief
+
+<What the replayer is asked to do, in the words a fresh agent would be given: the entry point, its argument, and that it works read-only.>
+
+## Fixture
+
+<The state the entry point inspects: the output each `gh` or `git` command would print (trimmed JSON or text, in fenced blocks, under the command line), and the content of any file it inspects as data (a draft spec, a `log.md`, uncommitted work). A command the skill runs that the fixture does not answer is a gap.>
+
+## Gaps
+
+- **G1.** <What the skill left the agent to guess, or got wrong, against this fixture.> *Found:* <commit or chunk> · *Closed:* <commit>, or `open`
+```
+
+- **Recorded** is the commit whose skill text the trial first ran against, 7 to 40 lowercase hex. When no branch on origin holds it, `from` names a ref that does (such as `pull/14/head`); it holds only ASCII letters, digits, `.`, `_`, `/` and `-` and does not start with `-`, since it is passed to `git fetch origin`, and `check-docs` reports any other. A trial recorded on a chunk's or chore's branch gets `` , from `pull/<n>/head` `` once its pull request exists, since the squash merge deletes the branch: a chunk adds it in the close-out commit ([stage 7](skills/chunk/stages/7-close-out.md) step 3), a chore in a `docs:` commit after opening its pull request (`chore` step 7). The replayer cannot fetch, so the main session runs `git fetch origin <ref>` before dispatching any replay of a trial that names a `from` ref.
+- **Reads** (optional) lists, as backticked paths or globs (the syntax of lesson `applies_to`) separated by `, `, files outside the skill's folder that the entry point follows as instructions. A diff that touches one replays this trial. Each entry must match a tracked file.
+- **Fixture** is frozen and holds only inspected state, never instructions: the skill and every file it follows are read at the replay revision ([`agents/trial-replay.md`](agents/trial-replay.md)), so a fix made outside the skill counts at that revision.
+- **Gaps** holds one bullet per gap, or the single line `None.` IDs are `G<k>` (no leading zero), unique in the file and never reused. A bullet may continue on lines indented two or more spaces. A gap is never deleted: a fixed one gets `*Closed:*` with the fixing commit (7 to 40 lowercase hex, reachable from `main`, the `**Recorded:**` ref, or `pull/<n>/head` of the pull request that made it, since a squash merge deletes the branch), which is what makes it a regression test.
 
 ## How to
 

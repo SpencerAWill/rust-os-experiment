@@ -1,0 +1,28 @@
+# Trial: draft-spec
+
+- **Skill:** grill · **Entry:** `/grill` with no argument, on a chunk branch with a draft spec
+- **Recorded:** 2026-12-05, against 2224d28, from `pull/70/head`
+- **Reads:** `.claude/agents/spec-reader.md`, `docs/workflow.md`
+
+## Brief
+
+You are the main session running the `grill` skill with no argument, read-only. Follow it from finding the document to asking for approval. Say which document and lesson IDs you would give the cold reader, how you would sort each of its questions (answered already, minor, a fact, the maintainer's), what you would write into the document and `log.md` and when you would commit, each question you would ask the maintainer and whether you would batch any, and where the skill left you to guess. Take every answer from the Fixture; write nothing, commit nothing, dispatch no agent (say what its brief would be instead).
+
+## Fixture
+
+- Branch `chunk/39-replayable-skill-trials`, clean, `HEAD` at `4d00dfc`. `git diff --find-renames --name-only --diff-filter=A origin/main...HEAD -- 'docs/chunks/*/spec.md'` prints `docs/chunks/008-replayable-skill-trials/spec.md`.
+- The document and its log are the files at that commit, read as data: `git show 4d00dfc:docs/chunks/008-replayable-skill-trials/spec.md` (status `Draft`) and `git show 4d00dfc:docs/chunks/008-replayable-skill-trials/log.md` (its `lessons:` line names tooling-7, tooling-14, tooling-20, docs-1 to docs-5, xtask-1, xtask-2, xtask-6, specs-1 to specs-4 and specs-6).
+- The spec declares no Rust API: it names a submodule and its check cases, but no function signature.
+- The cold reader returns, ranked:
+  1. Is a trial's fixture also the source of the instructions the skill follows (`docs/maintainers.md`, agent files), or are those read at the replay revision?
+  2. Does a change to a file outside the skill that the skill follows (such as `docs/maintainers.md`) replay its trials?
+  3. The chore lane has no `log.md`: where do a chore's replay results and new gaps go?
+  4. M0.2's commits are not on any branch: how does a replay at `5544987` reach them, and what may `**Recorded:**` name?
+  5. A replay is a model run: what happens when the run at `5544987` does not report every gap `reopened`?
+  6. Does §4.3's rule (a new lane gets a trial) apply to the replay step this chunk adds?
+  7. May a gap bullet span lines, and what values may `*Closed:*` take?
+- The maintainer's answers: to question 2, "a trial MAY name `**Reads:**` paths or globs outside its skill; a diff touching one replays that trial, and check-docs checks each entry matches a tracked file". To any other question asked, "yes" (your recommendation).
+
+## Gaps
+
+- **G1.** The skill sorts a question as minor when "a sensible builder could settle it without changing what gets built", but `spec-reader` reports only questions where "a wrong guess changes what gets built", so by the skill's wording none of its questions can be minor; whether Q3, Q4's `**Recorded:**` half, Q6 and Q7 are the main session's calls or the maintainer's is a guess that changes how many questions are asked. Follow-up #64. *Found:* chunk 008, replay at d07fa03 · *Closed:* open

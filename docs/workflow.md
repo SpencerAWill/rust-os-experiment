@@ -99,6 +99,7 @@ Agent files in [`.claude/agents/`](../.claude/agents/) pin each role's model and
 | Spec conformance reviewer | `review-spec.md` | Sonnet | no |
 | Lessons researcher | `lessons-researcher.md` | Haiku | no |
 | Cold reader for the grill | `spec-reader.md` | Opus | no |
+| Trial replayer: replays a changed skill's saved trials | `trial-replay.md` | Opus | no |
 | Researcher: research steps of a research chunk | `researcher.md` | Opus | yes (`docs/research/`, the chunk folder) |
 | Source reviewer (research chunks) | `review-sources.md` | Opus | no |
 

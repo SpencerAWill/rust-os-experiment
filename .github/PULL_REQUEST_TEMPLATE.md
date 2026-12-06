@@ -29,6 +29,7 @@ Build chunk:
 - Architecture portability (`review-conditional`):
 - Concurrency and memory ordering (`review-conditional`):
 - Performance (`review-conditional`):
+- Skill trial replays (`trial-replay`): one line per trial replayed, or `n/a: no skill or trial Reads changed`
 
 Research chunk:
 
@@ -36,6 +37,7 @@ Research chunk:
 - Documentation (`review-docs`):
 - Spec conformance (`review-spec`):
 - Code and security, spike code only (`review-code`, `review-security`):
+- Skill trial replays (`trial-replay`): one line per trial replayed, or `n/a: no skill or trial Reads changed`
 
 ## Lessons
 

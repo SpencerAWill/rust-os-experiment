@@ -1,5 +1,6 @@
 //! `check-docs`: the documentation checks of spec M3.16 (links, lesson files, rule files and
-//! the length of `AGENTS.md`), run on the tracked files.
+//! the length of `AGENTS.md`) and the skill trials of chunk 008 (`trials` submodule), run on the
+//! tracked files.
 //!
 //! [`check`] is the testable core: it takes the set of tracked paths and a reader, so tests build
 //! fixture trees from string literals. [`run`] lists the files with git, reads them from disk and
@@ -18,6 +19,7 @@ mod links;
 mod markdown;
 mod readme;
 mod recurrence;
+mod trials;
 
 /// Where lesson files live (every `*.md` directly inside, except `README.md`).
 const LESSON_DIR: &str = "docs/lessons/";
@@ -113,6 +115,7 @@ pub(crate) fn check(
     }
     problems.extend(readme::check(files, &texts));
     problems.extend(links::check(files, &texts));
+    problems.extend(trials::check(files, &texts));
     problems.sort();
     problems
 }

@@ -104,6 +104,8 @@ Before opening a pull request, review the change from each perspective below, wh
 - **Documentation review** (`review-docs`): every new public item is documented; new documents have a status line; relative links resolve; `CHANGELOG.md` is current; the chunk is closed out in this pull request (spec `Implemented (PR #n, date)`, plan and log `Historical`, `Closes #<chunk issue>` in the description, the spec's done-when list ticked with evidence); a spec's section numbers stay stable; anything that differs from the plan is in its Deviations section; and a claim in the docs is one you ran, not one you inferred.
 - **Spec conformance review** (`review-spec`): for each requirement in the chunk's spec (§5), point to the evidence in its §8 that it holds, and check that what the pull request claims is what was actually run. If the spec's §6 has the **Goals and scenarios (ADR 0003)** line, check its answer against the design, and for a research chunk against its ADR too: a design that rules out a role-2 goal or a scenario of [ADR 0003](docs/adr/0003-goals-and-minimum-hardware.md) needs an ADR saying what is given up, and one that hinders one states why.
 
+**When a skill, or a file in a trial's `**Reads:**`, changes:** each affected saved trial is replayed by a fresh `trial-replay` agent, as [stage 5](.claude/skills/chunk/stages/5-review.md) step 2 says.
+
 **Always (research chunks):** `review-spec`, `review-docs`, and **source review** (`review-sources`): every factual claim has a source that says it, and the ADR's decision follows from the evidence. Code and security review apply only to spike code the chunk wrote.
 
 **When the change touches it** (`review-conditional`, told which apply). These are mandatory too, but you may answer "n/a" with the reason.

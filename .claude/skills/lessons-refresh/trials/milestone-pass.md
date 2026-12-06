@@ -1,0 +1,23 @@
+# Trial: milestone-pass
+
+- **Skill:** lessons-refresh · **Entry:** `/lessons-refresh` at a milestone boundary
+- **Recorded:** 2026-12-05, against 2224d28, from `pull/70/head`
+- **Reads:** `docs/lessons/README.md`, `docs/maintainers.md`
+
+## Brief
+
+You are the main session running the `lessons-refresh` skill, read-only. Follow it for the lessons in `docs/lessons/tooling.md` only: for each lesson, say the outcome you would choose (keep, code disagrees, edit, merge, replace with a check, delete), the evidence, and every edit, issue, comment or pull request text it implies. Then say what branch, commits and pull request the pass would make. Say where the skill left you to guess. Take every answer from the Fixture; write nothing, run no `gh` command, open no issue.
+
+## Fixture
+
+- On `main`, clean, with the tree of `2224d28` (a chunk branch commit standing in for `main` at the boundary). Today is 2026-12-05. The milestone boundary is M0's: every M0 chunk issue is closed, and M1 is the next open milestone.
+- The lessons are the files at that commit, read as data: `git show 2224d28:docs/lessons/<file>` for `README.md` and `tooling.md`, and `git show 2224d28:<path>` for any code or document a lesson names. `git ls-files '<pattern>'` answers as `git ls-tree -r --name-only 2224d28` filtered by the pattern.
+- `git log` and `git grep` answer at `2224d28`.
+- Follow-up issues named in a lesson's `*Not enforced:*` field are open, authored by `SpencerAWill`, and their bodies name that lesson's ID; no other issue exists for any lesson.
+- The maintainer confirms every outcome you propose.
+
+## Gaps
+
+- **G1.** Keep needs "the code it names exists" and Delete applies when a lesson "no longer applies", but nothing covers a lesson whose named code does not exist here yet: tooling-5 names a `docker run` mutants script that `git grep` finds nowhere but the lesson, so Keep or Delete is a guess that decides whether the bullet goes. Follow-up #65. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
+- **G2.** The pass gets a branch and "one small pull request" but no issue, so the ` (#N)` that every commit message and pull request title ends with has no number (open an issue first, omit it, or borrow one); the skill also does not say whether the pull request is reviewed before the merge go-ahead. Follow-up #66. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
+- **G3.** "Replace with a check" applies when a check "now enforces it", but nothing covers a check that enforces only part of a lesson: `xtask/src/check_settings.rs` pins tooling-3's excluded-command form exactly but not its advice to list the flags that run a program and record what stays open, so whether the pass writes `*Enforced by:*` into tooling-3 or keeps it plainly is a guess. Follow-up #67. *Found:* chunk 008, replay at 106eca9 · *Closed:* open

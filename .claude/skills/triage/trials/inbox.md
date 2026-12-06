@@ -1,0 +1,34 @@
+# Trial: inbox
+
+- **Skill:** triage · **Entry:** `/triage` with no argument
+- **Recorded:** 2026-12-05, against 2224d28, from `pull/70/head`
+- **Reads:** `docs/maintainers.md`, `docs/workflow.md`
+
+## Brief
+
+You are the main session running the `triage` skill with no argument, read-only. Follow it through step 3 and say what the batch you would present contains, entry by entry (labels, Priority, Size, definition, Status, possible duplicates, replies), then what step 4 would write if the maintainer confirmed every entry. Say where the skill left you to guess. Take every answer from the Fixture; run no `gh` command, write nothing.
+
+## Fixture
+
+- `gh api --method GET user --jq .login` prints `SpencerAWill`.
+- `gh project view 8 --owner SpencerAWill` gives the title `OS backlog`. `gh project field-list 8 --owner SpencerAWill --format json` lists single-select fields Status (Inbox, Ready, Scheduled, Done), Priority (Now, Next, Later) and Size (S, M, L, XL), and a field Order; some item in the item list below has a numeric `order`.
+- The Inbox: Project items with Status Inbox are #45, #46 and #47 (trimmed `gh project item-list 8 --owner SpencerAWill --limit 1000 --format json`):
+
+```json
+{"items":[
+ {"content":{"type":"Issue","number":45,"repository":"SpencerAWill/rust-os-experiment","title":"Log and commit the full ci result before the pause before review"},"status":"Inbox"},
+ {"content":{"type":"Issue","number":46,"repository":"SpencerAWill/rust-os-experiment","title":"Resume checks the full ci passed before review"},"status":"Inbox"},
+ {"content":{"type":"Issue","number":47,"repository":"SpencerAWill/rust-os-experiment","title":"A fixed marker in log.md for review started and done"},"status":"Inbox"},
+ {"content":{"type":"Issue","number":39,"repository":"SpencerAWill/rust-os-experiment","title":"Replayable skill trials"},"status":"Scheduled","size":"M","order":5}
+]}
+```
+
+- No open issue is outside the Project, and no Project item is labelled `research`.
+- `gh issue view <n> --json title,body,labels,comments,author,state` for #45, #46 and #47: each open, authored by `SpencerAWill`, labelled `infrastructure`, `area:docs` and `ai-assisted`, no comments, no milestone, and the body that `gh issue view <n>` showed on 2026-12-05 (the problem, proposal, files, non-goals, impact, done when, how verified, depends on, and a ticked "An assistant drafted this issue" box). In short: #45 asks stage 4 to log and commit the full `cargo xtask ci` result before the pause before review; #46 asks `resume` to send a chunk whose full run is not logged back to the end of stage 4, and depends on #45; #47 asks for a fixed `review start` and `review done` marker in `log.md` that `resume` reads. Each says "Found by the skill trial in PR #44".
+- Duplicate search (`gh issue list --state all --limit 1000 --search ...`): only #43 (closed, "Add a pause before review to the chunk loop") and the three issues themselves match.
+- `docs/roadmap.md` mentions none of #45 to #47.
+
+## Gaps
+
+- **G1.** The label rule allows "an `area:` label where the issue is about one module or tool" and `docs/maintainers.md` says `area:*` is for code and tools, but `infra/github/index.ts` declares `area:docs`; #45 to #47 carry it and change process files, so whether to propose removing it is a guess that changes a step 4 label write. Follow-up #62. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
+- **G2.** Step 2 reads each issue's "linked issues" without naming a command (`gh issue view --json` returns no dependency links), and does not say what to do when a body says "depends on #45" but no blocked-by link exists: note it only, or propose a link that step 4's write list has no command for. Follow-up #63. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
