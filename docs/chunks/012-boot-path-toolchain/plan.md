@@ -39,7 +39,7 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 ### Step 3: log the spike runs (R5, R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md`
 - **Test first:** `grep -c 'cargo xtask spike run boot-path' log.md` is 0.
 - **Change:** re-run `cargo xtask spike run boot-path` (both architectures; a bounded run, [spikes-1](../../lessons/spikes.md)); log each run's command, commit hash, settings state ([specs-4](../../lessons/specs.md)) and full output, including a refusal or a cut; one `done` line per check naming what it does not set up.
