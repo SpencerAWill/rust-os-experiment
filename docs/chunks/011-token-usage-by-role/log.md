@@ -26,6 +26,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 decision `--branch` skips the `spec.md` read but the chunk folder must still exist; a flag value starting with `-` is refused.
 - 2026-12-06 surprise `clippy::single_match_else` rejects `match opt { Some => .., None => { long } }`; use `if let ... else`.
 - 2026-12-06 lesson? xtask-6: a mutation whose replacement still matches the same line is equivalent; check that each mutation changes behaviour on the test input.
+- 2026-12-06 done Step 3: `tok-main` and `tok-agents` columns in `cargo xtask metrics` (18-column header, footer line, six tests on LF and CRLF); 445 tests pass; the output for chunks 000 to 011 equals the old output apart from the two new `-` columns and the footer line (diffed by the main session).
+- 2026-12-06 decision Any unreadable token entry makes both columns `None` with one note; a readable table with only `main` gives `tok_agents = Some(0)`.
+- 2026-12-06 lesson? Tests on a new `parse_log` field should assert the absence of their own note, not an empty `notes`, since a minimal block always gets other notes.
 
 ## Metrics
 

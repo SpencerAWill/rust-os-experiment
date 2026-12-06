@@ -35,7 +35,7 @@ A new module `xtask/src/tokens.rs` holds the reader; `metrics.rs` gets the two c
 
 ### Step 3: the `metrics` columns (R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/metrics.rs`
 - **Test first:** unit tests next to the `parse_log` ones, each also on CRLF: a block with `[tokens.main."m1"]` and `[tokens.builder."m1"]` and `[tokens.builder."m2"]` gives `tok_main` = input+output+cache_create of main and `tok_agents` the sum over the other roles and models (use distinct numbers per key, and a `cache_read` that would change the answer if included); a block with only `main` gives `tok_agents = Some(0)`; no `[tokens]` table gives `None` for both with no note (not recorded); a table whose count is a string or negative gives `None` and a note; a count above `u32::MAX` still sums (`u64`). A report-level test that the header has `tok-main`, `tok-agents` after `simplify` and every row has the same number of cells. Expected failure first: the fields do not exist.
 - **Change:** `LogMetrics` gains `tok_main: Option<u64>`, `tok_agents: Option<u64>`; `parse_log` reads `[tokens.<role>.<model>]` (its own `u64` reader; the `u32` `count` stays); `HEADER` goes from 16 to 18 names (`tok-main`, `tok-agents` after `simplify`); `chunk_row` adds the two cells after the review ones, `-` for `None`; the FOOTER gains one line (the token columns are input + output + cache create; cache reads are in the block only).
