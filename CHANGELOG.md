@@ -4,6 +4,7 @@ All notable changes are listed here, newest first. The project has no releases y
 
 ## Unreleased
 
+- 011 (#41): `cargo xtask tokens <NNN>` sums a chunk's tokens from the Claude Code session logs by role and model and prints a `[tokens]` TOML fragment for the `## Metrics` block; `cargo xtask metrics` shows `tok-main` and `tok-agents`; stage 7 pastes the fragment at close-out.
 - 010 (#40): `cargo xtask metrics` prints one row per chunk: review counts from the `## Metrics` block and wall-clock time per stage from commit subjects and timestamps (`--fetch` brings in merged chunks' pull request refs).
 - #34: each chunk's `log.md` ends with a `## Metrics` TOML block (review rounds, finding counts by severity, findings an existing lesson covered, simplify size), tracked in stage 5 and checked in stage 7; reviewers name `covered: <lesson-id>`; chunks 001 to 005 backfilled from their pull requests.
 - 009 (#3): where the core and the guests run: the research note `docs/research/privilege-model.md`, the spike `spikes/privilege-model/` (aarch64 and riscv64 under QEMU, TCG and HVF, six runs) and ADR 0004, which puts the core in kernel mode and guests in user mode on all three architectures and keeps virtualization features optional.

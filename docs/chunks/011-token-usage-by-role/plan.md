@@ -44,7 +44,7 @@ A new module `xtask/src/tokens.rs` holds the reader; `metrics.rs` gets the two c
 
 ### Step 4: documents (R8, R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/_template/log.md`, `.claude/skills/chunk/stages/7-close-out.md`, `docs/workflow.md` (line 115), `xtask/README.md` (Contents line for `tokens.rs`, command table row, `metrics` row), `CHANGELOG.md`
 - **Test first:** `git grep -n "tokens" -- docs/chunks/_template/log.md .claude/skills/chunk/stages/7-close-out.md docs/workflow.md xtask/README.md CHANGELOG.md` prints nothing before the change (docs-1, docs-5: one copy of the rule, the others link to it).
 - **Change:** the log template's Metrics comment names the optional `[tokens.<role>.<model>]` tables from `cargo xtask tokens <NNN>`; stage 7's close-out step 3 says to run it and paste the output into the block before the commit (snapshot, tokens after it are not counted; omit the table if the command fails); `docs/workflow.md` line 115 says the block also holds token totals and links to the xtask README; README and CHANGELOG as in 010's entries. The stage 7 file is under `.claude/skills/`, which a shell cannot write: use the Edit tool; if refused, ask the maintainer.
