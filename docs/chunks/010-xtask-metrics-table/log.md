@@ -30,6 +30,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 lesson? fixture repos for git-date logic: `@epoch +0000` dates, stage commits branched off main (candidate; compare with xtask-6 before adding).
 
 
+- 2026-12-06 done step 4: README row and `src/` mention, CHANGELOG entry; `check-docs` and `typos` pass before and after.
+
+
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). -->
 
 ```toml

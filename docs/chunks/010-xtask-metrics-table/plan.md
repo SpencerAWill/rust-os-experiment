@@ -38,7 +38,7 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 
 ### Step 4: documentation (R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md` (command table row for `metrics [--fetch]`, and `src/` line for `metrics.rs`), `CHANGELOG.md`
 - **Test first:** `cargo xtask check-docs` and `typos` before the change show nothing to fix; after, they pass (docs-4).
 - **Change:** one table row, the `src/` mention, one Unreleased changelog entry.
