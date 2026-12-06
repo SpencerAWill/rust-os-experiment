@@ -79,4 +79,7 @@ State content directly; no praise or validation.
 
 ## Gaps
 
-None.
+- **G1.** The duplicate check gave no search scope or command, so whether a memory duplicates something under `docs/` was a guess. *Found:* 290546f · *Closed:* d2d7d57
+- **G2.** The skill now runs `git grep` over `AGENTS.md`, `CONTRIBUTING.md`, `docs/` and `.claude/` for each memory's key terms, but the Fixture answers none of these searches, so whether `tone-neutral.md` or `no-x86-linux-hardware.md` is a `duplicate` is a guess. Follow-up #77. *Found:* d2d7d57 · *Closed:* open
+- **G3.** Nothing says whether a partial overlap counts as a `duplicate`: `pr-title-format.md` covers commit messages, which `AGENTS.md` holds, and pull request titles, which the Fixture shows no repository text for. Follow-up #77. *Found:* d2d7d57 · *Closed:* open
+- **G4.** A memory with two problems (`toolchain-notes.md`: a missing path and a dangling link) is one line or two, and a line has no format (bullet, backticks, table). Follow-up #77. *Found:* d2d7d57 · *Closed:* open
