@@ -32,6 +32,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-06 done step 4: README row and `src/` mention, CHANGELOG entry; `check-docs` and `typos` pass before and after.
 
+- 2026-12-06 done simplify pass over main...HEAD: 12 lines in xtask/src/metrics.rs (redundant test import removed, fetch_pr_args built like fetch_main_args); main.rs unchanged; ci --quick green, 407 tests.
+- 2026-12-06 decision left the duplicate `Command::new("git")` in git() and repository_root() as is; merging them would change error handling.
+
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). -->
 

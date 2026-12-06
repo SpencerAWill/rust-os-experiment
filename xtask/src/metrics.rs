@@ -309,12 +309,11 @@ fn fetch_main_args() -> Vec<String> {
 }
 
 fn fetch_pr_args(n: u32) -> Vec<String> {
-    vec![
-        "fetch".to_string(),
-        "--".to_string(),
-        "origin".to_string(),
-        format!("pull/{n}/head:{}", pr_ref(n)),
-    ]
+    ["fetch", "--", "origin"]
+        .into_iter()
+        .map(String::from)
+        .chain([format!("pull/{n}/head:{}", pr_ref(n))])
+        .collect()
 }
 
 /// Runs git in `root`. `Err` only when git cannot be run; `Ok(None)` when it
@@ -973,7 +972,6 @@ mod tests {
 
     // ---- a fixture repository ----
 
-    use std::path::{Path, PathBuf};
     use std::process::Command as P;
 
     fn git(root: &Path, args: &[&str], time: Option<i64>) -> String {
