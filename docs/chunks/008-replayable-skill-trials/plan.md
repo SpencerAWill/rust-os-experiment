@@ -79,7 +79,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ### Step 8: Enforce tooling-7 (R7, R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/lessons/tooling.md` (tooling-7 only), `log.md`.
 - **Test first:** `git grep -n 'follow-up #55' docs/lessons/tooling.md` prints tooling-7's line.
 - **Change:** §4.6: add the sentence, and replace `*Not enforced:* not yet; follow-up #55` with `*Enforced by:* \`xtask/src/check_docs/trials.rs\`, \`.claude/skills/chunk/stages/5-review.md\``. Then run the §4.7 grep, `git grep -n -i 'trial' -- docs .claude AGENTS.md CONTRIBUTING.md` (docs-5), and fix any description that contradicts the new rule. Log the output with its commit.
