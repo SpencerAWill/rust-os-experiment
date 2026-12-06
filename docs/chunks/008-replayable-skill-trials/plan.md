@@ -60,7 +60,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ### Step 6: Trial the replay step (R3, R5)
 
-- [ ] **Who:** main session, with one replay
+- [x] **Who:** main session, with one replay
 - **Files:** `.claude/skills/chunk/trials/review-replay.md` (new), `log.md`, and step 5's files for any gap fixed.
 - **Test first:** n/a.
 - **Change:** a trial whose fixture is a `git diff --name-only main...HEAD` list that touches `.claude/skills/grill/` and `docs/maintainers.md` but not `.claude/skills/triage/`, plus the trial files' headers. Its brief asks which replays stage 5 step 2 and chore step 5 dispatch, and how results are recorded in each lane. Replay it at `HEAD`. Fix the gaps in step 5's files and close them in the trial; re-run fresh after the fixes (tooling-7).
