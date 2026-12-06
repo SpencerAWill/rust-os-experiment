@@ -35,9 +35,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 done Stage 5 round 1 (HEAD 81f571e, agents dispatched by name): review-code 4 nits (logs_dir `.`/space, bare `[tokens]`, two unguarded branches, fixture cleanup); review-security 1 nit (symlinks followed); review-docs 2 should-fix (spec §3/§6 name log entries that do not exist, covered: docs-3; R7 ran before simplify); review-spec all R met, same R7 staleness (covered: specs-4) plus Deviations and a wording slip; review-conditional (performance only) 1 nit (spec says streaming, code reads each file whole; 0.56 s release, 2.9 s dev); the other perspectives n/a.
 - 2026-12-06 done Trial replays at 81f571e: chunk/next (G1 closed, G2 and G3 open), chunk/chore-lane-m02 (G13 open, rest closed; tracked in #59), chunk/review-replay (G9 open, new G11), grill/draft-spec (G1 open), triage/inbox (G1 to G3 open). The one new gap, G11 (which trials stage 5 step 5 re-replays after a fix), is a gap in a skill this chunk does not change: proposed to leave open with a follow-up issue, for the maintainer's agreement in the merge go-ahead message.
 - 2026-12-06 decision Triage: all code and security nits fixed (a1f3d48: symlinks skipped, `--logs` hint, bare `[tokens]` absent, non-table `tokens` unreadable, two mutation-guarded branches, fixtures cleaned; each new test red first, six mutations caught). Spec §3, §6 reworded to what was measured and built (8e9f9b2): unlogged counts said to be unlogged, no client version claimed, whole-file read per file. The `logs_dir` mapping stays `/` only, as §4.1 says; the error names `--logs`.
-- 2026-12-06 done R7 re-run on a1f3d48 (the final code commit, after simplify and the fixes): `cargo xtask tokens 010 --branch chunk/40-xtask-metrics-table` equals the df52c3e output on the rows compared (main/sonnet input 294, output 64652, cache_read 11009837, cache_create 318553; builder/sonnet output 89122; review-code/opus output 59733; haiku row equal to its `cost-state` row); the independent python sum was not re-run, only the output of the command compared with the logged one.
+- 2026-12-06 done R7 re-run on a1f3d48 (the final code commit, after simplify and the fixes): `cargo xtask tokens 010 --branch chunk/40-xtask-metrics-table` equals the df52c3e output on the rows compared (main/sonnet input 294, output 64652, cache_read 11009837, cache_create 318553; builder/sonnet output 89122; review-code/opus output 59733; haiku row equal to its df52c3e row); the independent python sum was not re-run, only the output of the command compared with the logged one.
 - 2026-12-06 lesson? A real-log check logged against a commit goes stale when a simplify or fix commit changes the code after it; re-run it on the final code commit (engine M3.6 says this already; specs-4 names the commit).
 - 2026-12-06 lesson? A spec that says "streaming" or any memory claim should have the plan name the API that delivers it.
+- 2026-12-06 done Stage 5 round 2 (fresh review-docs and review-spec at aa63896): docs 3 nits, all fixed in bc57b4a (unlogged size claim dropped, symlink and bare-table rules in spec §4.2 and §4.4); spec: no blocker or should-fix, R7 staleness closed, one nit (the haiku row wording above) fixed; Deviations are filled at close-out.
 
 ## Metrics
 
@@ -47,8 +48,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 [rounds]
 code = 1
 security = 1
-docs = 1
-spec = 1
+docs = 2
+spec = 2
 conditional = 1
 sources = 0
 trial_replay = 5
@@ -66,12 +67,12 @@ nit = 1
 [findings.docs]
 blocker = 0
 should_fix = 2
-nit = 0
+nit = 3
 
 [findings.spec]
 blocker = 0
 should_fix = 1
-nit = 2
+nit = 3
 
 [findings.conditional]
 blocker = 0
