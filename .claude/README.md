@@ -16,6 +16,7 @@ Claude Code configuration shared by everyone who works on this repository: the a
 - `skills/grill/`: the grill stage, usable on any design document.
 - `skills/triage/`: triage and define the GitHub issue Inbox with only `gh` and file reads, so it can run while a long job occupies the machine; writes only after confirmation.
 - `skills/lessons-refresh/`: the milestone pass over [docs/lessons/](../docs/lessons/).
+- `skills/*/trials/`: each skill's saved trials, replayed when the skill changes ([below](#skill-trials)).
 - `rules/`: one pointer per area (`xtask/`, `docs/`, `spikes/`, ...). Claude Code loads a rule when it touches a file matching the rule's `paths:`; the rule names the README to read and says to follow the matching lessons. Rules hold no rule text of their own: the README or `CONTRIBUTING.md` does.
 - `hooks/guard-push.sh`: blocks agent pushes to `main` and force pushes; the logic is `cargo xtask guard-push`.
 - `settings.json`: the hook, an allowlist of check commands whose flags `xtask` itself restricts (no bare `cargo test *`: cargo's `--config` and `--manifest-path` flags can run any program), deny rules, and the sandbox ([below](#sandbox-and-deny-rules)). No model is set, so each contributor keeps their own.

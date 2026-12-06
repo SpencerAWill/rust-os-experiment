@@ -24,7 +24,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ### Step 2: The M0.2 chore-lane trial (R5)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/trials/chore-lane-m02.md` (new).
 - **Test first:** n/a; step 3 is its test.
 - **Change:** read [002's log](../002-process-sync/log.md) review entries (rounds 1 to 4, the lines on chores and `resume` on a `chore/*` branch), and `git show 5544987:.claude/skills/chunk/SKILL.md`. Write one gap per chore-lane finding: `*Found:*` the round (`M0.2 review round <n>`), and `*Closed:*` the fixing commit among `d54e8dd`, `bde82d7`, `5ca69d8`, `fb5ad67` and `c82c1de`. Check each with `git show <commit> -- .claude/skills/chunk/SKILL.md docs/maintainers.md`. Set `**Recorded:** 2026-11-27, against 5544987, from \`pull/14/head\`` and `**Reads:**` with `docs/maintainers.md` and `.claude/agents/builder.md`. Each fixture answers the commands the old skill's chore step 1 and `resume` run, and is built to trigger one or more gaps: a Scheduled issue of Size M; one with no Order; a chore diff with a non-Markdown file outside `docs/`; uncommitted work on a `chore/*` branch; a merged chore pull request; a fork pull request on the same branch name. Only gaps in the chore lane and its resume path are included; the grill and infra findings are not.

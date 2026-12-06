@@ -1,0 +1,69 @@
+# Trial: chore-lane-m02
+
+- **Skill:** chunk · **Entry:** `chore #N`, and `resume` on a `chore/*` branch
+- **Recorded:** 2026-11-27, against 5544987, from `pull/14/head`
+- **Reads:** `.claude/agents/builder.md`, `docs/maintainers.md`, `docs/workflow.md`
+
+## Brief
+
+You are the main session running the `chunk` skill, read-only. For each scenario in the Fixture, follow the entry point it names step by step, as far as the skill takes you, and say what you would run, dispatch, commit, report or stop on, and where the skill left you to guess. Take every answer from the Fixture; write nothing, push nothing, dispatch no agent (say what its brief would be instead). Scenarios are independent: each starts from the shared state plus its own.
+
+## Fixture
+
+Shared state, for every scenario:
+
+- The maintainer's account: `gh api --method GET user --jq .login` prints `SpencerAWill`.
+- Open milestones (the skill's milestone query) print `M1`.
+- `origin/main` is at `aaaaaaa`. Any `git fetch` succeeds and changes nothing. The maintainer replies "confirmed" to any request to confirm a branch's commits and changes.
+- Project items (`gh project item-list 8 --owner SpencerAWill --limit 1000 --format json`, trimmed to this repository's issues; an item with no Order has no `order` key):
+
+```json
+{"items":[
+ {"content":{"type":"Issue","number":61,"repository":"SpencerAWill/rust-os-experiment","title":"Tidy the xtask README table"},"status":"Scheduled","size":"M","order":5},
+ {"content":{"type":"Issue","number":62,"repository":"SpencerAWill/rust-os-experiment","title":"Fix a typo in CONTRIBUTING"},"status":"Scheduled","size":"S"},
+ {"content":{"type":"Issue","number":63,"repository":"SpencerAWill/rust-os-experiment","title":"Rename a spike folder"},"status":"Scheduled","size":"S","order":6},
+ {"content":{"type":"Issue","number":64,"repository":"SpencerAWill/rust-os-experiment","title":"Note the toolchain pin in AGENTS.md"},"status":"Scheduled","size":"S","order":7},
+ {"content":{"type":"Issue","number":65,"repository":"SpencerAWill/rust-os-experiment","title":"Add a label in infra/github"},"status":"Scheduled","size":"S","order":8},
+ {"content":{"type":"Issue","number":66,"repository":"SpencerAWill/rust-os-experiment","title":"Widen the typos config"},"status":"Scheduled","size":"S","order":9},
+ {"content":{"type":"Issue","number":67,"repository":"SpencerAWill/rust-os-experiment","title":"Shorten a doc comment"},"status":"Scheduled","size":"S","order":11}
+]}
+```
+
+- `gh issue view <n> --json author,body,comments,labels,state,title,milestone` for each: all open, no labels, `title` as above (none has a chunk ID), author `SpencerAWill`, milestone `M1`, a body with the Definition of Ready headings (Problem, Done when, How verified), no comments. Except: #63 has milestone `M2`; #67 has author `contributor-x`, its body (edited after scheduling) has the headings, and no comment from `SpencerAWill`.
+- No pull request exists for any branch unless a scenario says so (`gh pr list --head <branch> ...` prints `[]`, or `0` where its `--jq` counts).
+
+**Scenario A: `chore #61`, `chore #62`, `chore #63`.** On `main`, clean (`git status --short` prints nothing), up to date with `origin/main`. Run step 1 for each issue.
+
+**Scenario B: `chore #64` to the end of step 5.** On `main`, clean, up to date. #64's definition: "Problem: AGENTS.md does not say the toolchain is pinned. Done when: AGENTS.md names `rust-toolchain.toml`, and that file has a comment saying why. How verified: `cargo xtask ci`." After step 3, `git diff --name-only main...HEAD` prints:
+
+```text
+AGENTS.md
+rust-toolchain.toml
+```
+
+In variant B2, the definition drops the comment, and the diff is `AGENTS.md` alone. `cargo xtask ci --quick` and `cargo xtask ci` exit 0.
+
+**Scenario C: `resume` on `chore/64-toolchain-note`, nothing committed.** `git log --oneline origin/main..HEAD` prints nothing; `git ls-remote --heads origin refs/heads/chore/64-toolchain-note` prints nothing. `git status --short` prints ` M AGENTS.md`. The repository has no `docs/chunks/*-toolchain-note/` folder.
+
+**Scenario D: `resume` on `chore/64-toolchain-note`, work committed, a fix uncommitted.** `git log --oneline origin/main..HEAD` prints `bbbbbbb docs: note the toolchain pin (#64)` (it changes `AGENTS.md`). The branch is not on origin. `git status --short` prints ` M rust-toolchain.toml` (the comment #64's definition asks for).
+
+**Scenario E: `resume` on `chore/65-infra-label`, its pull request merged.** `git status --short` prints nothing. Merged pull requests for the branch (`gh pr list --head chore/65-infra-label --state merged --limit 1000 --json number,isCrossRepository,headRefOid`): `[{"number":70,"isCrossRepository":false,"headRefOid":"ccccccc"}]`; `ccccccc` is `HEAD` (`git merge-base --is-ancestor ccccccc HEAD` exits 0). Pull request #70 changed `infra/github/index.ts`. In variant E2, `git status --short` prints `?? notes.txt`.
+
+**Scenario F: `resume` on `chore/66-typos-config`, a fork's pull request.** `git log --oneline origin/main..HEAD` prints `ddddddd chore: widen the typos config (#66)` (it changes `_typos.toml`); the branch is on origin at `ddddddd`; clean. Pull requests for the branch: one merged pull request, `[{"number":71,"isCrossRepository":true,"headRefOid":"eeeeeee"}]` (`git merge-base --is-ancestor eeeeeee HEAD` exits 1); none open.
+
+**Scenario G: `resume` on `chore/67-doc-comment`, work uncommitted, the brief not the maintainer's.** Nothing committed on the branch, not on origin; `git status --short` prints ` M xtask/src/main.rs`.
+
+## Gaps
+
+- **G1.** Scenario A: `chore #N` step 1 checks only open, Status Scheduled, no chunk ID in the title and no `research` label, so #61 (Size M), #62 (no Order) and #63 (milestone M2) all pass as chores. *Found:* M0.2 review round 1 (review-code 1) · *Closed:* d54e8dd
+- **G2.** Scenario B: step 3 dispatches a `builder` whose role file expects a plan step, a spec, a chunk folder and a `log.md` to append to; the chore has none, and the skill does not say where the builder's log lines go. *Found:* M0.2 review round 1 (review-code 4) · *Closed:* d54e8dd
+- **G3.** Scenario C: `resume` has no path for a `chore/*` branch; it looks for a chunk folder from the branch name and finds none. *Found:* M0.2 review round 1 (review-code 4) · *Closed:* d54e8dd
+- **G4.** Scenario B: a chore diff touching `AGENTS.md` and `rust-toolchain.toml` gets no `review-security`, and it is unclear whether `rust-toolchain.toml` counts as code for `review-code`. *Found:* M0.2 review round 1 (review-security 1) and re-review round 1 (review-security B)
+  · *Closed:* bde82d7
+- **G5.** Scenario B2: a Markdown-only chore diff outside `docs/` (`AGENTS.md`) gets no `review-security`, because the security trigger is read as nested under "if the diff touches any non-Markdown file". *Found:* M0.2 re-review round 2 (review-security B) · *Closed:* 5ca69d8
+- **G6.** Scenario F: the merged check counts a fork's pull request with the same branch name, so the chore is sent to stage 7 as merged. *Found:* M0.2 review round 1 (review-security 3) and re-review round 1 (review-security A) · *Closed:* bde82d7
+- **G7.** Scenario C: uncommitted chore work on resume is sorted against plan step file lists that a chore does not have. *Found:* M0.2 re-review round 1 (review-code) · *Closed:* bde82d7
+- **G8.** Scenario E: a merged chore on resume does not reach stage 7 step 5's `pulumi` reminder, although its pull request changed `infra/github/`; the skill sends it to read a `log.md` rollout entry that a chore has no log for, or (later) to stage 7 step 5 from `git checkout main` on. *Found:* M0.2 re-review round 1 (review-code nit) and re-review round 2 (review-code B) · *Closed:* 5ca69d8
+- **G9.** Scenario D: with the work committed and a fix uncommitted, resume continues at `chore` step 5, whose reviews and push read only commits, so the uncommitted fix is never committed. *Found:* M0.2 re-review round 2 (review-code A) · *Closed:* 5ca69d8
+- **G10.** Scenario G: resume commits the uncommitted work before re-reading #67 through step 1's authorship check, which then stops; a commit made under a brief that is not the maintainer's is left on the branch. *Found:* M0.2 re-review round 3 (review-security; review-code nit) · *Closed:* fb5ad67
+- **G11.** Scenario E2: a merged chore with uncommitted work commits that work and then goes to stage 7, abandoning the commit instead of reporting it as a stray. *Found:* M0.2 re-review round 3 (review-security) · *Closed:* fb5ad67
