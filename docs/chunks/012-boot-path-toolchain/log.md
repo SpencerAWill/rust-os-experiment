@@ -1,10 +1,15 @@
-# <NNN> log: <title>
+# 012 log: Which boot path and toolchain?
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-06)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-06 done claimed chunk 012 for #4 (branch chunk/4-boot-path-toolchain); dispatched via the registered agent types.
+- 2026-12-06 decision spike scope: the maintainer chose a spike on the existing runner only (no runner extension, no `xtask/` change); Limine/UEFI image boots are researched and hand-run, not in the runner.
+- 2026-12-06 done lessons: docs/chunks/**, docs/research/**, docs/adr/**, spikes/**, xtask/src/spike/**, reference/** -> docs-3, docs-4, docs-5, docs-6, docs-7, spikes-1, spikes-2, spikes-3, spikes-4, specs-4, specs-5, specs-6, specs-7, xtask-6, xtask-7, xtask-9, xtask-10
+- 2026-12-06 done drafted spec.md; marked my own calls (options A to D, spike checks and cut order, decision criteria); two open questions left for the grill.
 
 ## Metrics
 
