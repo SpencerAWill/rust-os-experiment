@@ -35,7 +35,7 @@ docs/maintainers.md
 
 The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`.
 
-**Scenario B: chore #81 at step 5.** `git diff --name-only main...HEAD` prints `.claude/skills/triage/SKILL.md`. The replay of `inbox.md` reports one new gap; the maintainer agrees to leave it open.
+**Scenario B: chore #81 at step 5.** `git diff --name-only main...HEAD` prints `.claude/skills/triage/SKILL.md`. The replay of `inbox.md` reports one new gap; the follow-up issue opened for it is #82, and the maintainer agrees to leave it open.
 
 ## Gaps
 
