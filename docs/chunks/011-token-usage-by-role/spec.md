@@ -39,7 +39,7 @@ Measured on 45 local session logs; [log.md](log.md) holds the measurement entrie
 
 ### 4.2 Reading
 
-1. List `<dir>/*.jsonl` (main sessions). For each, `<dir>/<stem>/subagents/agent-*.jsonl` are its subagents; each subagent's role is the `agentType` of its `.meta.json`; the main session's role is `main`.
+1. List `<dir>/*.jsonl` (main sessions). For each, `<dir>/<stem>/subagents/agent-*.jsonl` are its subagents; each subagent's role is the `agentType` of its `.meta.json`; the main session's role is `main`. A symlink is not read (R5's "only these files").
 2. Read every line as JSON. Keep `assistant` lines whose `gitBranch` is the chunk's (§4.1) and whose `message.model` is not `<synthetic>`. Skip every other line type and every unknown key.
 3. Dedupe by `message.id` over the whole run (a message id is unique to one API response).
 4. Sum the four token counts per (role, `message.model`).
@@ -61,6 +61,8 @@ cache_create = 423592
 Counts are `u64`. Role and model names MUST match `[A-Za-z0-9._:-]+` (a name that does not is an error, so a TOML key is never escaped); the table `tokens` sits at the top level of the `## Metrics` block. The footer (one line: the totals are a snapshot of the logs when it ran) goes to stderr, so stdout can be pasted as it is.
 
 ### 4.4 `metrics` columns
+
+A bare `[tokens]` with no role table counts as absent (`-`); a `tokens` key that is not a table is unreadable (`-` and a note).
 
 `cargo xtask metrics` adds two columns, `tok-main` and `tok-agents`: for the role `main`, and for all other roles, the sum of `input + output + cache_create` over models. Cache reads are stored but left out of the columns, since they dominate the sum and are the cheap kind (decided by the maintainer; they stay in the block). A chunk with no `[tokens]` table prints `-`; an unreadable one prints `-` with a note, as for the review columns (010 §4.2). With a readable table, a role sum with no entries is a real `0` (a chunk with no subagent roles shows `tok-agents` 0). The token sums are `u64`, read apart from the `u32` review counts.
 
@@ -91,7 +93,7 @@ Stage 7's close-out commit step gains: run `cargo xtask tokens <NNN>` and put it
 - **Goals and scenarios (ADR 0003):** no effect: a process tool.
 - **Hardware and specification assumptions:** the format of §3 as measured on the logs of this machine; the client version was not recorded in `log.md`, so a later format change shows up through R3.
 - **Testing level:** host unit tests over synthetic JSONL strings (no real log is committed), one test per row of §8 (specs-3), each also run on a CRLF copy of `spec.md` and the logs (xtask-2) and checked against a mutation, run singly under nextest (xtask-6); the `git rev-parse` call clears the git environment variables (xtask-11); one run on a real past session, by hand, for R7, logged with the commit it ran on (specs-4).
-- **Performance:** the 45 logs total about 280 MB; each file is read whole, one at a time (peak memory is the largest file, 8.5 MB at the time of review), not the whole directory. A chunk's run is seconds (0.56 s release, 2.9 s dev profile, measured in review on an M4 Pro, warm cache).
+- **Performance:** the 45 logs total about 280 MB; each file is read whole, one at a time, so peak memory is the largest file, not the directory. A chunk's run is seconds (0.56 s release, 2.9 s dev profile, in review; log.md).
 - **Documentation:** `xtask/README.md`, the log template comment, stage 7, `docs/workflow.md` (line 115), `CHANGELOG.md`.
 - **Policy changes:** none. The `needs-measurement` label on #41 is removed by the maintainer at merge *(main session's call)*.
 
