@@ -57,7 +57,11 @@ fn count64(value: &Value) -> Option<u64> {
 /// absent, `Some(Err)` when any part of it is unreadable. Cache reads are not
 /// counted (011-R6).
 fn token_totals(root: &Table) -> Option<Result<(u64, u64), ()>> {
-    let tokens = table(root, "tokens")?;
+    let tokens = match root.get("tokens")? {
+        Value::Table(t) if t.is_empty() => return None,
+        Value::Table(t) => t,
+        _ => return Some(Err(())),
+    };
     let sum = || -> Option<(u64, u64)> {
         let (mut main, mut agents) = (0u64, 0u64);
         for (role, models) in tokens {
@@ -871,6 +875,17 @@ mod tests {
 
     #[test]
     fn no_tokens_table_gives_none_and_no_note() {
+        for tokens in ["", "[tokens]\n"] {
+            both(&with_tokens(tokens), |m| {
+                assert_eq!(m.tok_main, None, "{tokens:?}");
+                assert_eq!(m.tok_agents, None, "{tokens:?}");
+                assert!(
+                    !m.notes.iter().any(|n| n.contains("token")),
+                    "{:?}",
+                    m.notes
+                );
+            });
+        }
         both(&with_tokens(""), |m| {
             assert_eq!(m.tok_main, None);
             assert_eq!(m.tok_agents, None);
@@ -895,6 +910,17 @@ mod tests {
                 assert_eq!(n, 1, "{:?}", m.notes);
             });
         }
+    }
+
+    #[test]
+    fn a_tokens_key_that_is_not_a_table_is_unreadable() {
+        let text = "## Metrics\n\n```toml\ntokens = 5\n```\n";
+        both(text, |m| {
+            assert_eq!(m.tok_main, None);
+            assert_eq!(m.tok_agents, None);
+            let n = m.notes.iter().filter(|n| n.contains("token")).count();
+            assert_eq!(n, 1, "{:?}", m.notes);
+        });
     }
 
     #[test]

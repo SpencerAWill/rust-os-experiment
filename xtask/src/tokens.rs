@@ -206,6 +206,25 @@ pub(crate) fn logs_dir(common_git_dir: &Path, home: &Path) -> PathBuf {
     home.join(".claude").join("projects").join(mangled)
 }
 
+fn common_dir_args() -> Vec<String> {
+    ["rev-parse", "--path-format=absolute", "--git-common-dir"]
+        .map(String::from)
+        .to_vec()
+}
+
+/// `logs_dir`, required to exist; the error names `--logs`.
+fn default_logs_dir(common_git_dir: &Path, home: &Path) -> Result<PathBuf, String> {
+    let dir = logs_dir(common_git_dir, home);
+    if dir.is_dir() {
+        Ok(dir)
+    } else {
+        Err(format!(
+            "{}: the default log directory is missing or not a directory; name it with --logs",
+            dir.display()
+        ))
+    }
+}
+
 fn read_text(path: &Path) -> Result<String, String> {
     std::fs::read_to_string(path).map_err(|e| format!("{}: cannot read: {e}", path.display()))
 }
@@ -222,7 +241,9 @@ fn files_ending(dir: &Path, suffix: &str) -> Result<Vec<PathBuf>, String> {
             .file_name()
             .and_then(|n| n.to_str())
             .is_some_and(|n| n.ends_with(suffix));
-        if named && path.is_file() {
+        // `DirEntry::file_type` does not follow symlinks: a link is not read.
+        let is_file = entry.file_type().is_ok_and(|t| t.is_file());
+        if named && is_file {
             found.push(path);
         }
     }
@@ -310,10 +331,7 @@ pub(crate) fn run(number: &str, branch: Option<&str>, logs: Option<&str>) -> Res
     } else {
         let home = std::env::var_os("HOME")
             .ok_or("HOME is not set; name the log directory with --logs")?;
-        let args = ["rev-parse", "--path-format=absolute", "--git-common-dir"]
-            .map(String::from)
-            .to_vec();
-        let out = crate::metrics::git_command(&root, &args)
+        let out = crate::metrics::git_command(&root, &common_dir_args())
             .output()
             .map_err(|e| format!("cannot run git: {e}"))?;
         if !out.status.success() {
@@ -323,7 +341,7 @@ pub(crate) fn run(number: &str, branch: Option<&str>, logs: Option<&str>) -> Res
             ));
         }
         let common = String::from_utf8_lossy(&out.stdout);
-        logs_dir(Path::new(common.trim_end()), Path::new(&home))
+        default_logs_dir(Path::new(common.trim_end()), Path::new(&home))?
     };
     let totals = collect(&dir, &branch)?;
     print!("{}", render(&totals));
@@ -649,11 +667,27 @@ mod tests {
 
     // ---- step 2: the command ----
 
-    fn tmp(name: &str) -> PathBuf {
+    /// A fixture directory, deleted when dropped, also on a failed test.
+    struct Fixture(PathBuf);
+
+    impl std::ops::Deref for Fixture {
+        type Target = PathBuf;
+        fn deref(&self) -> &PathBuf {
+            &self.0
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn tmp(name: &str) -> Fixture {
         let dir = std::env::temp_dir().join(format!("xtask-tokens-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        dir
+        Fixture(dir)
     }
 
     fn write(path: &Path, text: &str) {
@@ -700,6 +734,10 @@ mod tests {
             &dir.join("s1/subagents/agent-x.meta.json"),
             r#"{"agentType":"builder","model":"mod-b"}"#,
         );
+        write(
+            &dir.join("s1/subagents/other.jsonl"),
+            &format!("{}\n", line("o1", "mod-c", B, [1000, 0, 0, 0])),
+        );
         write(&dir.join("notes.json"), "not json at all");
         write(&dir.join("s1/other.txt"), "x");
         write(&dir.join("s1/subagents/stray.json"), "{");
@@ -708,6 +746,56 @@ mod tests {
         assert_eq!(totals.len(), 2);
         assert_eq!(totals[&("main".into(), "mod-a".into())].input, 7);
         assert_eq!(totals[&("builder".into(), "mod-b".into())].input, 100);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_does_not_follow_symlinks() {
+        let outside = tmp("symlink-outside");
+        write(
+            &outside.join("evil.jsonl"),
+            &format!("{}\n", line("e1", "mod-e", B, [5000, 0, 0, 0])),
+        );
+        write(&outside.join("evil.meta.json"), r#"{"agentType":"evil"}"#);
+        let dir = tmp("symlink");
+        write(
+            &dir.join("s1.jsonl"),
+            &format!("{}\n", line("m1", "mod-a", B, [1, 0, 0, 0])),
+        );
+        std::fs::create_dir_all(dir.join("s1/subagents")).unwrap();
+        std::os::unix::fs::symlink(outside.join("evil.jsonl"), dir.join("link.jsonl")).unwrap();
+        std::os::unix::fs::symlink(
+            outside.join("evil.jsonl"),
+            dir.join("s1/subagents/agent-y.jsonl"),
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(
+            outside.join("evil.meta.json"),
+            dir.join("s1/subagents/agent-y.meta.json"),
+        )
+        .unwrap();
+        let totals = collect(&dir, &prefix()).unwrap();
+        assert_eq!(totals.len(), 1, "{totals:?}");
+        assert_eq!(totals[&("main".into(), "mod-a".into())].input, 1);
+    }
+
+    #[test]
+    fn default_logs_dir_missing_names_the_logs_option() {
+        let home = tmp("nohome");
+        let e = default_logs_dir(Path::new("/a/b/.git"), &home).unwrap_err();
+        assert!(e.contains("--logs"), "{e}");
+        assert!(e.contains("-a-b"), "{e}");
+        let ok = home.join(".claude/projects/-a-b");
+        std::fs::create_dir_all(&ok).unwrap();
+        assert_eq!(default_logs_dir(Path::new("/a/b/.git"), &home), Ok(ok));
+    }
+
+    #[test]
+    fn common_dir_args_are_exact() {
+        assert_eq!(
+            common_dir_args(),
+            ["rev-parse", "--path-format=absolute", "--git-common-dir"]
+        );
     }
 
     #[test]
