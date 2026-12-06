@@ -27,13 +27,13 @@ Non-goals: token usage (#41); active (non-idle) time; writing or fixing any `log
 
 ### 4.2 Review counts (from `log.md`)
 
-For each chunk folder, read `log.md`, take the fenced `toml` block under `## Metrics` and parse it. Columns: review rounds (sum of `[rounds]`), findings `blocker`, `should_fix`, `nit` (sum over the kinds in `[findings.*]`), `lesson_covered.count`, `simplify.lines`. A folder with no block, an unparsable block or a missing key prints `-` for those columns, and a note under the table names the chunk and the reason. `backfilled = true` marks the row with `*` (counts reconstructed from the PR text, not recorded live).
+For each chunk folder, read `log.md`, take the fenced `toml` block under `## Metrics` and parse it. Columns: review rounds (sum of `[rounds]`), findings `blocker`, `should_fix`, `nit` (sum over the seven review kinds of the log template and any extra `[findings.*]`), `lesson_covered.count`, `simplify.lines`. A folder with no block, an unparsable block or a missing key prints `-` for those columns, and a note under the table names the chunk and the reason. `backfilled = true` marks the row with `*` (counts reconstructed from the PR text, not recorded live).
 
 ### 4.3 Stage times (from commits)
 
-The commit list of a chunk is, in order of preference: (a) `refs/pull/<n>/head` of the pull request named by the log's `Historical: PR #<n>` status line, first-parent from that head back to its merge base with `origin/main`; (b) for the chunk whose `spec.md` this checkout's branch added (an open chunk), `origin/main..HEAD`; (c) none, and the stage columns print `-`. A commit's time is its committer date.
+The commit list of a chunk is, in order of preference: (a) `refs/pull/<n>/head` of the pull request named by the log's `Historical: PR #<n>` status line, first-parent from that head back to its merge base with `origin/main` (a PR merged with a merge commit, chunks 000 to 004, has its head already on `origin/main`, so the range is empty; then the commits reachable from the head and not from `origin/main`, first-parent only, are used); (b) for a chunk whose log status is `Living` (an open chunk), `origin/main..HEAD`; (c) none, and the stage columns print `-`. A commit's time is its committer date.
 
-Stage ends are found by subject, with the named patterns in code (`STAGES`), each a glob over the subject with its ` (#<issue>)` suffix removed and one `*` where real subjects carry more (the start, lessons and close-out subjects end in the chunk number):
+Stage ends are found by subject, with named patterns in code (`START` to `CLOSE` in `xtask/src/metrics.rs`), each a glob over the subject with its ` (#<issue>)` suffix removed and one `*` where real subjects carry more (the start, lessons and close-out subjects end in the chunk number):
 
 | Stage | Starts at | Ends at |
 |---|---|---|

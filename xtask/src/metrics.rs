@@ -100,20 +100,16 @@ pub(crate) fn parse_log(text: &str) -> LogMetrics {
     kinds.sort();
 
     let mut totals = [Some(0u32), Some(0u32), Some(0u32)];
-    let mut any = false;
     let mut unknown_kinds = Vec::new();
     for kind in kinds {
         let kind_table = findings.and_then(|f| table(f, kind));
         let Some(kind_table) = kind_table else {
             let zero = rounds.and_then(|r| r.get(kind)).and_then(count) == Some(0);
-            if zero {
-                any = true;
-            } else {
+            if !zero {
                 unknown_kinds.push(kind.clone());
             }
             continue;
         };
-        any = true;
         for (slot, key) in totals.iter_mut().zip(["blocker", "should_fix", "nit"]) {
             let value = kind_table.get(key).and_then(count);
             *slot = match (*slot, value) {
@@ -128,9 +124,6 @@ pub(crate) fn parse_log(text: &str) -> LogMetrics {
             "no findings table for: {}",
             unknown_kinds.join(", ")
         ));
-    } else if !any {
-        totals = [None; 3];
-        out.notes.push("no findings recorded".to_string());
     } else if totals.iter().any(Option::is_none) {
         out.notes
             .push("a findings count is missing or unreadable".to_string());
@@ -146,15 +139,6 @@ pub(crate) fn parse_log(text: &str) -> LogMetrics {
     out
 }
 
-/// One commit of a chunk: committer time (Unix seconds) and subject.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Commit {
-    pub(crate) time: i64,
-    pub(crate) subject: String,
-}
-
-// The subject patterns of 010 spec section 4.3, anchored at both ends; `*`
-// matches any text. Compared after every trailing ` (#<n>)` is removed.
 /// The kinds of review a chunk can record (010-R2a).
 const KINDS: [&str; 7] = [
     "code",
@@ -166,6 +150,15 @@ const KINDS: [&str; 7] = [
     "trial_replay",
 ];
 
+/// One commit of a chunk: committer time (Unix seconds) and subject.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Commit {
+    pub(crate) time: i64,
+    pub(crate) subject: String,
+}
+
+// The subject patterns of 010 spec section 4.3, anchored at both ends; `*`
+// matches any text. Compared after every trailing ` (#<n>)` is removed.
 const START: &str = "docs: start chunk*";
 const ACCEPT: &str = "docs: accept the * spec";
 const PLAN: &str = "docs: add the * plan";
@@ -319,6 +312,15 @@ fn merge_base_args(rev: &str) -> Vec<String> {
     ["merge-base", ORIGIN_MAIN, rev].map(String::from).to_vec()
 }
 
+/// The log of a merge-committed head: main limited to its first parents is
+/// subtracted, which leaves the branch's own commits.
+fn fallback_log_args(head: &str) -> Vec<String> {
+    let mut args = log_args(head);
+    args.splice(2..2, ["--exclude-first-parent-only".to_string()]);
+    args.splice(args.len() - 1..args.len() - 1, [format!("^{ORIGIN_MAIN}")]);
+    args
+}
+
 fn verify_args(rev: &str) -> Vec<String> {
     ["rev-parse", "--verify", "--quiet", rev]
         .map(String::from)
@@ -326,17 +328,38 @@ fn verify_args(rev: &str) -> Vec<String> {
 }
 
 fn fetch_main_args() -> Vec<String> {
-    ["fetch", "--no-write-fetch-head", "--", "origin", "main"]
-        .map(String::from)
-        .to_vec()
+    [
+        "fetch",
+        "--no-write-fetch-head",
+        "--no-tags",
+        "--no-auto-maintenance",
+        "--",
+        "origin",
+        "main",
+    ]
+    .map(String::from)
+    .to_vec()
 }
 
 /// Variables that would point git at another repository than `-C` names.
 fn scrub_git_env(cmd: &mut std::process::Command) {
+    // `git rev-parse --local-env-vars`; GIT_CONFIG_COUNT also disables
+    // GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n>.
     for var in [
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_CONFIG",
+        "GIT_CONFIG_PARAMETERS",
+        "GIT_CONFIG_COUNT",
+        "GIT_OBJECT_DIRECTORY",
         "GIT_DIR",
         "GIT_WORK_TREE",
+        "GIT_IMPLICIT_WORK_TREE",
+        "GIT_GRAFT_FILE",
         "GIT_INDEX_FILE",
+        "GIT_NO_REPLACE_OBJECTS",
+        "GIT_REPLACE_REF_BASE",
+        "GIT_PREFIX",
+        "GIT_SHALLOW_FILE",
         "GIT_COMMON_DIR",
     ] {
         cmd.env_remove(var);
@@ -358,21 +381,36 @@ fn fetch_warning(args: &[String], stderr: &str) -> String {
 }
 
 fn fetch_pr_args(n: u32) -> Vec<String> {
-    ["fetch", "--no-write-fetch-head", "--", "origin"]
-        .into_iter()
-        .map(String::from)
-        .chain([format!("pull/{n}/head:{}", pr_ref(n))])
-        .collect()
+    [
+        "fetch",
+        "--no-write-fetch-head",
+        "--no-tags",
+        "--no-auto-maintenance",
+        "--",
+        "origin",
+    ]
+    .into_iter()
+    .map(String::from)
+    .chain([format!("pull/{n}/head:{}", pr_ref(n))])
+    .collect()
+}
+
+/// The git command for `args` in `root`, without the caller's repository
+/// variables.
+fn git_command(root: &Path, args: &[String]) -> std::process::Command {
+    let mut cmd = std::process::Command::new("git");
+    cmd.arg("-C").arg(root).args(args);
+    scrub_git_env(&mut cmd);
+    cmd
 }
 
 /// Runs git in `root`. `Err` only when git cannot be run; `Ok(Err(stderr))`
 /// when it exits non-zero (an unknown ref, say), which callers treat as "not
 /// there".
 fn git_output(root: &Path, args: &[String]) -> Result<Result<String, String>, String> {
-    let mut cmd = std::process::Command::new("git");
-    cmd.arg("-C").arg(root).args(args);
-    scrub_git_env(&mut cmd);
-    let out = cmd.output().map_err(|e| format!("cannot run git: {e}"))?;
+    let out = git_command(root, args)
+        .output()
+        .map_err(|e| format!("cannot run git: {e}"))?;
     if !out.status.success() {
         return Ok(Err(String::from_utf8_lossy(&out.stderr).into_owned()));
     }
@@ -407,20 +445,31 @@ fn log_commits(root: &Path, rev: &str) -> Result<Option<Vec<Commit>>, String> {
 /// a merge commit is reachable from `origin/main`, so the merge base is the
 /// head itself and the range is empty; then the main history is limited to
 /// its first parents, which leaves the branch's own commits.
-fn pr_commits(root: &Path, n: u32) -> Result<Vec<Commit>, String> {
+///
+/// The second value is a note when the fallback git call failed (git before
+/// 2.38 lacks `--exclude-first-parent-only`).
+fn pr_commits(root: &Path, n: u32) -> Result<(Vec<Commit>, Option<String>), String> {
     let head = pr_ref(n);
     let Some(base) = git(root, &merge_base_args(&head))? else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), None));
     };
     let range = format!("{}..{head}", base.trim());
     let commits = log_commits(root, &range)?.unwrap_or_default();
     if !commits.is_empty() {
-        return Ok(commits);
+        return Ok((commits, None));
     }
-    let mut args = log_args(&head);
-    args.splice(2..2, ["--exclude-first-parent-only".to_string()]);
-    args.splice(args.len() - 1..args.len() - 1, [format!("^{ORIGIN_MAIN}")]);
-    Ok(git(root, &args)?.map_or_else(Vec::new, |text| parse_commits(&text)))
+    let args = fallback_log_args(&head);
+    Ok(match git_output(root, &args)? {
+        Ok(text) => (parse_commits(&text), None),
+        Err(stderr) => {
+            let why = stderr.lines().next().map_or("", str::trim);
+            let note = format!(
+                "`git {}` failed ({why}); git 2.38 or newer is needed for a merge-committed PR; stage times are `-`",
+                args.join(" ")
+            );
+            (Vec::new(), Some(note))
+        }
+    })
 }
 
 /// Time of the commit that merged pull request `n` (oldest match): a subject
@@ -552,7 +601,9 @@ fn chunk_row(
             } else if !have_main {
                 note(no_main.to_string());
             } else {
-                commits = pr_commits(root, n)?;
+                let (found, why) = pr_commits(root, n)?;
+                commits = found;
+                why.into_iter().for_each(&mut note);
             }
             merged = merge_time(main, n);
         }
@@ -1051,16 +1102,31 @@ mod tests {
 
     #[test]
     fn git_commands_are_reads_or_fetches_of_digit_refs() {
-        let allowed = ["rev-parse", "log", "fetch"];
-        let all = [
+        let fetches = [fetch_main_args(), fetch_pr_args(12)];
+        let reads = [
             log_args("HEAD"),
             log_args(&pr_ref(12)),
+            log_args(&format!("{ORIGIN_MAIN}..HEAD")),
+            fallback_log_args(&pr_ref(12)),
+            merge_base_args(&pr_ref(12)),
             verify_args(&pr_ref(12)),
-            fetch_main_args(),
-            fetch_pr_args(12),
+            verify_args(ORIGIN_MAIN),
         ];
-        for args in &all {
-            assert!(allowed.contains(&args[0].as_str()), "{args:?}");
+        for args in &reads {
+            assert!(
+                ["log", "rev-parse", "merge-base"].contains(&args[0].as_str()),
+                "{args:?}"
+            );
+        }
+        for args in &fetches {
+            assert_eq!(args[0], "fetch");
+            for flag in [
+                "--no-write-fetch-head",
+                "--no-tags",
+                "--no-auto-maintenance",
+            ] {
+                assert!(args.iter().any(|a| a == flag), "{flag} missing: {args:?}");
+            }
         }
         assert_eq!(pr_ref(12), "refs/pull/12/head");
         assert_eq!(
@@ -1068,6 +1134,8 @@ mod tests {
             [
                 "fetch",
                 "--no-write-fetch-head",
+                "--no-tags",
+                "--no-auto-maintenance",
                 "--",
                 "origin",
                 "pull/12/head:refs/pull/12/head"
@@ -1075,25 +1143,46 @@ mod tests {
         );
         assert_eq!(
             fetch_main_args(),
-            ["fetch", "--no-write-fetch-head", "--", "origin", "main"]
+            [
+                "fetch",
+                "--no-write-fetch-head",
+                "--no-tags",
+                "--no-auto-maintenance",
+                "--",
+                "origin",
+                "main"
+            ]
         );
     }
 
     #[test]
     fn git_runs_without_the_callers_repository_variables() {
-        let mut cmd = std::process::Command::new("git");
-        scrub_git_env(&mut cmd);
+        // The list `git rev-parse --local-env-vars` prints.
+        let local = [
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+            "GIT_CONFIG",
+            "GIT_CONFIG_PARAMETERS",
+            "GIT_CONFIG_COUNT",
+            "GIT_OBJECT_DIRECTORY",
+            "GIT_DIR",
+            "GIT_WORK_TREE",
+            "GIT_IMPLICIT_WORK_TREE",
+            "GIT_GRAFT_FILE",
+            "GIT_INDEX_FILE",
+            "GIT_NO_REPLACE_OBJECTS",
+            "GIT_REPLACE_REF_BASE",
+            "GIT_PREFIX",
+            "GIT_SHALLOW_FILE",
+            "GIT_COMMON_DIR",
+        ];
+        // The command `git_output` runs, not just the helper.
+        let cmd = git_command(Path::new("."), &log_args("HEAD"));
         let removed: Vec<_> = cmd
             .get_envs()
             .filter(|(_, v)| v.is_none())
             .map(|(k, _)| k.to_string_lossy().into_owned())
             .collect();
-        for var in [
-            "GIT_DIR",
-            "GIT_WORK_TREE",
-            "GIT_INDEX_FILE",
-            "GIT_COMMON_DIR",
-        ] {
+        for var in local {
             assert!(removed.iter().any(|k| k == var), "{var} not removed");
         }
     }
@@ -1103,7 +1192,7 @@ mod tests {
         let w = fetch_warning(&fetch_main_args(), " fatal: no remote \nhint: more\n");
         assert_eq!(
             w,
-            "xtask: `git fetch --no-write-fetch-head -- origin main` failed (fatal: no remote); continuing without it"
+            "xtask: `git fetch --no-write-fetch-head --no-tags --no-auto-maintenance -- origin main` failed (fatal: no remote); continuing without it"
         );
         assert!(fetch_warning(&fetch_main_args(), "").ends_with("failed; continuing without it"));
     }
@@ -1261,6 +1350,9 @@ mod tests {
         // A squash merge: the branch's commits are not in main's history.
         git(&root, &["checkout", "-q", "main"], None);
         commit(&root, "feat: build thing (#2)", c + 25_200);
+        // A stage subject on main before the work branch: the open-chunk walk
+        // must stop at origin/main and not count it.
+        commit(&root, "docs: add the z plan (#9)", 2_000_900);
         git(
             &root,
             &["update-ref", "refs/remotes/origin/main", "HEAD"],
@@ -1414,6 +1506,39 @@ mod tests {
             "{text}"
         );
         assert!(!text.contains("start chunk"), "{text}");
+    }
+
+    #[test]
+    fn open_chunk_walk_excludes_origin_main() {
+        let root = fixture("openrange");
+        let text = report(&root).unwrap();
+        let rows = rows(&text);
+        // spec 10m from start to accept; plan "-": the plan commit on main
+        // is not in the chunk's commits.
+        assert_eq!(row(&rows, "002-open")[7], "10m", "{text}");
+        assert_eq!(row(&rows, "002-open")[8], "-", "{text}");
+    }
+
+    #[test]
+    fn missing_origin_main_alone_gives_a_note_for_pr_and_open_chunks() {
+        let root = fixture("nomain");
+        git(
+            &root,
+            &["update-ref", "-d", "refs/remotes/origin/main"],
+            None,
+        );
+        let text = report(&root).unwrap();
+        let rows = rows(&text);
+        assert_eq!(row(&rows, "001-build")[7..], ["-"; 9], "{text}");
+        assert_eq!(row(&rows, "002-open")[7..], ["-"; 9], "{text}");
+        for id in ["001-build", "002-open"] {
+            assert!(
+                text.contains(&format!(
+                    "{id}: origin/main is not available: stage times are `-`"
+                )),
+                "{text}"
+            );
+        }
     }
 
     #[test]

@@ -23,7 +23,7 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 - [x] **Who:** builder
 - **Files:** `xtask/src/metrics.rs`
 - **Test first:** one test per row of the §4.3 table (specs-3), then: a commit list with every subject gives exact durations in seconds, including the plan pause (plan commit to the next commit) and work+review; a trailing ` (#40) (#76)` pair is stripped; two matches take the last; a list with no simplify commit (research shape) gives work and review `None` and work+review `Some`; a list missing the plan commit gives plan, work, work+review and the plan pause `None`; `format_duration` gives `1h05m`, `12m`, `3d02h`, `-`. Fails because `stage_times` does not exist.
-- **Change:** `stage_times(commits: &[Commit]) -> StageTimes` over commits oldest first, the table `STAGES` as in the spec, and `format_duration(Option<i64>) -> String`.
+- **Change:** `stage_times(commits: &[Commit]) -> StageTimes` over commits oldest first, the stage patterns as named consts, and `format_duration(Option<i64>) -> String`.
 - **Verify:** `cargo nextest run -p xtask metrics` passes; mutate each pattern and see its test fail.
 - **Commit:** `feat(xtask): compute stage times from commit subjects (#40)`
 
@@ -63,6 +63,10 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 
 - Step 3's fixture repository has four folders, not three (one has no `log.md`).
 - Step 3 first walked a chunk's commits back to `docs: start chunk <NNN>` instead of to the merge base (spec §4.3); review found it blanked every stage column of chunks without that commit, and stage 5 restored the spec's walk.
-- `STAGES` is named consts with one-`*` globs, not a table; spec §4.3 now says so.
+- The stage patterns are named consts with one-`*` globs, not a table; spec §4.3 now says so.
+- A PR merged with a merge commit (chunks 000 to 004) has an empty merge-base range, so the walk falls back to the first-parent commits reachable from its head and not from `origin/main`; spec §4.3 (a) now says so.
+- An open chunk is any chunk whose log status is `Living`, not the chunk whose `spec.md` the branch added; spec §4.3 (b) now says so.
+- A negative stage span prints `-`.
+- `backfilled = true` is read as a top-level key of the metrics block.
 - R2a sums findings over the template's fixed kinds, not only the keys of `[rounds]`.
 - `--fetch` also writes `refs/remotes/origin/main`; spec R7 now names it, and the fetches pass `--no-write-fetch-head`.

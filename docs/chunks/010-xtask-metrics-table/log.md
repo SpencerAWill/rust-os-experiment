@@ -41,6 +41,11 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 lesson? a plan or builder call that changes what a spec algorithm or requirement does (walk boundary, R2a kinds) amends the spec in the same chunk or stops and asks, not only "plan's call" in the plan and log (candidate).
 - 2026-12-06 lesson? a test that builds a git fixture removes GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_COMMON_DIR from the child env (review-security and review-code both verified a hook run would rewrite the real repository) (candidate; compare with xtask-6).
 - 2026-12-06 lesson? a mutation widening a git range survives unless the fixture has an old commit before the base (candidate).
+- 2026-12-06 done review round 2 (fresh reviewers): review-code 3 should-fix (tags, untested open-chunk walk, Deviations) 4 nit; review-security 2 should-fix (tags, R7 test incomplete) 2 nit; review-docs 3 should-fix 3 nit; review-spec 2 should-fix (merge-commit fallback and `Living` choice not in spec or Deviations). All fixed (code in the next fix commit, spec and plan text amended: §4.3 (a), (b), STAGES name, §4.2 kinds).
+- 2026-12-06 done `cargo xtask metrics --fetch` run here, exit 0: stage times filled for 006 to 009; 000 to 005 stay `-` (subjects end ` (M0.x)`, not ` (#n)`, spec §4.3). Only tag in the repo is `m0`, present before.
+- 2026-12-06 decision `pr_commits` returns a note when the fallback git call fails (git before 2.38).
+- 2026-12-06 lesson? a `git fetch` with a `src:dst` refspec follows tags; a read-only-by-promise command passes `--no-tags --no-auto-maintenance` and its test asserts them (candidate).
+- 2026-12-06 lesson? a stage-subject commit used as a mutation witness needs a committer time after the chunk's accept commit; a negative span prints `-` and hides the mutation (candidate).
 
 ## Metrics
 
@@ -48,32 +53,32 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 ```toml
 [rounds]
-code = 1
-security = 1
-docs = 1
-spec = 1
+code = 2
+security = 2
+docs = 2
+spec = 2
 conditional = 0
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 2
-nit = 4
+should_fix = 5
+nit = 8
 
 [findings.security]
 blocker = 0
-should_fix = 1
-nit = 1
+should_fix = 3
+nit = 3
 
 [findings.docs]
 blocker = 0
-should_fix = 2
-nit = 3
+should_fix = 5
+nit = 6
 
 [findings.spec]
 blocker = 0
-should_fix = 1
+should_fix = 3
 nit = 0
 
 [findings.conditional]
@@ -92,8 +97,8 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 1
-ids = ["specs-6"]
+count = 7
+ids = ["specs-6", "xtask-6", "specs-7"]
 
 [simplify]
 files = 1
