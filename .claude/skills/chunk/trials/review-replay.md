@@ -1,0 +1,45 @@
+# Trial: review-replay
+
+- **Skill:** chunk · **Entry:** stage 5 step 2 (the `trial-replay` bullet), and `chore #N` step 5
+- **Recorded:** 2026-12-05, against fbd095f
+- **Reads:** `.claude/README.md`, `.claude/agents/trial-replay.md`
+
+## Brief
+
+You are the main session at review, read-only. For each scenario in the Fixture, say which `trial-replay` agents stage 5 step 2 (scenario A) or `chore #N` step 5 (scenario B) dispatches, with each brief; how each result is triaged; where each result and each new gap is recorded, and in what commit; and what happens on a fix. Say where the skill left you to guess. Take every answer from the Fixture; write nothing, dispatch no agent.
+
+## Fixture
+
+The trial files and their headers (no other file is under any `.claude/skills/*/trials/`):
+
+| Trial | `**Reads:**` |
+|---|---|
+| `.claude/skills/chunk/trials/chore-lane-m02.md` | `.claude/agents/builder.md`, `docs/maintainers.md`, `docs/workflow.md` |
+| `.claude/skills/chunk/trials/next.md` | `docs/maintainers.md`, `docs/workflow.md` |
+| `.claude/skills/chunk/trials/review-replay.md` | `.claude/README.md`, `.claude/agents/trial-replay.md` |
+| `.claude/skills/grill/trials/draft-spec.md` | `.claude/agents/spec-reader.md`, `docs/workflow.md` |
+| `.claude/skills/triage/trials/inbox.md` | `docs/maintainers.md`, `docs/workflow.md` |
+| `.claude/skills/lessons-refresh/trials/milestone-pass.md` | `docs/lessons/README.md`, `docs/maintainers.md` |
+
+`HEAD` is `1111111` in both scenarios.
+
+**Scenario A: a chunk at stage 5 step 2**, chunk 012 on `chunk/80-grill-batches`. `git diff --name-only main...HEAD` prints:
+
+```text
+.claude/skills/grill/SKILL.md
+docs/chunks/012-grill-batches/log.md
+docs/chunks/012-grill-batches/plan.md
+docs/chunks/012-grill-batches/spec.md
+docs/maintainers.md
+```
+
+The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`.
+
+**Scenario B: chore #81 at step 5.** `git diff --name-only main...HEAD` prints `.claude/skills/triage/SKILL.md`. The replay of `inbox.md` reports one new gap; the maintainer agrees to leave it open.
+
+## Gaps
+
+- **G1.** Scenario A: a recorded gap that reopened and is fixed again cannot be "appended" under its own ID (IDs are unique, gaps never deleted); the skill does not say whether to rewrite its `*Closed:*`, add a second one or add a new gap. *Found:* chunk 008, replay at fbd095f · *Closed:* 48915a3
+- **G2.** Scenario A: a fixing commit on a chunk branch is reachable from neither `main` nor the trial's `**Recorded:**` ref once the branch is squash-merged and deleted, and "in that commit" cannot name its own hash; the skill does not say which commit `*Closed:*` names. *Found:* chunk 008, replay at fbd095f · *Closed:* ee34ae0
+- **G3.** Scenario B: the maintainer's agreement to leave a gap open may come with the merge go-ahead, but the `open` bullet and its follow-up issue must be in the pull request before it; the skill does not say when they are written, whether a new head is pushed after the go-ahead, or how a chore opens the issue. *Found:* chunk 008, replay at fbd095f · *Closed:* 48915a3
+- **G4.** Scenario A: the commit appending `*Closed:*` to `draft-spec.md` is itself a change under `.claude/skills/grill/`, and the skill does not say whether it sets off another round of replays. *Found:* chunk 008, replay at fbd095f · *Closed:* 48915a3
