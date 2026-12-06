@@ -1,6 +1,6 @@
 # 009 log: Where do the exokernel and the microkernels run?
 
-- **Status:** Living (2026-12-06)
+- **Status:** Historical: PR #73 (2026-12-06)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>

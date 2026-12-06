@@ -1,6 +1,6 @@
 # 009: Where do the exokernel and the microkernels run?
 
-- **Status:** Accepted (2026-12-06)
+- **Status:** Implemented (PR #73, 2026-12-06)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (the goals it is judged against are [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)) · **Decides:** ADR 0004 (privilege model)
 - **Issue:** #3, the chunk issue (the pull request closes it)
 - **Estimated size:** about 700 changed lines of documents and about 500 lines of spike code (estimates, not limits)
@@ -103,9 +103,9 @@ Records the decision, the options given up and why, and what the decision means 
 
 ## 9. Done when
 
-- [ ] Note, spike, ADR 0004 and index updates are merged by the chunk's pull request.
-- [ ] `cargo xtask ci` passes.
-- [ ] #6 and #7 can start from the ADR without reopening the privilege question.
+- [x] Note, spike, ADR 0004 and index updates are in the chunk's pull request (#73), merged on the go-ahead.
+- [x] `cargo xtask ci` passes (exit 0 on the last code commit; CI on the pull request is pending).
+- [x] #6 and #7 can start from the ADR without reopening the privilege question (ADR 0004 decision 5 gives each its constraints).
 
 ## 10. Open questions
 

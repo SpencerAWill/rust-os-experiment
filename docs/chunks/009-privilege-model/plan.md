@@ -1,6 +1,6 @@
 # 009 plan: Where do the exokernel and the microkernels run?
 
-- **Status:** Accepted (2026-12-06)
+- **Status:** Historical: executed in PR #73 (2026-12-06); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
@@ -111,3 +111,4 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 - Step 2: the aarch64 runs pin `gic-version=3`; the four checks were added in one pass after the failing skeleton.
 - Step 3: run `riscv64-a-opensbi` uses `-cpu rv64,h=false`, not the plan's default CPU: QEMU 11.1.3's default `rv64` has the H extension, so the core entered in HS-mode (see log.md).
+- Review fixes: the spike gained run `aarch64-a-hvf` (six runs, not five) and the `el2` feature, so check 1 can fail for the option a run is named for; the spike is 521 non-comment lines against the spec's "about 500"; `_typos.toml` gained `sie` and `TGE` (follow-up #72).
