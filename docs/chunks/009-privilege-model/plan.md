@@ -62,7 +62,7 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ### Step 6: note, QEMU on the M4 Pro and prior work (R1, R6)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§5, §6)
 - **Change:** §5 is a table of architecture, option, accelerator, outcome, from the spike log and [dev-environment](../../research/dev-environment.md). §6: how Xen, seL4, Dune, Arrakis, IX, Nova or similar placed their core and what it cost, from goals-and-hardware §2 and primary sources.
 - **Commit:** `docs(research): privilege model, QEMU and prior work (#3)`
