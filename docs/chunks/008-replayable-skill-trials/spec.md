@@ -41,7 +41,7 @@ A trial is a Markdown file at `.claude/skills/<skill>/trials/<name>.md`, where `
 # Trial: <name>
 
 - **Skill:** <skill> · **Entry:** <entry point, e.g. `next`, `chore #N`, `resume` on a `chore/*` branch>
-- **Recorded:** <date>, against <commit>
+- **Recorded:** <date>, against <commit>[, from `<ref>`]
 
 ## Brief
 
@@ -49,7 +49,7 @@ A trial is a Markdown file at `.claude/skills/<skill>/trials/<name>.md`, where `
 
 ## Fixture
 
-<Everything outside the skill that the entry point reads: the output each `gh` or `git` command would print (trimmed JSON or text, in fenced blocks, under the command line), and the commit at which repository files are read. A command the skill runs that the fixture does not answer is a gap.>
+<The state the entry point inspects: the output each `gh` or `git` command would print (trimmed JSON or text, in fenced blocks, under the command line), and the content of any file it inspects as data (a draft spec, a `log.md`, uncommitted work). A command the skill runs that the fixture does not answer is a gap.>
 
 ## Gaps
 
@@ -57,8 +57,10 @@ A trial is a Markdown file at `.claude/skills/<skill>/trials/<name>.md`, where `
 ```
 
 - **Recorded** names the commit whose skill text the trial first ran against, as a hex hash of 7 to 40 characters.
-- **Fixture** is frozen: the replayer MUST NOT run `gh`, fetch anything or read the network, and reads repository files only as `git show <commit>:<path>` at the fixture's commit (maintainer's decision).
-- **Gaps** holds one bullet per gap, IDs `G<k>` unique within the file and never reused, or the single line `None.` A gap is never deleted: a fixed gap gets `*Closed:*`, which is what makes it a regression test.
+- **Fixture** is frozen: the replayer MUST NOT run `gh`, fetch anything or read the network, and reads repository files only as `git show <rev>:<path>` at the replay revision (maintainer's decision).
+- **Fixture** holds the state the entry point inspects, not the instructions it follows. The skill, and every repository file it follows as instructions (`docs/workflow.md`, `docs/maintainers.md`, `.claude/agents/*.md`, templates), are read at the replay revision, so a fix made outside the skill (M0.2's Status poll was fixed in `SKILL.md` and `docs/maintainers.md`, [002 log](../002-process-sync/log.md)) counts at that revision *(main session's call, cold read)*.
+- **Recorded** names, after `from`, a ref that holds the commit when no branch on origin does: M0.2's commits survive only in `refs/pull/14/head` (its branch is deleted, `main` has the squash `7e6e958`), so its trial says `from \`pull/14/head\``. Before dispatching a replay at an old revision, the main session runs `git fetch origin <ref>` *(main session's call, cold read)*.
+- **Gaps** holds one bullet per gap, IDs `G<k>` unique within the file and never reused, or the single line `None.` A gap is never deleted: a fixed gap gets `*Closed:*`, which is what makes it a regression test. A bullet MAY continue on following lines indented by two or more spaces; `*Found:*` and `*Closed:*` may sit on any of its lines. `*Closed:*` is `open` or a commit (7 to 40 lowercase hex), naming a commit reachable from `main` or from the `**Recorded:**` ref *(main session's call, cold read)*.
 
 ### 4.2 The `trial-replay` role
 
@@ -73,8 +75,8 @@ It gets no reasoning from the main session or the builder, like a reviewer.
 ### 4.3 When trials replay
 
 - **Stage 5** (`.claude/skills/chunk/stages/5-review.md`), step 2 gains a bullet: for each `<skill>` such that `git diff --name-only main...HEAD` lists a path under `.claude/skills/<skill>/`, one fresh `trial-replay` per trial file of that skill at `HEAD`. Its findings are triaged in step 3 like a reviewer's: a `reopened` gap whose `*Closed:*` is a commit is a `blocker`; a new gap is `should-fix` by default. Re-review (step 5) replays a skill's trials again, fresh, whenever a fix changes that skill (tooling-7's last sentence). Step 7 records each replay's result in `log.md` for the Reviews section.
-- **Chore lane** (`.claude/skills/chunk/SKILL.md`, `chore` step 5): the same rule, the same triage.
-- **Recording.** A gap that the chunk or chore fixes is appended to its trial file, with `*Closed:*` the fixing commit, in the same commit as the fix or the next one. A new gap left unfixed with the maintainer's agreement is appended as `open`. A new lane or entry point added to a skill gets a new trial file in the work stage, written from the trial tooling-7 already requires; the plan names that step (lesson tooling-20: stage 3's file says so where it lists the steps a plan holds).
+- **Chore lane** (`.claude/skills/chunk/SKILL.md`, `chore` step 5): the same rule and triage, overriding stage 5's `log.md` (tooling-14): each replay's one-line result goes in the pull request's Reviews section, and gaps are appended to the trial file in a chore commit, which is what a dead session keeps. A resumed chore replays afresh, as it already reviews afresh *(main session's call, cold read)*.
+- **Recording.** A gap that the chunk or chore fixes is appended to its trial file, with `*Closed:*` the fixing commit, in the same commit as the fix or the next one. A new gap left unfixed with the maintainer's agreement is appended as `open` and gets an Inbox follow-up issue, as §4.5's open gaps do *(main session's call)*. A new lane or entry point added to a skill gets a new trial file in the work stage, written from the trial tooling-7 already requires. Stage 3's step 3 (`.claude/skills/chunk/stages/3-plan.md`, which today says only that skills are main-session steps) gains that rule: a plan step that adds a lane or entry point to a skill is followed by a main-session step that runs its trial and saves it as a trial file (lesson tooling-20: the stage that does it says so).
 - Trial files themselves are under `.claude/skills/<skill>/`, so a diff that only adds or edits a trial also replays that skill's trials (*main session's call: it keeps the rule a plain path match, and a changed trial needs its own replay to be checked*).
 
 ### 4.4 The check
@@ -85,9 +87,9 @@ A new `check_docs` submodule `trials.rs`, called from `check` in `xtask/src/chec
 2. A file under `.claude/skills/*/trials/` that is not `*.md`, or whose `<name>` is not kebab case, or that sits in a `trials/` directory of a directory with no `SKILL.md`.
 3. A first line that is not `# Trial: <name>`, with `<name>` equal to the file stem.
 4. No `**Skill:**` field, or its value not equal to `<skill>`; no non-empty `**Entry:**` field.
-5. No `**Recorded:**` field, or its value without a `YYYY-MM-DD` date and a 7 to 40 character lowercase hex commit.
+5. No `**Recorded:**` field, or its value not `YYYY-MM-DD, against <commit>`, optionally followed by `, from` and one backticked ref, with `<commit>` 7 to 40 lowercase hex.
 6. The level-2 headings are not exactly `Brief`, `Fixture`, `Gaps`, in that order; or `Brief` or `Fixture` has no non-blank line.
-7. `Gaps` neither consists of the single line `None.` nor holds only bullets that each start `- **G<k>.**` (positive decimal `<k>`, no leading zero) and carry `*Found:*` and `*Closed:*` with a non-empty value; or a `G<k>` repeated in the file.
+7. `Gaps` neither consists of the single line `None.` nor holds only bullets that each start `- **G<k>.**` (positive decimal `<k>`, no leading zero), with continuation lines indented two or more spaces, and carry `*Found:*` with a non-empty value and `*Closed:*` with `open` or a 7 to 40 character lowercase hex commit; or a `G<k>` repeated in the file.
 
 The check reads the tracked files and texts `check` already has. It runs offline, so it does not check that a commit exists (as chunk 007's check does not look up issues). `xtask/README.md`'s `check-docs` row adds "skill trials".
 
@@ -99,6 +101,7 @@ Written in this chunk, each run once by a `trial-replay` at the chunk's `HEAD` a
 |---|---|---|---|
 | `chunk/trials/chore-lane-m02.md` | `chore #N`, and `resume` on a `chore/*` branch | Built to trigger the M0.2 chore-lane review findings ([002 log](../002-process-sync/log.md), round 1 to round 4 entries): a Size M or Order-less Scheduled issue, a builder brief with no chunk folder, a chore diff outside `docs/`, uncommitted work on resume, a merged chore pull request | One gap per finding, each `*Found:*` the M0.2 review round, `*Closed:*` the M0.2 fix commit, `**Recorded:**` against `5544987` |
 | `chunk/trials/next.md` | `next` | The empty-milestone state that M0.2's trial found (002 log, step 9) and an M1-like state with a chore, an in-flight chunk and a blocked chunk | The empty-milestone gap, closed; any new ones |
+| `chunk/trials/review-replay.md` | stage 5 step 2 and `chore` step 5, the replay rule | A diff's `--name-only` list touching one skill and not another, and that skill's trial files | Whatever the first run finds (*main session's call, cold read: §4.3's rule applies to this chunk's own new step*) |
 | `grill/trials/<name>.md` | `/grill` on a draft spec | A draft spec at a named commit | Whatever the first run finds |
 | `triage/trials/<name>.md` | `/triage` | Inbox issues and Project fields as JSON | Whatever the first run finds |
 | `lessons-refresh/trials/<name>.md` | `/lessons-refresh` | `docs/lessons/` at a named commit | Whatever the first run finds |
@@ -122,7 +125,7 @@ Lesson tooling-7 in `docs/lessons/tooling.md` gains one sentence: save the trial
 - **008-R3** Stage 5 and the chore lane's step 5 MUST replay the trials of each changed skill, and triage and record them, as in §4.3.
 - **008-R4** `check-docs` MUST report each of the seven cases of §4.4, and MUST accept a well-formed tree.
 - **008-R5** The trials of §4.5 MUST exist and pass `check-docs`.
-- **008-R6** Replaying `chunk/trials/chore-lane-m02.md` against `5544987` MUST report each of its gaps `reopened`, and against the final commit MUST report each `closed`.
+- **008-R6** Replaying `chunk/trials/chore-lane-m02.md` against `5544987` MUST report each of its gaps `reopened`, and against the final commit MUST report each `closed`. A replay is a model run: where one result differs, the gap or fixture is made more precise (a fixture with no answer for a command the old skill runs gets one) and both replays run again, fresh; after two such rounds, the main session asks the maintainer *(main session's call, cold read)*.
 - **008-R7** tooling-7 MUST carry the sentence and `*Enforced by:*` field of §4.6.
 - **008-R8** The documents of §4.7 MUST be updated, linking and not copying.
 
