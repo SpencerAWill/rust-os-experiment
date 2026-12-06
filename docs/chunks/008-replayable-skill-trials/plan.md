@@ -15,7 +15,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ### Step 1: Trial format and the trial-replay role (R1, R2)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/README.md` (Contents: `skills/<skill>/trials/` and `agents/` mention `trial-replay`; a new "Skill trials" section with §4.1's format, template block and rules), `.claude/agents/trial-replay.md` (new), `docs/workflow.md` (Roles table row: `trial-replay.md`, Opus, no).
 - **Test first:** `git grep -n 'trial-replay' .claude docs/workflow.md` prints nothing.
 - **Change:** §4.1 and §4.2. The agent file uses `spec-reader.md`'s frontmatter shape (`model: opus`, `effort: medium`, `tools: Read, Grep, Glob, Bash`) and its wording for "never change the working tree". Its report format is one line per recorded gap (`G<k>: closed|reopened|still open: <evidence>`), then new gaps as ready-to-append `G` bullets, under 600 words.
@@ -111,4 +111,4 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ## 5. Deviations
 
-None.
+- **Step 1 to step 2:** the `.claude/README.md` Contents entry for trial directories moves to step 2, as the wildcard `skills/*/trials/`: `check-docs` rejects a Contents entry that matches no tracked path, and none exists until step 2.

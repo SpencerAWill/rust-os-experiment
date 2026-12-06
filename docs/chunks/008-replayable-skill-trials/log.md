@@ -19,3 +19,5 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-05 decision Maintainer: a trial MAY name `**Reads:**` paths or globs outside its skill; a diff touching one replays that trial, and check-docs checks each entry matches a tracked file (§4.1, §4.3, §4.4 case 5).
 - 2026-12-05 decision Maintainer approved the spec; status Accepted.
 - 2026-12-05 done Plan written, 8 steps; self-check: R1 to R8 each have a step, every verify can fail. No paths beyond the stage 1 lessons line (3-plan.md is under `.claude/**`). Plan Accepted.
+- 2026-12-05 done Step 1: trial format in `.claude/README.md` "Skill trials", `.claude/agents/trial-replay.md`, Roles row in `docs/workflow.md`; `check-docs` 0 problems. Resumed in a new session; `ci --quick` passed first.
+- 2026-12-05 surprise `check-docs` rejects a Contents entry with no tracked match (`skills/<skill>/trials/`); the entry moves to step 2 as `skills/*/trials/` (plan Deviations).
