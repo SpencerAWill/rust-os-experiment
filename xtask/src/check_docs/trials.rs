@@ -367,7 +367,7 @@ fn check_gaps(path: &str, heading: usize, lines: &[&str]) -> Vec<Problem> {
         return problems;
     }
     let bad_line = "this line is not a `- **G<k>.**` bullet or a continuation indented two or more spaces; fix the bullet or its indentation";
-    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
     let mut gaps: Vec<Gap> = Vec::new();
     // What the last line that is not a continuation was: a gap bullet takes continuation lines,
     // a line that is not a bullet absorbs its own without reporting them again.
@@ -400,7 +400,7 @@ fn check_gaps(path: &str, heading: usize, lines: &[&str]) -> Vec<Problem> {
                     ),
                 ));
             } else {
-                seen.insert(id.to_string(), line);
+                seen.insert(id, line);
             }
             gaps.push(Gap {
                 line,
@@ -442,7 +442,8 @@ fn gap_id(source: &str) -> Option<(&str, &str)> {
 /// The value of the last `marker` in `text`: the text after it up to the next ` · `, trimmed.
 fn gap_field<'a>(text: &'a str, marker: &str) -> Option<&'a str> {
     let after = &text[text.rfind(marker)? + marker.len()..];
-    Some(after.split(" · ").next().unwrap_or("").trim())
+    let value = after.split_once(" · ").map_or(after, |(value, _)| value);
+    Some(value.trim())
 }
 
 /// A gap's `*Found:*` and `*Closed:*` fields.
@@ -830,22 +831,12 @@ None.
 
     #[test]
     fn headings_out_of_order_are_reported() {
-        let swapped = BETA
-            .replace("## Brief\n\nRun it.", "## Fixture\n\nState.TMP")
-            .replacen("## Fixture\n\nState.\n", "## Brief\n\nRun it.\n", 1)
-            .replace("State.TMP", "State.");
-        let entries: Vec<_> = tree()
-            .into_iter()
-            .map(|(p, t)| {
-                if p == BETA_PATH {
-                    (p, swapped.clone())
-                } else {
-                    (p, t)
-                }
-            })
-            .collect();
         expect_one(
-            &entries,
+            &tree_with(
+                BETA_PATH,
+                "## Brief\n\nRun it.\n\n## Fixture\n\nState.\n",
+                "## Fixture\n\nState.\n\n## Brief\n\nRun it.\n",
+            ),
             &format!("{BETA_PATH}: "),
             "`Fixture`, `Brief`, `Gaps`",
         );
