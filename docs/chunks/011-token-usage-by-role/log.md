@@ -39,6 +39,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 lesson? A real-log check logged against a commit goes stale when a simplify or fix commit changes the code after it; re-run it on the final code commit (engine M3.6 says this already; specs-4 names the commit).
 - 2026-12-06 lesson? A spec that says "streaming" or any memory claim should have the plan name the API that delivers it.
 - 2026-12-06 done Stage 5 round 2 (fresh review-docs and review-spec at aa63896): docs 3 nits, all fixed in bc57b4a (unlogged size claim dropped, symlink and bare-table rules in spec §4.2 and §4.4); spec: no blocker or should-fix, R7 staleness closed, one nit (the haiku row wording above) fixed; Deviations are filled at close-out.
+- 2026-12-06 decision Stage 6, findings: review-docs should-fix (spec names log entries the log lacks) recurred: docs-3 (011 added to its `*Recurred:*`; `*Not enforced:*` kept, commented on #56); review-docs and review-spec should-fix (R7 ran before the simplify pass) recurred: specs-4 (011 added; `*Not enforced:*` kept, commented on #53); trial replay G11 (new gap, should-fix) none: it is in stage 5's text, which this chunk does not touch; left open, follow-up issue at close-out.
+- 2026-12-06 decision Stage 6, `lesson?` lines: the unguarded-branch finding recurred: xtask-6 (011 added; `*Not enforced:*` kept, commented on #54). Dropped as not costly to miss or not likely to recur: the clippy `-D warnings` stub step (clippy reports it at once), the new-`parse_log`-field note-absence test (a failing test shows it), "streaming" needs the plan to name the API and "equal vs within" wording (each seen once, caught by a reviewer). The stale real-log check line is specs-4 (above).
 
 ## Metrics
 
