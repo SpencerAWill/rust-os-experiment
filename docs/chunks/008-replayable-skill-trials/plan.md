@@ -51,7 +51,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ### Step 5: Replay steps in the loop (R3)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/stages/5-review.md` (step 2 bullet, step 3 triage line, step 5 re-replay, step 7 recording), `.claude/skills/chunk/SKILL.md` (`chore` step 5, and the chore `resume` paragraph: a resumed chore replays afresh), `.claude/skills/chunk/stages/3-plan.md` (step 3: the trial step after a new lane or entry point), `CONTRIBUTING.md` ("Reviews before a pull request": one line linking to stage 5).
 - **Test first:** `git grep -n 'trial-replay' .claude/skills CONTRIBUTING.md` prints nothing.
 - **Change:** §4.3. The rule lives in stage 5. Chore step 5 and CONTRIBUTING link to it and add only what differs for them (docs-1). Chore step 5 adds the override: results go in the PR's Reviews section, gaps in a chore commit.
