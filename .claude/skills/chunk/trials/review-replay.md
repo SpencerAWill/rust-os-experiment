@@ -1,7 +1,7 @@
 # Trial: review-replay
 
 - **Skill:** chunk · **Entry:** stage 5 step 2 (the `trial-replay` bullet), and `chore #N` step 5
-- **Recorded:** 2026-12-05, against fbd095f
+- **Recorded:** 2026-12-05, against fbd095f, from `pull/70/head`
 - **Reads:** `.claude/README.md`, `.claude/agents/trial-replay.md`
 
 ## Brief

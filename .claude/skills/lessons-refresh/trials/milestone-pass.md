@@ -1,7 +1,7 @@
 # Trial: milestone-pass
 
 - **Skill:** lessons-refresh · **Entry:** `/lessons-refresh` at a milestone boundary
-- **Recorded:** 2026-12-05, against 2224d28
+- **Recorded:** 2026-12-05, against 2224d28, from `pull/70/head`
 - **Reads:** `docs/lessons/README.md`, `docs/maintainers.md`
 
 ## Brief

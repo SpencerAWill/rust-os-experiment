@@ -1,7 +1,7 @@
 # Trial: draft-spec
 
 - **Skill:** grill · **Entry:** `/grill` with no argument, on a chunk branch with a draft spec
-- **Recorded:** 2026-12-05, against 2224d28
+- **Recorded:** 2026-12-05, against 2224d28, from `pull/70/head`
 - **Reads:** `.claude/agents/spec-reader.md`, `docs/workflow.md`
 
 ## Brief

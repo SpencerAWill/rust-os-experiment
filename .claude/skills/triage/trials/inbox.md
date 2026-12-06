@@ -1,7 +1,7 @@
 # Trial: inbox
 
 - **Skill:** triage · **Entry:** `/triage` with no argument
-- **Recorded:** 2026-12-05, against 2224d28
+- **Recorded:** 2026-12-05, against 2224d28, from `pull/70/head`
 - **Reads:** `docs/maintainers.md`, `docs/workflow.md`
 
 ## Brief

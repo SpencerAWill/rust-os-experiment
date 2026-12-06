@@ -1,6 +1,6 @@
 # 008: Replayable skill trials
 
-- **Status:** Accepted (2026-12-05).
+- **Status:** Implemented (PR #70, 2026-12-05).
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions; this chunk is process work scheduled in it) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #39 (also closes #55, the follow-up that enforces lesson tooling-7)
 - **Estimated size:** about 450 changed lines, excluding tests
@@ -169,9 +169,9 @@ Lesson tooling-7 in `docs/lessons/tooling.md` gains one sentence: save the trial
 
 ## 9. Done when
 
-- [ ] The format, role, replay steps, check and its tests, initial trials and tooling-7 edit are merged.
-- [ ] 008-R6's two replays are logged with the expected results.
-- [ ] `cargo xtask ci` passes on the final commit.
+- [ ] The format, role, replay steps, check and its tests, initial trials and tooling-7 edit are merged. Pending the merge; all are on the PR branch (`cargo xtask ci` green on d4346bf).
+- [x] 008-R6's two replays are logged with the expected results (`log.md`, replays at 106eca9 and 4d146b8).
+- [ ] `cargo xtask ci` passes on the final commit. Passed locally on d4346bf (373 tests, check-docs 0 problems); PR checks pending.
 
 ## 10. Open questions
 
