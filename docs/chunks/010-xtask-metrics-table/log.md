@@ -51,6 +51,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 done round-3 nits in metrics.rs: fallback_note/fallback_result/stderr_reason pure helpers tested; env-scrub test asks git rev-parse --local-env-vars; arg-vector test lists vectors production runs plus repository_root_args.
 - 2026-12-06 lesson? A note built inline in a match arm is untested; split the arm into a pure fn over the git result so mutating Some(note) to None is caught.
 - 2026-12-06 done review round 4: review-docs 1 should-fix (plan Deviations still said chunks 000 to 004; covered: specs-7), fixed; Metrics block sums checked by the reviewer. The git 2.38 minimum is unverified and said so in the spec.
+- 2026-12-06 decision compound: lesson? lines promoted: git env scrub and fetch flags -> xtask-11 (added); git date fixtures and mutation witness -> xtask-12 (added, with the `@epoch` and branch-off-main lines); inline untested note -> recurred: xtask-6 (also tests that did not reach their branch; Not enforced kept, comment on #54); plan or builder call changing the spec -> recurred: specs-7; spec claims about history and patterns unchecked -> recurred: specs-6.
+- 2026-12-06 decision compound: dropped `lesson?` that prose naming a code identifier goes stale (one occurrence, cheap to catch in docs review; not costly to miss) and the `lesson_covered` cross-check (stage 7 already checks the block).
+- 2026-12-06 decision compound: finding trace. code walk departed from spec: recurred: specs-7. code R2a kinds: recurred: specs-7. security FETCH_HEAD and tags: xtask-11. security GIT_* scrub: xtask-11. code untested open-chunk walk and R7 test lists: recurred: xtask-6. docs/spec spec §4.3 text and plan specs-6 claim wrong: recurred: specs-6. docs/spec Deviations incomplete (rounds 1 to 4): recurred: specs-7. docs Metrics count not traceable: none: the Metrics comment already says IDs reviewers named; my arithmetic, fixed.
 
 ## Metrics
 
