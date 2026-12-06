@@ -17,6 +17,10 @@ pub(crate) struct LogMetrics {
     pub(crate) nit: Option<u32>,
     pub(crate) lesson_covered: Option<u32>,
     pub(crate) simplify_lines: Option<u32>,
+    /// Input + output + cache-create tokens of the `main` role (011-R6).
+    pub(crate) tok_main: Option<u64>,
+    /// The same sum over every other role and model.
+    pub(crate) tok_agents: Option<u64>,
     pub(crate) backfilled: bool,
     pub(crate) notes: Vec<String>,
 }
@@ -43,6 +47,41 @@ fn metrics_block(text: &str) -> Result<String, String> {
 
 fn count(value: &Value) -> Option<u32> {
     value.as_integer().and_then(|n| u32::try_from(n).ok())
+}
+
+fn count64(value: &Value) -> Option<u64> {
+    value.as_integer().and_then(|n| u64::try_from(n).ok())
+}
+
+/// `(main, others)` from `[tokens.<role>.<model>]`: `None` when the table is
+/// absent, `Some(Err)` when any part of it is unreadable. Cache reads are not
+/// counted (011-R6).
+fn token_totals(root: &Table) -> Option<Result<(u64, u64), ()>> {
+    let tokens = match root.get("tokens")? {
+        Value::Table(t) if t.is_empty() => return None,
+        Value::Table(t) => t,
+        _ => return Some(Err(())),
+    };
+    let sum = || -> Option<(u64, u64)> {
+        let (mut main, mut agents) = (0u64, 0u64);
+        for (role, models) in tokens {
+            for entry in models.as_table()?.values() {
+                let entry = entry.as_table()?;
+                let mut total = 0u64;
+                for key in ["input", "output", "cache_create"] {
+                    total = total.checked_add(count64(entry.get(key)?)?)?;
+                }
+                let slot = if role == "main" {
+                    &mut main
+                } else {
+                    &mut agents
+                };
+                *slot = slot.checked_add(total)?;
+            }
+        }
+        Some((main, agents))
+    };
+    Some(sum().ok_or(()))
 }
 
 fn table<'a>(parent: &'a Table, key: &str) -> Option<&'a Table> {
@@ -136,6 +175,16 @@ pub(crate) fn parse_log(text: &str) -> LogMetrics {
     out.simplify_lines = table(&root, "simplify")
         .and_then(|t| t.get("lines"))
         .and_then(count);
+    match token_totals(&root) {
+        None => {}
+        Some(Ok((main, agents))) => {
+            out.tok_main = Some(main);
+            out.tok_agents = Some(agents);
+        }
+        Some(Err(())) => out
+            .notes
+            .push("a token count is missing or unreadable".to_string()),
+    }
     out
 }
 
@@ -419,7 +468,7 @@ fn fetch_pr_args(n: u32) -> Vec<String> {
 
 /// The git command for `args` in `root`, without the caller's repository
 /// variables.
-fn git_command(root: &Path, args: &[String]) -> std::process::Command {
+pub(crate) fn git_command(root: &Path, args: &[String]) -> std::process::Command {
     let mut cmd = std::process::Command::new("git");
     cmd.arg("-C").arg(root).args(args);
     scrub_git_env(&mut cmd);
@@ -501,7 +550,7 @@ fn repository_root_args() -> Vec<String> {
     ["rev-parse", "--show-toplevel"].map(String::from).to_vec()
 }
 
-fn repository_root() -> Result<PathBuf, String> {
+pub(crate) fn repository_root() -> Result<PathBuf, String> {
     let mut cmd = std::process::Command::new("git");
     cmd.args(repository_root_args());
     scrub_git_env(&mut cmd);
@@ -555,7 +604,7 @@ fn list_chunks(root: &Path) -> Result<Vec<Chunk>, String> {
     Ok(chunks)
 }
 
-const HEADER: [&str; 16] = [
+const HEADER: [&str; 18] = [
     "chunk",
     "rounds",
     "blocker",
@@ -563,6 +612,8 @@ const HEADER: [&str; 16] = [
     "nit",
     "lessons",
     "simplify",
+    "tok-main",
+    "tok-agents",
     "spec",
     "plan",
     "work",
@@ -580,9 +631,10 @@ Times are differences of commit committer dates.
 work+review runs from the plan commit to the commit before the lessons commit.
 The plan pause (plan commit to the first step commit) is part of work, not extra time.
 The spec-approval wait is inside spec; the pause before review is inside review.
-go-ahead runs from the close-out commit to the merge on origin/main.";
+go-ahead runs from the close-out commit to the merge on origin/main.
+tok-main and tok-agents are input + output + cache create tokens; cache reads are in the block only.";
 
-fn count_cell(n: Option<u32>) -> String {
+fn count_cell<T: ToString>(n: Option<T>) -> String {
     n.map_or_else(|| "-".to_string(), |n| n.to_string())
 }
 
@@ -644,6 +696,7 @@ fn chunk_row(
     ]
     .map(count_cell)
     .to_vec();
+    cells.extend([metrics.tok_main, metrics.tok_agents].map(count_cell));
     cells.extend(
         [
             t.spec,
@@ -784,6 +837,102 @@ mod tests {
             assert_eq!(m.simplify_lines, Some(31));
             assert!(!m.backfilled);
             assert!(m.notes.is_empty(), "{:?}", m.notes);
+        });
+    }
+
+    fn with_tokens(tokens: &str) -> String {
+        format!("## Metrics\n\n```toml\n[simplify]\nlines = 1\n\n{tokens}```\n")
+    }
+
+    const TOKENS: &str = "\
+[tokens.main.\"m1\"]\ninput = 1\noutput = 20\ncache_read = 900000\ncache_create = 300\n\n\
+[tokens.builder.\"m1\"]\ninput = 4000\noutput = 50000\ncache_read = 7000000\ncache_create = 600000\n\n\
+[tokens.builder.\"m2\"]\ninput = 7\noutput = 80\ncache_read = 5000000\ncache_create = 900\n";
+
+    #[test]
+    fn tokens_sum_main_and_the_other_roles_without_cache_reads() {
+        both(&with_tokens(TOKENS), |m| {
+            assert_eq!(m.tok_main, Some(1 + 20 + 300));
+            assert_eq!(m.tok_agents, Some(4000 + 50_000 + 600_000 + 7 + 80 + 900));
+            assert!(
+                !m.notes.iter().any(|n| n.contains("token")),
+                "{:?}",
+                m.notes
+            );
+        });
+    }
+
+    #[test]
+    fn tokens_with_only_main_give_zero_agents() {
+        let text = with_tokens(
+            "[tokens.main.\"m1\"]\ninput = 1\noutput = 2\ncache_read = 3\ncache_create = 4\n",
+        );
+        both(&text, |m| {
+            assert_eq!(m.tok_main, Some(7));
+            assert_eq!(m.tok_agents, Some(0));
+        });
+    }
+
+    #[test]
+    fn no_tokens_table_gives_none_and_no_note() {
+        for tokens in ["", "[tokens]\n"] {
+            both(&with_tokens(tokens), |m| {
+                assert_eq!(m.tok_main, None, "{tokens:?}");
+                assert_eq!(m.tok_agents, None, "{tokens:?}");
+                assert!(
+                    !m.notes.iter().any(|n| n.contains("token")),
+                    "{:?}",
+                    m.notes
+                );
+            });
+        }
+        both(&with_tokens(""), |m| {
+            assert_eq!(m.tok_main, None);
+            assert_eq!(m.tok_agents, None);
+            assert!(
+                !m.notes.iter().any(|n| n.contains("token")),
+                "{:?}",
+                m.notes
+            );
+        });
+    }
+
+    #[test]
+    fn unreadable_token_counts_give_none_and_a_note() {
+        for bad in ["\"5\"", "-1"] {
+            let text = with_tokens(&format!(
+                "[tokens.main.\"m1\"]\ninput = {bad}\noutput = 2\ncache_read = 3\ncache_create = 4\n"
+            ));
+            both(&text, |m| {
+                assert_eq!(m.tok_main, None, "{bad}");
+                assert_eq!(m.tok_agents, None, "{bad}");
+                let n = m.notes.iter().filter(|n| n.contains("token")).count();
+                assert_eq!(n, 1, "{:?}", m.notes);
+            });
+        }
+    }
+
+    #[test]
+    fn a_tokens_key_that_is_not_a_table_is_unreadable() {
+        let text = "## Metrics\n\n```toml\ntokens = 5\n```\n";
+        both(text, |m| {
+            assert_eq!(m.tok_main, None);
+            assert_eq!(m.tok_agents, None);
+            let n = m.notes.iter().filter(|n| n.contains("token")).count();
+            assert_eq!(n, 1, "{:?}", m.notes);
+        });
+    }
+
+    #[test]
+    fn token_counts_above_u32_max_still_sum() {
+        let big = u64::from(u32::MAX) + 10;
+        let text = with_tokens(&format!(
+            "[tokens.main.\"m1\"]\ninput = {big}\noutput = {big}\ncache_read = 0\ncache_create = 1\n\n\
+[tokens.b.\"m1\"]\ninput = {big}\noutput = 0\ncache_read = 0\ncache_create = 0\n"
+        ));
+        both(&text, |m| {
+            assert_eq!(m.tok_main, Some(2 * big + 1));
+            assert_eq!(m.tok_agents, Some(big));
         });
     }
 
@@ -1462,6 +1611,8 @@ mod tests {
                 "nit",
                 "lessons",
                 "simplify",
+                "tok-main",
+                "tok-agents",
                 "spec",
                 "plan",
                 "work",
@@ -1473,27 +1624,33 @@ mod tests {
                 "go-ahead"
             ]
         );
+        for r in &rows[1..] {
+            if r[0].starts_with("00") && !r[0].ends_with(':') {
+                assert_eq!(r.len(), head.len(), "{r:?}");
+            }
+        }
         assert_eq!(
             row(&rows, "000-research*")[1..],
             [
-                "1", "1", "2", "3", "4", "5", "5m", "10m", "-", "-", "30m", "15m", "15m", "15m",
-                "1d01h"
+                "1", "1", "2", "3", "4", "5", "-", "-", "5m", "10m", "-", "-", "30m", "15m", "15m",
+                "15m", "1d01h"
             ]
         );
         assert_eq!(
             row(&rows, "001-build")[1..],
             [
-                "1", "1", "2", "3", "4", "5", "10m", "10m", "2h00m", "1h00m", "23m", "1h00m",
-                "3h00m", "1h00m", "2h00m"
+                "1", "1", "2", "3", "4", "5", "-", "-", "10m", "10m", "2h00m", "1h00m", "23m",
+                "1h00m", "3h00m", "1h00m", "2h00m"
             ]
         );
         assert_eq!(
             row(&rows, "002-open")[1..],
             [
-                "-", "-", "-", "-", "-", "-", "10m", "-", "-", "-", "-", "-", "-", "-", "-"
+                "-", "-", "-", "-", "-", "-", "-", "-", "10m", "-", "-", "-", "-", "-", "-", "-",
+                "-"
             ]
         );
-        assert_eq!(row(&rows, "003-gone")[1..], ["-"; 15]);
+        assert_eq!(row(&rows, "003-gone")[1..], ["-"; 17]);
     }
 
     #[test]
@@ -1537,7 +1694,7 @@ mod tests {
         );
         let text = report(&root).unwrap();
         let rows = rows(&text);
-        assert_eq!(row(&rows, "001-build")[7..], ["-"; 9]);
+        assert_eq!(row(&rows, "001-build")[9..], ["-"; 9]);
         assert!(
             text.contains("001-build: refs/pull/2/head is not local"),
             "{text}"
@@ -1552,8 +1709,8 @@ mod tests {
         let rows = rows(&text);
         // spec 10m from start to accept; plan "-": the plan commit on main
         // is not in the chunk's commits.
-        assert_eq!(row(&rows, "002-open")[7], "10m", "{text}");
-        assert_eq!(row(&rows, "002-open")[8], "-", "{text}");
+        assert_eq!(row(&rows, "002-open")[9], "10m", "{text}");
+        assert_eq!(row(&rows, "002-open")[10], "-", "{text}");
     }
 
     #[test]
@@ -1566,8 +1723,8 @@ mod tests {
         );
         let text = report(&root).unwrap();
         let rows = rows(&text);
-        assert_eq!(row(&rows, "001-build")[7..], ["-"; 9], "{text}");
-        assert_eq!(row(&rows, "002-open")[7..], ["-"; 9], "{text}");
+        assert_eq!(row(&rows, "001-build")[9..], ["-"; 9], "{text}");
+        assert_eq!(row(&rows, "002-open")[9..], ["-"; 9], "{text}");
         for id in ["001-build", "002-open"] {
             assert!(
                 text.contains(&format!(
@@ -1588,7 +1745,7 @@ mod tests {
         // simplify commit), compound 20m, close-out 10m, work+review 20m,
         // plan pause 20m, go-ahead "-" (no merge).
         assert_eq!(
-            row(&rows, "004-nostart")[7..],
+            row(&rows, "004-nostart")[9..],
             ["-", "10m", "-", "-", "20m", "10m", "20m", "20m", "-"],
             "{text}"
         );
