@@ -1,12 +1,10 @@
 //! `cargo xtask tokens`: sums Claude Code session-log tokens of one chunk by
-//! role and model (spec 011). This file holds the pure aggregation core; it
-//! reads strings, never files.
-
-// Step 2 of the plan wires the command in; until then only tests call these.
-#![cfg_attr(not(test), allow(dead_code))]
+//! role and model (spec 011). The aggregation core reads strings; `collect`
+//! and `run` do the file and git reads. Read-only, no network (011-R5).
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
 
 /// The four token counts of one (role, model) pair, or of one message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -172,6 +170,165 @@ pub(crate) fn render(totals: &Totals) -> String {
         );
     }
     out
+}
+
+/// The issue number of a chunk: the digits of the first `#<digits>` on the
+/// `**Issue:**` line of its `spec.md` (spec 4.1).
+pub(crate) fn parse_issue(spec: &str) -> Result<String, String> {
+    let line = spec
+        .lines()
+        .find(|l| l.starts_with("- **Issue:**"))
+        .ok_or("spec.md has no `- **Issue:**` line; use --branch")?;
+    let bytes = line.as_bytes();
+    for (i, b) in bytes.iter().enumerate() {
+        if *b != b'#' {
+            continue;
+        }
+        let digits: String = line[i + 1..]
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        if !digits.is_empty() {
+            return Ok(digits);
+        }
+    }
+    Err(format!(
+        "the Issue line has no `#<digits>` (`{}`); use --branch",
+        line.trim()
+    ))
+}
+
+/// The default log directory: `<home>/.claude/projects/` plus the root of the
+/// main checkout (the parent of the git common directory) with `/` as `-`.
+pub(crate) fn logs_dir(common_git_dir: &Path, home: &Path) -> PathBuf {
+    let root = common_git_dir.parent().unwrap_or(common_git_dir);
+    let mangled = root.to_string_lossy().replace('/', "-");
+    home.join(".claude").join("projects").join(mangled)
+}
+
+fn read_text(path: &Path) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|e| format!("{}: cannot read: {e}", path.display()))
+}
+
+/// The entries of `dir` that are files named `*<suffix>`, sorted by name.
+fn files_ending(dir: &Path, suffix: &str) -> Result<Vec<PathBuf>, String> {
+    let entries =
+        std::fs::read_dir(dir).map_err(|e| format!("{}: cannot list: {e}", dir.display()))?;
+    let mut found = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("{}: cannot list: {e}", dir.display()))?;
+        let path = entry.path();
+        let named = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.ends_with(suffix));
+        if named && path.is_file() {
+            found.push(path);
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
+/// The `agentType` of a subagent's `.meta.json` (spec 4.2).
+fn agent_type(meta: &Path) -> Result<String, String> {
+    let text = read_text(meta)?;
+    let value: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("{}: not JSON: {e}", meta.display()))?;
+    value
+        .get("agentType")
+        .and_then(|v| v.as_str())
+        .map(String::from)
+        .ok_or_else(|| format!("{}: `agentType` missing or not a string", meta.display()))
+}
+
+/// Sums every session of `dir` (and its subagents) for `branch`.
+pub(crate) fn collect(dir: &Path, branch: &Branch) -> Result<Totals, String> {
+    let mut acc = Acc::default();
+    for session in files_ending(dir, ".jsonl")? {
+        let text = read_text(&session)?;
+        acc.add_text("main", &session.display().to_string(), &text, branch)?;
+        let Some(stem) = session.file_stem() else {
+            continue;
+        };
+        let subagents = dir.join(stem).join("subagents");
+        if !subagents.is_dir() {
+            continue;
+        }
+        for sub in files_ending(&subagents, ".jsonl")? {
+            let is_agent = sub
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("agent-"));
+            if !is_agent {
+                continue;
+            }
+            let meta = sub.with_extension("meta.json");
+            let role = agent_type(&meta)?;
+            let text = read_text(&sub)?;
+            acc.add_text(&role, &sub.display().to_string(), &text, branch)?;
+        }
+    }
+    acc.finish()
+}
+
+/// The one folder `docs/chunks/<number>-*` of the checkout at `root`.
+fn chunk_folder(root: &Path, number: &str) -> Result<PathBuf, String> {
+    let chunks = root.join("docs").join("chunks");
+    let prefix = format!("{number}-");
+    let mut found: Vec<PathBuf> = std::fs::read_dir(&chunks)
+        .map_err(|e| format!("{}: cannot list: {e}", chunks.display()))?
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_dir()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with(&prefix))
+        })
+        .collect();
+    found.sort();
+    match found.len() {
+        1 => Ok(found.remove(0)),
+        0 => Err(format!("no folder docs/chunks/{prefix}* found")),
+        _ => Err(format!("more than one folder docs/chunks/{prefix}*")),
+    }
+}
+
+/// `cargo xtask tokens <number> [--branch <name>] [--logs <dir>]`.
+pub(crate) fn run(number: &str, branch: Option<&str>, logs: Option<&str>) -> Result<(), String> {
+    let root = crate::metrics::repository_root()?;
+    let folder = chunk_folder(&root, number)?;
+    let branch = if let Some(name) = branch {
+        Branch::Exact(name.to_string())
+    } else {
+        let spec = folder.join("spec.md");
+        Branch::Prefix(parse_issue(&read_text(&spec)?)?)
+    };
+    let dir = if let Some(dir) = logs {
+        PathBuf::from(dir)
+    } else {
+        let home = std::env::var_os("HOME")
+            .ok_or("HOME is not set; name the log directory with --logs")?;
+        let args = ["rev-parse", "--path-format=absolute", "--git-common-dir"]
+            .map(String::from)
+            .to_vec();
+        let out = crate::metrics::git_command(&root, &args)
+            .output()
+            .map_err(|e| format!("cannot run git: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "`git rev-parse --git-common-dir` failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let common = String::from_utf8_lossy(&out.stdout);
+        logs_dir(Path::new(common.trim_end()), Path::new(&home))
+    };
+    let totals = collect(&dir, &branch)?;
+    print!("{}", render(&totals));
+    eprintln!("totals are a snapshot of the logs when this ran; sessions still open can add more");
+    Ok(())
 }
 
 #[cfg(test)]
@@ -488,5 +645,115 @@ mod tests {
             v["tokens"]["main"]["mod-a"]["output"].as_integer(),
             Some(10)
         );
+    }
+
+    // ---- step 2: the command ----
+
+    use std::path::{Path, PathBuf};
+
+    fn tmp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("xtask-tokens-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn write(path: &Path, text: &str) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn parse_issue_takes_the_first_number_on_the_issue_line() {
+        let spec = "# t\n\n- **Status:** x #7\n- **Issue:** #13, the chunk issue (see #2)\n- **Other:** #99\n";
+        both(spec, |t| assert_eq!(parse_issue(t), Ok("13".to_string())));
+        for bad in [
+            "- **Issue:** none\n",
+            "- **Issue:** # 5 and #x\n",
+            "- **Status:** #5\n",
+            "",
+        ] {
+            both(bad, |t| assert!(parse_issue(t).is_err(), "{bad:?}"));
+        }
+    }
+
+    #[test]
+    fn logs_dir_mangles_the_main_checkout_root() {
+        assert_eq!(
+            logs_dir(Path::new("/a/b/.git"), Path::new("/h")),
+            PathBuf::from("/h/.claude/projects/-a-b")
+        );
+    }
+
+    #[test]
+    fn collect_reads_main_sessions_and_subagents() {
+        let dir = tmp("collect");
+        let main_line = |id: &str, n: u64| line(id, "mod-a", B, [n, 0, 0, 0]);
+        write(
+            &dir.join("s1.jsonl"),
+            &format!("{}\r\n{}\r\n", main_line("m1", 1), main_line("m2", 2)),
+        );
+        write(&dir.join("s2.jsonl"), &format!("{}\n", main_line("m3", 4)));
+        write(
+            &dir.join("s1/subagents/agent-x.jsonl"),
+            &format!("{}\n", line("a1", "mod-b", B, [100, 0, 0, 0])),
+        );
+        write(
+            &dir.join("s1/subagents/agent-x.meta.json"),
+            r#"{"agentType":"builder","model":"mod-b"}"#,
+        );
+        write(&dir.join("notes.json"), "not json at all");
+        write(&dir.join("s1/other.txt"), "x");
+        write(&dir.join("s1/subagents/stray.json"), "{");
+        std::fs::create_dir_all(dir.join("emptydir")).unwrap();
+        let totals = collect(&dir, &prefix()).unwrap();
+        assert_eq!(totals.len(), 2);
+        assert_eq!(totals[&("main".into(), "mod-a".into())].input, 7);
+        assert_eq!(totals[&("builder".into(), "mod-b".into())].input, 100);
+    }
+
+    #[test]
+    fn collect_needs_an_agent_type_for_every_subagent() {
+        for (name, meta) in [
+            ("nometa", None),
+            ("notype", Some(r#"{"model":"m"}"#)),
+            ("badtype", Some(r#"{"agentType":5}"#)),
+            ("badjson", Some("{")),
+        ] {
+            let dir = tmp(name);
+            write(
+                &dir.join("s1.jsonl"),
+                &format!("{}\n", line("m1", "mod-a", B, [1, 0, 0, 0])),
+            );
+            write(
+                &dir.join("s1/subagents/agent-x.jsonl"),
+                &format!("{}\n", line("a1", "mod-b", B, [1, 0, 0, 0])),
+            );
+            if let Some(meta) = meta {
+                write(&dir.join("s1/subagents/agent-x.meta.json"), meta);
+            }
+            let e = collect(&dir, &prefix()).expect_err(name);
+            assert!(e.contains("agent-x"), "{name}: {e}");
+        }
+    }
+
+    #[test]
+    fn collect_of_an_empty_or_missing_directory_is_the_no_match_error() {
+        let dir = tmp("empty");
+        assert!(
+            collect(&dir, &prefix())
+                .unwrap_err()
+                .contains("no matching")
+        );
+        let missing = dir.join("nope");
+        assert!(collect(&missing, &prefix()).is_err());
+    }
+
+    #[test]
+    fn a_line_error_names_the_file() {
+        let dir = tmp("badline");
+        write(&dir.join("s1.jsonl"), "x\n");
+        let e = collect(&dir, &prefix()).unwrap_err();
+        assert!(e.contains("s1.jsonl:1:"), "{e}");
     }
 }

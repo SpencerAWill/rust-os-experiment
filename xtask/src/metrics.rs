@@ -419,7 +419,7 @@ fn fetch_pr_args(n: u32) -> Vec<String> {
 
 /// The git command for `args` in `root`, without the caller's repository
 /// variables.
-fn git_command(root: &Path, args: &[String]) -> std::process::Command {
+pub(crate) fn git_command(root: &Path, args: &[String]) -> std::process::Command {
     let mut cmd = std::process::Command::new("git");
     cmd.arg("-C").arg(root).args(args);
     scrub_git_env(&mut cmd);
@@ -501,7 +501,7 @@ fn repository_root_args() -> Vec<String> {
     ["rev-parse", "--show-toplevel"].map(String::from).to_vec()
 }
 
-fn repository_root() -> Result<PathBuf, String> {
+pub(crate) fn repository_root() -> Result<PathBuf, String> {
     let mut cmd = std::process::Command::new("git");
     cmd.args(repository_root_args());
     scrub_git_env(&mut cmd);

@@ -22,6 +22,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 done Step 1: `tokens.rs` aggregation core with 18 tests (LF and CRLF); red first on `todo!()`, then green; seven mutations each caught by a named test.
 - 2026-12-06 decision `Branch::Prefix` holds only the issue digits (builds `chunk/<issue>-` itself); `tokens.rs` carries `#![cfg_attr(not(test), allow(dead_code))]` that step 2 must remove.
 - 2026-12-06 lesson? clippy `-D warnings` rejects unused items and `push_str(&format!(..))`, so a test-first stub step in `xtask` needs a temporary `cfg_attr(not(test), allow(dead_code))` and `write!` for string building.
+- 2026-12-06 done Step 2: `cargo xtask tokens` and its parser; 440 tests pass; empty logs dir exits 1 with the no-match error (checked by the main session); a run on the real logs printed TOML (tooling-16); five mutations caught.
+- 2026-12-06 decision `--branch` skips the `spec.md` read but the chunk folder must still exist; a flag value starting with `-` is refused.
+- 2026-12-06 surprise `clippy::single_match_else` rejects `match opt { Some => .., None => { long } }`; use `if let ... else`.
+- 2026-12-06 lesson? xtask-6: a mutation whose replacement still matches the same line is equivalent; check that each mutation changes behaviour on the test input.
 
 ## Metrics
 

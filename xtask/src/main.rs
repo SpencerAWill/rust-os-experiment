@@ -44,6 +44,11 @@ enum Command {
     Metrics {
         fetch: bool,
     },
+    Tokens {
+        number: String,
+        branch: Option<String>,
+        logs: Option<String>,
+    },
     GuardPush,
     Spike(SpikeCommand),
     Ci {
@@ -104,10 +109,49 @@ fn parse_spike(args: &[&str]) -> Result<SpikeCommand, String> {
     }
 }
 
+/// Parses what follows `tokens`: `<NNN> [--branch <name>] [--logs <dir>]`.
+fn parse_tokens(args: &[&str]) -> Result<Command, String> {
+    let mut number = None;
+    let mut branch = None;
+    let mut logs = None;
+    let mut rest = args.iter();
+    while let Some(&arg) = rest.next() {
+        let slot = match arg {
+            "--branch" => Some(&mut branch),
+            "--logs" => Some(&mut logs),
+            _ => None,
+        };
+        if let Some(slot) = slot {
+            if slot.is_some() {
+                return Err(format!("`{arg}` given twice"));
+            }
+            match rest.next() {
+                Some(&value) if !value.starts_with('-') => *slot = Some(value.to_string()),
+                _ => return Err(format!("`{arg}` needs a value")),
+            }
+        } else if arg.starts_with('-') {
+            return Err(format!("unknown flag `{arg}` for `tokens`"));
+        } else if number.is_some() {
+            return Err(format!("`tokens` takes one chunk number, got `{arg}` too"));
+        } else if arg.bytes().all(|b| b.is_ascii_digit()) {
+            number = Some(arg.to_string());
+        } else {
+            return Err(format!("`{arg}` is not a chunk number (digits only)"));
+        }
+    }
+    let number = number
+        .ok_or("`tokens` needs a chunk number: tokens <NNN> [--branch <name>] [--logs <dir>]")?;
+    Ok(Command::Tokens {
+        number,
+        branch,
+        logs,
+    })
+}
+
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, doctor, refs [--fetch], metrics [--fetch], spike run <topic> [--arch <arch>], spike check)"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, doctor, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check)"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -139,6 +183,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "metrics" => only(&["--fetch"]).map(|()| Command::Metrics {
             fetch: has("--fetch"),
         }),
+        "tokens" => parse_tokens(flags),
         "guard-push" => only(&[]).map(|()| Command::GuardPush),
         "spike" => parse_spike(flags).map(Command::Spike),
         "ci" => only(&["--quick"]).map(|()| Command::Ci {
@@ -273,6 +318,11 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::Doctor => doctor::run(),
         Command::Refs { fetch } => refs::run(*fetch),
         Command::Metrics { fetch } => metrics::run(*fetch),
+        Command::Tokens {
+            number,
+            branch,
+            logs,
+        } => tokens::run(number, branch.as_deref(), logs.as_deref()),
         // `main` runs this one directly, since it exits with a code other than 1.
         Command::GuardPush => Err("guard-push is run by `main`".to_string()),
         Command::Spike(SpikeCommand::Run { topic, arch }) => spike::run(topic, *arch),
@@ -382,6 +432,40 @@ mod tests {
         );
         assert!(parse(&["metrics", "--other"]).is_err());
         assert!(parse(&["metrics", "--fetch", "x"]).is_err());
+    }
+
+    #[test]
+    fn tokens_parses_number_and_value_flags() {
+        let tok = |number: &str, branch: Option<&str>, logs: Option<&str>| {
+            Ok(Command::Tokens {
+                number: number.to_string(),
+                branch: branch.map(String::from),
+                logs: logs.map(String::from),
+            })
+        };
+        assert_eq!(parse(&["tokens", "011"]), tok("011", None, None));
+        assert_eq!(
+            parse(&["tokens", "011", "--branch", "b", "--logs", "d"]),
+            tok("011", Some("b"), Some("d"))
+        );
+        assert_eq!(
+            parse(&["tokens", "--logs", "d", "011"]),
+            tok("011", None, Some("d"))
+        );
+        for bad in [
+            &["tokens"][..],
+            &["tokens", "01x"],
+            &["tokens", "--branch", "b"],
+            &["tokens", "011", "--bogus"],
+            &["tokens", "011", "--branch"],
+            &["tokens", "011", "--logs"],
+            &["tokens", "011", "--branch", "a", "--branch", "b"],
+            &["tokens", "011", "--logs", "a", "--logs", "b"],
+            &["tokens", "011", "012"],
+            &["tokens", "011", "--branch", "--logs", "d"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?} must be refused");
+        }
     }
 
     #[test]
