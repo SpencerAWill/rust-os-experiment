@@ -91,7 +91,7 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ### Step 10: ADR 0004 and the indexes (R7)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0004-privilege-model.md`, `docs/adr/README.md`, `docs/research/open-questions.md`, `docs/research/architecture-landscape.md` (Corrections pointer), `docs/roadmap.md` only if a goal changes
 - **Change:** the ADR (context, decision, consequences, what is given up, effect on S1 to S4, a plain-words summary first), `Accepted`. Then `grep -rn 'issues/3\|#3' docs .claude` for statements that said #3 was open (lesson docs-1) and update them; a row of every table that names the scope is re-applied (docs-5).
 - **Verify:** `cargo xtask check-docs`; the grep finds no stale line.

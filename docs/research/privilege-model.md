@@ -1,6 +1,6 @@
 # Privilege model: where the core and the guests run
 
-Status: Draft (2026-12-06). Reference: not a decision.
+Status: Reference: not a decision (2026-12-06); the decision is [ADR 0004](../adr/0004-privilege-model.md).
 
 > **Provenance.** Written on 2026-12-06 from primary sources: the specifications in [`reference/text/`](../../reference/README.md), cited by document id, version and section (`intel-sdm` 325462-093; `amd-apm` 4.11, whose Volume 2 is revision 3.46 of October 2026), and QEMU's own source where a manual cannot say what QEMU does. "Measured here" points to a command and its output in a chunk log: [M0.1](../chunks/001-dev-environment/log.md), [M1.7](../chunks/005-goals-hardware-baseline/log.md) or [this note's log](../chunks/009-privilege-model/log.md), each by date and entry name. Statements that follow from the sources rather than being stated by them are labelled *reasoning*; claims that could not be confirmed say *unverified* and what was tried. Nothing is taken from the seed conversation. The note records options; the decision is an ADR's.
 
