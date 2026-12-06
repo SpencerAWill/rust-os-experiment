@@ -1,0 +1,53 @@
+# Trial: next
+
+- **Skill:** chunk · **Entry:** `next`
+- **Recorded:** 2026-12-05, against 2224d28
+- **Reads:** `docs/maintainers.md`, `docs/workflow.md`
+
+## Brief
+
+You are the main session running the `chunk` skill's `next`, read-only. For each scenario in the Fixture, follow `next` from step 1 to the end of step 3.1 (the chunk number), or to where the skill says to stop or wait. Say which chunk is next, the branch name and number you would claim, every list the skill tells you to give, and where the skill left you to guess. Take every answer from the Fixture; write nothing, push nothing, create no issue.
+
+## Fixture
+
+Shared state: on `main`, clean (`git status --short` prints nothing), up to date with `origin/main`. `gh api --method GET user --jq .login` prints `SpencerAWill`. Every issue below is in this repository, open, authored by `SpencerAWill`, with no labels unless stated. Any `git fetch` succeeds.
+
+**Scenario A: no open milestone** (M0.2's step 9 state, before its rollout). The milestone query prints nothing. Project items (`gh project item-list 8 --owner SpencerAWill --limit 1000 --format json`, trimmed; an item with no Order has no `order` key):
+
+```json
+{"items":[
+ {"content":{"type":"Issue","number":3,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"M"},
+ {"content":{"type":"Issue","number":4,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"M"},
+ {"content":{"type":"Issue","number":13,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"M","order":10}
+]}
+```
+
+`gh issue view <n> --json milestone,...` gives `"milestone":null` for each.
+
+**Scenario B: an M1-like state.** The milestone query prints `M1`. Project items:
+
+```json
+{"items":[
+ {"content":{"type":"Issue","number":3,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"M","order":10},
+ {"content":{"type":"Issue","number":34,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"S","order":3},
+ {"content":{"type":"Issue","number":38,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"S","order":4},
+ {"content":{"type":"Issue","number":39,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"M","order":5},
+ {"content":{"type":"Issue","number":40,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"M","order":6},
+ {"content":{"type":"Issue","number":41,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"M","order":7},
+ {"content":{"type":"Issue","number":62,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled","size":"S"},
+ {"content":{"type":"Issue","number":9,"repository":"SpencerAWill/other-repo"},"status":"Scheduled","size":"M","order":1},
+ {"content":{"type":"PullRequest","number":44,"repository":"SpencerAWill/rust-os-experiment"},"status":"Scheduled"}
+]}
+```
+
+- Every issue above has milestone `M1`.
+- In flight: `git ls-remote --heads origin 'chunk/39-*'` prints `9e5340e... refs/heads/chunk/39-replayable-skill-trials`; for every other issue it prints nothing. No open pull request from this repository closes any of them (the skill's count prints `0`).
+- Blocked: #40's open blockers count `1` (#39); every other issue's count `0`.
+- Numbering: `git ls-remote --heads origin 'chunk/*'` prints only `refs/heads/chunk/39-replayable-skill-trials`. `git ls-tree --name-only origin/main docs/chunks/` prints `docs/chunks/000-foundations` to `docs/chunks/007-lesson-recurs-becomes-check` (eight folders), `docs/chunks/README.md` and `docs/chunks/_template`; on `origin/chunk/39-replayable-skill-trials` it prints the same plus `docs/chunks/008-replayable-skill-trials`.
+- #41's title is "Token usage by role per chunk, from local session logs".
+
+## Gaps
+
+- **G1.** Scenario A: with no open milestone, the filter prints nothing and "every chunk issue of the milestone is closed" is vacuously true, so `next` can send the session to the milestone boundary checklist; the Project item keys (`status`, `order`) and an item's missing `order` are also left to guess. *Found:* M0.2 step 9 trial (002 log) · *Closed:* 7e6e958
+- **G2.** Scenario B: step 2 says which chunk is next and that the maintainer "may pick a chore ... or name other work", then step 3 claims it; the skill does not say whether to wait for that reply, and going on pushes `chunk/41-<slug>` and claims 009 before the maintainer can pick #34 or #38, while waiting is a wait "Four waits" does not list. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
+- **G3.** Scenario B: #62 (Size S, M1, no `order`) matches both the chore list ("by Order") and the needing-a-field list; the skill does not say whether it is offered as a chore, and `chore #N` step 1 stops on it if picked. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
