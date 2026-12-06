@@ -88,7 +88,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ## 3. Final verification
 
-`typos` over the chunk folder (docs-4), then `cargo xtask ci` on the last commit, logged with its hash (specs-4). The PR description says `Closes #39` and `Closes #55`. The spec's §9 checklist. Stage 5 replays every chunk trial at the final commit, since the diff touches `.claude/skills/chunk/`; that run covers 008-R6's `HEAD` half on the final commit.
+`typos` over the chunk folder (docs-4), then `cargo xtask ci` on the last commit, logged with its hash (specs-4). The PR description says `Closes #39` and `Closes #55`. The spec's §9 checklist. Stage 5 replays every chunk trial at the final commit, since the diff touches `.claude/skills/chunk/`; that run covers 008-R6's `HEAD` half (logged at 4d146b8, the last replay after a change to the chunk skill).
 
 ## 4. Lessons
 
@@ -113,7 +113,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 - **Step 1 to step 2:** the `.claude/README.md` Contents entry for trial directories moves to step 2, as the wildcard `skills/*/trials/`: `check-docs` rejects a Contents entry that matches no tracked path, and none exists until step 2.
 - **Step 2:** the trial's `**Reads:**` adds `docs/workflow.md` to the plan's two paths, since it holds the Size rule that makes an issue a chore.
-- **Step 3, 008-R6:** "each gap" is read as the M0.2 findings G1 to G11 and the closed G12; G13, found in round 1 at 2224d28, is `open` by definition and reported `still open` at both revisions (log, step 3 round 1 decision). The final-commit half ran in stage 5 at 106eca9: G1 to G12 closed, G13 still open.
+- **Step 3, 008-R6:** "each gap" is read as the M0.2 findings G1 to G11 and the closed G12; G13, found in round 1 at 2224d28, is `open` by definition and reported `still open` at both revisions (log, step 3 round 1 decision). The final-commit half ran in stage 5 at 106eca9, again at 5da722f and last at 4d146b8 (after `f306329`, the last change to the chunk skill's text; later commits touch only trial gaps and `log.md`): G1 to G12 closed, G13 still open each time.
 - **Step 4:** committed as `docs: add trials for next, grill, triage and lessons-refresh (#39)`, not the planned message.
 - **Step 5:** the verify "the grep finds all four files" found three; `stages/3-plan.md` says "runs its trial", not the agent name, and was checked by reading.
 - **Step 6, beyond §4.3:** the review-replay trial's gaps made the stage 5 text more specific than §4.3: a fixed gap is recorded in the next commit, `docs: record trial gaps (#<issue>)`, not "the same commit as the fix or the next one" (G2, G5; for a chore, a `docs:` commit on its branch); a reopened gap fixed again gets a new `G<k>` "regression of G<j>" (G1); and a commit that only adds gap bullets or `*Closed:*` values does not replay, although §4.3 replays any trial-only change (G4).
