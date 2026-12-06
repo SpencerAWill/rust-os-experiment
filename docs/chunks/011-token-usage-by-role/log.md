@@ -19,6 +19,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 done Spec approved by the maintainer; status Accepted.
 - 2026-12-06 done Plan written (5 steps: three builder, two main session); every requirement R1 to R9 has a step; added lessons: none beyond stage 1's.
 
+- 2026-12-06 done Step 1: `tokens.rs` aggregation core with 18 tests (LF and CRLF); red first on `todo!()`, then green; seven mutations each caught by a named test.
+- 2026-12-06 decision `Branch::Prefix` holds only the issue digits (builds `chunk/<issue>-` itself); `tokens.rs` carries `#![cfg_attr(not(test), allow(dead_code))]` that step 2 must remove.
+- 2026-12-06 lesson? clippy `-D warnings` rejects unused items and `push_str(&format!(..))`, so a test-first stub step in `xtask` needs a temporary `cfg_attr(not(test), allow(dead_code))` and `write!` for string building.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). -->

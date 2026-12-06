@@ -14,6 +14,7 @@ mod metrics;
 mod qemu;
 mod refs;
 mod spike;
+mod tokens;
 
 use std::process::ExitCode;
 
