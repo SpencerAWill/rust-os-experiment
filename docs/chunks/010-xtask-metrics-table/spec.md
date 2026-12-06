@@ -23,7 +23,7 @@ Non-goals: token usage (#41); active (non-idle) time; writing or fixing any `log
 
 ### 4.1 Command line
 
-`cargo xtask metrics [--fetch]`. `--fetch` runs `git fetch origin` for each merged chunk's `pull/<n>/head` ref that is not yet local (needs the network; the plain command is offline). Any other argument is an error. The output goes to stdout, so it can be piped.
+`cargo xtask metrics [--fetch]`. `--fetch` fetches `origin main` and each merged chunk's `pull/<n>/head` ref that is not yet local (needs the network; the plain command is offline). Any other argument is an error. The output goes to stdout, so it can be piped.
 
 ### 4.2 Review counts (from `log.md`)
 
@@ -35,16 +35,18 @@ The commit list of a chunk is, in order of preference: (a) `refs/pull/<n>/head` 
 
 Stage ends are found by subject, with the table in code `STAGES`, each an anchored pattern over the subject with its ` (#<issue>)` suffix removed:
 
-| Stage | Ends at the last commit whose subject matches |
-|---|---|
-| spec (brainstorm and grill) | `docs: accept the .* spec` |
-| plan | `docs: add the .* plan` |
-| work | the last commit before the simplify commit that is not a `docs:` log or lessons commit (the last step commit) |
-| review | `refactor: simplify` is review's start; review ends at the last `fix:` or `docs: record the lessons` predecessor, i.e. the commit before the lessons commit |
-| compound | `docs: record the lessons of chunk` |
-| close-out | `docs: close out chunk` |
+| Stage | Starts at | Ends at |
+|---|---|---|
+| spec (brainstorm, grill) | `docs: start chunk` | `docs: accept the .* spec` |
+| plan | spec's end | `docs: add the .* plan` |
+| work | plan's end | the commit just before `refactor: simplify` |
+| review | work's end | the commit just before `docs: record the lessons of chunk` |
+| compound | review's end | `docs: record the lessons of chunk` |
+| close-out | compound's end | `docs: close out chunk` |
 
-Each stage's duration is its end time minus the previous stage's end time; the first stage starts at the chunk's claim commit (`docs: start chunk`). The first-listed stage that cannot be found prints `-`, and so does the stage after it (its start is unknown); the later stages are measured from the last found end. Two waits are separate columns, not part of any stage: **plan pause**, from the plan commit to the first step commit; **go-ahead**, from the close-out commit to the merge (the squash commit on `main` whose subject ends ` (#<n>)`, found by the PR number). The spec-approval wait is inside spec and cannot be separated; the output's footer says so.
+Subjects are compared after removing every trailing ` (#<n>)` suffix. If a pattern matches several commits, the last one counts. If no `refactor: simplify` commit exists (the simplify pass changed nothing), work and review are `-`.
+
+A stage's duration is its end time minus its start time. A stage whose start or end cannot be found prints `-`; it never borrows another commit. Two waits get their own columns: **plan pause**, from the plan commit to the first step commit; **go-ahead**, from the close-out commit to the merge (the squash commit on `main` whose subject ends ` (#<n>)`, found by the PR number). The plan pause is an "of which" part of work (work starts at the plan commit), not extra time. The spec-approval wait is inside spec and the pause before review is inside review; neither can be separated, and the footer says so *(main session's call)*. The merge is found on `origin/main`, first-parent: the commit whose subject ends ` (#<n>)`, or is `Merge pull request #<n> from ...` (chunks 000 to 004 predate squash merges). The close-out subject `docs: close out chunk <NNN>` is not defined in `stages/7-close-out.md`; this chunk matches it as practised (chunks 007 to 009) and changes no process file, so a chunk that deviates prints `-` *(main session's call)*.
 
 Durations print as `1h05m`, `12m`, `3d02h`, or `-`.
 
@@ -57,9 +59,10 @@ A plain-text table, columns separated by two spaces, left-aligned chunk id then 
 - **010-R1** `metrics` MUST print one row per `docs/chunks/<NNN>-*` folder, ordered by number.
 - **010-R2** The review columns MUST come from the chunk's `## Metrics` TOML block; an absent block or key MUST print `-`, not `0`.
 - **010-R3** A backfilled block MUST be marked in its row.
+- **010-R2a** For a kind with `rounds.<kind> = 0`, a missing `[findings.<kind>]` counts as 0 findings (*main session's call*). For any other kind (rounds above 0 or not recorded) a missing table makes the findings columns `-`, and a note names the kind.
 - **010-R4** Stage durations MUST be computed from commit committer dates and the subject table of §4.3; an unmatched stage MUST print `-` and MUST NOT be estimated.
 - **010-R5** The plan pause and the go-ahead wait MUST be reported in their own columns, and the footer MUST say the spec-approval wait is inside the spec stage.
-- **010-R6** Without `--fetch`, `metrics` MUST NOT use the network; with it, it MUST fetch only `pull/<n>/head` refs from `origin`.
+- **010-R6** Without `--fetch`, `metrics` MUST NOT use the network; with it, it MUST fetch only `main` and `pull/<n>/head` refs from `origin`.
 - **010-R7** The command MUST be read-only: it MUST NOT write to the repository, its refs apart from the fetched `pull/<n>/head` refs, or any file.
 - **010-R8** `metrics` MUST exit non-zero only for a usage error or when it cannot run git or read `docs/chunks/`; unreadable per-chunk data is a note, not a failure.
 - **010-R9** `xtask/README.md` MUST list the command; no existing check changes.
