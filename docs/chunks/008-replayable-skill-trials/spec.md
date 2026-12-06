@@ -1,6 +1,6 @@
 # 008: Replayable skill trials
 
-- **Status:** Draft (2026-12-05).
+- **Status:** Accepted (2026-12-05).
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions; this chunk is process work scheduled in it) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #39 (also closes #55, the follow-up that enforces lesson tooling-7)
 - **Estimated size:** about 450 changed lines, excluding tests
