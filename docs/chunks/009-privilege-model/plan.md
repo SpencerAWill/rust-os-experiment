@@ -69,7 +69,7 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ### Step 7: note, fit against the goals (R3, R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§7); `docs/research/open-questions.md` is edited in step 10, not here
 - **Change:** each option against S1 to S4 and role 2 (helps, hinders, rules out, neutral, with the reason); each item of [open-questions.md](../../research/open-questions.md) and [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md) assigned to #3, answered or deferred with a named chunk; the decision criteria of spec §4.4 applied, ending with a recommendation labelled as reasoning.
 - **Commit:** `docs(research): privilege model, fit against the goals (#3)`
