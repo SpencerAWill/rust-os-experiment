@@ -1,5 +1,5 @@
 //! aarch64: option A (core at EL1, guest at EL0, stage-1 tables) or option B (core at EL2, guest
-//! at EL1, stage-2 tables), chosen from `CurrentEL` at entry.
+//! at EL1, stage-2 tables), chosen by the `el2` feature; check 1 requires `CurrentEL` to match.
 //!
 //! The guest is a few instructions in the `.guest` section: call the core (`svc` for A, `hvc` for
 //! B), load from an address the core did not map, then loop forever. The core runs the four checks
@@ -234,7 +234,7 @@ extern "C" fn entry_rust() -> ! {
     }
     wr!("vbar", core::ptr::addr_of!(vectors) as u64);
     isb();
-    put_str(if level == 2 { "mode: option B, core at EL" } else { "mode: option A, core at EL" });
+    put_str(if cfg!(feature = "el2") { "mode: option B, core at EL" } else { "mode: option A, core at EL" });
     put_byte(b'0' + level as u8);
     put_str("\n");
     let want = if cfg!(feature = "el2") { 2 } else { 1 };

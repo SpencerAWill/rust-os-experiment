@@ -14,8 +14,8 @@ hext = []
 el2 = []
 
 # Option A: the core at EL1, the guest at EL0 (stage 1 only). Option B (feature `el2`): the core at
-# EL2, the guest at EL1 behind stage-2 tables. The binary runs the option the code at entry finds
-# from CurrentEL, and check 1 fails if that differs from the feature's option.
+# EL2, the guest at EL1 behind stage-2 tables. The `el2` feature picks the option; the binary still
+# probes CurrentEL at entry, and check 1 fails if the probe differs from the feature's option.
 # All runs pin GICv3 so the interrupt controller does not depend on QEMU's default.
 
 [[package.metadata.spike.run]]
