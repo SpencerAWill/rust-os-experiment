@@ -11,7 +11,7 @@ Because domains run side by side, compatibility can live in its own domain or pe
 | WebAssembly (WASI) | Embed a Rust Wasm runtime as a service or library OS; implement the WASI calls on our rings | Days to weeks | Many existing programs compile to it; sandboxed; no native binaries |
 | Source compatibility | Port a small C library (musl, newlib) and add a Rust `std` target whose `File`, `TcpStream` and threads map to our capabilities and rings | Weeks to months | Recompiled programs become native; needs source |
 | Linux system-call personality | Catch Linux system calls and translate them (as WSL 1, FreeBSD's Linuxulator, Fuchsia's Starnix) | Months | Runs unmodified binaries; `fork`, file descriptors and `epoll` are hard to map |
-| Paravirtualized Linux domain | Run a small Linux in one domain, talking over shared rings (as Qubes OS, ChromeOS Crostini) | Shortest path to full compatibility | Depends on the virtualization model chosen in [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3) |
+| Paravirtualized Linux domain | Run a small Linux in one domain, talking over shared rings (as Qubes OS, ChromeOS Crostini) | Shortest path to full compatibility | Depends on the privilege model, decided in [ADR 0004](../adr/0004-privilege-model.md): guests run in user mode, so a Linux domain would be a library OS |
 
 Expected speed, as claimed: CPU-bound programs near native; I/O-heavy programs written against blocking POSIX calls do not get faster through an adapter, only when rewritten for the rings.
 
