@@ -19,6 +19,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-06 done plan written (8 steps); lessons unchanged: the plan names no path beyond the spec's list except `docs/research/README.md` and `spikes/README.md`, both under paths already searched.
 
+- 2026-12-06 done step 1: aarch64 spike, 197 lines of Rust and asm, built by a builder; I re-ran it: `aarch64-el2-tcg` passes 1a and 1b and prints SPIKE DONE.
+- 2026-12-06 surprise `aarch64-el2-hvf` enters EL2 and passes 1a, but 1b fails: `CHECK 1b FAIL: no interrupt; CNTP_CTL_EL0 = 0x5` (timer fired, PPI 30 never reached EL1); the virtual timer (PPI 27) failed the same way once by hand. Cause unmeasured: HVF routing or GICv2 (`-M virt,virtualization=on` realises `arm,cortex-a15-gic`, read from the dtb); GICv3 not tried.
+- 2026-12-06 lesson? `virt` with `virtualization=on` gets a GICv2 by default on this QEMU; read the dtb before assuming GICv3.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

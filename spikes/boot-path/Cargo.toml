@@ -1,0 +1,31 @@
+[package]
+name = "boot-path"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Spike: the boot-path points ADR 0004 assigns to chunk #4 (EL2 entry on aarch64) on QEMU"
+
+[features]
+# aarch64 only: the run's option is "entered at EL2". The entry code fails the run when
+# CurrentEL is not 2 (and, without the feature, does nothing).
+el2 = []
+
+# The default interrupt controller of `virt` is GICv2 (read from the realised devicetree, QEMU
+# 11.1.3: `arm,cortex-a15-gic`), so no `gic-version` is pinned.
+
+[[package.metadata.spike.run]]
+name = "aarch64-el2-tcg"
+arch = "aarch64"
+qemu = ["-M", "virt,virtualization=on", "-cpu", "max", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["el2"]
+
+[[package.metadata.spike.run]]
+name = "aarch64-el2-hvf"
+arch = "aarch64"
+qemu = ["-M", "virt,virtualization=on", "-cpu", "host", "-accel", "hvf"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["el2"]

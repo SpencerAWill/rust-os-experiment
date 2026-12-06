@@ -21,7 +21,7 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 ### Step 1: spike, aarch64 (R5, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/boot-path/{Cargo.toml,Cargo.lock,build.rs,link-aarch64.ld,src/main.rs,src/aarch64.rs,README.md}`
 - **Test first:** with only the skeleton (entry code, UART, the `CurrentEL` line) `cargo xtask spike run boot-path --arch aarch64` prints the EL and no `CHECK` lines and no `SPIKE DONE`: the run fails on the marker for that reason. Then add check 1(a), then 1(b).
 - **Change:** runs `aarch64-el2-tcg` and `aarch64-el2-hvf` as in the Approach: EL2 entry code, `HCR_EL2` and `CNTHCTL_EL2` setup, `eret` to EL1, an EL2 vector table whose stub handles `hvc` from EL1, and at EL1 an `hvc` and a physical timer interrupt. The README records each check's cut state.
@@ -97,4 +97,4 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 ## 5. Deviations
 
-None
+- Step 1: `aarch64-el2-hvf` passes check 1a but fails 1b (the EL1 timer PPI never arrives under HVF), so `spike run boot-path --arch aarch64` exits non-zero. Kept as a finding (the plan says an HVF refusal is one); the cause is unmeasured (GICv3 not tried).
