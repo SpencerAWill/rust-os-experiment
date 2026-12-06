@@ -1,6 +1,6 @@
 # 009: Where do the exokernel and the microkernels run?
 
-- **Status:** Draft (2026-12-06)
+- **Status:** Accepted (2026-12-06)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (the goals it is judged against are [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)) · **Decides:** ADR 0004 (privilege model)
 - **Issue:** #3, the chunk issue (the pull request closes it)
 - **Estimated size:** about 700 changed lines of documents and about 500 lines of spike code (estimates, not limits)
