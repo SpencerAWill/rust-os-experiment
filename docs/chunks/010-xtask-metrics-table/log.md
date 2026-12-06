@@ -24,6 +24,12 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 lesson? the spec's §4.3 subject patterns were prefixes of real subjects: check patterns against real subjects (specs-6 already covers it).
 
 
+- 2026-12-06 done step 3: `metrics::run`, git layer, table, footer, `Command::Metrics`; 34 metrics tests; 8 mutations killed (two survived until tests were added); `cargo xtask ci --quick` green; `cargo xtask metrics` exits 0 with a row for 000 to 010. Stage times are `-` for merged chunks until `--fetch` (no PR refs local).
+- 2026-12-06 decision a failed `git fetch` under `--fetch` is a stderr warning, not a failure (R8). Living status = walk from HEAD, Historical = `refs/pull/<n>/head`; both walk first-parent back to the last `docs: start chunk <NNN>`; if absent, stage columns `-` with a note. Go-ahead = oldest first-parent commit on origin/main matching the PR number.
+- 2026-12-06 surprise `GIT_COMMITTER_DATE=99999 +0000` is rejected by git; use `@<secs> +0000`. Fixture stage commits must sit on a branch, not main's first-parent, or the go-ahead matches them.
+- 2026-12-06 lesson? fixture repos for git-date logic: `@epoch +0000` dates, stage commits branched off main (candidate; compare with xtask-6 before adding).
+
+
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). -->
 
 ```toml

@@ -3,8 +3,7 @@
 //! This part reads the `## Metrics` block of a chunk's `log.md` (010 spec
 //! section 4.2). Everything here is a pure function over a string.
 
-// Step 1 of 010: nothing calls the parser until the command is wired in.
-#![allow(dead_code)]
+use std::path::{Path, PathBuf};
 
 use toml::{Table, Value};
 
@@ -249,6 +248,374 @@ pub(crate) fn format_duration(secs: Option<i64>) -> String {
     } else {
         format!("{minutes}m")
     }
+}
+
+/// Time of the close-out commit, for the go-ahead wait.
+fn close_time(commits: &[Commit]) -> Option<i64> {
+    last_match(commits, CLOSE).map(|i| commits[i].time)
+}
+
+// ---- the git layer (010 spec 4.3, 4.1) ----
+
+/// Where a chunk's commits come from.
+#[derive(Debug, PartialEq, Eq)]
+enum Source {
+    /// The pull request named by `Historical: PR #<n>`.
+    Pr(u32),
+    /// A `Living` log: the checkout's `HEAD`.
+    Open,
+}
+
+/// The source named by the log's `Status:` line.
+fn status_source(text: &str) -> Option<Source> {
+    let status = text
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("- **Status:**"))?
+        .trim();
+    if status.starts_with("Living") {
+        return Some(Source::Open);
+    }
+    let rest = status.strip_prefix("Historical: PR #")?;
+    let end = rest.bytes().position(|b| !b.is_ascii_digit())?;
+    rest[..end].parse().ok().map(Source::Pr)
+}
+
+/// The local ref of a pull request head; `n` is a parsed number, never log text.
+fn pr_ref(n: u32) -> String {
+    format!("refs/pull/{n}/head")
+}
+
+fn log_args(rev: &str) -> Vec<String> {
+    [
+        "log",
+        "--first-parent",
+        "--reverse",
+        "--format=%ct%x09%s",
+        rev,
+        "--",
+    ]
+    .map(String::from)
+    .to_vec()
+}
+
+fn verify_args(rev: &str) -> Vec<String> {
+    ["rev-parse", "--verify", "--quiet", rev]
+        .map(String::from)
+        .to_vec()
+}
+
+fn fetch_main_args() -> Vec<String> {
+    ["fetch", "--", "origin", "main"].map(String::from).to_vec()
+}
+
+fn fetch_pr_args(n: u32) -> Vec<String> {
+    vec![
+        "fetch".to_string(),
+        "--".to_string(),
+        "origin".to_string(),
+        format!("pull/{n}/head:{}", pr_ref(n)),
+    ]
+}
+
+/// Runs git in `root`. `Err` only when git cannot be run; `Ok(None)` when it
+/// exits non-zero (an unknown ref, say), which callers treat as "not there".
+fn git(root: &Path, args: &[String]) -> Result<Option<String>, String> {
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .output()
+        .map_err(|e| format!("cannot run git: {e}"))?;
+    if !out.status.success() {
+        return Ok(None);
+    }
+    Ok(Some(String::from_utf8_lossy(&out.stdout).into_owned()))
+}
+
+fn parse_commits(text: &str) -> Vec<Commit> {
+    text.lines()
+        .filter_map(|line| {
+            let (time, subject) = line.split_once('\t')?;
+            Some(Commit {
+                time: time.parse().ok()?,
+                subject: subject.to_string(),
+            })
+        })
+        .collect()
+}
+
+/// First-parent commits reachable from `rev`, oldest first; `None` if `rev`
+/// does not exist.
+fn log_commits(root: &Path, rev: &str) -> Result<Option<Vec<Commit>>, String> {
+    Ok(git(root, &log_args(rev))?.map(|text| parse_commits(&text)))
+}
+
+/// The commits from the last `docs: start chunk <number>` on. Ending the walk
+/// at the claim commit makes the merge base irrelevant.
+fn from_start(commits: &[Commit], number: &str) -> Option<Vec<Commit>> {
+    let want = format!("docs: start chunk {number}");
+    let i = commits
+        .iter()
+        .rposition(|c| strip_issue(&c.subject) == want)?;
+    Some(commits[i..].to_vec())
+}
+
+/// Time of the commit that merged pull request `n` (oldest match): a subject
+/// ending ` (#n)` or `Merge pull request #n from ...`.
+fn merge_time(main: &[Commit], n: u32) -> Option<i64> {
+    let suffix = format!(" (#{n})");
+    let merge = format!("Merge pull request #{n} from ");
+    main.iter()
+        .find(|c| {
+            let s = c.subject.trim_end();
+            s.ends_with(&suffix) || s.starts_with(&merge)
+        })
+        .map(|c| c.time)
+}
+
+fn repository_root() -> Result<PathBuf, String> {
+    let out = std::process::Command::new("git")
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .map_err(|e| format!("cannot run git: {e}"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "`git rev-parse --show-toplevel` failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    Ok(PathBuf::from(
+        String::from_utf8_lossy(&out.stdout).trim_end(),
+    ))
+}
+
+// ---- chunks, rows and the table ----
+
+struct Chunk {
+    /// Folder name, `NNN-slug`.
+    id: String,
+    /// The `NNN` part, as written.
+    number: String,
+    dir: PathBuf,
+}
+
+/// The `docs/chunks/<NNN>-*` folders, in number order (010-R1).
+fn list_chunks(root: &Path) -> Result<Vec<Chunk>, String> {
+    let dir = root.join("docs/chunks");
+    let entries =
+        std::fs::read_dir(&dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
+    let mut chunks = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
+        let path = entry.path();
+        let id = entry.file_name().to_string_lossy().into_owned();
+        let Some((number, _)) = id.split_once('-') else {
+            continue;
+        };
+        if path.is_dir() && !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()) {
+            chunks.push(Chunk {
+                number: number.to_string(),
+                id,
+                dir: path,
+            });
+        }
+    }
+    chunks.sort_by(|a, b| {
+        let key = |c: &Chunk| (c.number.parse::<u64>().unwrap_or(u64::MAX), c.id.clone());
+        key(a).cmp(&key(b))
+    });
+    Ok(chunks)
+}
+
+const HEADER: [&str; 16] = [
+    "chunk",
+    "rounds",
+    "blocker",
+    "should_fix",
+    "nit",
+    "lessons",
+    "simplify",
+    "spec",
+    "plan",
+    "work",
+    "review",
+    "compound",
+    "close-out",
+    "work+review",
+    "plan-pause",
+    "go-ahead",
+];
+
+const FOOTER: &str = "\
+`-`: not recorded or not found, never estimated. `*`: counts reconstructed (backfilled).
+Times are differences of commit committer dates.
+work+review runs from the plan commit to the commit before the lessons commit.
+The plan pause (plan commit to the first step commit) is part of work, not extra time.
+The spec-approval wait is inside spec; the pause before review is inside review.
+go-ahead runs from the close-out commit to the merge on origin/main.";
+
+fn count_cell(n: Option<u32>) -> String {
+    n.map_or_else(|| "-".to_string(), |n| n.to_string())
+}
+
+/// One row (without the id) plus notes for `chunk`.
+fn chunk_row(
+    root: &Path,
+    main: &[Commit],
+    chunk: &Chunk,
+    notes: &mut Vec<String>,
+) -> Result<(String, Vec<String>), String> {
+    let mut note = |text: String| notes.push(format!("{}: {text}", chunk.id));
+    let log = std::fs::read_to_string(chunk.dir.join("log.md"));
+    let (metrics, source) = match &log {
+        Ok(text) => (parse_log(text), status_source(text)),
+        Err(e) => {
+            note(format!("no log.md ({e})"));
+            (LogMetrics::default(), None)
+        }
+    };
+    for n in &metrics.notes {
+        note(n.clone());
+    }
+
+    let mut commits = Vec::new();
+    let mut merged = None;
+    match source {
+        Some(Source::Pr(n)) => {
+            match log_commits(root, &pr_ref(n))? {
+                Some(all) => commits = from_start(&all, &chunk.number).unwrap_or_default(),
+                None => note(format!("{} is not local (run with --fetch)", pr_ref(n))),
+            }
+            merged = merge_time(main, n);
+        }
+        Some(Source::Open) => {
+            if let Some(all) = log_commits(root, "HEAD")? {
+                commits = from_start(&all, &chunk.number).unwrap_or_default();
+            }
+        }
+        None if log.is_ok() => note("the status line names no PR and is not Living".to_string()),
+        None => {}
+    }
+    if commits.is_empty() && source.is_some() && log.is_ok() {
+        note(format!(
+            "no `docs: start chunk {}` commit found: stage times are `-`",
+            chunk.number
+        ));
+    }
+
+    let t = stage_times(&commits);
+    let go_ahead = merged.and_then(|m| close_time(&commits).map(|c| m - c));
+    let d = format_duration;
+    let mut cells: Vec<String> = [
+        metrics.rounds,
+        metrics.blocker,
+        metrics.should_fix,
+        metrics.nit,
+        metrics.lesson_covered,
+        metrics.simplify_lines,
+    ]
+    .map(count_cell)
+    .to_vec();
+    cells.extend(
+        [
+            t.spec,
+            t.plan,
+            t.work,
+            t.review,
+            t.compound,
+            t.close_out,
+            t.work_review,
+            t.plan_pause,
+            go_ahead,
+        ]
+        .map(d),
+    );
+    let id = if metrics.backfilled {
+        format!("{}*", chunk.id)
+    } else {
+        chunk.id.clone()
+    };
+    Ok((id, cells))
+}
+
+/// The whole table, notes and footer, as text (010-R1, R8).
+pub(crate) fn report(root: &Path) -> Result<String, String> {
+    let chunks = list_chunks(root)?;
+    let main = log_commits(root, "refs/remotes/origin/main")?.unwrap_or_default();
+    let mut notes = Vec::new();
+    let mut table = vec![HEADER.map(String::from).to_vec()];
+    for chunk in &chunks {
+        let (id, cells) = chunk_row(root, &main, chunk, &mut notes)?;
+        table.push(std::iter::once(id).chain(cells).collect());
+    }
+    let widths: Vec<usize> = (0..HEADER.len())
+        .map(|i| table.iter().map(|r| r[i].len()).max().unwrap_or(0))
+        .collect();
+    let mut out = String::new();
+    for row in &table {
+        let line: Vec<String> = row
+            .iter()
+            .zip(&widths)
+            .enumerate()
+            .map(|(i, (cell, &w))| {
+                if i == 0 {
+                    format!("{cell:<w$}")
+                } else {
+                    format!("{cell:>w$}")
+                }
+            })
+            .collect();
+        out.push_str(line.join("  ").trim_end());
+        out.push('\n');
+    }
+    if !notes.is_empty() {
+        out.push_str("\nnotes:\n");
+        for n in &notes {
+            out.push_str("  ");
+            out.push_str(n);
+            out.push('\n');
+        }
+    }
+    out.push('\n');
+    out.push_str(FOOTER);
+    out.push('\n');
+    Ok(out)
+}
+
+/// `--fetch`: `origin main`, then each merged chunk's PR head not yet local.
+/// A failed fetch is a warning, not a failure (010-R8).
+fn fetch(root: &Path) -> Result<(), String> {
+    let run = |args: Vec<String>| -> Result<(), String> {
+        if git(root, &args)?.is_none() {
+            eprintln!(
+                "xtask: `git {}` failed; continuing without it",
+                args.join(" ")
+            );
+        }
+        Ok(())
+    };
+    run(fetch_main_args())?;
+    for chunk in list_chunks(root)? {
+        let Ok(text) = std::fs::read_to_string(chunk.dir.join("log.md")) else {
+            continue;
+        };
+        if let Some(Source::Pr(n)) = status_source(&text)
+            && git(root, &verify_args(&pr_ref(n)))?.is_none()
+        {
+            run(fetch_pr_args(n))?;
+        }
+    }
+    Ok(())
+}
+
+/// `cargo xtask metrics [--fetch]`.
+pub(crate) fn run(fetch_first: bool) -> Result<(), String> {
+    let root = repository_root()?;
+    if fetch_first {
+        fetch(&root)?;
+    }
+    print!("{}", report(&root)?);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -529,5 +896,341 @@ mod tests {
         assert_eq!(format_duration(None), "-");
         assert_eq!(format_duration(Some(0)), "0m");
         assert_eq!(format_duration(Some(-5)), "-");
+    }
+
+    #[test]
+    fn status_line_names_the_pr_or_an_open_chunk() {
+        let pr = |t: &str| status_source(t);
+        assert_eq!(
+            pr("# l\n\n- **Status:** Historical: PR #73 (2026-12-06)\n"),
+            Some(Source::Pr(73))
+        );
+        assert_eq!(
+            pr("- **Status:** Historical: PR #1 (2026-11-17).\r\n"),
+            Some(Source::Pr(1))
+        );
+        assert_eq!(
+            pr("- **Status:** Living (2026-12-06)\n"),
+            Some(Source::Open)
+        );
+        assert_eq!(pr("- **Status:** Historical: PR # (x)\n"), None);
+        assert_eq!(pr("no status\n"), None);
+    }
+
+    #[test]
+    fn commit_lines_parse_and_a_bad_line_is_skipped() {
+        let list = parse_commits("100\tdocs: a (#1)\nbad line\n200\tb\tc\r\n");
+        assert_eq!(list, commits(&[(100, "docs: a (#1)"), (200, "b\tc")]));
+    }
+
+    #[test]
+    fn history_starts_at_the_last_start_commit_of_that_chunk() {
+        let all = commits(&[
+            (1, "docs: start chunk 009 (#9)"),
+            (2, "docs: start chunk 010 (#40)"),
+            (3, "docs: accept the x spec (#40)"),
+            (4, "docs: start chunk 010 (#40)"),
+        ]);
+        assert_eq!(from_start(&all, "010"), Some(all[3..].to_vec()));
+        assert_eq!(from_start(&all, "011"), None);
+    }
+
+    #[test]
+    fn merge_is_found_by_pr_number_not_by_prefix() {
+        let main = commits(&[
+            (5, "docs: mention the old (#4) fix"),
+            (10, "Merge pull request #4 from a/b"),
+            (20, "feat: x (#40)"),
+            (30, "feat: y (#40) (#4)"),
+            (40, "feat: z (#7)"),
+        ]);
+        assert_eq!(merge_time(&main, 4), Some(10));
+        assert_eq!(merge_time(&main, 40), Some(20));
+        assert_eq!(merge_time(&main, 7), Some(40));
+        assert_eq!(merge_time(&main, 1), None);
+    }
+
+    #[test]
+    fn git_commands_are_reads_or_fetches_of_digit_refs() {
+        let allowed = ["rev-parse", "log", "fetch"];
+        let all = [
+            log_args("HEAD"),
+            log_args(&pr_ref(12)),
+            verify_args(&pr_ref(12)),
+            fetch_main_args(),
+            fetch_pr_args(12),
+        ];
+        for args in &all {
+            assert!(allowed.contains(&args[0].as_str()), "{args:?}");
+        }
+        assert_eq!(pr_ref(12), "refs/pull/12/head");
+        assert_eq!(
+            fetch_pr_args(12),
+            ["fetch", "--", "origin", "pull/12/head:refs/pull/12/head"]
+        );
+        assert_eq!(fetch_main_args(), ["fetch", "--", "origin", "main"]);
+    }
+
+    // ---- a fixture repository ----
+
+    use std::path::{Path, PathBuf};
+    use std::process::Command as P;
+
+    fn git(root: &Path, args: &[&str], time: Option<i64>) -> String {
+        let mut cmd = P::new("git");
+        cmd.current_dir(root)
+            .args(["-c", "commit.gpgsign=false", "-c", "user.name=t"])
+            .args(["-c", "user.email=t@example.invalid"])
+            .args(args)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1");
+        if let Some(t) = time {
+            let date = format!("@{t} +0000");
+            cmd.env("GIT_COMMITTER_DATE", &date)
+                .env("GIT_AUTHOR_DATE", &date);
+        }
+        let out = cmd.output().unwrap();
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    }
+
+    fn commit(root: &Path, subject: &str, time: i64) {
+        git(
+            root,
+            &["commit", "--allow-empty", "-q", "-m", subject],
+            Some(time),
+        );
+    }
+
+    fn write(root: &Path, rel: &str, text: &str) {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+
+    const OK_BLOCK: &str = "## Metrics\n\n```toml\n[rounds]\ncode = 1\n\n\
+[findings.code]\nblocker = 1\nshould_fix = 2\nnit = 3\n\n\
+[lesson_covered]\ncount = 4\n\n[simplify]\nlines = 5\n```\n";
+
+    /// Chunk 000 (research shape, merge commit), 001 (build shape, squash
+    /// merge), 002 (open, unreadable block), 003 (no log.md).
+    fn fixture(name: &str) -> PathBuf {
+        let root =
+            std::env::temp_dir().join(format!("xtask-metrics-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        git(&root, &["init", "-q", "-b", "main"], None);
+
+        // Folders created out of order on purpose.
+        write(&root, "docs/chunks/003-gone/spec.md", "x\n");
+        write(&root, "docs/chunks/README.md", "x\n");
+        write(&root, "docs/chunks/_template/log.md", "x\n");
+        write(
+            &root,
+            "docs/chunks/001-build/log.md",
+            &format!("- **Status:** Historical: PR #2 (d)\n\n{OK_BLOCK}"),
+        );
+        write(
+            &root,
+            "docs/chunks/000-research/log.md",
+            &format!(
+                "- **Status:** Historical: PR #1 (d)\n\n{}",
+                OK_BLOCK.replace("[rounds]", "backfilled = true\n\n[rounds]")
+            ),
+        );
+        write(
+            &root,
+            "docs/chunks/002-open/log.md",
+            "- **Status:** Living (d)\n\n## Metrics\n\n```toml\n[rounds\n```\n",
+        );
+
+        let b = 100_000;
+        commit(&root, "init", b - 1);
+        git(&root, &["checkout", "-q", "-b", "pr1"], None);
+        commit(&root, "docs: start chunk 000 (#1)", b);
+        commit(&root, "docs: accept the r spec (#1)", b + 300);
+        commit(&root, "docs: add the r plan (#1)", b + 900);
+        commit(&root, "docs: write the findings (#1)", b + 1_800);
+        commit(
+            &root,
+            "docs: record the lessons of chunk 000 (#1)",
+            b + 3_600,
+        );
+        commit(&root, "docs: close out chunk 000 (#1)", b + 4_500);
+        git(&root, &["update-ref", "refs/pull/1/head", "HEAD"], None);
+        git(&root, &["checkout", "-q", "main"], None);
+        git(
+            &root,
+            &[
+                "merge",
+                "--no-ff",
+                "-q",
+                "-m",
+                "Merge pull request #1 from x/y",
+                "pr1",
+            ],
+            Some(b + 4_500 + 90_000),
+        );
+
+        let c = 1_000_000;
+        git(&root, &["checkout", "-q", "-b", "pr2"], None);
+        commit(&root, "docs: start chunk 001 (#2)", c + 1_000);
+        commit(&root, "docs: accept the b spec (#2)", c + 1_600);
+        commit(&root, "docs: add the b plan (#2)", c + 2_200);
+        commit(&root, "feat: one (#2)", c + 5_800);
+        commit(&root, "feat: two (#2)", c + 9_400);
+        commit(&root, "refactor: simplify (#2)", c + 10_000);
+        commit(&root, "fix: review (#2)", c + 13_000);
+        commit(
+            &root,
+            "docs: record the lessons of chunk 001 (#2)",
+            c + 14_400,
+        );
+        commit(&root, "docs: close out chunk 001 (#2)", c + 18_000);
+        git(&root, &["update-ref", "refs/pull/2/head", "HEAD"], None);
+        // A squash merge: the branch's commits are not in main's history.
+        git(&root, &["checkout", "-q", "main"], None);
+        commit(&root, "feat: build thing (#2)", c + 25_200);
+        git(
+            &root,
+            &["update-ref", "refs/remotes/origin/main", "HEAD"],
+            None,
+        );
+
+        git(&root, &["checkout", "-q", "-b", "work"], None);
+        commit(&root, "docs: start chunk 002 (#3)", 2_000_000);
+        commit(&root, "docs: accept the o spec (#3)", 2_000_600);
+        root
+    }
+
+    fn rows(report: &str) -> Vec<Vec<String>> {
+        report
+            .lines()
+            .map(|l| l.split_whitespace().map(str::to_string).collect::<Vec<_>>())
+            .filter(|r| !r.is_empty())
+            .collect()
+    }
+
+    fn row<'a>(rows: &'a [Vec<String>], id: &str) -> &'a [String] {
+        rows.iter()
+            .find(|r| r[0] == id)
+            .unwrap_or_else(|| panic!("no row {id}"))
+    }
+
+    #[test]
+    fn report_has_one_exact_row_per_chunk_in_number_order() {
+        let root = fixture("report");
+        let text = report(&root).unwrap();
+        let rows = rows(&text);
+        let ids: Vec<&str> = rows
+            .iter()
+            .map(|r| r[0].as_str())
+            .filter(|id| id.starts_with("00") && !id.ends_with(':'))
+            .collect();
+        assert_eq!(ids, ["000-research*", "001-build", "002-open", "003-gone"]);
+
+        let head: Vec<&str> = rows[0].iter().map(String::as_str).collect();
+        assert_eq!(
+            head,
+            [
+                "chunk",
+                "rounds",
+                "blocker",
+                "should_fix",
+                "nit",
+                "lessons",
+                "simplify",
+                "spec",
+                "plan",
+                "work",
+                "review",
+                "compound",
+                "close-out",
+                "work+review",
+                "plan-pause",
+                "go-ahead"
+            ]
+        );
+        assert_eq!(
+            row(&rows, "000-research*")[1..],
+            [
+                "1", "1", "2", "3", "4", "5", "5m", "10m", "-", "-", "30m", "15m", "15m", "15m",
+                "1d01h"
+            ]
+        );
+        assert_eq!(
+            row(&rows, "001-build")[1..],
+            [
+                "1", "1", "2", "3", "4", "5", "10m", "10m", "2h00m", "1h00m", "23m", "1h00m",
+                "3h00m", "1h00m", "2h00m"
+            ]
+        );
+        assert_eq!(
+            row(&rows, "002-open")[1..],
+            [
+                "-", "-", "-", "-", "-", "-", "10m", "-", "-", "-", "-", "-", "-", "-", "-"
+            ]
+        );
+        assert_eq!(row(&rows, "003-gone")[1..], ["-"; 15]);
+    }
+
+    #[test]
+    fn report_notes_unreadable_data_and_explains_the_waits() {
+        let root = fixture("notes");
+        let text = report(&root).unwrap();
+        assert!(
+            text.contains("002-open: the metrics block does not parse"),
+            "{text}"
+        );
+        assert!(text.contains("003-gone: no log.md"), "{text}");
+        assert!(text.contains("spec-approval wait is inside spec"), "{text}");
+        assert!(
+            text.contains("pause before review is inside review"),
+            "{text}"
+        );
+        assert!(
+            text.contains("plan pause (plan commit to the first step commit) is part of work"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn report_does_not_change_the_repository() {
+        let root = fixture("readonly");
+        let before =
+            git(&root, &["for-each-ref"], None) + &git(&root, &["status", "--short"], None);
+        report(&root).unwrap();
+        let after = git(&root, &["for-each-ref"], None) + &git(&root, &["status", "--short"], None);
+        assert_eq!(before, after);
+    }
+
+    #[test]
+    fn a_missing_pr_ref_and_origin_main_give_dashes_and_a_note() {
+        let root = fixture("noref");
+        git(&root, &["update-ref", "-d", "refs/pull/2/head"], None);
+        git(
+            &root,
+            &["update-ref", "-d", "refs/remotes/origin/main"],
+            None,
+        );
+        let text = report(&root).unwrap();
+        let rows = rows(&text);
+        assert_eq!(row(&rows, "001-build")[7..], ["-"; 9]);
+        assert!(
+            text.contains("001-build: refs/pull/2/head is not local"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn report_fails_without_a_chunks_folder() {
+        let root = std::env::temp_dir().join(format!("xtask-metrics-empty-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        assert!(report(&root).is_err());
     }
 }

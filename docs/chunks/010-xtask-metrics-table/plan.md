@@ -29,7 +29,7 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 
 ### Step 3: git layer, table and command (R1, R6, R7, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/metrics.rs`, `xtask/src/main.rs` (`Command::Metrics { fetch: bool }`, `parse`, the usage string, dispatch)
 - **Test first:** `parse(&["metrics"])`, `parse(&["metrics", "--fetch"])` and a rejected `--other`; a fixture git repository built in `$TMPDIR` with `git init`, a fake `origin/main`-like ref and commits with fixed `GIT_COMMITTER_DATE`s, holding a `docs/chunks` tree of three folders (build shape with a simplify commit, research shape without, one with no block); `run`-level function over that repository returns rows in number order with the exact expected cells, a go-ahead found from a squash-style subject and from `Merge pull request #1`, and an unreadable log giving a note and success. A test that the fetch ref names are built only from digits (`pull/<n>/head`), and that no command the module builds is a write (list the argument vectors).
 - **Change:** `metrics::run(fetch: bool) -> Result<(), String>`: repository root, chunk folders sorted by number, per chunk `parse_log` plus commits plus `stage_times`, the go-ahead from `git log --first-parent origin/main`, the table (two spaces between columns, `-` for none, `*` for backfilled), the notes and the footer of §4.3. `--fetch` runs `git fetch origin main` and `git fetch origin pull/<n>/head:refs/pull/<n>/head` for each parsed `n` not already local, alone and read-only otherwise.
@@ -61,4 +61,4 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 
 ## 5. Deviations
 
-None yet.
+- Step 3's fixture repository has four folders, not three (one has no `log.md`).

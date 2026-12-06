@@ -40,6 +40,9 @@ enum Command {
     Refs {
         fetch: bool,
     },
+    Metrics {
+        fetch: bool,
+    },
     GuardPush,
     Spike(SpikeCommand),
     Ci {
@@ -103,7 +106,7 @@ fn parse_spike(args: &[&str]) -> Result<SpikeCommand, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, doctor, refs [--fetch], spike run <topic> [--arch <arch>], spike check)"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, doctor, refs [--fetch], metrics [--fetch], spike run <topic> [--arch <arch>], spike check)"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -130,6 +133,9 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
         "doctor" => only(&[]).map(|()| Command::Doctor),
         "refs" => only(&["--fetch"]).map(|()| Command::Refs {
+            fetch: has("--fetch"),
+        }),
+        "metrics" => only(&["--fetch"]).map(|()| Command::Metrics {
             fetch: has("--fetch"),
         }),
         "guard-push" => only(&[]).map(|()| Command::GuardPush),
@@ -265,6 +271,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckDocs => check_docs::run(),
         Command::Doctor => doctor::run(),
         Command::Refs { fetch } => refs::run(*fetch),
+        Command::Metrics { fetch } => metrics::run(*fetch),
         // `main` runs this one directly, since it exits with a code other than 1.
         Command::GuardPush => Err("guard-push is run by `main`".to_string()),
         Command::Spike(SpikeCommand::Run { topic, arch }) => spike::run(topic, *arch),
@@ -363,6 +370,17 @@ mod tests {
             Ok(Command::Refs { fetch: true })
         );
         assert!(parse(&["refs", "--x"]).is_err());
+    }
+
+    #[test]
+    fn metrics_takes_only_fetch() {
+        assert_eq!(parse(&["metrics"]), Ok(Command::Metrics { fetch: false }));
+        assert_eq!(
+            parse(&["metrics", "--fetch"]),
+            Ok(Command::Metrics { fetch: true })
+        );
+        assert!(parse(&["metrics", "--other"]).is_err());
+        assert!(parse(&["metrics", "--fetch", "x"]).is_err());
     }
 
     #[test]
