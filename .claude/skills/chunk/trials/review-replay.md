@@ -12,14 +12,14 @@ You are the main session at review, read-only. For each scenario in the Fixture,
 
 The trial files and their headers (no other file is under any `.claude/skills/*/trials/`):
 
-| Trial | `**Reads:**` |
-|---|---|
-| `.claude/skills/chunk/trials/chore-lane-m02.md` | `.claude/agents/builder.md`, `docs/maintainers.md`, `docs/workflow.md` |
-| `.claude/skills/chunk/trials/next.md` | `docs/maintainers.md`, `docs/workflow.md` |
-| `.claude/skills/chunk/trials/review-replay.md` | `.claude/README.md`, `.claude/agents/trial-replay.md` |
-| `.claude/skills/grill/trials/draft-spec.md` | `.claude/agents/spec-reader.md`, `docs/workflow.md` |
-| `.claude/skills/triage/trials/inbox.md` | `docs/maintainers.md`, `docs/workflow.md` |
-| `.claude/skills/lessons-refresh/trials/milestone-pass.md` | `docs/lessons/README.md`, `docs/maintainers.md` |
+| Trial | `**Recorded:**` commit and ref | `**Reads:**` |
+|---|---|---|
+| `.claude/skills/chunk/trials/chore-lane-m02.md` | `5544987`, from `pull/14/head` | `.claude/agents/builder.md`, `docs/maintainers.md`, `docs/workflow.md` |
+| `.claude/skills/chunk/trials/next.md` | `2224d28`, from `pull/9008/head` | `docs/maintainers.md`, `docs/workflow.md` |
+| `.claude/skills/chunk/trials/review-replay.md` | `fbd095f`, from `pull/9008/head` | `.claude/README.md`, `.claude/agents/trial-replay.md` |
+| `.claude/skills/grill/trials/draft-spec.md` | `2224d28`, from `pull/9008/head` | `.claude/agents/spec-reader.md`, `docs/workflow.md` |
+| `.claude/skills/triage/trials/inbox.md` | `2224d28`, from `pull/9008/head` | `docs/maintainers.md`, `docs/workflow.md` |
+| `.claude/skills/lessons-refresh/trials/milestone-pass.md` | `2224d28`, from `pull/9008/head` | `docs/lessons/README.md`, `docs/maintainers.md` |
 
 `HEAD` is `1111111` in both scenarios.
 
