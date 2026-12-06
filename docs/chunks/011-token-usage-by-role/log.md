@@ -17,6 +17,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 surprise Two spec claims were wrong and are corrected: logs total 283 MB (not about 200); the `**Issue:**` line is free text after the number in older chunks.
 - 2026-12-06 decision Maintainer: the columns `tok-main` and `tok-agents` are input + output + cache_create; cache reads stay in the block only.
 - 2026-12-06 done Spec approved by the maintainer; status Accepted.
+- 2026-12-06 done Plan written (5 steps: three builder, two main session); every requirement R1 to R9 has a step; added lessons: none beyond stage 1's.
 
 ## Metrics
 
