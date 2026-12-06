@@ -17,6 +17,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-06 decision the maintainer approved the spec; status Accepted.
 
+- 2026-12-06 done plan written (8 steps); lessons unchanged: the plan names no path beyond the spec's list except `docs/research/README.md` and `spikes/README.md`, both under paths already searched.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
