@@ -32,6 +32,12 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 done Step 4: documents (log template, stage 7 step 3, workflow.md, xtask README, CHANGELOG); the grep found nothing before and each file after; `check-docs` 0 problems, `typos` clean. The stage 7 file was written with the Edit tool.
 - 2026-12-06 done Step 5, real-log check (R7), `cargo xtask tokens 010 --branch chunk/40-xtask-metrics-table` run on commit df52c3e against an independent `python3 -I` sum (deduped by `message.id`, `<synthetic>` skipped, 3 sessions, no shared code). Fail criteria written first: any difference in the 8 role/model rows, or a model above its `cost-state` bound. Result: equal on all 8 rows and 4 counts each (e.g. main/sonnet output 64652, cache_read 11009837; builder/sonnet output 89122; review-code/opus output 59733). Per-model sums vs `cost-state` bound (input, output, cache_read, cache_create): haiku 12/3555/60288/22904 vs 73022/10612/60288/22904, within; opus 192/84960/3836559/384186 vs the same, within (equal); sonnet 586/187026/17257998/990662 vs 13366/195573/19291170/1029732, within.
 - 2026-12-06 done simplify pass: Counts::checked_add replaces four overflow chains, parse_issue uses match_indices, dropped a redundant test import (tokens.rs only)
+- 2026-12-06 done Stage 5 round 1 (HEAD 81f571e, agents dispatched by name): review-code 4 nits (logs_dir `.`/space, bare `[tokens]`, two unguarded branches, fixture cleanup); review-security 1 nit (symlinks followed); review-docs 2 should-fix (spec §3/§6 name log entries that do not exist, covered: docs-3; R7 ran before simplify); review-spec all R met, same R7 staleness (covered: specs-4) plus Deviations and a wording slip; review-conditional (performance only) 1 nit (spec says streaming, code reads each file whole; 0.56 s release, 2.9 s dev); the other perspectives n/a.
+- 2026-12-06 done Trial replays at 81f571e: chunk/next (G1 closed, G2 and G3 open), chunk/chore-lane-m02 (G13 open, rest closed; tracked in #59), chunk/review-replay (G9 open, new G11), grill/draft-spec (G1 open), triage/inbox (G1 to G3 open). The one new gap, G11 (which trials stage 5 step 5 re-replays after a fix), is a gap in a skill this chunk does not change: proposed to leave open with a follow-up issue, for the maintainer's agreement in the merge go-ahead message.
+- 2026-12-06 decision Triage: all code and security nits fixed (a1f3d48: symlinks skipped, `--logs` hint, bare `[tokens]` absent, non-table `tokens` unreadable, two mutation-guarded branches, fixtures cleaned; each new test red first, six mutations caught). Spec §3, §6 reworded to what was measured and built (8e9f9b2): unlogged counts said to be unlogged, no client version claimed, whole-file read per file. The `logs_dir` mapping stays `/` only, as §4.1 says; the error names `--logs`.
+- 2026-12-06 done R7 re-run on a1f3d48 (the final code commit, after simplify and the fixes): `cargo xtask tokens 010 --branch chunk/40-xtask-metrics-table` equals the df52c3e output on the rows compared (main/sonnet input 294, output 64652, cache_read 11009837, cache_create 318553; builder/sonnet output 89122; review-code/opus output 59733; haiku row equal to its `cost-state` row); the independent python sum was not re-run, only the output of the command compared with the logged one.
+- 2026-12-06 lesson? A real-log check logged against a commit goes stale when a simplify or fix commit changes the code after it; re-run it on the final code commit (engine M3.6 says this already; specs-4 names the commit).
+- 2026-12-06 lesson? A spec that says "streaming" or any memory claim should have the plan name the API that delivers it.
 
 ## Metrics
 
@@ -39,38 +45,38 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 1
+security = 1
+docs = 1
+spec = 1
+conditional = 1
 sources = 0
-trial_replay = 0
+trial_replay = 5
 
 [findings.code]
 blocker = 0
 should_fix = 0
-nit = 0
+nit = 4
 
 [findings.security]
 blocker = 0
 should_fix = 0
-nit = 0
+nit = 1
 
 [findings.docs]
 blocker = 0
-should_fix = 0
+should_fix = 2
 nit = 0
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 2
 
 [findings.conditional]
 blocker = 0
 should_fix = 0
-nit = 0
+nit = 1
 
 [findings.sources]
 blocker = 0
@@ -79,12 +85,12 @@ nit = 0
 
 [findings.trial_replay]
 blocker = 0
-should_fix = 0
+should_fix = 1
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 3
+ids = ["docs-3", "specs-4", "xtask-6"]
 
 [simplify]
 files = 1
