@@ -1,6 +1,6 @@
 # 012: Which boot path and toolchain?
 
-- **Status:** Draft (2026-12-06)
+- **Status:** Accepted (2026-12-06)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md)) · **Decides:** ADR 0005 (boot path and toolchain)
 - **Issue:** #4, the chunk issue (the pull request closes it)
 - **Estimated size:** about 700 changed lines of documents and about 400 lines of spike code (estimates, not limits)
