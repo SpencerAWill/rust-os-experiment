@@ -62,7 +62,7 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 ### Step 6: note, targets, channel, linker scripts and images (R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§4, §5)
 - **Change:** target triples, stable or nightly with each nightly feature named and its tracking issue, `build-std` or prebuilt `core`, link addresses and layout per architecture and bootloader, a raw image from ELF, disk image assembly on macOS, what `cargo xtask` must run. Commands run are logged in `log.md` by the researcher with their output (read-only `rustc` and `llvm-*` queries).
 - **Commit:** `docs(research): boot path, targets, channel, linker scripts and images (#4)`
