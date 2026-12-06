@@ -1,6 +1,8 @@
 # Spell-check configuration for `cargo xtask typos` (the `typos` tool).
 
 [default.extend-words]
+# `sie` is a RISC-V CSR (supervisor interrupt-enable), used in spikes/privilege-model.
+sie = "sie"
 
 [files]
 # Raw model output kept as a research source; not edited.
