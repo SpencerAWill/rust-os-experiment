@@ -39,7 +39,7 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ### Step 3: spike, riscv64 (R5, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/privilege-model/{link-riscv64.ld,src/riscv64.rs}`, `Cargo.toml` (feature `hext`, riscv64 runs), `build.rs`, `src/main.rs`
 - **Test first:** as step 2, for riscv64: the skeleton prints the mode, no checks, no marker.
 - **Change:** runs `riscv64-a-opensbi` (`-M virt -bios default`) and `riscv64-b-opensbi` (`-M virt -cpu rv64,h=true -bios default`, feature `hext`). B sets `hstatus`, `hgatp` G-stage tables and `hedeleg`/`hideleg`, enters the guest with `sret`; the timer through SBI TIME or Sstc as the QEMU CPU allows. Learn what QEMU supports from the realised machine, not the accepted flags (lesson spikes-3: `-cpu help`, the devicetree dump `-M virt,dumpdtb=` is not in the runner's allowlist, so use a hand-started QEMU bounded as lesson spikes-1 says, and log it). Module comments state what is not set up (`sstatus.FS`, secondary harts).
@@ -109,4 +109,5 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ## 5. Deviations
 
-None.
+- Step 2: the aarch64 runs pin `gic-version=3`; the four checks were added in one pass after the failing skeleton.
+- Step 3: run `riscv64-a-opensbi` uses `-cpu rv64,h=false`, not the plan's default CPU: QEMU 11.1.3's default `rv64` has the H extension, so the core entered in HS-mode (see log.md).

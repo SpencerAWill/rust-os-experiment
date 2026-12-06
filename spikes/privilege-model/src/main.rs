@@ -12,14 +12,23 @@ use core::sync::atomic::{AtomicBool, Ordering};
 
 #[cfg(target_arch = "aarch64")]
 mod aarch64;
+#[cfg(target_arch = "riscv64")]
+mod riscv64;
 
 static FAILED: AtomicBool = AtomicBool::new(false);
 
-/// Writes one byte to the first PL011 (32-bit store to its data register).
+/// Writes one byte to the serial port of QEMU's `virt`: the first PL011 on aarch64 (32-bit store
+/// to its data register), the NS16550 on riscv64 (byte store to its transmit register; QEMU needs
+/// no setup).
 fn put_byte(byte: u8) {
-    // SAFETY: 0x0900_0000 is the PL011 of QEMU's `virt`; a write to its data register is a
+    // SAFETY: the addresses are the UARTs of QEMU's `virt`; a write to the data register is a
     // plain MMIO store, and nothing else in the image uses the device.
-    unsafe { core::ptr::write_volatile(0x0900_0000 as *mut u32, u32::from(byte)) }
+    unsafe {
+        #[cfg(target_arch = "aarch64")]
+        core::ptr::write_volatile(0x0900_0000 as *mut u32, u32::from(byte));
+        #[cfg(target_arch = "riscv64")]
+        core::ptr::write_volatile(0x1000_0000 as *mut u8, byte);
+    }
 }
 
 fn put_str(s: &str) {

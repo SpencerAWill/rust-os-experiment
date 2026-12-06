@@ -6,6 +6,7 @@ fn main() {
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     let script = match arch.as_str() {
         "aarch64" => "link-aarch64.ld",
+        "riscv64" => "link-riscv64.ld",
         _ => return,
     };
     let dir = env::var("CARGO_MANIFEST_DIR").unwrap_or_default();

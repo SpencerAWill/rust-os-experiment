@@ -6,6 +6,10 @@ license = "MIT OR Apache-2.0"
 publish = false
 description = "Spike: a core and a guest at two privilege levels (options A and B of chunk 009) on QEMU"
 
+[features]
+# riscv64 only: option B (core in HS-mode, guest in VS-mode). Without it the core is option A.
+hext = []
+
 # Option A: the core at EL1, the guest at EL0 (stage 1 only). Option B: the core at EL2, the
 # guest at EL1 behind stage-2 tables. The binary picks the option from CurrentEL at entry.
 # All runs pin GICv3 so the interrupt controller does not depend on QEMU's default.
@@ -30,3 +34,22 @@ arch = "aarch64"
 qemu = ["-M", "virt,virtualization=on,gic-version=3", "-cpu", "host", "-accel", "hvf"]
 marker = "SPIKE DONE"
 deadline_secs = 20
+
+# riscv64: OpenSBI enters the core in S-mode, or HS-mode when the CPU has the H extension. Option A
+# is the S-mode core with a U-mode guest, option B the HS-mode core with a VS-mode guest. The
+# `-bios none` M-mode path is chunk #4's.
+
+[[package.metadata.spike.run]]
+name = "riscv64-a-opensbi"
+arch = "riscv64"
+qemu = ["-M", "virt", "-cpu", "rv64,h=false", "-bios", "default"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+
+[[package.metadata.spike.run]]
+name = "riscv64-b-opensbi"
+arch = "riscv64"
+qemu = ["-M", "virt", "-cpu", "rv64,h=true", "-bios", "default"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["hext"]
