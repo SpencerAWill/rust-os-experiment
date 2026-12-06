@@ -69,7 +69,7 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 ### Step 7: note, spike results, fit and open items (R1, R3, R4, R6)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§6, §7, §8)
 - **Change:** what each spike run showed and did not set up, each option against S1 to S4, role 2 and roles A to D, a recommendation labelled reasoning, the table of every §4.4 item with *answered*, or *deferred* with a reason and a named chunk (HS-mode core: M2's first riscv64 boot chunk), and the sources list.
 - **Verify:** every item of spec §4.4 appears in the table (`rg` for each); each "measured here" has a `log.md` entry.
@@ -99,3 +99,4 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 - Step 1: `aarch64-el2-hvf` passes check 1a but fails 1b (the EL1 timer PPI never arrives under HVF), so `spike run boot-path --arch aarch64` exits non-zero. Kept as a finding (the plan says an HVF refusal is one); the cause is unmeasured (GICv3 not tried).
 - Step 2: the spike is 438 lines of Rust and asm (rustfmt applied, comments included), a little over the "about 400" bound; nothing cut, all checks run.
+- Steps 2 and 3, found while writing step 7: the riscv64 runs set no `h`, and QEMU 11.1.3's default `rv64` has the H extension, so the first three riscv64 runs (step 3's entries) ran in HS-mode. Fixed in `3a3691d`: the runs pass `h=false` and the spike fails a run whose devicetree shows H; the three runs were re-run and re-logged; spec §4.3 items 2 and 3 amended in the same commit as this note (specs-6, specs-7).
