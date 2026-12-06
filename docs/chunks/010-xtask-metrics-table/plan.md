@@ -20,7 +20,7 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 
 ### Step 2: stage times (R4, R4a, R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/metrics.rs`
 - **Test first:** one test per row of the §4.3 table (specs-3), then: a commit list with every subject gives exact durations in seconds, including the plan pause (plan commit to the next commit) and work+review; a trailing ` (#40) (#76)` pair is stripped; two matches take the last; a list with no simplify commit (research shape) gives work and review `None` and work+review `Some`; a list missing the plan commit gives plan, work, work+review and the plan pause `None`; `format_duration` gives `1h05m`, `12m`, `3d02h`, `-`. Fails because `stage_times` does not exist.
 - **Change:** `stage_times(commits: &[Commit]) -> StageTimes` over commits oldest first, the table `STAGES` as in the spec, and `format_duration(Option<i64>) -> String`.

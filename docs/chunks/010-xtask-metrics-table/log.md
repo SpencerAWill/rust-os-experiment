@@ -19,6 +19,11 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 surprise clippy `map_unwrap_or` and `unreachable-pub` apply to xtask: use `map_or_default` and `pub(crate)`; `#![allow(dead_code)]` in metrics.rs until step 3 wires the command in (remove then).
 
 
+- 2026-12-06 done step 2: `stage_times`, `format_duration` and 13 tests in xtask/src/metrics.rs; per-pattern mutation checks run; `cargo xtask ci --quick` green.
+- 2026-12-06 decision STAGES are named consts with one-`*` globs, not a data table (stages share anchors); start, lessons and close-out patterns end in `*` because real subjects carry the chunk number. Compound is computed without a simplify commit; a negative span prints `-`.
+- 2026-12-06 lesson? the spec's §4.3 subject patterns were prefixes of real subjects: check patterns against real subjects (specs-6 already covers it).
+
+
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). -->
 
 ```toml

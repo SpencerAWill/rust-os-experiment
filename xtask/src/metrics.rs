@@ -143,6 +143,114 @@ pub(crate) fn parse_log(text: &str) -> LogMetrics {
     out
 }
 
+/// One commit of a chunk: committer time (Unix seconds) and subject.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Commit {
+    pub(crate) time: i64,
+    pub(crate) subject: String,
+}
+
+// The subject patterns of 010 spec section 4.3, anchored at both ends; `*`
+// matches any text. Compared after every trailing ` (#<n>)` is removed.
+const START: &str = "docs: start chunk*";
+const ACCEPT: &str = "docs: accept the * spec";
+const PLAN: &str = "docs: add the * plan";
+const SIMPLIFY: &str = "refactor: simplify";
+const LESSONS: &str = "docs: record the lessons of chunk *";
+const CLOSE: &str = "docs: close out chunk *";
+
+/// Durations in seconds; `None` prints as `-` (010-R4: never estimated).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct StageTimes {
+    pub(crate) spec: Option<i64>,
+    pub(crate) plan: Option<i64>,
+    pub(crate) work: Option<i64>,
+    pub(crate) review: Option<i64>,
+    pub(crate) compound: Option<i64>,
+    pub(crate) close_out: Option<i64>,
+    /// Plan commit to the commit just before the lessons commit; needs no
+    /// simplify commit (010-R4a).
+    pub(crate) work_review: Option<i64>,
+    /// Plan commit to the next commit (010-R5).
+    pub(crate) plan_pause: Option<i64>,
+}
+
+/// The subject without any trailing ` (#<n>)` suffixes.
+fn strip_issue(subject: &str) -> &str {
+    let mut s = subject.trim_end();
+    while let Some(head) = s.strip_suffix(')') {
+        let Some((rest, digits)) = head.rsplit_once(" (#") else {
+            break;
+        };
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            break;
+        }
+        s = rest.trim_end();
+    }
+    s
+}
+
+/// `pattern` matches `text` whole; one `*` stands for any text.
+fn glob(pattern: &str, text: &str) -> bool {
+    match pattern.split_once('*') {
+        None => pattern == text,
+        Some((head, tail)) => {
+            text.len() >= head.len() + tail.len() && text.starts_with(head) && text.ends_with(tail)
+        }
+    }
+}
+
+/// Index of the last commit whose subject matches `pattern`.
+fn last_match(commits: &[Commit], pattern: &str) -> Option<usize> {
+    commits
+        .iter()
+        .rposition(|c| glob(pattern, strip_issue(&c.subject)))
+}
+
+/// Stage durations of one chunk from its commits, oldest first (§4.3).
+pub(crate) fn stage_times(commits: &[Commit]) -> StageTimes {
+    let time = |i: Option<usize>| i.map(|i| commits[i].time);
+    let span = |from: Option<usize>, to: Option<usize>| Some(time(to)? - time(from)?);
+    // The commit just before the one at `i`.
+    let before = |i: Option<usize>| i.and_then(|i| i.checked_sub(1));
+
+    let start = last_match(commits, START);
+    let accept = last_match(commits, ACCEPT);
+    let plan = last_match(commits, PLAN);
+    let simplify = last_match(commits, SIMPLIFY);
+    let lessons = last_match(commits, LESSONS);
+    let close = last_match(commits, CLOSE);
+    let work_end = before(simplify);
+    let review_end = before(lessons);
+    let after_plan = plan.map(|i| i + 1).filter(|&i| i < commits.len());
+
+    StageTimes {
+        spec: span(start, accept),
+        plan: span(accept, plan),
+        work: span(plan, work_end),
+        review: span(work_end, review_end),
+        compound: span(review_end, lessons),
+        close_out: span(lessons, close),
+        work_review: span(plan, review_end),
+        plan_pause: span(plan, after_plan),
+    }
+}
+
+/// `1h05m`, `12m`, `3d02h`; `-` for none or a negative span.
+pub(crate) fn format_duration(secs: Option<i64>) -> String {
+    let Some(secs) = secs.filter(|&s| s >= 0) else {
+        return "-".to_string();
+    };
+    let (days, hours, minutes) = (secs / 86_400, secs % 86_400 / 3_600, secs % 3_600 / 60);
+    if days > 0 {
+        format!("{days}d{hours:02}h")
+    } else if hours > 0 {
+        format!("{hours}h{minutes:02}m")
+    } else {
+        format!("{minutes}m")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -282,5 +390,144 @@ mod tests {
         });
         let text = "## Metrics\n\n```toml\nbackfilled = false\n[rounds]\ncode = 0\n```\n";
         both(text, |m| assert!(!m.backfilled));
+    }
+
+    fn commits(list: &[(i64, &str)]) -> Vec<Commit> {
+        list.iter()
+            .map(|(time, subject)| Commit {
+                time: *time,
+                subject: (*subject).to_string(),
+            })
+            .collect()
+    }
+
+    /// A full build-chunk history, oldest first. Times are in seconds.
+    fn build_history() -> Vec<Commit> {
+        commits(&[
+            (1_000, "docs: start chunk 010 (#40)"),
+            (1_100, "docs: add a column to the xtask metrics spec (#40)"),
+            (1_700, "docs: accept the xtask metrics spec (#40)"),
+            (2_000, "docs: add the xtask metrics plan (#40)"),
+            (3_000, "feat(xtask): read a chunk's metrics block (#40)"),
+            (4_000, "feat(xtask): compute stage times (#40)"),
+            (5_000, "refactor: simplify (#40)"),
+            (6_000, "fix: review findings (#40)"),
+            (8_000, "docs: record the lessons of chunk 010 (#40)"),
+            (9_000, "docs: close out chunk 010 (#40)"),
+        ])
+    }
+
+    #[test]
+    fn spec_runs_from_start_to_accept() {
+        assert_eq!(stage_times(&build_history()).spec, Some(700));
+    }
+
+    #[test]
+    fn plan_runs_from_accept_to_the_plan_commit() {
+        assert_eq!(stage_times(&build_history()).plan, Some(300));
+    }
+
+    #[test]
+    fn work_runs_from_plan_to_the_commit_before_simplify() {
+        assert_eq!(stage_times(&build_history()).work, Some(2_000));
+    }
+
+    #[test]
+    fn review_runs_from_work_end_to_the_commit_before_lessons() {
+        assert_eq!(stage_times(&build_history()).review, Some(2_000));
+    }
+
+    #[test]
+    fn compound_runs_from_review_end_to_lessons() {
+        assert_eq!(stage_times(&build_history()).compound, Some(2_000));
+    }
+
+    #[test]
+    fn close_out_runs_from_lessons_to_close_out() {
+        assert_eq!(stage_times(&build_history()).close_out, Some(1_000));
+    }
+
+    #[test]
+    fn work_review_and_plan_pause() {
+        let t = stage_times(&build_history());
+        assert_eq!(t.work_review, Some(4_000));
+        assert_eq!(t.plan_pause, Some(1_000));
+    }
+
+    #[test]
+    fn trailing_issue_pairs_are_stripped() {
+        let list = commits(&[
+            (10, "docs: start chunk 010 (#40) (#76)"),
+            (20, "docs: accept the x spec (#40) (#76)"),
+        ]);
+        assert_eq!(stage_times(&list).spec, Some(10));
+    }
+
+    #[test]
+    fn two_matches_take_the_last() {
+        let list = commits(&[
+            (10, "docs: start chunk 010 (#40)"),
+            (20, "docs: accept the x spec (#40)"),
+            (50, "docs: accept the y spec (#40)"),
+        ]);
+        assert_eq!(stage_times(&list).spec, Some(40));
+    }
+
+    #[test]
+    fn no_simplify_commit_leaves_work_and_review_empty() {
+        let list = commits(&[
+            (0, "docs: start chunk 011 (#9)"),
+            (10, "docs: accept the x spec (#9)"),
+            (20, "docs: add the x plan (#9)"),
+            (30, "docs: write the findings (#9)"),
+            (60, "docs: record the lessons of chunk 011 (#9)"),
+            (70, "docs: close out chunk 011 (#9)"),
+        ]);
+        let t = stage_times(&list);
+        assert_eq!(t.work, None);
+        assert_eq!(t.review, None);
+        assert_eq!(t.work_review, Some(10));
+        assert_eq!(t.plan_pause, Some(10));
+        assert_eq!(t.close_out, Some(10));
+    }
+
+    #[test]
+    fn missing_plan_commit_empties_plan_work_and_pauses() {
+        let list = commits(&[
+            (0, "docs: start chunk 012 (#9)"),
+            (10, "docs: accept the x spec (#9)"),
+            (30, "feat: thing (#9)"),
+            (40, "refactor: simplify (#9)"),
+            (50, "docs: record the lessons of chunk 012 (#9)"),
+        ]);
+        let t = stage_times(&list);
+        assert_eq!(t.spec, Some(10));
+        assert_eq!(t.plan, None);
+        assert_eq!(t.work, None);
+        assert_eq!(t.work_review, None);
+        assert_eq!(t.plan_pause, None);
+        assert_eq!(t.close_out, None);
+    }
+
+    #[test]
+    fn lessons_chore_and_other_subjects_do_not_match() {
+        let list = commits(&[
+            (0, "docs: start chunk 1 (#1)"),
+            (5, "docs: record the lessons of chore 34 (#34)"),
+            (9, "docs: close out M1.7 (M1.7)"),
+        ]);
+        let t = stage_times(&list);
+        assert_eq!(t.compound, None);
+        assert_eq!(t.close_out, None);
+    }
+
+    #[test]
+    fn durations_print_as_hours_minutes_days() {
+        assert_eq!(format_duration(Some(3_900)), "1h05m");
+        assert_eq!(format_duration(Some(720)), "12m");
+        assert_eq!(format_duration(Some(3 * 86_400 + 2 * 3_600 + 59)), "3d02h");
+        assert_eq!(format_duration(None), "-");
+        assert_eq!(format_duration(Some(0)), "0m");
+        assert_eq!(format_duration(Some(-5)), "-");
     }
 }
