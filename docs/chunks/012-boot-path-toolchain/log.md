@@ -13,6 +13,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-06 decision grill, my own calls from the cold read: cut order made explicit (3, then 1, then 2 kept last); riscv64 timer runs with `sstc=false` and `sstc=true`, IPI by SBI only; check 1 adds an EL1 timer interrupt (cut before the `hvc`); riscv64 HS-mode core deferred to M2's first riscv64 boot chunk; the decision may differ per architecture, "one binary" read as one source tree and one boot-info structure.
 
+- 2026-12-06 decision grill, maintainer's answers: (1) no hand boot of a Limine or UEFI image; claims from documents, "boots here" marked unverified, ADR 0005 names the M2 chunk that verifies it; (2) stable Rust is a preference, nightly allowed if each feature is named and justified; (3) real hardware is a labelled assumption, no per-board research.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

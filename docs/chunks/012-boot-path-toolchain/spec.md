@@ -18,7 +18,8 @@ The question: how does the core (ring 0, EL1, S-mode, [ADR 0004](../../adr/0004-
 **Non-goals:**
 
 - kernel code, the call ABI (#6), the shim (#7), the `unsafe` policy and test strategy (#5), the crate layout (#8). *(main session's call)* The decision names what the boot path needs from the crate layout and the test strategy, and leaves their choice to #8 and #5;
-- extending the spike runner: *decided by the maintainer (2026-12-06):* the spike uses the runner as it is (`-kernel`, and the allowlisted flags in [xtask/src/spike/metadata.rs](../../../xtask/src/spike/metadata.rs), which include `-smp`, `-bios`, `secure`, `gic-version`, `aia`). Booting a Limine or UEFI image is researched from documentation and read-only or hand-run QEMU commands logged in `log.md`, not run by the runner; a flag or machine key the runner lacks is recorded as a limit;
+- extending the spike runner: *decided by the maintainer (2026-12-06):* the spike uses the runner as it is (`-kernel`, and the allowlisted flags in [xtask/src/spike/metadata.rs](../../../xtask/src/spike/metadata.rs), which include `-smp`, `-bios`, `secure`, `gic-version`, `aia`). *Decided by the maintainer (2026-12-06):* no Limine or UEFI image is booted by hand either. Bootloader claims come from the bootloader's protocol documents and licence file, and from the boots already measured ([dev-environment §2](../../research/dev-environment.md): QEMU's EDK2 and OpenSBI images); "Limine boots here" is marked unverified, and ADR 0005 says which M2 chunk verifies it and what the fallback is. A flag or machine key the runner lacks is recorded as a limit;
+- real-hardware research per board: *decided by the maintainer (2026-12-06):* the note covers what the standard firmware interfaces (UEFI, devicetree and ACPI, SBI) guarantee and labels each statement about a known board (Raspberry Pi 5, Rockchip and U-Boot, UEFI laptops) an assumption; U-Boot (option D) is assessed only as firmware that could precede the chosen path;
 - an x86_64 spike (the runner boots only aarch64 and riscv64); x86_64 boot is researched from manuals, bootloader documents and measured QEMU facts.
 
 ## 4. Reference-level design
@@ -38,7 +39,7 @@ The question: how does the core (ring 0, EL1, S-mode, [ADR 0004](../../adr/0004-
 |---|---|---|---|
 | Bootloader per architecture | Licence and its fit with ADR 0001's licence; supported architectures and firmware under QEMU (UEFI on aarch64 and riscv64); what it hands over (memory map, hardware description, modules, framebuffer, SMP info); how a guest kernel ELF is loaded as a module; maintenance state | toolchain-and-boot; dev-environment §2; the bootloaders' own protocol documents | A cited primary document per claim; a QEMU command logged for each "boots here" claim |
 | Hardware description and firmware handover | ACPI or devicetree per architecture; what firmware hands over; whether firmware turns the IOMMU on (goals-and-hardware §3.2, §3.5); whether EDK2's x86_64 image uses SMM (§1) | goals-and-hardware; `reference/text/` (`acpi`, `devicetree`, `uefi`, `riscv-sbi`) | A cited section or a logged dump of the realised machine ([lesson spikes-3](../../lessons/spikes.md)) |
-| Targets and channel | Target triples; stable or nightly (which features need nightly); `build-std` or the prebuilt `core`; code model and relocation for a higher-half kernel; what the spike code needs | dev-environment (toolchain, `build-std`, `llvm-tools`) | `rustc` documentation and a command run; each nightly feature named with its tracking issue |
+| Targets and channel | Target triples; stable or nightly (*decided by the maintainer, 2026-12-06:* stable is a preference, not a requirement: nightly is allowed where it clearly pays, the note names each nightly feature with its tracking issue, and the ADR picks stable unless a named feature is needed, pinning a nightly date if so); `build-std` or the prebuilt `core`; code model and relocation for a higher-half kernel; what the spike code needs | dev-environment (toolchain, `build-std`, `llvm-tools`) | `rustc` documentation and a command run; each nightly feature named with its tracking issue |
 | Linker scripts and images | Link address and layout per architecture and bootloader; raw image from ELF; disk image assembly on a Mac without a Linux loop device; what `cargo xtask` must run | dev-environment (image tools) | A cited document or a command run |
 | Fit | Each option against S1 to S4, role 2 and the trusted roles A to D; the cost of changing the choice later | the parts above | Cited, or labelled reasoning |
 
@@ -112,7 +113,7 @@ Records the decision, the options given up and why, the targets and channel, and
 
 ## 10. Open questions
 
-To be settled in the grill: whether the note should treat real-hardware boot (Raspberry Pi 5, Rockchip, UEFI laptops) as in scope or as a labelled assumption; whether stable Rust is a hard requirement or a preference.
+None. Decided by the maintainer in the grill (2026-12-06): see §2 (hand boots and real hardware) and §4.2 (channel).
 
 ## 11. Prior art and sources
 
