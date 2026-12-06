@@ -132,10 +132,38 @@ fn dtb_has_sstc(dtb: u64) -> bool {
         .any(|w| w[0] == b'_' && &w[1..5] == b"sstc" && (w[5] == b'_' || w[5] == 0))
 }
 
+/// Whether a `riscv,isa` string in the devicetree has the H extension: the base part of the
+/// string (`rv64` up to the first `_` or the end) contains `h`, as in `rv64imafdch_zicsr_...`.
+fn dtb_has_h(dtb: u64) -> bool {
+    // SAFETY: the firmware passes a valid devicetree blob in a1; its size is at offset 4.
+    let blob = unsafe {
+        let size = u32::from_be(core::ptr::read((dtb + 4) as *const u32));
+        core::slice::from_raw_parts(dtb as *const u8, size as usize)
+    };
+    let mut i = 0;
+    while i + 4 <= blob.len() {
+        if &blob[i..i + 4] == b"rv64" {
+            let mut j = i + 4;
+            while j < blob.len() && blob[j] != b'_' && blob[j] != 0 {
+                if blob[j] == b'h' {
+                    return true;
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
 #[unsafe(no_mangle)]
 extern "C" fn entry_rust(hart: u64, dtb: u64) -> ! {
     put_str("hart id = ");
     put_hex(hart);
+    if dtb_has_h(dtb) {
+        put_str("\nH extension in the devicetree: yes\n");
+        fail("2 (the devicetree's riscv,isa has the H extension)");
+    }
     let sstc = dtb_has_sstc(dtb);
     put_str(if sstc {
         "\nsstc in the devicetree: yes\n"

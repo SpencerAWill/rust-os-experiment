@@ -37,14 +37,14 @@ features = ["el2"]
 [[package.metadata.spike.run]]
 name = "riscv64-sbi-time"
 arch = "riscv64"
-qemu = ["-M", "virt", "-cpu", "rv64,sstc=false", "-bios", "default"]
+qemu = ["-M", "virt", "-cpu", "rv64,sstc=false,h=false", "-bios", "default"]
 marker = "SPIKE DONE"
 deadline_secs = 20
 
 [[package.metadata.spike.run]]
 name = "riscv64-sstc"
 arch = "riscv64"
-qemu = ["-M", "virt", "-cpu", "rv64,sstc=true", "-bios", "default"]
+qemu = ["-M", "virt", "-cpu", "rv64,sstc=true,h=false", "-bios", "default"]
 marker = "SPIKE DONE"
 deadline_secs = 20
 features = ["sstc"]
@@ -52,7 +52,7 @@ features = ["sstc"]
 [[package.metadata.spike.run]]
 name = "riscv64-smp"
 arch = "riscv64"
-qemu = ["-M", "virt", "-cpu", "rv64,sstc=false", "-smp", "2", "-bios", "default"]
+qemu = ["-M", "virt", "-cpu", "rv64,sstc=false,h=false", "-smp", "2", "-bios", "default"]
 marker = "SPIKE DONE"
 deadline_secs = 20
 features = ["smp"]
