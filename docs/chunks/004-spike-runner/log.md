@@ -89,3 +89,30 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-11-28 done Reviews for the pull request (each a fresh agent, by agent name): `review-code` (.claude/agents/review-code.md): 4 should-fix and 3 nits, all fixed, re-review confirmed. `review-security` (.claude/agents/review-security.md): 1 should-fix (unchecked spike names in `spike check`), fixed; re-reviews found two escaping nits, both fixed. `review-docs` (.claude/agents/review-docs.md): 1 should-fix fixed, 1 nit not fixed (Deviations kept by convention), re-review confirmed. `review-spec` (.claude/agents/review-spec.md): every requirement met; R9's CI run pending on the pull request. `review-conditional` (.claude/agents/review-conditional.md): interfaces and ABI, 2 nits fixed; architecture portability, 4 nits fixed or documented, the FP note closed by the maintainer after two rounds; concurrency n/a (no new threads, atomics or shared data); performance n/a (no hot path, no performance claim).
 - 2026-11-28 done Close-out: follow-up #18 (PVH and Multiboot2 in the reference library); PR #19 opened; spec Implemented, plan and log Historical, §9 ticked (GitHub CI pending on PR #19).
 - 2026-11-28 done After the re-verify boots on 5826662, the maintainer's `pgrep -fl qemu-system` outside the sandbox printed nothing.
+
+## Metrics
+
+```toml
+# Backfilled. Source: PR #19 Reviews section and this log. Rounds are the ones the PR and log state (a re-review counts as round 2); the spec reviewer's rounds and the conditional reviewer's counts are not stated, so omitted. No simplify size is recorded.
+backfilled = true
+
+[rounds]
+code = 2
+security = 2
+docs = 2
+conditional = 2
+sources = 0
+trial_replay = 0
+
+[findings.code]
+should_fix = 4
+nit = 3
+
+[findings.security]
+should_fix = 1
+nit = 2
+
+[findings.docs]
+should_fix = 1
+nit = 1
+```

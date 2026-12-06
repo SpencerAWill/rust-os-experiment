@@ -268,3 +268,38 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-04 done review-sources round 3 (.claude/agents/review-sources.md, 3ec1833..a34d2b4): the rule is stated alike in the note and ADR, every list and table follows it, the moved items' citations hold against `arm-arm` M.d §D8.4.1.2.3 and §D8.1.8; 2 should-fix (the §3.3 feature table still said "documentation only" and "not checked" for XN, PXN and the 48-bit width; the note and ADR named only one way the rule differs from spec §4.2), 1 nit (execute-never enforcement beside "counts as measured"). All fixed; the main session checked the fixed cells, legend and both difference sentences against the report, with no further round, since the author and reviewer agree.
 - 2026-12-04 lesson? When a fix relabels a feature in a summary list, update its row in the detailed table whose QEMU column was the basis for the old label (review-sources round 3); folded into docs-5 ("every row, table and summary bullet").
 - 2026-12-04 done stage 7: PR #42 opened; close-out commit (spec Implemented, plan and log Historical, done-when ticked, CHANGELOG). No follow-up issues (step 12). The note keeps its Draft status, as dev-environment.md did after M0.1.
+
+## Metrics
+
+```toml
+# Backfilled. Source: PR #42 Reviews section (research chunk). Counts are summed over the rounds the PR lists; blocker = 0 where round 1 says "0 blockers" and later rounds list none. Code and security were n/a (no spike code); review-conditional was not dispatched (log, stage 5).
+backfilled = true
+
+[rounds]
+code = 0
+security = 0
+docs = 2
+spec = 2
+conditional = 0
+sources = 3
+trial_replay = 0
+
+[findings.docs]
+blocker = 0
+should_fix = 3
+nit = 6
+
+[findings.spec]
+blocker = 0
+should_fix = 4
+nit = 8
+
+[findings.sources]
+blocker = 0
+should_fix = 6
+nit = 6
+
+[simplify]
+files = 0
+lines = 0
+```

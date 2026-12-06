@@ -73,3 +73,32 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-11-27 done R12, rollout item 8: dry run of `next` step 2 with the skill's commands. Current milestone M0. Candidates (Scheduled, this repository, open, in M0, chunk-ID title, author SpencerAWill): #13 M0.2 (order 10) is in flight, with a branch on origin and open PR #14 closing it; #12 M0.4 (order 30) has 1 open blocker (#10); #10 M0.3 (order 20) has no branch, no open PR and no open blocker. The next chunk is M0.3 (#10). Also-list: no scheduled chores, no Scheduled issue missing an Order or milestone, no other author's chunk issue.
 - 2026-11-27 done Rollout item 7: the maintainer created the Next Up view. Read back with a read-only GraphQL query on projectV2(number: 8).views: name "Next Up", TABLE_LAYOUT, filter `status:Scheduled`, grouped by Milestone, sorted by Order ASC. The rollout is complete. Still open: #2 is closed, but its Project Status read Inbox several minutes later, so the "Item closed" workflow did not move it to Done; reported to the maintainer, not changed.
 - 2026-11-27 done Project 8 workflows. Before (GraphQL read): Item added, Item closed, Auto-close, PR linked and PR merged off; Auto-add to project and Item reopened not listed; Auto-add sub-issues on. The maintainer turned on the documented workflows. After: Auto-add to project, Item added to project, Item reopened and Item closed are on; Auto-add sub-issues is on (it sets no Status); Auto-close issue, Pull request linked and Pull request merged are off. The API does not expose which Status each sets, so the Inbox and Done targets are as the maintainer set them in the UI. Before this, "Item added" was off, so the new rule that waits for Inbox after `item-add` would have timed out.
+
+## Metrics
+
+```toml
+# Backfilled. Source: PR #14 Reviews section and this log. Counts are those the PR states for round 1; findings of the later rounds are not totalled. Rounds for docs and spec are not stated, so omitted.
+backfilled = true
+
+[rounds]
+code = 5
+security = 5
+conditional = 0
+sources = 0
+trial_replay = 0
+
+[findings.code]
+should_fix = 4
+nit = 3
+
+[findings.security]
+should_fix = 1
+nit = 4
+
+[findings.docs]
+should_fix = 1
+nit = 1
+
+[simplify]
+files = 1
+```

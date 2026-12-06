@@ -82,3 +82,22 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-11-28 done Compound: edited tooling-3 (exclusions grant every flag; pin the form), tooling-4 (confirmed: the `git push` rounds), xtask-6 (a catch-all is tested with inputs no specific rule handles), specs-4 (name the settings state of a session check), docs-3 (grep the log before citing it); added tooling-16 (`Read` denies become sandbox denies; exclusions match from the start, alone in the call), tooling-17 (what runs outside the sandbox must not read agent-writable state), tooling-18 (cold caches: `!` fetch, no registry or toolchain writes), xtask-8 (closed key sets for third-party config). Not kept (gate): the Linux non-existent-path rule (documented in `.claude/README.md`, one source), the "ported from" list going stale and dropped host examples (unlikely to recur), auto mode sending hosts to the classifier and the one-command reload (documented in `.claude/README.md`).
 - 2026-11-28 done Follow-ups opened (stage 7 step 1): #15 (agent GitHub credential limited to this repository and its Project), #16 (push guarding that runs nothing from the agent-writable tree; names the hook build and the planted-git-directory paths). Linked from `.claude/README.md`.
 - 2026-11-28 done Close-out: PR #17 opened; spec Implemented, plan and log Historical, done-when ticked with evidence (CI on the PR pending at this commit), CHANGELOG current.
+
+## Metrics
+
+```toml
+# Backfilled. Source: PR #17 Reviews section and this log. The PR gives rounds and one blocker only, no other counts. Conditional rounds are the portability perspective's; interfaces and concurrency were n/a.
+backfilled = true
+
+[rounds]
+code = 5
+security = 4
+docs = 4
+spec = 3
+conditional = 3
+sources = 0
+trial_replay = 0
+
+[findings.security]
+blocker = 1
+```
