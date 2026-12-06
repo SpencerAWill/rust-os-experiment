@@ -21,13 +21,13 @@ Non-goals: uploading usage anywhere; running in CI (the logs are on the maintain
 
 ## 3. Measurement (the issue's first step)
 
-Logged in [log.md](log.md); the facts the design rests on, from 45 local session logs:
+Measured on 45 local session logs; [log.md](log.md) holds the measurement entries. Three counts below (the 4 sessions with subagents checked, the 7 `<synthetic>` lines, the 7047 ids) were measured in the same pass but their numbers are not in `log.md`; they are not re-checked here. The facts the design rests on:
 
 - A main session is `<project dir>/<session>.jsonl`; its subagents are `<session>/subagents/agent-<hash>.jsonl`, each with an `agent-<hash>.meta.json` holding `agentType` and `model`.
 - An `assistant` line holds `message.id`, `message.model` and `message.usage` with `input_tokens`, `output_tokens`, `cache_read_input_tokens` and `cache_creation_input_tokens`.
 - A message is written once per content block (255 lines for 110 ids in one session), so lines are deduped by `message.id`.
 - Every line carries `gitBranch`; a session can span branches (29 of 45 do), subagent lines carry the parent's. A chunk's tokens are the lines whose branch is its own.
-- A `cost-state` line gives `modelUsage` per model for the session, subagents included. It also counts calls not written as `assistant` lines (side requests, mostly haiku), so the deduped sum of the main session and its subagents is a lower bound of it: of 12 sessions without subagents, 9 match on output and cache-read tokens and 3 are higher; in the four sessions with subagents checked, no model's sum exceeds it.
+- A `cost-state` line gives `modelUsage` per model for the session, subagents included. It also counts calls not written as `assistant` lines (side requests, mostly haiku), so the deduped sum of the main session and its subagents is a lower bound of it: of 12 sessions without subagents, 9 match on output and cache-read tokens and in 3 the deduped sum is lower than `cost-state`; in the four sessions with subagents checked, no model's sum exceeds it.
 - 7 `assistant` lines have `message.model` `<synthetic>` and all four counts 0 (no API call); they are skipped.
 - Message ids are never in two files (7047 ids checked), so deduping over the whole run cannot merge two roles.
 
@@ -89,9 +89,9 @@ Stage 7's close-out commit step gains: run `cargo xtask tokens <NNN>` and put it
 - **Concurrency and memory ordering:** n/a. A session still open is read as it is; its totals can grow (the stderr footer says so).
 - **Interfaces and ABI:** the log format is Claude Code's, undocumented and unstable (hence R3); the fragment's keys are this repository's.
 - **Goals and scenarios (ADR 0003):** no effect: a process tool.
-- **Hardware and specification assumptions:** the format of §3 as of the client version recorded in the log (the `version` field), which the measurement section of `log.md` names.
+- **Hardware and specification assumptions:** the format of §3 as measured on the logs of this machine; the client version was not recorded in `log.md`, so a later format change shows up through R3.
 - **Testing level:** host unit tests over synthetic JSONL strings (no real log is committed), one test per row of §8 (specs-3), each also run on a CRLF copy of `spec.md` and the logs (xtask-2) and checked against a mutation, run singly under nextest (xtask-6); the `git rev-parse` call clears the git environment variables (xtask-11); one run on a real past session, by hand, for R7, logged with the commit it ran on (specs-4).
-- **Performance:** the 45 logs total about 280 MB; a streaming read per file. A chunk's run is seconds.
+- **Performance:** the 45 logs total about 280 MB; each file is read whole, one at a time (peak memory is the largest file, 8.5 MB at the time of review), not the whole directory. A chunk's run is seconds (0.56 s release, 2.9 s dev profile, measured in review on an M4 Pro, warm cache).
 - **Documentation:** `xtask/README.md`, the log template comment, stage 7, `docs/workflow.md` (line 115), `CHANGELOG.md`.
 - **Policy changes:** none. The `needs-measurement` label on #41 is removed by the maintainer at merge *(main session's call)*.
 
