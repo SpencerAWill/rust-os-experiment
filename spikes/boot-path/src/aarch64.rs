@@ -72,6 +72,12 @@ fn el() -> u64 {
     v >> 2
 }
 
+/// Prints an exception level (0 to 3) and a newline.
+fn put_level(level: u64) {
+    crate::put_byte(b'0' + (level & 3) as u8);
+    put_str("\n");
+}
+
 #[unsafe(no_mangle)]
 extern "C" fn unexpected(esr: u64) -> ! {
     put_str("UNEXPECTED exception at EL2, esr=");
@@ -84,8 +90,7 @@ extern "C" fn unexpected(esr: u64) -> ! {
 extern "C" fn entry_rust() -> ! {
     let level = el();
     put_str("CurrentEL = EL");
-    put_hex(level);
-    put_str("\n");
+    put_level(level);
     if !cfg!(feature = "el2") || level != 2 {
         put_str("CHECK 1a FAIL: not entered at EL2 (or built without feature el2)\n");
         halt()
@@ -111,8 +116,7 @@ extern "C" fn entry_rust() -> ! {
 
 fn el1_main() -> ! {
     put_str("now at EL");
-    put_hex(el());
-    put_str("\n");
+    put_level(el());
     // SAFETY: `hvc` enters the EL2 stub, which returns here.
     unsafe { asm!("mov x0, #0x42", "hvc #0", out("x0") _) }
     let (ec, x0) = (HVC_EC.load(Relaxed), HVC_X0.load(Relaxed));

@@ -7,11 +7,20 @@
 
 #[cfg(target_arch = "aarch64")]
 mod aarch64;
+#[cfg(target_arch = "riscv64")]
+mod riscv64;
 
-/// Writes one byte to the first PL011 of QEMU's `virt` (needs no setup under QEMU).
+/// Writes one byte to the serial port of QEMU's `virt` (needs no setup under QEMU): the first
+/// PL011 on aarch64, the NS16550A on riscv64.
 fn put_byte(byte: u8) {
-    // SAFETY: the address is the PL011 data register of `virt`; nothing else uses the device.
-    unsafe { core::ptr::write_volatile(0x0900_0000 as *mut u32, u32::from(byte)) }
+    // SAFETY: the addresses are the data registers of those devices on `virt`; nothing else
+    // uses them.
+    unsafe {
+        #[cfg(target_arch = "aarch64")]
+        core::ptr::write_volatile(0x0900_0000 as *mut u32, u32::from(byte));
+        #[cfg(target_arch = "riscv64")]
+        core::ptr::write_volatile(0x1000_0000 as *mut u8, byte);
+    }
 }
 
 fn put_str(s: &str) {
@@ -23,13 +32,17 @@ fn put_hex(value: u64) {
     put_str("0x");
     for shift in (0..16).rev() {
         let nibble = ((value >> (shift * 4)) & 0xf) as u8;
-        put_byte(if nibble < 10 { b'0' + nibble } else { b'a' + nibble - 10 });
+        put_byte(if nibble < 10 {
+            b'0' + nibble
+        } else {
+            b'a' + nibble - 10
+        });
     }
 }
 
 fn halt() -> ! {
     loop {
-        // SAFETY: `wfi` has no memory effect and is valid at every exception level.
+        // SAFETY: `wfi` has no memory effect and is valid at every privilege level.
         unsafe { core::arch::asm!("wfi", options(nomem, nostack)) }
     }
 }

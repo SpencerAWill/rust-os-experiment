@@ -30,7 +30,7 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 ### Step 2: spike, riscv64 (R5, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/boot-path/{link-riscv64.ld,src/riscv64.rs}`, `Cargo.toml` (features `sstc`, `smp`, riscv64 runs), `build.rs`, `src/main.rs`, `README.md`
 - **Test first:** as step 1 for riscv64: the skeleton prints the hart id and the `sstc` state read from the devicetree, no checks, no marker.
 - **Change:** runs `riscv64-sbi-time`, `riscv64-sstc`, `riscv64-smp` as in the Approach: SBI `sbi_probe_extension` then `TIME`, and with `sstc` `stimecmp`, and the interrupt; with `smp`, SBI `HSM` `hart_start` and SBI `IPI`, and the second hart reports it. Cut check 3 first if over budget (spec §4.3).
@@ -98,3 +98,4 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 ## 5. Deviations
 
 - Step 1: `aarch64-el2-hvf` passes check 1a but fails 1b (the EL1 timer PPI never arrives under HVF), so `spike run boot-path --arch aarch64` exits non-zero. Kept as a finding (the plan says an HVF refusal is one); the cause is unmeasured (GICv3 not tried).
+- Step 2: the spike is 438 lines of Rust and asm (rustfmt applied, comments included), a little over the "about 400" bound; nothing cut, all checks run.

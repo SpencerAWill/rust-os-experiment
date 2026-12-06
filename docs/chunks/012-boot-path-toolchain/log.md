@@ -80,3 +80,7 @@ ids = []
 files = 0
 lines = 0
 ```
+- 2026-12-06 done step 2 (builder): riscv64 spike. Test first: skeleton printed `hart id = 0x0`, `sstc in the devicetree: no` (yes under `rv64,sstc=true`) and no `CHECK`/`SPIKE DONE`; all three runs failed on the marker. Then checks 2a, 2b, 2c (feature `sstc`), 3 (feature `smp`): `riscv64-sbi-time`, `riscv64-sstc`, `riscv64-smp` all print their checks and `SPIKE DONE` (QEMU 11.1.3, OpenSBI default); check 3's second hart is hart 1, started through HSM, took the SBI IPI. `cargo xtask spike check` passes. Nothing cut. Spike is 423 lines in `src/*` (comments included).
+- 2026-12-06 done aarch64 `CurrentEL` line fixed (`EL2`, was `EL0x...2`); tcg still passes, hvf still fails 1b as before.
+- 2026-12-06 surprise `-cpu rv64,sstc=false` really drops `sstc` from the dtb `riscv,isa`, and `sstc=true` adds it (read from OpenSBI's "ISA Extensions" line and the spike's own dtb scan); the scan matches `_sstc` then `_` or end of the string.
+- 2026-12-06 lesson? A riscv64 trap vector that returns with `sret` must not clobber registers: swap `t0` through `sscratch`, and skip a faulting instruction, or a bad CSR write (an `stimecmp` write without `menvcfg.STCE`) loops forever.
