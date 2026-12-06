@@ -368,16 +368,38 @@ fn scrub_git_env(cmd: &mut std::process::Command) {
 
 /// The warning for a failed fetch, with the first line of git's complaint.
 fn fetch_warning(args: &[String], stderr: &str) -> String {
+    format!(
+        "xtask: `git {}` failed{}; continuing without it",
+        args.join(" "),
+        stderr_reason(stderr)
+    )
+}
+
+/// ` (first line of stderr)`, or nothing when stderr is empty.
+fn stderr_reason(stderr: &str) -> String {
     let why = stderr.lines().next().map_or("", str::trim);
-    let why = if why.is_empty() {
+    if why.is_empty() {
         String::new()
     } else {
         format!(" ({why})")
-    };
+    }
+}
+
+/// The note for a failed merge-commit fallback call.
+fn fallback_note(args: &[String], stderr: &str) -> String {
     format!(
-        "xtask: `git {}` failed{why}; continuing without it",
-        args.join(" ")
+        "`git {}` failed{}; git 2.38 or newer is needed for a merge-committed PR; stage times are `-`",
+        args.join(" "),
+        stderr_reason(stderr)
     )
+}
+
+/// The commits and the note for the outcome of the fallback git call.
+fn fallback_result(args: &[String], out: Result<String, String>) -> (Vec<Commit>, Option<String>) {
+    match out {
+        Ok(text) => (parse_commits(&text), None),
+        Err(stderr) => (Vec::new(), Some(fallback_note(args, &stderr))),
+    }
 }
 
 fn fetch_pr_args(n: u32) -> Vec<String> {
@@ -459,17 +481,7 @@ fn pr_commits(root: &Path, n: u32) -> Result<(Vec<Commit>, Option<String>), Stri
         return Ok((commits, None));
     }
     let args = fallback_log_args(&head);
-    Ok(match git_output(root, &args)? {
-        Ok(text) => (parse_commits(&text), None),
-        Err(stderr) => {
-            let why = stderr.lines().next().map_or("", str::trim);
-            let note = format!(
-                "`git {}` failed ({why}); git 2.38 or newer is needed for a merge-committed PR; stage times are `-`",
-                args.join(" ")
-            );
-            (Vec::new(), Some(note))
-        }
-    })
+    Ok(fallback_result(&args, git_output(root, &args)?))
 }
 
 /// Time of the commit that merged pull request `n` (oldest match): a subject
@@ -485,9 +497,13 @@ fn merge_time(main: &[Commit], n: u32) -> Option<i64> {
         .map(|c| c.time)
 }
 
+fn repository_root_args() -> Vec<String> {
+    ["rev-parse", "--show-toplevel"].map(String::from).to_vec()
+}
+
 fn repository_root() -> Result<PathBuf, String> {
     let mut cmd = std::process::Command::new("git");
-    cmd.args(["rev-parse", "--show-toplevel"]);
+    cmd.args(repository_root_args());
     scrub_git_env(&mut cmd);
     let out = cmd.output().map_err(|e| format!("cannot run git: {e}"))?;
     if !out.status.success() {
@@ -1104,8 +1120,9 @@ mod tests {
     fn git_commands_are_reads_or_fetches_of_digit_refs() {
         let fetches = [fetch_main_args(), fetch_pr_args(12)];
         let reads = [
-            log_args("HEAD"),
-            log_args(&pr_ref(12)),
+            repository_root_args(),
+            log_args(ORIGIN_MAIN),
+            log_args(&format!("abc123..{}", pr_ref(12))),
             log_args(&format!("{ORIGIN_MAIN}..HEAD")),
             fallback_log_args(&pr_ref(12)),
             merge_base_args(&pr_ref(12)),
@@ -1157,32 +1174,26 @@ mod tests {
 
     #[test]
     fn git_runs_without_the_callers_repository_variables() {
-        // The list `git rev-parse --local-env-vars` prints.
-        let local = [
-            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-            "GIT_CONFIG",
-            "GIT_CONFIG_PARAMETERS",
-            "GIT_CONFIG_COUNT",
-            "GIT_OBJECT_DIRECTORY",
-            "GIT_DIR",
-            "GIT_WORK_TREE",
-            "GIT_IMPLICIT_WORK_TREE",
-            "GIT_GRAFT_FILE",
-            "GIT_INDEX_FILE",
-            "GIT_NO_REPLACE_OBJECTS",
-            "GIT_REPLACE_REF_BASE",
-            "GIT_PREFIX",
-            "GIT_SHALLOW_FILE",
-            "GIT_COMMON_DIR",
-        ];
+        // Ask git which variables it treats as local to a repository.
+        let out = std::process::Command::new("git")
+            .args(["rev-parse", "--local-env-vars"])
+            .output()
+            .expect("run git");
+        assert!(out.status.success());
+        let local: Vec<String> = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(str::to_string)
+            .filter(|l| !l.is_empty())
+            .collect();
+        assert!(local.iter().any(|v| v == "GIT_DIR"), "{local:?}");
         // The command `git_output` runs, not just the helper.
-        let cmd = git_command(Path::new("."), &log_args("HEAD"));
+        let cmd = git_command(Path::new("."), &log_args(ORIGIN_MAIN));
         let removed: Vec<_> = cmd
             .get_envs()
             .filter(|(_, v)| v.is_none())
             .map(|(k, _)| k.to_string_lossy().into_owned())
             .collect();
-        for var in local {
+        for var in &local {
             assert!(removed.iter().any(|k| k == var), "{var} not removed");
         }
     }
@@ -1195,6 +1206,32 @@ mod tests {
             "xtask: `git fetch --no-write-fetch-head --no-tags --no-auto-maintenance -- origin main` failed (fatal: no remote); continuing without it"
         );
         assert!(fetch_warning(&fetch_main_args(), "").ends_with("failed; continuing without it"));
+    }
+
+    #[test]
+    fn a_failed_fallback_note_names_the_call_and_the_git_version() {
+        let args = fallback_log_args("refs/pull/3/head");
+        let note = fallback_note(&args, "fatal: bad option\nmore\n");
+        assert!(note.starts_with("`git log "), "{note}");
+        assert!(
+            note.contains("failed (fatal: bad option); git 2.38"),
+            "{note}"
+        );
+        assert!(!note.contains("more"), "{note}");
+        let bare = fallback_note(&args, "");
+        assert!(bare.contains("failed; git 2.38 or newer"), "{bare}");
+        assert!(!bare.contains("()"), "{bare}");
+    }
+
+    #[test]
+    fn a_failed_fallback_call_yields_a_note_and_a_good_one_does_not() {
+        let args = fallback_log_args("refs/pull/3/head");
+        let (c, note) = fallback_result(&args, Err("fatal: x".to_string()));
+        assert_eq!(c.len(), 0);
+        assert!(note.is_some_and(|n| n.contains("fatal: x")));
+        let (c, note) = fallback_result(&args, Ok("5\tfix: a\n".to_string()));
+        assert_eq!(c.len(), 1);
+        assert_eq!(note, None);
     }
 
     // ---- a fixture repository ----

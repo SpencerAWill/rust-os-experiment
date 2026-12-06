@@ -46,6 +46,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 decision `pr_commits` returns a note when the fallback git call fails (git before 2.38).
 - 2026-12-06 lesson? a `git fetch` with a `src:dst` refspec follows tags; a read-only-by-promise command passes `--no-tags --no-auto-maintenance` and its test asserts them (candidate).
 - 2026-12-06 lesson? a stage-subject commit used as a mutation witness needs a committer time after the chunk's accept commit; a negative span prints `-` and hides the mutation (candidate).
+- 2026-12-06 surprise correction to the 2026-12-06 entry on squash-only merges: chunk 000 (PR #1) was merged with a merge commit; 001 to 004 are squash commits. Spec §4.3 and the plan's Deviations now say so.
+- 2026-12-06 done review round 3 (fresh reviewers): review-code 3 nit (covered: xtask-6 x2, specs-7 x1); review-security 1 nit; review-docs 2 should-fix (merge-commit claim, lesson_covered count) 4 nit; review-spec 0 should-fix (Deviations gaps, same as docs). Round 2 covered findings: code xtask-6 x3 and specs-7 x1, security xtask-6 x1, spec specs-6 x1. All fixed or answered: R7 now allows fetched objects and derived caches (commit-graph); git 2.38 added to the spec's assumptions.
+- 2026-12-06 done round-3 nits in metrics.rs: fallback_note/fallback_result/stderr_reason pure helpers tested; env-scrub test asks git rev-parse --local-env-vars; arg-vector test lists vectors production runs plus repository_root_args.
+- 2026-12-06 lesson? A note built inline in a match arm is untested; split the arm into a pure fn over the git result so mutating Some(note) to None is caught.
 
 ## Metrics
 
@@ -53,10 +57,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 ```toml
 [rounds]
-code = 2
-security = 2
-docs = 2
-spec = 2
+code = 3
+security = 3
+docs = 3
+spec = 3
 conditional = 0
 sources = 0
 trial_replay = 0
@@ -64,17 +68,17 @@ trial_replay = 0
 [findings.code]
 blocker = 0
 should_fix = 5
-nit = 8
+nit = 11
 
 [findings.security]
 blocker = 0
 should_fix = 3
-nit = 3
+nit = 4
 
 [findings.docs]
 blocker = 0
-should_fix = 5
-nit = 6
+should_fix = 7
+nit = 10
 
 [findings.spec]
 blocker = 0
@@ -97,7 +101,7 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 7
+count = 10
 ids = ["specs-6", "xtask-6", "specs-7"]
 
 [simplify]

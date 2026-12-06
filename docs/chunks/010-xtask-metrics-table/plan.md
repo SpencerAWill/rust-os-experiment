@@ -5,7 +5,7 @@
 
 ## 1. Approach
 
-One new module, `xtask/src/metrics.rs`, built from pure functions that tests feed strings and commit lists, and a thin git layer on top. No new dependency: `toml` and `serde` are already in `xtask/Cargo.toml`. The pieces are a log parser (§4.2), a stage calculator over `Vec<Commit>` where `Commit { time: i64, subject: String }` (§4.3), a git layer that finds the repository root with `git rev-parse --show-toplevel` and reads `git log --format='%ct%x09%s'`, and a table printer. The git layer uses `std::process::Command` directly, as `check_docs.rs` does; arguments from logs go after `--` and only as parsed digits (R6). Which commits belong to a chunk, and how `--fetch` gets them, is spec §4.2, §4.3 and R6.
+One new module, `xtask/src/metrics.rs`, built from pure functions that tests feed strings and commit lists, and a thin git layer on top. No new dependency: `toml` and `serde` are already in `xtask/Cargo.toml`. The pieces are a log parser (§4.2), a stage calculator over `Vec<Commit>` where `Commit { time: i64, subject: String }` (§4.3), a git layer that finds the repository root with `git rev-parse --show-toplevel` and reads `git log --format='%ct%x09%s'`, and a table printer. The git layer uses `std::process::Command` directly, as `check_docs.rs` does; arguments from logs go after `--` and only as parsed digits (R6). Which commits belong to a chunk, and how `--fetch` gets them, is spec §4.3 and R6.
 
 ## 2. Steps
 
@@ -54,6 +54,7 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 - xtask-1: followed (repository root from `git rev-parse --show-toplevel`).
 - xtask-2: followed (CRLF copies in step 1 tests).
 - xtask-6: followed (exact-value assertions, mutation check per step).
+- specs-7: followed from round 2 on (Deviations and spec amended with each fix).
 - docs-2, docs-3: followed (no new template field; no unverified evidence cited).
 - docs-4: followed (`typos` in step 4).
 - specs-3: followed (one test per table row, step 2).
@@ -67,6 +68,8 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 - A PR merged with a merge commit (chunks 000 to 004) has an empty merge-base range, so the walk falls back to the first-parent commits reachable from its head and not from `origin/main`; spec §4.3 (a) now says so.
 - An open chunk is any chunk whose log status is `Living`, not the chunk whose `spec.md` the branch added; spec §4.3 (b) now says so.
 - A negative stage span prints `-`.
+- The fetches also pass `--no-tags` and `--no-auto-maintenance`; every git child has the `GIT_*` repository variables scrubbed; a failed fallback call (git before 2.38) becomes a note on the row.
+- The merge-commit fallback is exercised on a fixture only: of the real chunks only 000 is a merge-commit PR, and its stage subjects carry no ` (#n)`, so its real row is `-`.
 - `backfilled = true` is read as a top-level key of the metrics block.
 - R2a sums findings over the template's fixed kinds, not only the keys of `[rounds]`.
 - `--fetch` also writes `refs/remotes/origin/main`; spec R7 now names it, and the fetches pass `--no-write-fetch-head`.
