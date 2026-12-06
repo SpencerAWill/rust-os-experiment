@@ -11,6 +11,7 @@ Status: Living (2026-11-28). Throwaway code that answers a research question by 
 
 - `README.md`: this file. Each spike lives in its own `<topic>/` directory with a `README.md` (the question, how to run it, what it showed, and the research note or chunk it serves; `cargo xtask check-docs` requires it).
 - [`entry-state/`](entry-state/README.md): the CPU state QEMU's `-kernel` leaves a bare ELF in on aarch64 and riscv64; the example spike (M0.4), and the one to copy for a new spike.
+- [`privilege-model/`](privilege-model/README.md): the exokernel core in kernel mode versus virtualization mode on aarch64 and riscv64, six runs of four checks each (chunk 009, #3).
 
 ## Layout
 
