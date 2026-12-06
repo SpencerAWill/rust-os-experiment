@@ -1,6 +1,7 @@
 //! riscv64 under OpenSBI (`-bios default`), entered in S-mode with a0 = hart id, a1 = the
 //! devicetree. Check 2: SBI `sbi_probe_extension` finds `TIME`, an SBI timer interrupt arrives
-//! (2a, 2b), and with feature `sstc` a `stimecmp` timer interrupt too (2c). Check 3 (feature
+//! (2a, 2b), and with feature `sstc` a `stimecmp` timer interrupt too (2c). Each timer check clears
+//! any earlier deadline, requires `sip.STIP` clear, and requires the trap at or after the deadline. Check 3 (feature
 //! `smp`): SBI `HSM` starts the other hart, SBI `IPI` interrupts it, and it reports that.
 //!
 //! Not set up: `sstatus.FS` is turned on at both entries, nothing else for FP; no MMU (satp 0),
@@ -16,6 +17,8 @@ use core::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 const INTERRUPT: u64 = 1 << 63;
 const TIME_EID: u64 = 0x5449_4d45;
+/// How long to wait for a trap or a flag, in `time` ticks (10 MHz under QEMU `virt`: 0.5 s).
+const WAIT_TICKS: u64 = 5_000_000;
 
 /// Per hart (0 for the boot hart, 1 for the other): `scause` of the last trap, and a save slot
 /// for the trap vector's `t1`.
@@ -103,20 +106,47 @@ fn take_interrupt(hart_slot: usize, sie_bit: u64, arm: impl FnOnce()) -> u64 {
              "csrsi sstatus, 2", s = in(reg) slot, t = out(reg) _, b = in(reg) sie_bit);
     }
     arm();
-    for _ in 0..100_000_000u32 {
-        if slot.load(Relaxed) != 0 {
-            break;
-        }
-        // SAFETY: `nop`.
-        unsafe { asm!("nop") }
-    }
+    let end = time() + WAIT_TICKS;
+    while slot.load(Relaxed) == 0 && time() < end {}
     slot.load(Relaxed)
+}
+
+/// One timer check (`what` names it): clears any deadline left from before (SBI `set_timer` of
+/// the largest value, which also drops `sip.STIP`), fails if `STIP` is still set, then arms the
+/// timer with `arm` (it returns the deadline it set), and requires the supervisor timer
+/// interrupt, taken at or after that deadline.
+fn timer_check(what: &str, arm: impl FnOnce() -> u64) {
+    sbi(TIME_EID, 0, u64::MAX, 0, 0);
+    let sip: u64;
+    // SAFETY: `sip` is readable in S-mode.
+    unsafe { asm!("csrr {}, sip", out(reg) sip, options(nomem, nostack)) }
+    if sip & (1 << 5) != 0 {
+        fail_with(what, "sip.STIP still set before arming");
+    }
+    let mut deadline = 0;
+    let cause = take_interrupt(0, 1 << 5, || deadline = arm());
+    let at = time();
+    if cause != INTERRUPT | 5 {
+        fail_with(what, "no timer interrupt");
+    }
+    if at < deadline {
+        fail_with(what, "interrupt before the armed deadline");
+    }
 }
 
 fn fail(what: &str) -> ! {
     put_str("CHECK ");
     put_str(what);
     put_str(" FAIL\n");
+    halt()
+}
+
+fn fail_with(what: &str, why: &str) -> ! {
+    put_str("CHECK ");
+    put_str(what);
+    put_str(" FAIL: ");
+    put_str(why);
+    put_str("\n");
     halt()
 }
 
@@ -179,19 +209,19 @@ extern "C" fn entry_rust(hart: u64, dtb: u64) -> ! {
         fail("2a");
     }
     put_str("CHECK 2a ok: sbi_probe_extension finds TIME\n");
-    let timer = take_interrupt(0, 1 << 5, || _ = sbi(TIME_EID, 0, time() + 200_000, 0, 0));
-    if timer != INTERRUPT | 5 {
-        fail("2b: no timer interrupt after SBI set_timer");
-    }
+    timer_check("2b (SBI set_timer)", || {
+        let deadline = time() + 200_000;
+        sbi(TIME_EID, 0, deadline, 0, 0);
+        deadline
+    });
     put_str("CHECK 2b ok: SBI TIME set_timer, supervisor timer interrupt\n");
     if cfg!(feature = "sstc") {
-        // SAFETY: 0x14d is `stimecmp`; OpenSBI enables Sstc when the devicetree lists it.
-        let t = take_interrupt(0, 1 << 5, || unsafe {
-            asm!("csrw 0x14d, {}", in(reg) time() + 200_000)
+        timer_check("2c (stimecmp)", || {
+            let deadline = time() + 200_000;
+            // SAFETY: 0x14d is `stimecmp`; OpenSBI enables Sstc when the devicetree lists it.
+            unsafe { asm!("csrw 0x14d, {}", in(reg) deadline) }
+            deadline
         });
-        if t != INTERRUPT | 5 {
-            fail("2c: no timer interrupt after writing stimecmp");
-        }
         put_str("CHECK 2c ok: stimecmp written directly, supervisor timer interrupt\n");
     }
     if cfg!(feature = "smp") {
@@ -232,7 +262,8 @@ fn stack2_top() -> u64 {
 }
 
 fn wait_for(flag: &AtomicU64, what: &str) {
-    for _ in 0..200_000_000u32 {
+    let end = time() + WAIT_TICKS;
+    while time() < end {
         if flag.load(Relaxed) != 0 {
             return;
         }

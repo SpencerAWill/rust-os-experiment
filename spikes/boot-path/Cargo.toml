@@ -15,13 +15,15 @@ el2 = []
 sstc = []
 smp = []
 
-# The default interrupt controller of `virt` is GICv2 (read from the realised devicetree, QEMU
-# 11.1.3: `arm,cortex-a15-gic`), so no `gic-version` is pinned.
+# aarch64 pins `gic-version=3`: the realised devicetree of QEMU 11.1.3 shows `arm,gic-v3` (distributor
+# 0x8000000, redistributors 0x80a0000) under TCG and HVF, and HVF refuses `gic-version=2`; without
+# the pin TCG would give GICv2 (`arm,cortex-a15-gic`). The entry code reads GICD_PIDR2 and fails
+# the run unless it is v3.
 
 [[package.metadata.spike.run]]
 name = "aarch64-el2-tcg"
 arch = "aarch64"
-qemu = ["-M", "virt,virtualization=on", "-cpu", "max", "-accel", "tcg"]
+qemu = ["-M", "virt,virtualization=on,gic-version=3", "-cpu", "max", "-accel", "tcg"]
 marker = "SPIKE DONE"
 deadline_secs = 20
 features = ["el2"]
@@ -29,7 +31,7 @@ features = ["el2"]
 [[package.metadata.spike.run]]
 name = "aarch64-el2-hvf"
 arch = "aarch64"
-qemu = ["-M", "virt,virtualization=on", "-cpu", "host", "-accel", "hvf"]
+qemu = ["-M", "virt,virtualization=on,gic-version=3", "-cpu", "host", "-accel", "hvf"]
 marker = "SPIKE DONE"
 deadline_secs = 20
 features = ["el2"]
