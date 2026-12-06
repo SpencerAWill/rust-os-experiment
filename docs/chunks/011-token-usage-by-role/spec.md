@@ -1,6 +1,6 @@
 # 011: Token usage by role per chunk
 
-- **Status:** Accepted (2026-12-06)
+- **Status:** Implemented (PR #82, 2026-12-06)
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions) · **Depends on:** #34 (merged: the `## Metrics` block), #40 (merged: `cargo xtask metrics`) · **Decides:** no ADR
 - **Issue:** #41
 - **Estimated size:** about 450 changed lines, excluding tests
@@ -117,12 +117,12 @@ Stage 7's close-out commit step gains: run `cargo xtask tokens <NNN>` and put it
 
 ## 9. Done when
 
-- [ ] The measurement is in `log.md` (done, 2026-12-06).
-- [ ] `cargo xtask tokens` exists with tests, and its R7 run is logged.
-- [ ] `cargo xtask metrics` shows the two columns.
-- [ ] Stage 7 and the log template name the command.
-- [ ] This chunk's own `## Metrics` block holds its `[tokens]` table.
-- [ ] `cargo xtask ci` passes.
+- [x] The measurement is in `log.md` (done, 2026-12-06).
+- [x] `cargo xtask tokens` exists with tests, and its R7 run is logged (449 tests pass; R7 on df52c3e, re-run on a1f3d48).
+- [x] `cargo xtask metrics` shows the two columns (run in review; footer line printed).
+- [x] Stage 7 and the log template name the command (`check-docs` 0 problems).
+- [x] This chunk's own `## Metrics` block holds its `[tokens]` table (close-out commit).
+- [ ] `cargo xtask ci` passes: passes locally on b4f58f9 ; the pull request's required checks are pending.
 
 ## 10. Open questions
 

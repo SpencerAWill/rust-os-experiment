@@ -1,6 +1,6 @@
 # 011 log: Token usage by role per chunk
 
-- **Status:** Living (2026-12-06)
+- **Status:** Historical: PR #82 (2026-12-06)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -98,4 +98,64 @@ ids = ["docs-3", "specs-4", "xtask-6"]
 [simplify]
 files = 1
 lines = 34
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 114
+output = 44967
+cache_read = 2817641
+cache_create = 252208
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 8
+output = 3915
+cache_read = 52844
+cache_create = 27929
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 304
+output = 72507
+cache_read = 12317455
+cache_create = 269643
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 44
+output = 13572
+cache_read = 1046343
+cache_create = 72736
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 16
+output = 4603
+cache_read = 165894
+cache_create = 30618
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 22
+output = 6678
+cache_read = 192001
+cache_create = 66130
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 12
+output = 4253
+cache_read = 114992
+cache_create = 44291
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 32
+output = 10012
+cache_read = 333058
+cache_create = 69875
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 30
+output = 7972
+cache_read = 370682
+cache_create = 35518
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 48
+output = 21536
+cache_read = 385365
+cache_create = 160546
 ```

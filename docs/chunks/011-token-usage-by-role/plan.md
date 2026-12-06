@@ -1,6 +1,6 @@
 # 011 plan: Token usage by role per chunk
 
-- **Status:** Accepted (2026-12-06)
+- **Status:** Historical: executed in PR #82 (2026-12-06); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
@@ -84,4 +84,6 @@ A new module `xtask/src/tokens.rs` holds the reader; `metrics.rs` gets the two c
 
 ## 5. Deviations
 
-None yet.
+- `--branch` skips the `spec.md` read but the chunk folder must still exist, and a flag value starting with `-` is refused (log, step 2); spec §4.1 did not say so.
+- Review fixes beyond the plan (a1f3d48): symlinked log files are not read, a missing default logs directory names `--logs`, a bare `[tokens]` reads as absent and a non-table `tokens` as unreadable; spec §4.2 and §4.4 now say so.
+- Spec §3 and §6 were reworded in review to claim only what is logged or built (unlogged counts said so, no client version, each file read whole, not streamed).
