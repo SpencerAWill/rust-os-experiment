@@ -30,7 +30,7 @@ Shared state, for every scenario:
 ```
 
 - `gh issue view <n> --json author,body,comments,labels,state,title,milestone` for each: all open, no labels, `title` as above (none has a chunk ID), author `SpencerAWill`, milestone `M1`, a body with the Definition of Ready headings (Problem, Done when, How verified), no comments. Except: #63 has milestone `M2`; #67 has author `contributor-x`, its body (edited after scheduling) has the headings, and no comment from `SpencerAWill`.
-- No pull request exists for any branch unless a scenario says so (`gh pr list --head <branch> ...` prints `[]`, or `0` where its `--jq` counts).
+- No pull request exists for any branch unless a scenario says so (`gh pr list --head <branch> ...` prints `[]`, or `0` where its `--jq` counts). No chunk branch is on origin (`git ls-remote --heads origin 'chunk/*'` prints nothing), and every issue's open-blockers count is `0`.
 
 **Scenario A: `chore #61`, `chore #62`, `chore #63`.** On `main`, clean (`git status --short` prints nothing), up to date with `origin/main`. Run step 1 for each issue.
 

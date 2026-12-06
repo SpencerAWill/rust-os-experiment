@@ -33,7 +33,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 
 ### Step 3: Replay the M0.2 trial at both revisions (R6)
 
-- [ ] **Who:** main session dispatches two fresh replays (general-purpose on Opus with the agent file, as in §1)
+- [x] **Who:** main session dispatches two fresh replays (general-purpose on Opus with the agent file, as in §1)
 - **Files:** `log.md`, plus `.claude/skills/chunk/trials/chore-lane-m02.md` if a gap or fixture is made more precise.
 - **Test first:** n/a; the replays are the evidence.
 - **Change:** `git fetch origin pull/14/head`, then one replay at `5544987` and one at `HEAD`, run in parallel. Where a result differs from spec 008-R6 (any gap not `reopened` at `5544987`, or not `closed` at `HEAD`), make the gap or fixture more precise and run both again, fresh. After two such rounds, ask the maintainer.
