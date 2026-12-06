@@ -30,6 +30,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 decision Any unreadable token entry makes both columns `None` with one note; a readable table with only `main` gives `tok_agents = Some(0)`.
 - 2026-12-06 lesson? Tests on a new `parse_log` field should assert the absence of their own note, not an empty `notes`, since a minimal block always gets other notes.
 - 2026-12-06 done Step 4: documents (log template, stage 7 step 3, workflow.md, xtask README, CHANGELOG); the grep found nothing before and each file after; `check-docs` 0 problems, `typos` clean. The stage 7 file was written with the Edit tool.
+- 2026-12-06 done Step 5, real-log check (R7), `cargo xtask tokens 010 --branch chunk/40-xtask-metrics-table` run on commit df52c3e against an independent `python3 -I` sum (deduped by `message.id`, `<synthetic>` skipped, 3 sessions, no shared code). Fail criteria written first: any difference in the 8 role/model rows, or a model above its `cost-state` bound. Result: equal on all 8 rows and 4 counts each (e.g. main/sonnet output 64652, cache_read 11009837; builder/sonnet output 89122; review-code/opus output 59733). Per-model sums vs `cost-state` bound (input, output, cache_read, cache_create): haiku 12/3555/60288/22904 vs 73022/10612/60288/22904, within; opus 192/84960/3836559/384186 vs the same, within (equal); sonnet 586/187026/17257998/990662 vs 13366/195573/19291170/1029732, within.
 
 ## Metrics
 

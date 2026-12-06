@@ -53,7 +53,7 @@ A new module `xtask/src/tokens.rs` holds the reader; `metrics.rs` gets the two c
 
 ### Step 5: the real-log check (R7)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/011-token-usage-by-role/log.md`
 - **Test first:** n/a, a measurement: before running, write down what would make it fail (an exact difference between the two sums, or a model above its `cost-state` bound).
 - **Change:** run `cargo xtask tokens 010 --branch chunk/40-xtask-metrics-table` and, separately, a scratchpad Python script (`python3 -I`) that sums the deduped, non-synthetic lines of that branch by role and model without sharing code; compare exactly; sum `cost-state.modelUsage` per model over the sessions holding those lines and check the bound. Log the two sums, the bound, the commit the command ran on (specs-4) and the result. Any mismatch is a bug: fix it through a builder before this step is ticked.
