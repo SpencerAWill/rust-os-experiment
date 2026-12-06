@@ -135,6 +135,22 @@ fn is_recorded(value: &str) -> bool {
     is_date(date) && is_commit(commit) && from.is_none_or(|f| code_span(f).is_some())
 }
 
+/// The backticked `from` ref of a `**Recorded:**` value that `is_recorded` accepts, if any.
+fn recorded_ref(value: &str) -> Option<&str> {
+    value
+        .split_once(", from ")
+        .and_then(|(_, from)| code_span(from))
+}
+
+/// A ref the main session can pass to `git fetch origin <ref>` as is: ASCII letters, digits,
+/// `.`, `_`, `/` and `-`, not starting with `-` (which `git` would read as an option).
+fn is_safe_ref(value: &str) -> bool {
+    !value.starts_with('-')
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'/' | b'-'))
+}
+
 /// One header field: its 1-based line and its trimmed value.
 struct Field<'a> {
     line: usize,
@@ -253,7 +269,16 @@ fn check_header(
                 f.value
             ),
         ),
-        Some(_) => {}
+        Some(f) => {
+            if let Some(r) = recorded_ref(f.value).filter(|r| !is_safe_ref(r)) {
+                push(
+                    Some(f.line),
+                    format!(
+                        "`**Recorded:**` `from` ref `{r}` is not a plain ref (ASCII letters, digits, `.`, `_`, `/` and `-`, not starting with `-`); the main session passes it to `git fetch origin`, so correct it"
+                    ),
+                );
+            }
+        }
     }
     problems
 }
@@ -852,6 +877,50 @@ None.
             &format!("{ALPHA_PATH}:4: "),
             "`**Recorded:**` is",
         );
+    }
+
+    // The main session runs `git fetch origin <ref>` with the `from` ref, so a ref the code-span
+    // parse accepts but a shell or `git` would read as more than a ref is reported.
+
+    #[test]
+    fn a_from_ref_with_a_semicolon_is_reported() {
+        expect_one(
+            &tree_with(ALPHA_PATH, "from `pull/14/head`", "from `pull/14/head;id`"),
+            &format!("{ALPHA_PATH}:4: "),
+            "`from` ref `pull/14/head;id`",
+        );
+    }
+
+    #[test]
+    fn a_from_ref_starting_with_a_dash_is_reported() {
+        expect_one(
+            // Every character is allowed, so only the leading `-` is wrong.
+            &tree_with(ALPHA_PATH, "from `pull/14/head`", "from `--all`"),
+            &format!("{ALPHA_PATH}:4: "),
+            "`from` ref `--all`",
+        );
+    }
+
+    #[test]
+    fn a_from_ref_with_a_dollar_is_reported() {
+        expect_one(
+            &tree_with(ALPHA_PATH, "from `pull/14/head`", "from `a${IFS}b`"),
+            &format!("{ALPHA_PATH}:4: "),
+            "`from` ref `a${IFS}b`",
+        );
+    }
+
+    #[test]
+    fn from_refs_of_letters_digits_dots_slashes_and_dashes_pass() {
+        for to in [
+            "from `pull/14/head`",
+            "from `refs/heads/x`",
+            "from `chunk/39-foo_bar.v2`",
+        ] {
+            let entries = tree_with(ALPHA_PATH, "from `pull/14/head`", to);
+            assert_eq!(run(&entries), Vec::<String>::new(), "{to}");
+            assert_eq!(run(&crlf(&entries)), Vec::<String>::new(), "{to}");
+        }
     }
 
     // Case 7: the level-2 headings and the Brief and Fixture sections.
