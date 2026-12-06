@@ -1,6 +1,6 @@
 # 011: Token usage by role per chunk
 
-- **Status:** Draft (2026-12-06)
+- **Status:** Accepted (2026-12-06)
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions) · **Depends on:** #34 (merged: the `## Metrics` block), #40 (merged: `cargo xtask metrics`) · **Decides:** no ADR
 - **Issue:** #41
 - **Estimated size:** about 450 changed lines, excluding tests

@@ -16,6 +16,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 decision Grill, main session's calls (cold read): tokens are a snapshot at the close-out commit; footer to stderr; `--branch` override and Issue-line parse (first `#<digits>`); logs dir from the main checkout via `--git-common-dir`, other project dirs via `--logs`; `<synthetic>` lines (zero tokens, no API call) skipped; names limited to `[A-Za-z0-9._:-]+`; a role sum with no entries is 0 when the table is readable; R7 compares a chunk, exactly, with an independent sum and bounds it by `cost-state` (which includes subagents: checked on 4 sessions); `docs/workflow.md` in scope.
 - 2026-12-06 surprise Two spec claims were wrong and are corrected: logs total 283 MB (not about 200); the `**Issue:**` line is free text after the number in older chunks.
 - 2026-12-06 decision Maintainer: the columns `tok-main` and `tok-agents` are input + output + cache_create; cache reads stay in the block only.
+- 2026-12-06 done Spec approved by the maintainer; status Accepted.
 
 ## Metrics
 
