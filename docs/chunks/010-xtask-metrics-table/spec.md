@@ -76,7 +76,7 @@ A plain-text table, columns separated by two spaces, left-aligned chunk id then 
 - **Concurrency and memory ordering:** n/a.
 - **Interfaces and ABI:** the table is for people; its columns are not a stable format.
 - **Goals and scenarios (ADR 0003):** no effect: a process tool, no design of the OS.
-- **Hardware and specification assumptions:** git on the PATH (2.38 or newer for a chunk merged with a merge commit, whose walk uses `--exclude-first-parent-only`); `origin` points at this repository.
+- **Hardware and specification assumptions:** git on the PATH (a git with `--exclude-first-parent-only` for a chunk merged with a merge commit; 2.38 is the version the code's note names, unverified); `origin` points at this repository.
 - **Testing level:** host unit tests over string fixtures (each also run on a CRLF copy, xtask-2) for the log parser, the subject table and duration maths, each test checked against a mutation (xtask-6); one test over a fixture git repository built in `$TMPDIR` for the commit walk.
 - **Performance:** n/a; it runs `git log` once per chunk.
 - **Documentation:** `xtask/README.md` command table; `CHANGELOG.md`.

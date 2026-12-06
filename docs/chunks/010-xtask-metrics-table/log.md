@@ -50,6 +50,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 done review round 3 (fresh reviewers): review-code 3 nit (covered: xtask-6 x2, specs-7 x1); review-security 1 nit; review-docs 2 should-fix (merge-commit claim, lesson_covered count) 4 nit; review-spec 0 should-fix (Deviations gaps, same as docs). Round 2 covered findings: code xtask-6 x3 and specs-7 x1, security xtask-6 x1, spec specs-6 x1. All fixed or answered: R7 now allows fetched objects and derived caches (commit-graph); git 2.38 added to the spec's assumptions.
 - 2026-12-06 done round-3 nits in metrics.rs: fallback_note/fallback_result/stderr_reason pure helpers tested; env-scrub test asks git rev-parse --local-env-vars; arg-vector test lists vectors production runs plus repository_root_args.
 - 2026-12-06 lesson? A note built inline in a match arm is untested; split the arm into a pure fn over the git result so mutating Some(note) to None is caught.
+- 2026-12-06 done review round 4: review-docs 1 should-fix (plan Deviations still said chunks 000 to 004; covered: specs-7), fixed; Metrics block sums checked by the reviewer. The git 2.38 minimum is unverified and said so in the spec.
 
 ## Metrics
 
@@ -59,7 +60,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 [rounds]
 code = 3
 security = 3
-docs = 3
+docs = 4
 spec = 3
 conditional = 0
 sources = 0
@@ -77,7 +78,7 @@ nit = 4
 
 [findings.docs]
 blocker = 0
-should_fix = 7
+should_fix = 8
 nit = 10
 
 [findings.spec]
@@ -101,7 +102,7 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 10
+count = 11
 ids = ["specs-6", "xtask-6", "specs-7"]
 
 [simplify]

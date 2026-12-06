@@ -65,7 +65,7 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 - Step 3's fixture repository has four folders, not three (one has no `log.md`).
 - Step 3 first walked a chunk's commits back to `docs: start chunk <NNN>` instead of to the merge base (spec §4.3); review found it blanked every stage column of chunks without that commit, and stage 5 restored the spec's walk.
 - The stage patterns are named consts with one-`*` globs, not a table; spec §4.3 now says so.
-- A PR merged with a merge commit (chunks 000 to 004) has an empty merge-base range, so the walk falls back to the first-parent commits reachable from its head and not from `origin/main`; spec §4.3 (a) now says so.
+- A PR merged with a merge commit (chunk 000 today) has an empty merge-base range, so the walk falls back to the first-parent commits reachable from its head and not from `origin/main`; spec §4.3 (a) now says so.
 - An open chunk is any chunk whose log status is `Living`, not the chunk whose `spec.md` the branch added; spec §4.3 (b) now says so.
 - A negative stage span prints `-`.
 - The fetches also pass `--no-tags` and `--no-auto-maintenance`; every git child has the `GIT_*` repository variables scrubbed; a failed fallback call (git before 2.38) becomes a note on the row.
