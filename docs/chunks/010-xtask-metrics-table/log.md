@@ -10,8 +10,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 decision (maintainer) stage times from PR head refs, fetched on demand with `--fetch`; stages matched by commit subject via a table in code, no trailer.
 - 2026-12-06 done lessons: xtask/src/**, docs/chunks/** -> xtask-1, xtask-2, xtask-6, docs-2, docs-3, docs-4, specs-3, specs-6 (registered lessons-researcher).
 - 2026-12-06 done draft spec written; stage-end subjects in §4.3 are my call, to be checked in the grill.
+- 2026-12-06 done grill: spec-reader returned 8 questions (registered agent); the main session's calls: R2a partial blocks (rounds 0 counts 0), plan pause is an "of which" part of work, review pause stays inside review, merge found first-parent on origin/main (squash suffix or `Merge pull request #n`), close-out subject matched as practised with no process change, `--fetch` also fetches origin main, stage table rewritten with explicit start and end.
+- 2026-12-06 decision (maintainer, grill) research chunks have no simplify commit: add a work+review column from the plan commit to the commit before the lessons commit (R4a); work and review stay `-` without a simplify commit.
 
-## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). -->
 

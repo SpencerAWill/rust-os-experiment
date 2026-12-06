@@ -44,7 +44,7 @@ Stage ends are found by subject, with the table in code `STAGES`, each an anchor
 | compound | review's end | `docs: record the lessons of chunk` |
 | close-out | compound's end | `docs: close out chunk` |
 
-Subjects are compared after removing every trailing ` (#<n>)` suffix. If a pattern matches several commits, the last one counts. If no `refactor: simplify` commit exists (the simplify pass changed nothing), work and review are `-`.
+Subjects are compared after removing every trailing ` (#<n>)` suffix. If a pattern matches several commits, the last one counts. If no `refactor: simplify` commit exists (research chunks, or a simplify pass that changed nothing), work and review are `-`. A further column, **work+review**, runs from the plan commit to the commit just before `docs: record the lessons of chunk`; it needs no simplify commit, so every chunk with a plan and a lessons commit has it, and for a build chunk it equals work plus review.
 
 A stage's duration is its end time minus its start time. A stage whose start or end cannot be found prints `-`; it never borrows another commit. Two waits get their own columns: **plan pause**, from the plan commit to the first step commit; **go-ahead**, from the close-out commit to the merge (the squash commit on `main` whose subject ends ` (#<n>)`, found by the PR number). The plan pause is an "of which" part of work (work starts at the plan commit), not extra time. The spec-approval wait is inside spec and the pause before review is inside review; neither can be separated, and the footer says so *(main session's call)*. The merge is found on `origin/main`, first-parent: the commit whose subject ends ` (#<n>)`, or is `Merge pull request #<n> from ...` (chunks 000 to 004 predate squash merges). The close-out subject `docs: close out chunk <NNN>` is not defined in `stages/7-close-out.md`; this chunk matches it as practised (chunks 007 to 009) and changes no process file, so a chunk that deviates prints `-` *(main session's call)*.
 
@@ -61,6 +61,7 @@ A plain-text table, columns separated by two spaces, left-aligned chunk id then 
 - **010-R3** A backfilled block MUST be marked in its row.
 - **010-R2a** For a kind with `rounds.<kind> = 0`, a missing `[findings.<kind>]` counts as 0 findings (*main session's call*). For any other kind (rounds above 0 or not recorded) a missing table makes the findings columns `-`, and a note names the kind.
 - **010-R4** Stage durations MUST be computed from commit committer dates and the subject table of §4.3; an unmatched stage MUST print `-` and MUST NOT be estimated.
+- **010-R4a** The `work+review` column MUST be computed without the simplify commit.
 - **010-R5** The plan pause and the go-ahead wait MUST be reported in their own columns, and the footer MUST say the spec-approval wait is inside the spec stage.
 - **010-R6** Without `--fetch`, `metrics` MUST NOT use the network; with it, it MUST fetch only `main` and `pull/<n>/head` refs from `origin`.
 - **010-R7** The command MUST be read-only: it MUST NOT write to the repository, its refs apart from the fetched `pull/<n>/head` refs, or any file.
@@ -92,7 +93,7 @@ A plain-text table, columns separated by two spaces, left-aligned chunk id then 
 | Requirement | Verified by |
 |---|---|
 | 010-R1, R2, R3 | unit tests over fixture `log.md` strings: full block, no block, missing key, backfilled |
-| 010-R4, R5 | unit test over a fixture repository with one commit per stage subject; one with a missing stage |
+| 010-R4, R4a, R5 | unit test over a fixture repository with one commit per stage subject; one with a missing stage; one with no simplify commit (research shape), where work and review are `-` and work+review is present |
 | 010-R6, R7 | test that the argument parser rejects other flags; fetch ref names built only from digits; review that no command writes |
 | 010-R8 | unit test: an unreadable block gives a note and exit 0 |
 | 010-R9 | `cargo xtask check-docs` and `cargo xtask ci` |
