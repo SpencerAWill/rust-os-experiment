@@ -55,7 +55,7 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ### Step 5: note, aarch64 and riscv64 (R1, R2, R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§3, §4)
 - **Change:** each option, with what a guest kernel can do without the core and what it must ask for, what the core must save, the firmware calls it can intercept (*authority at boot*), whether second-stage translation, virtualization-delivered interrupts and exits exist. Spike results are cited as "measured here" with their `log.md` entries.
 - **Commit:** `docs(research): privilege model, aarch64 and riscv64 (#3)`

@@ -3,6 +3,8 @@
 [default.extend-words]
 # `sie` is a RISC-V CSR (supervisor interrupt-enable), used in spikes/privilege-model.
 sie = "sie"
+# `TGE` is an Arm HCR_EL2 field (trap general exceptions), cited in docs/research/privilege-model.md.
+TGE = "TGE"
 
 [files]
 # Raw model output kept as a research source; not edited.
