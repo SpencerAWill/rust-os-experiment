@@ -47,6 +47,7 @@ Work is done in chunks, each one GitHub issue scheduled in a milestone, each thr
 - **Small logical commits**, conventional messages ending with ` (#N)`, the chunk's or chore's issue number, files staged by explicit path. Say in the pull request that an assistant was used.
 - **Report honestly**: a failed test, a skipped step or an unverified claim is said, with the evidence.
 - **Issues**: the path from issue to chunk and the Definition of Ready are in [docs/workflow.md](docs/workflow.md#from-issue-to-chunk); `/triage` defines issues without building anything.
+- **Memory is personal.** Process rules belong in the repository (this file, `docs/workflow.md`, `docs/lessons/`); your memory holds personal and machine facts only. `/lessons-refresh` lists memories that break this.
 - **Docs**: new documents get a status line; hard-to-reverse decisions get an ADR; spec section numbers stay stable; write the minimum and link instead of copying.
 
 ## Where to look

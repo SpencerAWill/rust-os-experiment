@@ -47,5 +47,5 @@ Views (**+ New view**): **Next Up**, a table filtered to `status:Scheduled`, sor
 
 - [ ] Tag the commit that completed it: `git tag -a m<N> -m "M<N>: <goal>"`, then `git push origin m<N>`.
 - [ ] Close the GitHub milestone (look its API number up by title, since GitHub numbers milestones in creation order: `gh api --method GET 'repos/SpencerAWill/rust-os-experiment/milestones?per_page=100' --jq '.[] | select(.title=="M<N>") | .number'`, then `gh api --method PATCH repos/SpencerAWill/rust-os-experiment/milestones/<that number> -f state=closed`; Pulumi ignores its state, and its entry in `index.ts` stays), move its open chores to the next milestone, and break the next one into chunk issues (scheduled as above) from the rough list in [roadmap.md](roadmap.md#later-milestones).
-- [ ] Run `/lessons-refresh` over `docs/lessons/`.
+- [ ] Run `/lessons-refresh` over `docs/lessons/`: its pull request gives the evidence checked for each lesson and a "Memory" list of memories that duplicate the repository, have dangling links or name missing paths; edit those memories yourself (the pass only lists).
 - [ ] If a new Claude model shipped since the last milestone, re-check the model of each role in `.claude/agents/` against one chunk's results.
