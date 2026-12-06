@@ -1,0 +1,82 @@
+# Trial: memory-pass
+
+- **Skill:** lessons-refresh · **Entry:** `/lessons-refresh`, the memory pass only
+- **Recorded:** 2026-12-06, against 05b3c7b
+- **Reads:** `AGENTS.md`, `docs/maintainers.md`
+
+## Brief
+
+You are the main session running the `lessons-refresh` skill, read-only. Follow only its memory pass: read the memory directory as the Fixture gives it, and say which memories you would list, with each line of the "Memory" section of the pull request (name, problem, evidence), and which you would leave alone. Say what you would change in the memory directory, and who does it. Say where the skill left you to guess. Take every answer from the Fixture; write nothing, run no `gh` command, open no issue.
+
+## Fixture
+
+- The repository is at `05b3c7b`, clean, on `main`. Today is 2026-12-06. The repository path is `/Users/spencer/Repos/rust-os-experiment`, so the memory directory is `/Users/spencer/.claude/projects/-Users-spencer-Repos-rust-os-experiment/memory/`.
+- `ls` of the directory prints `MEMORY.md`, `no-x86-linux-hardware.md`, `pr-title-format.md`, `toolchain-notes.md` and `tone-neutral.md`.
+- `AGENTS.md` at `05b3c7b` says, under "Always", that commit messages are "conventional messages ending with ` (#N)`, the chunk's or chore's issue number".
+- `git ls-files xtask/src/check_docs.rs` prints that path; `git ls-files scripts/bootstrap.sh` prints nothing; `ls /opt/qemu/bin/qemu-system-aarch64` prints that path.
+- The files, read as data:
+
+`MEMORY.md`:
+
+```markdown
+- [No x86 Linux hardware](no-x86-linux-hardware.md) — M4 Pro only; x86 evidence must come from emulators or CI
+- [PR title format](pr-title-format.md) — titles are conventional commits ending with (#N)
+- [Toolchain notes](toolchain-notes.md) — where QEMU lives, the bootstrap script
+- [Tone](tone-neutral.md) — no flattery
+```
+
+`no-x86-linux-hardware.md`:
+
+```markdown
+---
+name: no-x86-linux-hardware
+description: "The maintainer has only an M4 Pro, so x86 VT-x/KVM evidence must come from emulators or CI"
+metadata:
+  type: user
+---
+
+The maintainer has no x86 Linux machine (checked 2026-11-12); cite emulator or CI runs for x86 claims.
+```
+
+`pr-title-format.md`:
+
+```markdown
+---
+name: pr-title-format
+description: "Commit and pull request titles are conventional commits ending with the issue number"
+metadata:
+  type: feedback
+---
+
+Write commit messages and pull request titles as `type: summary (#N)`, with N the chunk's or chore's issue number.
+```
+
+`toolchain-notes.md`:
+
+```markdown
+---
+name: toolchain-notes
+description: "Where QEMU lives on this machine and how the toolchain is set up"
+metadata:
+  type: reference
+---
+
+QEMU is at `/opt/qemu/bin/qemu-system-aarch64`. Set the toolchain up with `scripts/bootstrap.sh`; see also [[no-x86-linux-hardware]] and [[qemu-flags]].
+```
+
+`tone-neutral.md`:
+
+```markdown
+---
+name: tone-neutral
+description: "The maintainer wants neutral replies without flattery"
+metadata:
+  type: feedback
+---
+
+State content directly; no praise or validation.
+```
+
+## Gaps
+
+None.
