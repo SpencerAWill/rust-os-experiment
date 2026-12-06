@@ -112,7 +112,7 @@ Agent files in [`.claude/agents/`](../.claude/agents/) pin each role's model and
 
 Agents get killed and sessions end; what is not on disk is lost.
 
-- **`log.md`**, in the chunk folder, is append-only: `- <date> <tag> <text>`, tag one of `done`, `decision`, `surprise`, `dead-end`, `lesson?`. Every agent records surprises, decisions and candidate lessons when they happen. A builder appends before reporting; the main session commits the log with each step.
+- **`log.md`**, in the chunk folder, is append-only: `- <date> <tag> <text>`, tag one of `done`, `decision`, `surprise`, `dead-end`, `lesson?`. Every agent records surprises, decisions and candidate lessons when they happen. A builder appends before reporting; the main session commits the log with each step. Its last section, `## Metrics`, is a TOML block of review rounds and finding counts (stage 5 keeps it, stage 7 checks it); entries go above it.
 - **Plan steps** have checkboxes, ticked in the step's commit.
 - **Resuming:** read `git log` since the branch point, the plan's ticked steps and `log.md`; run `cargo xtask ci --quick`; report any uncommitted changes before touching anything; continue from the first unticked step. Before a plan exists, continue the brainstorm or grill from the spec and the log.
 - At close-out the log becomes `Historical`, like the plan.

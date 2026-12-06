@@ -4,6 +4,7 @@ All notable changes are listed here, newest first. The project has no releases y
 
 ## Unreleased
 
+- #34: each chunk's `log.md` ends with a `## Metrics` TOML block (review rounds, finding counts by severity, findings an existing lesson covered, simplify size), tracked in stage 5 and checked in stage 7; reviewers name `covered: <lesson-id>`; chunks 001 to 005 backfilled from their pull requests.
 - 009 (#3): where the core and the guests run: the research note `docs/research/privilege-model.md`, the spike `spikes/privilege-model/` (aarch64 and riscv64 under QEMU, TCG and HVF, six runs) and ADR 0004, which puts the core in kernel mode and guests in user mode on all three architectures and keeps virtualization features optional.
 - 008 (#39, #55): skill trials are saved and replayed: `.claude/skills/<skill>/trials/<name>.md` holds a Brief, a frozen Fixture and Gaps; the read-only `trial-replay` agent replays one, stage 5 replays every trial a diff touches, and `cargo xtask check-docs` checks the format (including the `from` ref) and that each skill has a trial. Six trials are saved.
 - #37: chores read and capture lessons: the chore builder gets the lessons for the paths it touches, its and the reviewers' `lesson?` lines and findings go through stage 6's gate and trace before the pull request (Lessons section; each edit committed with `Lesson-outcome:` lines); chore resume shows unpushed commits for the maintainer to confirm, always re-runs `review-security`, and builds the pull request's Lessons and `Closes` lines from the diff.
