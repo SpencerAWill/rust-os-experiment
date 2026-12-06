@@ -120,14 +120,19 @@ fn fail(what: &str) -> ! {
     halt()
 }
 
+/// The devicetree blob the firmware passed in a1, as bytes (its size is at offset 4).
+fn dtb_blob(dtb: u64) -> &'static [u8] {
+    // SAFETY: the firmware passes a valid devicetree blob in a1 that stays in place.
+    unsafe {
+        let size = u32::from_be(core::ptr::read((dtb + 4) as *const u32));
+        core::slice::from_raw_parts(dtb as *const u8, size as usize)
+    }
+}
+
 /// Whether the realised devicetree lists `sstc` in a `riscv,isa` string (the first hart's:
 /// the string is `rv64..._sstc_...`, so the name sits between `_` and `_` or the end).
 fn dtb_has_sstc(dtb: u64) -> bool {
-    // SAFETY: the firmware passes a valid devicetree blob in a1; its size is at offset 4.
-    let blob = unsafe {
-        let size = u32::from_be(core::ptr::read((dtb + 4) as *const u32));
-        core::slice::from_raw_parts(dtb as *const u8, size as usize)
-    };
+    let blob = dtb_blob(dtb);
     blob.windows(6)
         .any(|w| w[0] == b'_' && &w[1..5] == b"sstc" && (w[5] == b'_' || w[5] == 0))
 }
@@ -135,11 +140,7 @@ fn dtb_has_sstc(dtb: u64) -> bool {
 /// Whether a `riscv,isa` string in the devicetree has the H extension: the base part of the
 /// string (`rv64` up to the first `_` or the end) contains `h`, as in `rv64imafdch_zicsr_...`.
 fn dtb_has_h(dtb: u64) -> bool {
-    // SAFETY: the firmware passes a valid devicetree blob in a1; its size is at offset 4.
-    let blob = unsafe {
-        let size = u32::from_be(core::ptr::read((dtb + 4) as *const u32));
-        core::slice::from_raw_parts(dtb as *const u8, size as usize)
-    };
+    let blob = dtb_blob(dtb);
     let mut i = 0;
     while i + 4 <= blob.len() {
         if &blob[i..i + 4] == b"rv64" {
