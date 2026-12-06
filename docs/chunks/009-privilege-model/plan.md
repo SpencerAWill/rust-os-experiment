@@ -21,7 +21,7 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ### Step 1: reference text for the Arm and AMD manuals (R1)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** none tracked (`reference/text/` is gitignored)
 - **Test first:** `ls reference/text/arm-arm.txt reference/text/amd-apm.txt` fails.
 - **Change:** run `cargo xtask refs` (see [reference/README](../../../reference/README.md)) for those two, outside the sandbox with a memory bound if it needs one (the Arm manual PDF is 129 MB); tell the maintainer first if it needs a `!` command.
@@ -30,7 +30,7 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ### Step 2: spike, aarch64 (R5, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/privilege-model/{Cargo.toml,Cargo.lock,build.rs,link-aarch64.ld,src/main.rs,src/aarch64.rs}`
 - **Test first:** with only the skeleton (entry code, UART, the mode line) `cargo xtask spike run privilege-model --arch aarch64` prints the mode and no `CHECK` lines and no `SPIKE DONE`: the run fails on the marker for that reason. Then add the checks one at a time.
 - **Change:** runs `aarch64-a-tcg` (`-M virt -cpu max -accel tcg`), `aarch64-b-tcg` (`-M virt,virtualization=on -cpu max -accel tcg`), `aarch64-b-hvf` (`-M virt,virtualization=on -cpu host -accel hvf`), as in the Approach. Option B sets up stage-2 tables, an EL2 vector table, `HCR_EL2`, a guest at EL1, and arms the physical timer; A uses stage-1 tables and a vector table at EL1 and the guest at EL0. The module comments state what is not set up (lesson spikes-2: FP/SIMD access at EL2, secondary cores, the interrupt controller beyond what the timer needs). Spike code may use `unsafe` ([ADR 0002](../../adr/0002-unsafe-policy-undecided.md)).
