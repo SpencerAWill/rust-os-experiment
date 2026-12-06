@@ -77,7 +77,7 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 ### Step 8: ADR 0005 and indexes (R7)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0005-boot-path-and-toolchain.md`, `docs/adr/README.md`, `docs/research/open-questions.md` (row 2 and the assignments-table rows naming #4), `docs/research/toolchain-and-boot.md` (status line pointing to the note), `docs/research/README.md`, `spikes/README.md`
 - **Test first:** `rg -n '0005' docs/adr/README.md` prints nothing.
 - **Change:** ADR `Accepted (<date>)` with the decision, options given up and why, targets, channel and image steps per architecture, what it means for ADR 0003's scenarios and ADR 0004's constraints, the M2 chunk that verifies "Limine boots here" (if Limine is chosen) and the fallback; it does not touch ADR 0002 and makes no virtualization feature required, else stop and ask (spec §4.6). `git grep` every document citing the changed rows ([docs-5](../../lessons/docs.md)).

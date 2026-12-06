@@ -1,6 +1,6 @@
 # Toolchain, boot and test environment
 
-Status: Reference: not a decision (2026-11-17).
+Status: Reference: not a decision (2026-11-17); the boot path and toolchain are researched in [boot-path.md](boot-path.md) and decided by [ADR 0005](../adr/0005-boot-path-and-toolchain.md), which supersede the claims here where they differ.
 
 > **Provenance.** Distilled on 2026-11-17 from a conversation the maintainer had with an AI model (Google Gemini) in November 2026 ([transcript](sources/gemini-architecture-conversation.txt)), rewritten in our own words. Nothing here is verified unless a source is cited; the conversation cited none. Code from the conversation is not reused ([ADR 0001](../adr/0001-licence-and-originality.md)). Research chunks check these claims before a decision relies on them.
 
