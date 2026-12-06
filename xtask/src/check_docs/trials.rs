@@ -625,6 +625,33 @@ None.
         );
     }
 
+    #[test]
+    fn a_trial_in_a_subdirectory_of_trials_is_reported_and_does_not_count() {
+        let mut entries: Vec<_> = tree().into_iter().filter(|(p, _)| p != BETA_PATH).collect();
+        entries.push((
+            ".claude/skills/beta/trials/sub/quiet.md".into(),
+            BETA.into(),
+        ));
+        for entries in [entries.clone(), crlf(&entries)] {
+            let problems = run(&entries);
+            assert_eq!(problems.len(), 2, "{problems:#?}");
+            assert!(
+                problems.iter().any(|p| {
+                    p.starts_with(".claude/skills/beta/trials/sub/quiet.md: ")
+                        && p.contains("`sub/quiet` is not kebab case")
+                }),
+                "{problems:#?}"
+            );
+            assert!(
+                problems.iter().any(|p| {
+                    p.starts_with(".claude/skills/beta/SKILL.md: ")
+                        && p.contains("skill `beta` has no trial")
+                }),
+                "{problems:#?}"
+            );
+        }
+    }
+
     // Case 2: a file in `trials/` that is not a kebab-case `.md`, or not in a skill.
 
     #[test]
