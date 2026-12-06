@@ -1,10 +1,15 @@
-# <NNN> log: <title>
+# 010 log: cargo xtask metrics
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-06)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+- 2026-12-06 done chunk claimed: branch chunk/40-xtask-metrics-table pushed; number 010.
+- 2026-12-06 surprise chunks 000 and 006 to 009 have no `## Metrics` block; merges are squash-only, so stage commits live only on `refs/pull/<n>/head`.
+- 2026-12-06 decision (maintainer) stage times from PR head refs, fetched on demand with `--fetch`; stages matched by commit subject via a table in code, no trailer.
+- 2026-12-06 done lessons: xtask/src/**, docs/chunks/** -> xtask-1, xtask-2, xtask-6, docs-2, docs-3, docs-4, specs-3, specs-6 (registered lessons-researcher).
+- 2026-12-06 done draft spec written; stage-end subjects in §4.3 are my call, to be checked in the grill.
 
 ## Metrics
 
