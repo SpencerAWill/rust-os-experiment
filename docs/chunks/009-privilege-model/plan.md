@@ -76,14 +76,14 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 
 ### Step 8: main session reads the note and spike (R1, R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Change:** read the whole note; check each "measured here" against `log.md`; run `typos docs`. Fix or send back. **Then stop and ask the maintainer** if the recommendation needs virtualization features required (spec §4.5), before step 10.
 - **Verify:** `cargo xtask check-docs`, `typos docs spikes`.
 - **Commit:** only fixes, `docs(research): <what> (#3)`
 
 ### Step 9: spike README (R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `spikes/privilege-model/README.md`, `spikes/README.md` (Contents)
 - **Test first:** `cargo xtask check-docs` fails while the spike has no README.
 - **Change:** question, how to run, what each run showed (commands in `log.md`), what it does not set up, the note it serves. The spike is kept.
