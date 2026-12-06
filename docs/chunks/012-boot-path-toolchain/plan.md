@@ -55,7 +55,7 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 
 ### Step 5: note, firmware handover and hardware description (R1, R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** the note (§3)
 - **Change:** ACPI or devicetree per architecture, what firmware hands over, whether firmware turns the IOMMU on, SMM in the x86_64 EDK2 image, the four firmware points ADR 0004 deferred, riscv64 timer and inter-processor interrupts (SBI, Sstc, ACLINT, IMSIC) and the aarch64 EL2 handover, citing `reference/text/` (`acpi`, `devicetree`, `uefi`, `riscv-sbi`, `arm-arm`, `intel-sdm`, `amd-apm`) and the spike's logged runs; unverified points are marked.
 - **Commit:** `docs(research): boot path, firmware handover and hardware description (#4)`
