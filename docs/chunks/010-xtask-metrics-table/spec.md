@@ -1,6 +1,6 @@
 # 010: cargo xtask metrics
 
-- **Status:** Draft (2026-12-06)
+- **Status:** Accepted (2026-12-06)
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions) · **Depends on:** #34 (merged: the `## Metrics` block) · **Decides:** no ADR
 - **Issue:** #40
 - **Estimated size:** about 450 changed lines, excluding tests
