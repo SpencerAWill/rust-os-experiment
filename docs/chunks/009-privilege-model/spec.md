@@ -49,11 +49,15 @@ The question: in which CPU mode does the exokernel (the *core*) run on x86_64, a
 3. the guest reads or writes memory the core did not map for it and the core takes the fault (second-stage fault for B, page fault for A);
 4. a guest that loops forever is preempted by a timer interrupt the core receives.
 
-Runs: aarch64 under TCG and, if it works, HVF; riscv64 under TCG. Each outcome is logged with the command and output, including a run that cannot start (for example HVF refusing EL2): that is a finding. Run flags stay within the runner's allowlist ([xtask/src/spike/metadata.rs](../../../xtask/src/spike/metadata.rs)); a flag or machine key it lacks is a change in its own chunk and is recorded as a limit. The spike keeps its code small (a size over about 500 lines of Rust and assembly is a reason to cut a run, not to continue) and states what it does not set up ([lesson spikes-2](../../lessons/spikes.md)). It stays in the repository after the chunk, so the runs can be repeated.
+Runs: aarch64 under TCG and, if it works, HVF; riscv64 under TCG with `-cpu` enabling the H extension (`h=true`), booted with the default OpenSBI (`-bios default`), so the core enters in S-mode (HS-mode under H) and reaches its timer through SBI or Sstc; the `-bios none` M-mode path is #4's. *(main session's call)* Under HVF the spike arms the physical timer, not the virtual one, because the EL2 virtual timer interrupt is lost under HVF nested virtualization ([dev-environment](../../research/dev-environment.md#hvf-nested-virtualisation-el2)); the loss is a finding, not a workaround to hide. HVF nested virtualization is nVHE only as of macOS 26.3 and a VHE run (option C) is TCG-only or not run: C is assessed in the note, and the spike runs it only if cheap. Each outcome is logged with the command and output, including a run that cannot start (for example HVF refusing EL2): that is a finding. Run flags stay within the runner's allowlist ([xtask/src/spike/metadata.rs](../../../xtask/src/spike/metadata.rs)); a flag or machine key it lacks is a change in its own chunk and is recorded as a limit. The spike keeps its code small (a size over about 500 lines of Rust and assembly is a reason to cut a run, not to continue). *(main session's call)* Cut in this order, last first kept: B on aarch64, A on aarch64, B on riscv64, A on riscv64; within a run, check 4 (preemption) goes before checks 1 to 3, and each cut is logged and states what it does not set up ([lesson spikes-2](../../lessons/spikes.md)). It stays in the repository after the chunk, so the runs can be repeated.
 
-### 4.4 ADR 0004
+### 4.4 Decision criteria
 
-Records the decision, the options given up and why, and what the decision means for ADR 0003's scenarios. If an option rules out a role-2 goal or a scenario, the ADR says what is lost ([ADR 0003](../../adr/0003-goals-and-minimum-hardware.md), "How later work uses this ADR"). It states which required or optional features of ADR 0003's minimum-CPU table the choice changes; a change to that table is a superseding ADR, an escalation.
+*(main session's call)* In this order: (1) whether the option rules out a role-2 goal or a scenario of ADR 0003, and what is given up; (2) whether M4's five demonstrations (ADR 0003) can be tested automatically on all three architectures under QEMU with it, where an option that cannot be tested on an architecture (x86_64 B: TCG has no `vmx`, and SVM guests under TCG are unverified) is marked provisional there, with the chunk that should test it, and does not by itself rule the option out; (3) what the core must trust and save; (4) simplicity, since role 1 is learning and the maintainer must be able to explain the code. The decision may differ per architecture only if the note states what the shared core can assume across them.
+
+### 4.5 ADR 0004
+
+Records the decision, the options given up and why, and what the decision means for ADR 0003's scenarios. If an option rules out a role-2 goal or a scenario, the ADR says what is lost ([ADR 0003](../../adr/0003-goals-and-minimum-hardware.md), "How later work uses this ADR"). ADR 0003 makes virtualization features (VMX with EPT, SVM with nested paging, EL2 with stage 2, the H extension) optional on every architecture and says that making an optional feature required supersedes it. *Decided by the maintainer:* see §10; if an option needs them, ADR 0004 does what §10 records, in the same pull request.
 
 ## 5. Requirements
 
@@ -63,7 +67,8 @@ Records the decision, the options given up and why, and what the decision means 
 - **009-R4** The note MUST assess each option against S1 to S4 and role 2.
 - **009-R5** The spike MUST run, for each of aarch64 and riscv64, options A and B through §4.3's four checks, or log why a check cannot run.
 - **009-R6** Every "measured here" claim MUST point to a `log.md` entry with the command and output.
-- **009-R7** ADR 0004 MUST be accepted with the spec's approval of the pull request, and `docs/adr/README.md`, `open-questions.md` and the roadmap MUST be updated.
+- **009-R7** ADR 0004 MUST be `Accepted` in the same pull request (the maintainer's approval of the spec is its approval, [stage 2](../../../.claude/skills/chunk/stages/2-grill.md)), `docs/adr/README.md` MUST list it, and `open-questions.md` row 1 and the M1 rows of the assignments table MUST say what it settled. The roadmap changes only if an M-goal changes.
+- **009-R9** The spike's `README.md` MUST say what each run showed and what it does not set up, and each run's command and output MUST be in `log.md`.
 - **009-R8** The spike MUST follow [spikes/README](../../../spikes/README.md) (own directory with a README, `cargo xtask spike check` passes, no code copied from other projects).
 
 ## 6. Cross-cutting concerns
@@ -104,7 +109,9 @@ Records the decision, the options given up and why, and what the decision means 
 
 ## 10. Open questions
 
-None before the grill.
+(Filled in by the grill.)
+
+*(main session's call)* Plan step 1 extracts the text of `arm-arm` and `amd-apm`: their PDFs are in `reference/files/` but `reference/text/` has no `arm-arm.txt` or `amd-apm.txt`, so `cargo xtask refs` is run for them, outside the sandbox if it needs it and with a memory bound (the Arm manual is 129 MB).
 
 ## 11. Prior art and sources
 
