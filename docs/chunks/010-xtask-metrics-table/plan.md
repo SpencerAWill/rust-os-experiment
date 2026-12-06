@@ -11,7 +11,7 @@ One new module, `xtask/src/metrics.rs`, built from pure functions that tests fee
 
 ### Step 1: log parser (R2, R2a, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/metrics.rs` (new), `xtask/src/main.rs` (`mod metrics;` only)
 - **Test first:** unit tests, each on an LF and a CRLF copy of the string (xtask-2): full block gives the sums; no `## Metrics` heading gives all `-` with a note; a block with a syntax error gives `-` with a note; `[findings.code]` missing with `rounds.code = 0` counts 0; the same missing with `rounds.code = 2` makes the findings columns `-` and the note names `code`; `backfilled = true` sets the mark. Use exact values in assertions (xtask-6). Fails because `parse_log` does not exist.
 - **Change:** `parse_log(text: &str) -> LogMetrics` with `rounds: Option<u32>`, `blocker`, `should_fix`, `nit`, `lesson_covered`, `simplify_lines` all `Option<u32>`, `backfilled: bool`, `notes: Vec<String>`. Finds the fenced ```toml block after the `## Metrics` heading, parses with `toml`.
