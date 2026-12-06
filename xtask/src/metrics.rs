@@ -82,15 +82,19 @@ pub(crate) fn parse_log(text: &str) -> LogMetrics {
     }
 
     let findings = table(&root, "findings");
-    // Kinds to sum: every `[findings.<kind>]` present, plus every kind in
-    // `[rounds]`. A kind with no findings table counts 0 only when its
-    // rounds are 0 (010-R2a); otherwise the findings columns are unknown.
-    let mut kinds: Vec<&String> = findings.map_or_default(|f| f.keys().collect());
-    if let Some(r) = rounds {
-        for kind in r.keys() {
-            if !kinds.contains(&kind) {
-                kinds.push(kind);
-            }
+    // Kinds to sum: the fixed kinds, every `[findings.<kind>]` present and
+    // every kind in `[rounds]`. A kind with no findings table counts 0 only
+    // when its rounds are 0 (010-R2a); otherwise (rounds above 0, or not
+    // recorded) the findings columns are unknown.
+    let kind_names: Vec<String> = KINDS.iter().map(|k| (*k).to_string()).collect();
+    let mut kinds: Vec<&String> = kind_names.iter().collect();
+    let extra = findings
+        .into_iter()
+        .flat_map(Table::keys)
+        .chain(rounds.into_iter().flat_map(Table::keys));
+    for kind in extra {
+        if !kinds.contains(&kind) {
+            kinds.push(kind);
         }
     }
     kinds.sort();
@@ -151,6 +155,17 @@ pub(crate) struct Commit {
 
 // The subject patterns of 010 spec section 4.3, anchored at both ends; `*`
 // matches any text. Compared after every trailing ` (#<n>)` is removed.
+/// The kinds of review a chunk can record (010-R2a).
+const KINDS: [&str; 7] = [
+    "code",
+    "security",
+    "docs",
+    "spec",
+    "conditional",
+    "sources",
+    "trial_replay",
+];
+
 const START: &str = "docs: start chunk*";
 const ACCEPT: &str = "docs: accept the * spec";
 const PLAN: &str = "docs: add the * plan";
@@ -298,6 +313,12 @@ fn log_args(rev: &str) -> Vec<String> {
     .to_vec()
 }
 
+const ORIGIN_MAIN: &str = "refs/remotes/origin/main";
+
+fn merge_base_args(rev: &str) -> Vec<String> {
+    ["merge-base", ORIGIN_MAIN, rev].map(String::from).to_vec()
+}
+
 fn verify_args(rev: &str) -> Vec<String> {
     ["rev-parse", "--verify", "--quiet", rev]
         .map(String::from)
@@ -305,30 +326,62 @@ fn verify_args(rev: &str) -> Vec<String> {
 }
 
 fn fetch_main_args() -> Vec<String> {
-    ["fetch", "--", "origin", "main"].map(String::from).to_vec()
+    ["fetch", "--no-write-fetch-head", "--", "origin", "main"]
+        .map(String::from)
+        .to_vec()
+}
+
+/// Variables that would point git at another repository than `-C` names.
+fn scrub_git_env(cmd: &mut std::process::Command) {
+    for var in [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+    ] {
+        cmd.env_remove(var);
+    }
+}
+
+/// The warning for a failed fetch, with the first line of git's complaint.
+fn fetch_warning(args: &[String], stderr: &str) -> String {
+    let why = stderr.lines().next().map_or("", str::trim);
+    let why = if why.is_empty() {
+        String::new()
+    } else {
+        format!(" ({why})")
+    };
+    format!(
+        "xtask: `git {}` failed{why}; continuing without it",
+        args.join(" ")
+    )
 }
 
 fn fetch_pr_args(n: u32) -> Vec<String> {
-    ["fetch", "--", "origin"]
+    ["fetch", "--no-write-fetch-head", "--", "origin"]
         .into_iter()
         .map(String::from)
         .chain([format!("pull/{n}/head:{}", pr_ref(n))])
         .collect()
 }
 
-/// Runs git in `root`. `Err` only when git cannot be run; `Ok(None)` when it
-/// exits non-zero (an unknown ref, say), which callers treat as "not there".
-fn git(root: &Path, args: &[String]) -> Result<Option<String>, String> {
-    let out = std::process::Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(args)
-        .output()
-        .map_err(|e| format!("cannot run git: {e}"))?;
+/// Runs git in `root`. `Err` only when git cannot be run; `Ok(Err(stderr))`
+/// when it exits non-zero (an unknown ref, say), which callers treat as "not
+/// there".
+fn git_output(root: &Path, args: &[String]) -> Result<Result<String, String>, String> {
+    let mut cmd = std::process::Command::new("git");
+    cmd.arg("-C").arg(root).args(args);
+    scrub_git_env(&mut cmd);
+    let out = cmd.output().map_err(|e| format!("cannot run git: {e}"))?;
     if !out.status.success() {
-        return Ok(None);
+        return Ok(Err(String::from_utf8_lossy(&out.stderr).into_owned()));
     }
-    Ok(Some(String::from_utf8_lossy(&out.stdout).into_owned()))
+    Ok(Ok(String::from_utf8_lossy(&out.stdout).into_owned()))
+}
+
+/// Like `git_output`, without the error text: `Ok(None)` for a failed run.
+fn git(root: &Path, args: &[String]) -> Result<Option<String>, String> {
+    Ok(git_output(root, args)?.ok())
 }
 
 fn parse_commits(text: &str) -> Vec<Commit> {
@@ -349,14 +402,25 @@ fn log_commits(root: &Path, rev: &str) -> Result<Option<Vec<Commit>>, String> {
     Ok(git(root, &log_args(rev))?.map(|text| parse_commits(&text)))
 }
 
-/// The commits from the last `docs: start chunk <number>` on. Ending the walk
-/// at the claim commit makes the merge base irrelevant.
-fn from_start(commits: &[Commit], number: &str) -> Option<Vec<Commit>> {
-    let want = format!("docs: start chunk {number}");
-    let i = commits
-        .iter()
-        .rposition(|c| strip_issue(&c.subject) == want)?;
-    Some(commits[i..].to_vec())
+/// The commits of pull request `n` that are not on `origin/main`: first-parent
+/// from its head back to the merge base (010 spec 4.3 (a)). A head merged with
+/// a merge commit is reachable from `origin/main`, so the merge base is the
+/// head itself and the range is empty; then the main history is limited to
+/// its first parents, which leaves the branch's own commits.
+fn pr_commits(root: &Path, n: u32) -> Result<Vec<Commit>, String> {
+    let head = pr_ref(n);
+    let Some(base) = git(root, &merge_base_args(&head))? else {
+        return Ok(Vec::new());
+    };
+    let range = format!("{}..{head}", base.trim());
+    let commits = log_commits(root, &range)?.unwrap_or_default();
+    if !commits.is_empty() {
+        return Ok(commits);
+    }
+    let mut args = log_args(&head);
+    args.splice(2..2, ["--exclude-first-parent-only".to_string()]);
+    args.splice(args.len() - 1..args.len() - 1, [format!("^{ORIGIN_MAIN}")]);
+    Ok(git(root, &args)?.map_or_else(Vec::new, |text| parse_commits(&text)))
 }
 
 /// Time of the commit that merged pull request `n` (oldest match): a subject
@@ -373,10 +437,10 @@ fn merge_time(main: &[Commit], n: u32) -> Option<i64> {
 }
 
 fn repository_root() -> Result<PathBuf, String> {
-    let out = std::process::Command::new("git")
-        .args(["rev-parse", "--show-toplevel"])
-        .output()
-        .map_err(|e| format!("cannot run git: {e}"))?;
+    let mut cmd = std::process::Command::new("git");
+    cmd.args(["rev-parse", "--show-toplevel"]);
+    scrub_git_env(&mut cmd);
+    let out = cmd.output().map_err(|e| format!("cannot run git: {e}"))?;
     if !out.status.success() {
         return Err(format!(
             "`git rev-parse --show-toplevel` failed: {}",
@@ -461,6 +525,7 @@ fn count_cell(n: Option<u32>) -> String {
 fn chunk_row(
     root: &Path,
     main: &[Commit],
+    have_main: bool,
     chunk: &Chunk,
     notes: &mut Vec<String>,
 ) -> Result<(String, Vec<String>), String> {
@@ -479,27 +544,24 @@ fn chunk_row(
 
     let mut commits = Vec::new();
     let mut merged = None;
+    let no_main = "origin/main is not available: stage times are `-`";
     match source {
         Some(Source::Pr(n)) => {
-            match log_commits(root, &pr_ref(n))? {
-                Some(all) => commits = from_start(&all, &chunk.number).unwrap_or_default(),
-                None => note(format!("{} is not local (run with --fetch)", pr_ref(n))),
+            if git(root, &verify_args(&pr_ref(n)))?.is_none() {
+                note(format!("{} is not local (run with --fetch)", pr_ref(n)));
+            } else if !have_main {
+                note(no_main.to_string());
+            } else {
+                commits = pr_commits(root, n)?;
             }
             merged = merge_time(main, n);
         }
-        Some(Source::Open) => {
-            if let Some(all) = log_commits(root, "HEAD")? {
-                commits = from_start(&all, &chunk.number).unwrap_or_default();
-            }
+        Some(Source::Open) if have_main => {
+            commits = log_commits(root, &format!("{ORIGIN_MAIN}..HEAD"))?.unwrap_or_default();
         }
+        Some(Source::Open) => note(no_main.to_string()),
         None if log.is_ok() => note("the status line names no PR and is not Living".to_string()),
         None => {}
-    }
-    if commits.is_empty() && source.is_some() && log.is_ok() {
-        note(format!(
-            "no `docs: start chunk {}` commit found: stage times are `-`",
-            chunk.number
-        ));
     }
 
     let t = stage_times(&commits);
@@ -540,11 +602,12 @@ fn chunk_row(
 /// The whole table, notes and footer, as text (010-R1, R8).
 pub(crate) fn report(root: &Path) -> Result<String, String> {
     let chunks = list_chunks(root)?;
-    let main = log_commits(root, "refs/remotes/origin/main")?.unwrap_or_default();
+    let main = log_commits(root, ORIGIN_MAIN)?.unwrap_or_default();
+    let have_main = git(root, &verify_args(ORIGIN_MAIN))?.is_some();
     let mut notes = Vec::new();
     let mut table = vec![HEADER.map(String::from).to_vec()];
     for chunk in &chunks {
-        let (id, cells) = chunk_row(root, &main, chunk, &mut notes)?;
+        let (id, cells) = chunk_row(root, &main, have_main, chunk, &mut notes)?;
         table.push(std::iter::once(id).chain(cells).collect());
     }
     let widths: Vec<usize> = (0..HEADER.len())
@@ -585,11 +648,8 @@ pub(crate) fn report(root: &Path) -> Result<String, String> {
 /// A failed fetch is a warning, not a failure (010-R8).
 fn fetch(root: &Path) -> Result<(), String> {
     let run = |args: Vec<String>| -> Result<(), String> {
-        if git(root, &args)?.is_none() {
-            eprintln!(
-                "xtask: `git {}` failed; continuing without it",
-                args.join(" ")
-            );
+        if let Err(stderr) = git_output(root, &args)? {
+            eprintln!("{}", fetch_warning(&args, &stderr));
         }
         Ok(())
     };
@@ -627,16 +687,28 @@ mod tests {
         check(parse_log(&text.replace('\n', "\r\n")));
     }
 
-    const FULL: &str = "# log\n\n- entry\n\n## Metrics\n\n<!-- comment -->\n\n```toml\n\
-[rounds]\ncode = 2\nsecurity = 1\n\n\
+    /// `kind = 0` lines for every fixed kind not in `except` (010-R2a).
+    fn zeros(except: &[&str]) -> String {
+        KINDS
+            .iter()
+            .filter(|k| !except.contains(k))
+            .fold(String::new(), |out, k| out + k + " = 0\n")
+    }
+
+    fn full() -> String {
+        format!(
+            "# log\n\n- entry\n\n## Metrics\n\n<!-- comment -->\n\n```toml\n\
+[rounds]\ncode = 2\nsecurity = 1\n{}\n\
 [findings.code]\nblocker = 1\nshould_fix = 3\nnit = 5\n\n\
 [findings.security]\nblocker = 0\nshould_fix = 2\nnit = 7\n\n\
 [lesson_covered]\ncount = 4\nids = [\"xtask-1\"]\n\n\
-[simplify]\nfiles = 2\nlines = 31\n```\n";
-
+[simplify]\nfiles = 2\nlines = 31\n```\n",
+            zeros(&["code", "security"])
+        )
+    }
     #[test]
     fn full_block_gives_the_sums() {
-        both(FULL, |m| {
+        both(&full(), |m| {
             assert_eq!(m.rounds, Some(3));
             assert_eq!(m.blocker, Some(1));
             assert_eq!(m.should_fix, Some(5));
@@ -695,9 +767,12 @@ mod tests {
 
     #[test]
     fn missing_findings_table_with_zero_rounds_counts_zero() {
-        let text = "## Metrics\n\n```toml\n[rounds]\ncode = 0\nsecurity = 1\n\n\
-[findings.security]\nblocker = 1\nshould_fix = 2\nnit = 3\n```\n";
-        both(text, |m| {
+        let text = format!(
+            "## Metrics\n\n```toml\n[rounds]\ncode = 0\nsecurity = 1\n{}\n\
+[findings.security]\nblocker = 1\nshould_fix = 2\nnit = 3\n```\n",
+            zeros(&["code", "security"])
+        );
+        both(&text, |m| {
             assert_eq!(m.rounds, Some(1));
             assert_eq!(m.blocker, Some(1));
             assert_eq!(m.should_fix, Some(2));
@@ -708,10 +783,13 @@ mod tests {
 
     #[test]
     fn missing_findings_table_with_rounds_makes_findings_dashes() {
-        let text = "## Metrics\n\n```toml\n[rounds]\ncode = 2\nsecurity = 1\n\n\
+        let text = format!(
+            "## Metrics\n\n```toml\n[rounds]\ncode = 2\nsecurity = 1\n{}\n\
 [findings.security]\nblocker = 1\nshould_fix = 2\nnit = 3\n\n\
-[simplify]\nlines = 9\n```\n";
-        both(text, |m| {
+[simplify]\nlines = 9\n```\n",
+            zeros(&["code", "security"])
+        );
+        both(&text, |m| {
             assert_eq!(m.rounds, Some(3));
             assert_eq!(m.blocker, None);
             assert_eq!(m.should_fix, None);
@@ -723,10 +801,13 @@ mod tests {
 
     #[test]
     fn findings_table_for_a_kind_not_in_rounds_still_counts() {
-        let text = "## Metrics\n\n```toml\n[rounds]\ncode = 1\n\n\
+        let text = format!(
+            "## Metrics\n\n```toml\n[rounds]\ncode = 1\n{}\n\
 [findings.code]\nblocker = 1\nshould_fix = 0\nnit = 0\n\n\
-[findings.docs]\nblocker = 0\nshould_fix = 4\nnit = 0\n```\n";
-        both(text, |m| {
+[findings.docs]\nblocker = 0\nshould_fix = 4\nnit = 0\n```\n",
+            zeros(&["code"])
+        );
+        both(&text, |m| {
             assert_eq!(m.blocker, Some(1));
             assert_eq!(m.should_fix, Some(4));
         });
@@ -734,9 +815,12 @@ mod tests {
 
     #[test]
     fn missing_count_key_makes_that_column_a_dash() {
-        let text = "## Metrics\n\n```toml\n[rounds]\ncode = 1\n\n\
-[findings.code]\nblocker = 2\nnit = 6\n```\n";
-        both(text, |m| {
+        let text = format!(
+            "## Metrics\n\n```toml\n[rounds]\ncode = 1\n{}\n\
+[findings.code]\nblocker = 2\nnit = 6\n```\n",
+            zeros(&["code"])
+        );
+        both(&text, |m| {
             assert_eq!(m.blocker, Some(2));
             assert_eq!(m.should_fix, None);
             assert_eq!(m.nit, Some(6));
@@ -748,14 +832,42 @@ mod tests {
 
     #[test]
     fn backfilled_sets_the_mark() {
-        let text = "## Metrics\n\n```toml\nbackfilled = true\n\n[rounds]\ncode = 0\n```\n";
-        both(text, |m| {
+        let text = format!(
+            "## Metrics\n\n```toml\nbackfilled = true\n\n[rounds]\n{}```\n",
+            zeros(&[])
+        );
+        both(&text, |m| {
             assert!(m.backfilled);
             assert_eq!(m.rounds, Some(0));
             assert_eq!(m.blocker, Some(0));
         });
-        let text = "## Metrics\n\n```toml\nbackfilled = false\n[rounds]\ncode = 0\n```\n";
-        both(text, |m| assert!(!m.backfilled));
+        let text = format!(
+            "## Metrics\n\n```toml\nbackfilled = false\n[rounds]\n{}```\n",
+            zeros(&[])
+        );
+        both(&text, |m| assert!(!m.backfilled));
+    }
+
+    #[test]
+    fn fixed_kind_absent_everywhere_makes_findings_dashes_and_is_named() {
+        // Like chunk 002's block: no rounds.spec and no findings.spec.
+        let rounds = zeros(&["spec"]);
+        let text = format!(
+            "## Metrics\n\n```toml\n[rounds]\n{rounds}\n[findings.code]\nblocker = 1\nshould_fix = 1\nnit = 1\n```\n"
+        );
+        both(&text, |m| {
+            assert_eq!((m.blocker, m.should_fix, m.nit), (None, None, None));
+            assert_eq!(m.notes, vec!["no findings table for: spec"]);
+        });
+    }
+
+    #[test]
+    fn extra_findings_kind_outside_the_fixed_list_still_counts() {
+        let text = format!(
+            "## Metrics\n\n```toml\n[rounds]\n{}\n[findings.extra]\nblocker = 0\nshould_fix = 0\nnit = 3\n```\n",
+            zeros(&[])
+        );
+        both(&text, |m| assert_eq!(m.nit, Some(3)));
     }
 
     fn commits(list: &[(i64, &str)]) -> Vec<Commit> {
@@ -923,18 +1035,6 @@ mod tests {
     }
 
     #[test]
-    fn history_starts_at_the_last_start_commit_of_that_chunk() {
-        let all = commits(&[
-            (1, "docs: start chunk 009 (#9)"),
-            (2, "docs: start chunk 010 (#40)"),
-            (3, "docs: accept the x spec (#40)"),
-            (4, "docs: start chunk 010 (#40)"),
-        ]);
-        assert_eq!(from_start(&all, "010"), Some(all[3..].to_vec()));
-        assert_eq!(from_start(&all, "011"), None);
-    }
-
-    #[test]
     fn merge_is_found_by_pr_number_not_by_prefix() {
         let main = commits(&[
             (5, "docs: mention the old (#4) fix"),
@@ -965,9 +1065,47 @@ mod tests {
         assert_eq!(pr_ref(12), "refs/pull/12/head");
         assert_eq!(
             fetch_pr_args(12),
-            ["fetch", "--", "origin", "pull/12/head:refs/pull/12/head"]
+            [
+                "fetch",
+                "--no-write-fetch-head",
+                "--",
+                "origin",
+                "pull/12/head:refs/pull/12/head"
+            ]
         );
-        assert_eq!(fetch_main_args(), ["fetch", "--", "origin", "main"]);
+        assert_eq!(
+            fetch_main_args(),
+            ["fetch", "--no-write-fetch-head", "--", "origin", "main"]
+        );
+    }
+
+    #[test]
+    fn git_runs_without_the_callers_repository_variables() {
+        let mut cmd = std::process::Command::new("git");
+        scrub_git_env(&mut cmd);
+        let removed: Vec<_> = cmd
+            .get_envs()
+            .filter(|(_, v)| v.is_none())
+            .map(|(k, _)| k.to_string_lossy().into_owned())
+            .collect();
+        for var in [
+            "GIT_DIR",
+            "GIT_WORK_TREE",
+            "GIT_INDEX_FILE",
+            "GIT_COMMON_DIR",
+        ] {
+            assert!(removed.iter().any(|k| k == var), "{var} not removed");
+        }
+    }
+
+    #[test]
+    fn a_failed_fetch_warning_carries_the_first_stderr_line() {
+        let w = fetch_warning(&fetch_main_args(), " fatal: no remote \nhint: more\n");
+        assert_eq!(
+            w,
+            "xtask: `git fetch --no-write-fetch-head -- origin main` failed (fatal: no remote); continuing without it"
+        );
+        assert!(fetch_warning(&fetch_main_args(), "").ends_with("failed; continuing without it"));
     }
 
     // ---- a fixture repository ----
@@ -982,6 +1120,7 @@ mod tests {
             .args(args)
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env("GIT_CONFIG_NOSYSTEM", "1");
+        scrub_git_env(&mut cmd);
         if let Some(t) = time {
             let date = format!("@{t} +0000");
             cmd.env("GIT_COMMITTER_DATE", &date)
@@ -1010,17 +1149,43 @@ mod tests {
         std::fs::write(path, text).unwrap();
     }
 
-    const OK_BLOCK: &str = "## Metrics\n\n```toml\n[rounds]\ncode = 1\n\n\
+    fn ok_block() -> String {
+        format!(
+            "## Metrics\n\n```toml\n[rounds]\ncode = 1\n{}\n\
 [findings.code]\nblocker = 1\nshould_fix = 2\nnit = 3\n\n\
-[lesson_covered]\ncount = 4\n\n[simplify]\nlines = 5\n```\n";
+[lesson_covered]\ncount = 4\n\n[simplify]\nlines = 5\n```\n",
+            zeros(&["code"])
+        )
+    }
 
-    /// Chunk 000 (research shape, merge commit), 001 (build shape, squash
-    /// merge), 002 (open, unreadable block), 003 (no log.md).
-    fn fixture(name: &str) -> PathBuf {
+    /// A fixture repository root, deleted when dropped, also on a failed test.
+    struct Fixture(PathBuf);
+
+    impl std::ops::Deref for Fixture {
+        type Target = PathBuf;
+        fn deref(&self) -> &PathBuf {
+            &self.0
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn empty_root(name: &str) -> Fixture {
         let root =
             std::env::temp_dir().join(format!("xtask-metrics-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
+        Fixture(root)
+    }
+
+    /// Chunk 000 (research shape, merge commit), 001 (build shape, squash
+    /// merge), 002 (open, unreadable block), 003 (no log.md).
+    fn fixture(name: &str) -> Fixture {
+        let root = empty_root(name);
         git(&root, &["init", "-q", "-b", "main"], None);
 
         // Folders created out of order on purpose.
@@ -1030,14 +1195,14 @@ mod tests {
         write(
             &root,
             "docs/chunks/001-build/log.md",
-            &format!("- **Status:** Historical: PR #2 (d)\n\n{OK_BLOCK}"),
+            &format!("- **Status:** Historical: PR #2 (d)\n\n{}", ok_block()),
         );
         write(
             &root,
             "docs/chunks/000-research/log.md",
             &format!(
                 "- **Status:** Historical: PR #1 (d)\n\n{}",
-                OK_BLOCK.replace("[rounds]", "backfilled = true\n\n[rounds]")
+                ok_block().replace("[rounds]", "backfilled = true\n\n[rounds]")
             ),
         );
         write(
@@ -1048,6 +1213,9 @@ mod tests {
 
         let b = 100_000;
         commit(&root, "init", b - 1);
+        // Old history before every branch: a walk that ignores the merge base
+        // would wrongly take it as the start of a chunk without one.
+        commit(&root, "docs: start chunk 099 (#0)", b - 1);
         git(&root, &["checkout", "-q", "-b", "pr1"], None);
         commit(&root, "docs: start chunk 000 (#1)", b);
         commit(&root, "docs: accept the r spec (#1)", b + 300);
@@ -1103,6 +1271,29 @@ mod tests {
         commit(&root, "docs: start chunk 002 (#3)", 2_000_000);
         commit(&root, "docs: accept the o spec (#3)", 2_000_600);
         root
+    }
+
+    /// Chunk 004: a PR whose history has no `docs: start chunk` commit.
+    fn add_chunk_without_start(root: &Path) {
+        write(
+            root,
+            "docs/chunks/004-nostart/log.md",
+            &format!("- **Status:** Historical: PR #3 (d)\n\n{}", ok_block()),
+        );
+        let d = 3_000_000;
+        git(root, &["checkout", "-q", "main"], None);
+        git(root, &["checkout", "-q", "-b", "pr3"], None);
+        commit(root, "docs: accept the n spec (#4)", d + 600);
+        commit(root, "docs: add the n plan (#4)", d + 1_200);
+        commit(root, "feat: n (#4)", d + 2_400);
+        commit(
+            root,
+            "docs: record the lessons of chunk 004 (#4)",
+            d + 3_600,
+        );
+        commit(root, "docs: close out chunk 004 (#4)", d + 4_200);
+        git(root, &["update-ref", "refs/pull/3/head", "HEAD"], None);
+        git(root, &["checkout", "-q", "work"], None);
     }
 
     fn rows(report: &str) -> Vec<Vec<String>> {
@@ -1222,13 +1413,28 @@ mod tests {
             text.contains("001-build: refs/pull/2/head is not local"),
             "{text}"
         );
+        assert!(!text.contains("start chunk"), "{text}");
+    }
+
+    #[test]
+    fn a_chunk_without_a_start_commit_keeps_its_other_stage_times() {
+        let root = fixture("nostart");
+        add_chunk_without_start(&root);
+        let text = report(&root).unwrap();
+        let rows = rows(&text);
+        // spec "-" (no start commit), plan 10m, work and review "-" (no
+        // simplify commit), compound 20m, close-out 10m, work+review 20m,
+        // plan pause 20m, go-ahead "-" (no merge).
+        assert_eq!(
+            row(&rows, "004-nostart")[7..],
+            ["-", "10m", "-", "-", "20m", "10m", "20m", "20m", "-"],
+            "{text}"
+        );
     }
 
     #[test]
     fn report_fails_without_a_chunks_folder() {
-        let root = std::env::temp_dir().join(format!("xtask-metrics-empty-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).unwrap();
+        let root = empty_root("empty");
         assert!(report(&root).is_err());
     }
 }
