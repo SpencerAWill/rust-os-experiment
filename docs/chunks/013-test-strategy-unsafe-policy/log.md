@@ -1,6 +1,6 @@
 # 013 log: Test strategy and the `unsafe` policy
 
-- **Status:** Living (2026-12-06). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Historical: PR #86 (2026-12-06). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -190,4 +190,64 @@ ids = ["docs-3", "docs-5", "specs-4", "spikes-1"]
 [simplify]
 files = 0
 lines = 0
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 122
+output = 47577
+cache_read = 3250271
+cache_create = 276445
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 6
+output = 3169
+cache_read = 25291
+cache_create = 29225
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 434
+output = 107544
+cache_read = 19029703
+cache_create = 435212
+
+[tokens."researcher"."claude-opus-5-5"]
+input = 492
+output = 161994
+cache_read = 21670520
+cache_create = 615885
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 148
+output = 55649
+cache_read = 4395759
+cache_create = 259426
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 58
+output = 15013
+cache_read = 838407
+cache_create = 147604
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 56
+output = 14706
+cache_read = 685718
+cache_create = 106291
+
+[tokens."review-sources"."claude-opus-5-5"]
+input = 224
+output = 55732
+cache_read = 8474627
+cache_create = 271735
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 32
+output = 11765
+cache_read = 438064
+cache_create = 113664
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 16
+output = 7427
+cache_read = 190272
+cache_create = 42679
 ```

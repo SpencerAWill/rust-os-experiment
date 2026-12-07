@@ -1,6 +1,6 @@
 # 013: How is kernel code tested and debugged, and what is the `unsafe` policy?
 
-- **Status:** Accepted (2026-12-06)
+- **Status:** Implemented (PR #86, 2026-12-06)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md) and [ADR 0005](../../adr/0005-boot-path-and-toolchain.md)) · **Decides:** ADR 0006 (test strategy and `unsafe` policy), superseding [ADR 0002](../../adr/0002-unsafe-policy-undecided.md)
 - **Issue:** #5, the chunk issue (the pull request closes it)
 - **Estimated size:** about 700 changed lines of documents and about 300 lines of spike code (estimates, not limits)
@@ -108,9 +108,9 @@ Records the decisions of §4.1 with what the evidence adds, the options given up
 
 ## 9. Done when
 
-- [ ] Note, spike, ADR 0006, the superseded ADR 0002 and the index, AGENTS.md and CONTRIBUTING.md updates are in the chunk's pull request.
-- [ ] `cargo xtask ci` passes.
-- [ ] M2 can start from the ADR: it names the test levels, the QEMU machines and exit mechanism per architecture, and the `unsafe` rules.
+- [x] Note, spike, ADR 0006, the superseded ADR 0002 and the index, AGENTS.md and CONTRIBUTING.md updates are in the chunk's pull request (PR #86).
+- [x] `cargo xtask ci` passes (exit 0 at be3bcd6; CI on the pull request pending).
+- [x] M2 can start from the ADR: it names the test levels, the QEMU machines and exit mechanism per architecture, and the `unsafe` rules.
 
 ## 10. Open questions
 

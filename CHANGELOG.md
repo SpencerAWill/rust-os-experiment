@@ -4,6 +4,7 @@ All notable changes are listed here, newest first. The project has no releases y
 
 ## Unreleased
 
+- 013 (#5): how kernel code is tested and where `unsafe` may live: the research note `docs/research/testing-and-unsafe.md`, the spike `spikes/testing/` (host tests under Miri, pass and fail exits under QEMU on aarch64 and riscv64) and ADR 0006, which supersedes ADR 0002 (confined `unsafe` modules with lint levels and `SAFETY` comments, host tests, QEMU runs judged by the serial marker); AGENTS.md and CONTRIBUTING.md point at it; follow-up #85 asks whether to split the ADR.
 - 012 (#4): which boot path and toolchain: the research note `docs/research/boot-path.md`, the spike `spikes/boot-path/` (aarch64 EL2 to EL1 and riscv64 SBI timer and second hart under QEMU, five runs) and ADR 0005 (a bare ELF on aarch64 and riscv64, Limine on x86_64 with a UEFI loader as the fallback, stable Rust with the prebuilt `core`; the softfloat core targets are unverified, follow-up #83).
 - 011 (#41): `cargo xtask tokens <NNN>` sums a chunk's tokens from the Claude Code session logs by role and model and prints a `[tokens]` TOML fragment for the `## Metrics` block; `cargo xtask metrics` shows `tok-main` and `tok-agents`; stage 7 pastes the fragment at close-out.
 - 010 (#40): `cargo xtask metrics` prints one row per chunk: review counts from the `## Metrics` block and wall-clock time per stage from commit subjects and timestamps (`--fetch` brings in merged chunks' pull request refs).
