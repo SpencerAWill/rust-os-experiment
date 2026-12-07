@@ -90,9 +90,9 @@ The questions are those of *Interposition* in [goals-and-hardware](../goals-and-
 
 **Left to #7 and M5:** counter readability by default and coarsened timestamps (J.3); random numbers (J.5 question 1); when interposition settings may change (question 2); time and random-number calls (question 4); performance counters (question 5); multicore recording (question 6); fault injection (question 7).
 
-**Left to measurement after M4, each in a follow-up issue opened at the chunk's close-out, since no chunk schedules it:** whether withholding the address right hides anything from timing (J.3); hardware isolation of shared devices and device filters (J.1, J.5 question 8).
+**Left to measurement after M4, each in a follow-up issue opened at the chunk's close-out, since no chunk schedules it:** whether withholding the address right hides anything from timing (J.3, #87); hardware isolation of shared devices (J.1, #88) and device filters (J.5 question 8, #89).
 
-**Left to a follow-up issue opened at the chunk's close-out, for the later chunk that adds ADR 0004's option B, which the roadmap does not yet schedule:** a virtualization-mode guest kind beyond its call path (L.5, item 32).
+**Left to a follow-up issue opened at the chunk's close-out, for the later chunk that adds ADR 0004's option B, which the roadmap does not yet schedule:** a virtualization-mode guest kind beyond its call path (L.5, item 32, #90).
 
 **Still *unverified* in parts I, J and L:** whether two x86_64 processors' TSCs agree (I.2); the aarch64 IPI mechanism (I.4); whether OpenSBI sets `mcounteren.TM` (G.3, J.3); an x86_64 and riscv64 bounds-check speculation barrier (J.3); the aarch64 and riscv64 performance-counter controls (J.5); whether the aarch64 and riscv64 Linux system-call conventions match F.1's registers (L.5).
 
