@@ -4,6 +4,7 @@ All notable changes are listed here, newest first. The project has no releases y
 
 ## Unreleased
 
+- 012 (#4): which boot path and toolchain: the research note `docs/research/boot-path.md`, the spike `spikes/boot-path/` (aarch64 EL2 to EL1 and riscv64 SBI timer and second hart under QEMU, five runs) and ADR 0005 (a bare ELF on aarch64 and riscv64, Limine on x86_64 with a UEFI loader as the fallback, stable Rust with the prebuilt `core`; the softfloat core targets are unverified, follow-up #83).
 - 011 (#41): `cargo xtask tokens <NNN>` sums a chunk's tokens from the Claude Code session logs by role and model and prints a `[tokens]` TOML fragment for the `## Metrics` block; `cargo xtask metrics` shows `tok-main` and `tok-agents`; stage 7 pastes the fragment at close-out.
 - 010 (#40): `cargo xtask metrics` prints one row per chunk: review counts from the `## Metrics` block and wall-clock time per stage from commit subjects and timestamps (`--fetch` brings in merged chunks' pull request refs).
 - #34: each chunk's `log.md` ends with a `## Metrics` TOML block (review rounds, finding counts by severity, findings an existing lesson covered, simplify size), tracked in stage 5 and checked in stage 7; reviewers name `covered: <lesson-id>`; chunks 001 to 005 backfilled from their pull requests.
