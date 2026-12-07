@@ -141,7 +141,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 8: Note, cores and deferred items (R1, R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/exokernel-interface.md`
 - **Test first:** as step 1, for parts I and J.
 - **Change:**
