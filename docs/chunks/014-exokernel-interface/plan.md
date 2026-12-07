@@ -170,7 +170,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 10: ADR 0007 and indexes (R10)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:**
   - `docs/adr/0007-exokernel-interface.md` (new, `Accepted`, version 0);
   - `docs/adr/README.md`;
