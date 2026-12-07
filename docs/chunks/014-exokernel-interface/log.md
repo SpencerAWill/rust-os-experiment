@@ -1,6 +1,6 @@
 # 014 log: What is the exokernel interface?
 
-- **Status:** Living (2026-12-06)
+- **Status:** Historical: PR #92 (2026-12-07). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -296,4 +296,76 @@ ids = ["docs-1", "docs-2", "docs-3", "docs-4", "docs-5", "docs-7", "specs-4", "s
 [simplify]
 files = 1
 lines = 16
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 106
+output = 71056
+cache_read = 2900978
+cache_create = 366410
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 12
+output = 4522
+cache_read = 60719
+cache_create = 22365
+
+[tokens."main"."claude-opus-5-5"]
+input = 136
+output = 67917
+cache_read = 6771627
+cache_create = 341677
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 874
+output = 276262
+cache_read = 41310386
+cache_create = 1756874
+
+[tokens."researcher"."claude-opus-5-5"]
+input = 2268
+output = 821287
+cache_read = 105833843
+cache_create = 3860396
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 98
+output = 38308
+cache_read = 2901290
+cache_create = 183799
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 528
+output = 304882
+cache_read = 19246608
+cache_create = 1651216
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 396
+output = 103675
+cache_read = 10258435
+cache_create = 854020
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 56
+output = 15676
+cache_read = 703585
+cache_create = 105058
+
+[tokens."review-sources"."claude-opus-5-5"]
+input = 1072
+output = 248656
+cache_read = 45731520
+cache_create = 2597423
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 36
+output = 11638
+cache_read = 557786
+cache_create = 112449
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 14
+output = 5843
+cache_read = 187290
+cache_create = 45299
 ```

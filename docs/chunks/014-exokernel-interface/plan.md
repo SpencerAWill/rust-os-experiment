@@ -1,6 +1,6 @@
 # 014 plan: What is the exokernel interface?
 
-- **Status:** Accepted (2026-12-06)
+- **Status:** Historical: executed in PR #92 (2026-12-07); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach

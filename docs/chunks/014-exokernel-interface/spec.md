@@ -1,6 +1,6 @@
 # 014: What is the exokernel interface?
 
-- **Status:** Accepted (2026-12-06)
+- **Status:** Implemented (PR #92, 2026-12-07)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md), [ADR 0005](../../adr/0005-boot-path-and-toolchain.md) and [ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md)) · **Decides:** ADR 0007 (exokernel interface)
 - **Issue:** #6, the chunk issue (the pull request closes it)
 - **Estimated size:** about 1,300 changed lines of documents and about 600 lines of spike code and 400 of its tests (estimates; §4.5 sets the cut point)
@@ -177,9 +177,9 @@ Rejected by the maintainer in the brainstorm (2026-12-06; log):
 
 ## 9. Done when
 
-- [ ] The note, the spike, ADR 0007 and the index updates are in the chunk's pull request, merged on the go-ahead.
-- [ ] `cargo xtask ci` passes.
-- [ ] M3's first chunk can start from ADR 0007: it names the objects, operations, register convention per architecture, event record and revocation scheme, and the chunk that decides each deferred item.
+- [ ] The note, the spike, ADR 0007 and the index updates are in the chunk's pull request (#92), merged on the go-ahead. Pending: the merge.
+- [ ] `cargo xtask ci` passes. Every step passes on `eeacafb` except `cargo deny check`, which fails on RUSTSEC-2026-0649 and -0650 (`serde_json` 1.0.154, also on `main`); `cargo xtask spike check`, the step after it, passes when run alone (log, final checks). Pending: CI on the pull request.
+- [x] M3's first chunk can start from ADR 0007 (ADR 0007 and its "What is left open, and where" list, which matches J.8's 31 items): it names the objects, operations, register convention per architecture, event record and revocation scheme, and the chunk that decides each deferred item.
 
 ## 10. Open questions
 
