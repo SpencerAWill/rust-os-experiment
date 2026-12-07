@@ -110,4 +110,10 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ## 5. Deviations
 
-None.
+Found in stage 5 (lesson specs-7); the spec text is not amended, these are recorded here.
+
+- **QEMU exit status measured.** Spec §4.3 check 2 says QEMU's own exit status is not measured. Step 6 measured it by hand outside the runner (log "step 6 QEMU exit status by hand"); the note §3.9 and ADR rule 10 use it, and the spike README now says so. The runner still cannot observe it.
+- **ADR 0001 edited, ADR 0006 gained a "Not decided here" paragraph on kernel dependencies.** Plan step 8 listed ADRs 0003 to 0005 only. The edit is a supersession note; it was raised with the maintainer (log, step 9).
+- **Spike `unsafe` layout.** Spec §4.3 and R7 have the spike follow the rules as a trial. The first version kept the bin's asm and finisher write outside any named module and set no `unsafe_code` lint; review found this (spec, code, security, sources reviewers). The spike now has `deny(unsafe_code)` at both roots and `allow` on the named modules (fix commit).
+- **`.claude/agents/review-security.md` cites ADR 0002 for licences** (a pre-existing slip, outside the spec's file list). Not changed by this chunk if the sandbox blocks the edit: see the pull request.
+- **Sources review, workspace lint.** The ADR's reason for not setting `unsafe_code` in `[workspace.lints]` was wrong (case (i) shows only that a `[lints]` table cannot override); corrected in ADR rule 2 and note §1.4, the choice between workspace `deny` and per-crate attributes left to rule 15's chunk.

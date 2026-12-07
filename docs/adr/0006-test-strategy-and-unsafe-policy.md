@@ -15,12 +15,12 @@ M2 (the boot skeleton, "tested headless in CI") and every later crate depend on 
 ### The `unsafe` rules
 
 1. **Confined.** `unsafe` code lives only in named modules. Every other module of every kernel crate is free of it. There is no mandatory safe-wrapper crate; where the confined modules sit in the crate layout is [#8](https://github.com/SpencerAWill/rust-os-experiment/issues/8)'s.
-2. **The lint shape** (note §1.4; measured on a scratch crate and on the spike):
+2. **The lint shape** (note §1.4; measured on scratch crates; the spike trials it, note §1.4):
    - A crate with no `unsafe` has `#![forbid(unsafe_code)]` at its root.
-   - A crate with confined modules has `#![deny(unsafe_code)]` at its root and `#[allow(unsafe_code)]` on each named module and on nothing smaller. `forbid` cannot be relaxed per module (it is error E0453), so it is not used in these crates.
-   - `unsafe_code` is **not** set in `[workspace.lints]`: a crate that inherits the workspace table cannot set its own level for it. Each crate states it in its source.
+   - A crate with confined modules has `#![deny(unsafe_code)]`, `#![deny(unsafe_op_in_unsafe_fn)]` and `#![deny(clippy::missing_safety_doc)]` at its root (rustc leaves the second at its default, a warning, and clippy leaves the third at a warning, so each crate sets them) and `#[allow(unsafe_code)]` on each named module and on nothing smaller. `forbid` cannot be relaxed per module (it is error E0453), so it is not used on a module that holds a confined one; a module-level `#![forbid(unsafe_code)]` on a safe module is allowed and encouraged (case (d), the spike's `ring`).
+   - `unsafe_code` is **not** set in `[workspace.lints]` by this ADR. A crate's `[lints]` table cannot both inherit the workspace table and set its own `unsafe_code` (case (i)), but a source attribute can: a workspace `deny` with `#![forbid]` and `#[allow]` in source builds and fails safe, a new crate that forgets its root attribute still being denied (checked in the sources review, note §1.4). Which of the two to use is left to the chunk that adds rule 15's check; until then each crate states its level in its source.
    - `unsafe_code` also flags `no_mangle`, `export_name`, `link_section`, `global_asm!`, `unsafe fn`, `unsafe trait`, `unsafe impl` and `unsafe extern`, so the entry code and the assembly live in an allowed module too (note §1.3, §1.4).
-3. **`SAFETY` comments.** Every `unsafe` block and `unsafe impl` has a `// SAFETY:` comment stating the invariant that makes it sound (`clippy::undocumented_unsafe_blocks`, already denied in the workspace). Every `unsafe fn` has a `# Safety` section saying what the caller must guarantee (`clippy::missing_safety_doc`). `unsafe_op_in_unsafe_fn` is denied in kernel crates, so each unsafe operation in an `unsafe fn` has its own block and comment.
+3. **`SAFETY` comments.** Every `unsafe` block and `unsafe impl` has a `// SAFETY:` comment stating the invariant that makes it sound (`clippy::undocumented_unsafe_blocks`, already denied in the workspace). Every `unsafe fn` has a `# Safety` section saying what the caller must guarantee (`clippy::missing_safety_doc`). With `unsafe_op_in_unsafe_fn` denied (rule 2), each unsafe operation in an `unsafe fn` has its own block and comment.
 4. **Review.** `review-security` checks each diff that adds or changes `unsafe` against these rules; a new `allow(unsafe_code)` is named in the pull request.
 5. **Spikes** under `spikes/` stay exempt from rules 1 to 4: they are throwaway and outside the workspace. They may use `unsafe` and nightly. The spike of this chunk follows the rules as a trial.
 
@@ -33,7 +33,7 @@ M2 (the boot skeleton, "tested headless in CI") and every later crate depend on 
 ### QEMU boot tests
 
 9. **CI runs headless boots on x86_64, aarch64 and riscv64 under TCG**, with serial output on stdio, no display and a deadline that kills a hung run. HVF is a local extra on aarch64 (note §3.7, §3.8).
-10. **The verdict is the serial marker, not QEMU's exit status.** A test passes when its success line appears before the deadline. Measured on QEMU 11.1.3 under TCG, the exit status cannot carry the verdict: PSCI and SRST end the machine with status 0 on a failure too, and an x86_64 triple fault under `-no-reboot` exits 0 (note §3.9, §4.4). A failing test prints its failure and ends the machine through its exit mechanism; the runner reports `FAIL` when the marker is absent.
+10. **The verdict is the serial marker, not QEMU's exit status.** A test passes when its success line appears before the deadline. Measured on QEMU 11.1.3 under TCG, the exit status cannot carry the verdict: PSCI and SRST end the machine with status 0 on a failure too, and an x86_64 triple fault under `-no-reboot` exits 0 (on `-M pc`; note §3.9, §4.4). A failing test prints its failure and ends the machine through its exit mechanism; the runner reports `FAIL` when the marker is absent.
 11. **Machines and exit mechanisms** (note §3.2 to §3.6; [ADR 0005](0005-boot-path-and-toolchain.md) fixes the boot paths):
 
     | Architecture | Machine and boot | Test exit |
@@ -51,7 +51,7 @@ M2 (the boot skeleton, "tested headless in CI") and every later crate depend on 
 14. **Now:** `clippy::undocumented_unsafe_blocks` is denied in `[workspace.lints.clippy]`, and `cargo xtask test` runs host tests. Nothing in CI starts QEMU today (note §3.8).
 15. **Later, each by the chunk named** (a new check is a stop-and-ask for that chunk, as [AGENTS.md](../../AGENTS.md) says of CI-enforced policy):
     - a check that lists every `allow(unsafe_code)` against an approved list, and that each kernel crate carries rule 2's attribute: M2's build-and-run tooling chunk, with the first kernel crate;
-    - Miri on the host tests of confined modules: M2's CI chunk at the earliest;
+    - Miri on the host tests of confined modules: the first chunk that adds a confined `unsafe` module with host tests, at the earliest M2's serial chunk (note §5.2);
     - the headless boot jobs on three architectures, their QEMU install and timings: M2's CI chunk (note §3.8);
     - the runner changes the boots need (drives, pflash, `-device`, a wait for QEMU's exit, `-gdb`, `-icount`, `-semihosting`): M2's tooling chunk.
 
