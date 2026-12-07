@@ -53,7 +53,7 @@ In an agent session (the sandbox):
 ## Rules
 
 - Spike code is never built on. Kernel code starts from an accepted ADR, not from a spike.
-- A spike may use `unsafe` and nightly features if the question needs them ([ADR 0002](../docs/adr/0002-unsafe-policy-undecided.md)). It is not a workspace member (the root `Cargo.toml` excludes `spikes`), and clippy and rustfmt do not check it. `spike check` builds it, without running it, in `cargo xtask ci`.
+- A spike may use `unsafe` and nightly features if the question needs them: they are exempt from the confinement and lint rules of [ADR 0006](../docs/adr/0006-test-strategy-and-unsafe-policy.md), which kernel code follows (a spike may follow them as a trial, as `testing/` does). It is not a workspace member (the root `Cargo.toml` excludes `spikes`), and clippy and rustfmt do not check it. `spike check` builds it, without running it, in `cargo xtask ci`.
 - Its result is logged with the command and its output in the chunk's `log.md`, and cited from the research note.
 - The chunk's spec says whether the spike is kept after the chunk (to re-run it) or deleted.
 - No code copied from other projects ([ADR 0001](../docs/adr/0001-licence-and-originality.md)).

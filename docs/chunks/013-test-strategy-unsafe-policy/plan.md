@@ -83,7 +83,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ### Step 9: Policy text (R7)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `AGENTS.md` (still under 80 lines), `CONTRIBUTING.md`, `spikes/README.md`, `docs/research/realities-checklist.md`.
 - **Test first:** `git grep -n "ADR 0002\|undecided\|do not write kernel code"` outside `docs/chunks/` and the superseded ADR lists the lines (lesson docs-1: one copy, link the rest).
 - **Change:** replace each with a link to ADR 0006; spikes stay exempt, repointed.

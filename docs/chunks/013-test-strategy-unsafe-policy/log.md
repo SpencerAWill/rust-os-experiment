@@ -112,6 +112,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 lesson? A superseded ADR's text in other ADRs can hide a deferred decision; `git grep` the superseded ADR's number AND read each hit's sentence, not only its link (docs-5 covers the grep).
 - 2026-12-06 done step 8 ADR 0006 written; ADR 0002 superseded; ADR index, ADRs 0001, 0003 to 0005 annotated; open-questions row 3 and assignments rows, goals-and-hardware §5 pointer updated.
 
+- 2026-12-06 done step 9 policy text: AGENTS.md (63 lines), CONTRIBUTING.md, spikes/README.md, realities-checklist and goals-and-hardware §5 now link ADR 0006; the remaining `git grep` hits are history (the supersession sentence) and `.claude/agents/review-security.md:11`, which cites ADR 0002 for licences and provenance (ADR 0001's subject; a pre-existing slip, left unchanged because `.claude/` is outside the spec's file list; raised with the maintainer).
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

@@ -9,7 +9,7 @@ Problems that commonly stall OS projects. A spec's §6 should say which ones it 
 - **Drivers.** Under QEMU only VirtIO is needed. Real hardware needs a strategy: port drivers, reuse them through a shim (NetBSD rump kernels, DDEKit), or run Linux in a driver domain (Qubes, Xen).
 - **Rust `std` and the ecosystem.** Everything starts `no_std`. Running ordinary crates needs a `std` port for this OS, or a WebAssembly runtime as the first user-space format ([compatibility](compatibility.md)).
 - **Build and test.** Several binaries for several targets need the xtask pattern and headless QEMU tests in CI from the start.
-- **`unsafe`.** Confine it to small, reviewed modules; check what can run on the host with Miri, Kani or Verus (ADR 0002 is the placeholder).
+- **`unsafe`.** Confine it to small, reviewed modules; check what can run on the host with Miri, Kani or Verus ([ADR 0006](../adr/0006-test-strategy-and-unsafe-policy.md) sets the rules).
 - **Memory ordering and coherence.** Lock-free rings between domains need correct acquire and release ordering; DMA can bypass caches, so mappings need the right cache attributes (`devicetree` 0.4 §2.3.10; `riscv-isa-manual` Vol. I §4.20.3, §4.20.5; checked in M1.7); priority inversion around shared slots.
 - **Time.** Timestamp counters can drift between cores or change with frequency; calibrate against a stable source (HPET, ACPI PM timer, the Arm generic timer).
 - **Power and heat.** Without idle states and frequency scaling, every core runs flat out.

@@ -20,7 +20,7 @@ The other commands are in [xtask/README.md](xtask/README.md).
 - `check-settings`: the sandbox and deny rules in `.claude/settings.json` stay; relax them only through its allowlists, with a reason.
 - `check-docs`: a README in each listed directory, relative links resolve, lesson and rule formats, skill trials ([.claude/README.md](.claude/README.md#skill-trials)), this file under 80 lines.
 - No code copied from other projects, and no code reused from AI conversations used as research ([ADR 0001](docs/adr/0001-licence-and-originality.md)).
-- The `unsafe` policy is not decided yet ([ADR 0002](docs/adr/0002-unsafe-policy-undecided.md)); do not write kernel code before it is.
+- The `unsafe` and test policy is [ADR 0006](docs/adr/0006-test-strategy-and-unsafe-policy.md): `unsafe` only in named modules with `SAFETY` comments, `forbid` or `deny` per crate as it says; kernel code may be written under it.
 
 ## The loop
 
