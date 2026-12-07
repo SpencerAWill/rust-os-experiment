@@ -15,7 +15,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 1: Note, names and resources; H3 (R1, R2, R5)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/exokernel-interface.md` (new: status `Draft`, provenance header, parts A and B); `docs/research/README.md` (one index line).
 - **Test first:** the sub-questions of the spec's part A and part B rows, and H3's measures, are listed as gaps. Each one gets a cited answer or is marked unverified.
 - **Change:**
