@@ -5,6 +5,8 @@
 sie = "sie"
 # `TGE` is an Arm HCR_EL2 field (trap general exceptions), cited in docs/research/privilege-model.md.
 TGE = "TGE"
+# `STIP` is a RISC-V `sip` field (supervisor timer interrupt pending), used in spikes/boot-path and docs/research/boot-path.md.
+STIP = "STIP"
 
 [files]
 # Raw model output kept as a research source; not edited.
