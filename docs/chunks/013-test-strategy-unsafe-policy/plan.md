@@ -11,7 +11,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ### Step 1: Spike, host check (R4, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/testing/Cargo.toml`, `Cargo.lock`, `src/lib.rs` (`no_std`, safe logic plus one `unsafe` module with `SAFETY` comments), `src/main.rs` (stub `bin`, replaced in step 2), `README.md` (question, how to run, status "in progress"), the `spikes/README.md` contents list.
 - **Test first:** a unit test of the safe logic that fails against a `todo!()` body; `cargo clippy` with `clippy::undocumented_unsafe_blocks` denied fails on a block without a comment, then passes with it.
 - **Change:** the lib and its tests; try `cargo +nightly miri test` (pinned nightly, install outside the sandbox with `!` if needed) and `cargo kani` (lesson spikes-3: read what is installed, not what flags are accepted). Log each command with its output and the commit hash, and each that cannot run, with the reason. Cut order per spec §4.3.

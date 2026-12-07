@@ -1,0 +1,18 @@
+[package]
+name = "testing"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Spike: host checks and QEMU pass or fail exits for the unsafe policy"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+# Placeholder run so the runner accepts the spike; step 2 replaces it with the exit runs.
+[[package.metadata.spike.run]]
+name = "aarch64-stub"
+arch = "aarch64"
+qemu = ["-M", "virt", "-cpu", "max", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 10
