@@ -89,10 +89,15 @@ impl<'a> CapTable<'a> {
 
     /// Puts a capability with no parent in the first empty slot (authority at boot, note C.4).
     pub fn insert_root(&mut self, rights: Rights) -> Result<CapRef, CapError> {
+        self.alloc(NONE, rights)
+    }
+
+    /// Fills the first empty slot with a capability of `parent` and `rights`.
+    fn alloc(&mut self, parent: u8, rights: Rights) -> Result<CapRef, CapError> {
         let i = self.free_slot()?;
         self.slots[i] = Slot {
             used: true,
-            parent: NONE,
+            parent,
             rights: rights.0,
             revoking: false,
         };
@@ -150,14 +155,7 @@ impl<'a> CapTable<'a> {
         if depth + 1 > MAX_DERIVE_DEPTH {
             return Err(CapError::TooDeep);
         }
-        let i = self.free_slot()?;
-        self.slots[i] = Slot {
-            used: true,
-            parent: from.0,
-            rights: rights.0,
-            revoking: false,
-        };
-        Ok(CapRef(i as u8))
+        self.alloc(from.0, rights)
     }
 
     /// Removes one capability; its children move to its parent (note C.3). Refused for the
