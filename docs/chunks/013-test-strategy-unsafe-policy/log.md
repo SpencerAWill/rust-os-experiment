@@ -16,6 +16,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-06 done grill cold read (`spec-reader`): 7 questions, all settled without the maintainer. Facts checked: the runner returns only whether the marker was seen (`xtask/src/qemu.rs`, `wait_for_marker`); a spike needs exactly one `bin`; Miri, Kani and `loom` are in dev-environment §4 (spec said §5, fixed); `reference/text/` has no PSCI document.
 - 2026-12-06 decision Main session's calls from the cold read, all in the spec: failure run omits the marker, QEMU exit status unverified and left to M2's tooling chunk; aarch64 has no failure code without semihosting, ADR decides; riscv64 runs `-bios none` (finisher) and `-bios default` (SBI SRST); host crate is a `lib` beside the `bin`; Kani tried only if it installs, nightly allowance covers its own toolchain; ADR states the exact lint shape (`deny` plus `allow`, or per-crate `forbid`); spikes exempt from the new rules but repointed at ADR 0006.
+- 2026-12-06 decision Spec approved by the maintainer; status Accepted (2026-12-06). ADR 0006 is accepted with it.
 
 ## Metrics
 
