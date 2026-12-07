@@ -1,75 +1,121 @@
-# <NNN>: <title>
+# 013: How is kernel code tested and debugged, and what is the `unsafe` policy?
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied.
+- **Status:** Draft (2026-12-06)
+- **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md) and [ADR 0005](../../adr/0005-boot-path-and-toolchain.md)) · **Decides:** ADR 0006 (test strategy and `unsafe` policy), superseding [ADR 0002](../../adr/0002-unsafe-policy-undecided.md)
+- **Issue:** #5, the chunk issue (the pull request closes it)
+- **Estimated size:** about 700 changed lines of documents and about 300 lines of spike code (estimates, not limits)
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+The question: where may `unsafe` live in kernel code and how is it checked, and how is kernel code tested and debugged (what runs on the host, what under QEMU in CI, which machines, how a failure is observed)? M2 (boot skeleton, "tested headless in CI") and every later crate depend on it, and AGENTS.md forbids kernel code until ADR 0002 is superseded. The chunk produces a cited research note, a small spike that runs the cheap-to-check claims on this Mac, and ADR 0006.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+**Goals:** a decision on the `unsafe` policy and on the test strategy, each judged against ADR 0003's goal roles and scenarios; the questions [goals-and-hardware §5](../../research/goals-and-hardware.md) left for #5 answered or deferred with a reason and a named chunk (§4.4); the policy text in AGENTS.md and CONTRIBUTING.md changed to match, so kernel code may start.
 
-## 3. Guide-level explanation (optional for a small chunk)
+**Non-goals:**
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+- kernel code, the call ABI (#6), the shim (#7) and the crate layout (#8). *(main session's call)* The ADR names what it needs from the crate layout (where confined `unsafe` modules and host-testable logic live) and leaves the layout to #8;
+- extending the spike runner or `cargo xtask`: *(main session's call)* the spike uses the runner as it is. Its flag allowlist ([xtask/src/spike/metadata.rs](../../../xtask/src/spike/metadata.rs)) refuses `-gdb`, `-s`, `-icount`, `-semihosting` and `-device`, so claims that need them (GDB stub, record and replay, plugins) come from QEMU's documents and are marked unverified, with the M2 chunk that verifies them named;
+- a commitment to formal verification: [goals-and-hardware §1](../../research/goals-and-hardware.md) decided none. The policy names Kani and Miri as checks for host-runnable code, not as a requirement for proofs;
+- x86_64 spike runs (the runner boots only aarch64 and riscv64); x86_64 test-exit mechanisms are researched from QEMU documents.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Decisions made in the brainstorm
+
+*Decided by the maintainer (2026-12-06):*
+
+1. **`unsafe` is confined and checked.** It lives only in named modules; every block carries a `SAFETY` comment stating its invariant; every other module is `#![forbid(unsafe_code)]`; code that can run on the host is checked with Miri and Kani where the tools apply. There is no mandatory safe-wrapper crate (Asterinas OSTD style): the layout is #8's.
+2. **Nightly is allowed for host-side checking tools only** (Miri), pinned by date; the core stays on stable ([ADR 0005](../../adr/0005-boot-path-and-toolchain.md) decision 6).
+3. **QEMU in CI:** the ADR commits to headless TCG boot tests on x86_64, aarch64 and riscv64, with serial output and a pass or fail exit, bounded by a timeout; HVF is a local extra; record and replay and TCG plugins are recorded as options, not required.
+4. **Scope:** note, ADR and a small spike, no `xtask/` change.
+
+### 4.2 The research note: `docs/research/testing-and-unsafe.md`
+
+| Part | Sub-questions | Read first | Evidence that settles it |
+|---|---|---|---|
+| `unsafe` practice | How comparable Rust kernels confine and check it (Theseus, Asterinas OSTD, Redox, others read first); what rustc and clippy offer (`unsafe_op_in_unsafe_fn`, `undocumented_unsafe_blocks`, `forbid(unsafe_code)` per crate); what must be `unsafe` in a kernel (inline assembly, MMIO, page tables, context switch) | [dev-environment §5](../../research/dev-environment.md) (Miri, Kani, `vostd`); goals-and-hardware §2, §5; each project's own documents | A cited document per claim; a lint run logged |
+| Host tests | Which logic builds and runs as host tests (the architecture-independent core: capability tables, accounting, revocation bookkeeping, scheduling decisions); `no_std` crates with a `std` test harness; nextest and doctests (what `cargo xtask test` already runs); Miri over host tests; Kani's limits (no assembly, no concurrency) | goals-and-hardware §5 "Keeping the core small and testable"; dev-environment §5 | The spike's host check (§4.3 check 1); Miri and Kani documents |
+| QEMU boot tests | Per architecture: machine, how a test says pass or fail (aarch64 PSCI `SYSTEM_OFF` or semihosting; riscv64 `virt` test finisher; x86_64 `isa-debug-exit`), serial capture, timeout; TCG versus HVF; whether CI can run all three on every pull request | QEMU documentation at the version `cargo xtask doctor` reports; [dev-environment §2](../../research/dev-environment.md); ADR 0005 | The spike's runs (§4.3 check 2); QEMU documents per claim |
+| Debugging | Serial first; QEMU's gdbstub (`-s -S`) with the GDB builds on this Mac; unwinding to file and line; triple fault behaviour on x86_64 (`-d int`, `-no-reboot`); panics over serial | dev-environment (GDB builds); QEMU documents | Cited documents; unverified where the runner cannot run it |
+| Repeatable and concurrent runs | Record and replay (TCG only, one thread, [goals-and-hardware §5](../../research/goals-and-hardware.md)); how races and failure paths are tested (loom and Miri on host logic; fault injection under QEMU; the shim, #7, for S2); what only real hardware shows | goals-and-hardware §3.5, §5; `loom` and Miri documents | Cited documents, labelled reasoning |
+| Fit | Each option against S1 to S4, role 2 and the trusted roles; cost of changing the choice later | the parts above | Cited, or labelled reasoning |
+
+### 4.3 The spike: `spikes/testing/`
+
+*(main session's call)* Started from [`spikes/entry-state/`](../../../spikes/entry-state/README.md). It runs two checks on the runner as it is ([lesson spikes-4](../../lessons/spikes.md): each option is named by a Cargo feature, the CPU is set explicitly, and the run checks the state it reads):
+
+1. **Host:** a small `no_std` library crate with one confined `unsafe` module and safe logic, tested with `cargo test`, `cargo clippy` with `undocumented_unsafe_blocks` denied and `forbid(unsafe_code)` on the safe module, and, if a pinned nightly with the `miri` component installs here, `cargo +nightly miri test`. Shows which of the policy's checks run on this Mac and which do not (Miri's installability is not assumed: see [dev-environment §5](../../research/dev-environment.md)).
+2. **QEMU pass or fail exit, aarch64 and riscv64, under TCG:** the guest prints the serial marker and then ends the machine by the architecture's firmware-free mechanism that needs no extra flag (aarch64 PSCI `SYSTEM_OFF`; riscv64 the `virt` test finisher), once with a success and once with a failure code, and the run records whether QEMU's exit status or only the marker carries the result (the runner reads the marker).
+
+Cut order, first cut first: check 1's Miri part, then check 1, then check 2's failure-code run. Each cut is logged and states what it does not set up ([lesson spikes-2](../../lessons/spikes.md)). Over about 300 lines of Rust and assembly is a reason to cut. Each run's command and output go in `log.md`. The spike stays in the repository after the chunk.
+
+### 4.4 Items assigned to #5
+
+The note answers or defers, with a reason and a named chunk, each of: open-questions row 3's list (what runs on the host, what under QEMU in CI, which QEMU machines, GDB and serial, where `unsafe` may live and how it is checked, host logic as tests, record and replay, TCG plugins, verification tools, testing concurrent code and failure paths); the assignments-table rows naming #5 (*Multicore structure* testing concurrent code, *Failure and restart* testing failure paths, §5's questions left for #5); and what ADR 0005 left to #5 (how each boot path is booted headless in tests, including Limine on x86_64).
+
+### 4.5 Decision criteria
+
+*(main session's call)* In this order: (1) whether the policy rules out a role-2 goal or a scenario of ADR 0003, and what is given up; (2) whether M2's exit (headless tests in CI on three architectures) can be met with it; (3) whether it fits what this Mac and CI can run (the stable core, the runner's limits); (4) simplicity, since role 1 is learning.
+
+### 4.6 ADR 0006
+
+Records the decisions of §4.1 with what the evidence adds, the options given up and why, the exact `unsafe` rules (confinement, `SAFETY` comments, lint and `forbid` settings, review by `review-security`) and which of them CI enforces now or by which chunk. It supersedes ADR 0002 (its status line changes to `Superseded by ADR 0006`). It MUST NOT choose the crate layout (#8) or the call ABI (#6), and MUST NOT amend ADR 0003, 0004 or 0005; if the evidence needs that, the chunk stops and asks the maintainer.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **013-R1** The note MUST cover each part of §4.2, and each claim MUST cite a source or a logged command, or be marked unverified or reasoning.
+- **013-R2** The note MUST answer or defer each item of §4.4, with a reason and a named chunk.
+- **013-R3** The note MUST assess the strategy against S1 to S4, role 2 and ADR 0003's trusted roles.
+- **013-R4** The spike MUST run §4.3's checks or log why one cannot run, and its `README.md` MUST say what each run showed and what it does not set up.
+- **013-R5** Every "measured here" claim MUST point to a `log.md` entry with the command and output.
+- **013-R6** ADR 0006 MUST be `Accepted` in the same pull request, ADR 0002 MUST read `Superseded by` ADR 0006, and `docs/adr/README.md` and `open-questions.md` row 3 and the assignments-table rows naming #5 MUST say what it settled. The roadmap changes only if an M-goal changes.
+- **013-R7** AGENTS.md and CONTRIBUTING.md MUST state the new `unsafe` policy by linking ADR 0006, replacing "undecided" and "do not write kernel code before it is" ([lesson docs-1](../../lessons/docs.md), [docs-5](../../lessons/docs.md): `git grep` for "ADR 0002" and "undecided"); `spikes/README.md` MUST keep its rule for spikes. AGENTS.md MUST stay under 80 lines.
+- **013-R8** The spike MUST follow [spikes/README](../../../spikes/README.md) (own directory with a README, `cargo xtask spike check` passes, no code copied from other projects), and no file under `xtask/` changes.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** the ADR sets the policy. The spike's one confined `unsafe` module and its entry assembly follow it, as a trial of the rules.
+- **Privilege and trust boundaries:** the policy and tests must not add trust: Miri and Kani run on the host only; the core trusts no test hook (a test-exit device is test-build only, the note says how it is kept out of other builds).
+- **Architecture portability:** x86_64, aarch64 and riscv64 each need a test-exit mechanism and a machine; the note says what is shared (host tests, marker protocol) and what is per architecture.
+- **Concurrency and memory ordering:** the note covers how concurrent code is tested (loom, Miri's data-race checks on host logic, TCG's limits on memory ordering). The spike is single core.
+- **Interfaces and ABI:** none frozen. The pass or fail protocol between a test kernel and the runner is an interface the ADR names but leaves unfrozen.
+- **Goals and scenarios (ADR 0003):** assessed in the note (§4.2, Fit); the ADR follows the "rules out" rule.
+- **Hardware and specification assumptions:** QEMU at the version `cargo xtask doctor` reports, documents cited by version; the ARM PSCI and SBI specifications in `reference/text/` where used, cited by id, version and section ([reference/README](../../../reference/README.md#citing-a-specification)).
+- **Testing level:** host unit tests and QEMU under TCG; no real hardware; no CI change (the spike is built, not run, by `cargo xtask ci`).
+- **Performance:** none measured.
+- **Documentation:** the note, the ADR, the spike README, updates to the indexes, AGENTS.md and CONTRIBUTING.md.
+- **Policy changes:** the `unsafe` policy, and the removal of AGENTS.md's ban on kernel code. A new CI check for the policy is not part of this chunk: the ADR names which checks a later chunk adds (a stop-and-ask if one appears necessary).
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **Note and ADR only.** Rejected by the maintainer: the host and QEMU-exit claims are cheap to run.
+- **Spike plus a runner extension (gdb, icount, semihosting).** Rejected by the maintainer: it changes a CI-enforced tool and widens the chunk; M2's build-and-run tooling chunk can add what it needs.
+- **`unsafe` with comments only, or a mandatory safe-wrapper crate.** Rejected by the maintainer in favour of confinement and checks (§4.1).
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 013-R1 to R3 | Review (`review-sources`, `review-spec`) of the note against its sources |
+| 013-R4 | `cargo xtask spike run testing` and the host commands, output logged |
+| 013-R5 | `review-docs` and lesson docs-3 |
+| 013-R6, R7 | ADR and index diffs; `git grep`; `cargo xtask check-docs` |
+| 013-R8 | `cargo xtask spike check`, `cargo xtask ci`, `git diff --stat` shows nothing under `xtask/` |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] Note, spike, ADR 0006, the superseded ADR 0002 and the index, AGENTS.md and CONTRIBUTING.md updates are in the chunk's pull request.
+- [ ] `cargo xtask ci` passes.
+- [ ] M2 can start from the ADR: it names the test levels, the QEMU machines and exit mechanism per architecture, and the `unsafe` rules.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None yet; the grill may add some.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+Starting points, to be verified: QEMU's documentation (gdbstub, record and replay, `virt` machines); the Miri, Kani and `loom` projects; Theseus, Asterinas OSTD and Redox on `unsafe` practice; seL4 2009 §2.2 and §4.4 on testing against a hardware model (goals-and-hardware §5). Never code copied from other projects (ADR 0001).

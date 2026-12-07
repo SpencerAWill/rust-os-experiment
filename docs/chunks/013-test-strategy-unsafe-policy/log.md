@@ -1,10 +1,18 @@
-# <NNN> log: <title>
+# 013 log: Test strategy and the `unsafe` policy
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-06). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-06 decision Scope (maintainer, brainstorm): research note, ADR superseding ADR 0002, and a small spike under `spikes/`; no `xtask/` change.
+- 2026-12-06 done lessons: docs/chunks/**, docs/research/**, docs/adr/**, AGENTS.md, CONTRIBUTING.md, spikes/** -> docs-1, docs-3, docs-4, docs-5, spikes-1, spikes-2, spikes-3, spikes-4, specs-4, specs-6, specs-7
+
+- 2026-12-06 decision `unsafe` policy (maintainer, brainstorm): confined and checked: named modules, SAFETY comments, `forbid(unsafe_code)` elsewhere, Miri and Kani on host-runnable code; no mandatory safe-wrapper crate.
+- 2026-12-06 decision Nightly (maintainer, brainstorm): allowed for host-side checking tools only (Miri); the core stays on stable (ADR 0005).
+- 2026-12-06 decision QEMU in CI (maintainer, brainstorm): ADR commits to headless TCG boot tests on all three architectures with serial output and a pass/fail exit, bounded by a timeout; HVF a local extra; record/replay and plugins recorded as options.
+- 2026-12-06 note `gh` fails inside compound shell commands (sandbox cannot read its config); run each alone.
 
 ## Metrics
 
