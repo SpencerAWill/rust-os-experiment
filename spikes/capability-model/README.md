@@ -55,7 +55,7 @@ What this adds over the host tests: the library builds for both targets with no 
 - Objects are not bound to their supplier: `fault` with the wrong `Memory` loses the units (the `.min(self.total)` clamp hides it).
 - Real page tables: memory is a count of units, not addresses; the MMU is off in both runs.
 - Timing: "bounded" means a count of steps, not a cycle count; nothing is measured.
-- Retype and create domain are not modelled, so the refusal of them below a marked capability is not either (derive only); there are no time grants and no accounting of a call's work.
+- Retype, and create domain as a capability operation (from a memory-range capability into a slot), are not modelled, so the refusal of them below a marked capability is not either (derive only); there are no time grants and no accounting of a call's work.
 - Carved amounts (memory ranges and time grants as capability payloads, note C.8) are not modelled.
 - `Domains` does not own capability tables, so `fault` does not delete a destroyed domain's capabilities.
 - Children are found by scanning the fixed table, so a delete is bounded by the table length, not by a fixed amount of work as note C.3 says.
