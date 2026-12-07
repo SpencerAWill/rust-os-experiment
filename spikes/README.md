@@ -13,6 +13,7 @@ Status: Living (2026-12-06). Throwaway code that answers a research question by 
 - [`entry-state/`](entry-state/README.md): the CPU state QEMU's `-kernel` leaves a bare ELF in on aarch64 and riscv64; the example spike (M0.4), and the one to copy for a new spike.
 - [`privilege-model/`](privilege-model/README.md): the exokernel core in kernel mode versus virtualization mode on aarch64 and riscv64, six runs of four checks each (chunk 009, #3).
 - [`boot-path/`](boot-path/README.md): the points ADR 0004 deferred to the boot path: the aarch64 EL2 handover and timer, and the riscv64 SBI timer, Sstc and a second hart; five runs (chunk 012, #4).
+- [`testing/`](testing/README.md): which of the `unsafe` policy's host checks run on this Mac (tests, clippy lint, Miri, Kani) and how a QEMU guest exits with pass or fail (chunk 013, #5).
 
 ## Layout
 
@@ -52,7 +53,7 @@ In an agent session (the sandbox):
 ## Rules
 
 - Spike code is never built on. Kernel code starts from an accepted ADR, not from a spike.
-- A spike may use `unsafe` and nightly features if the question needs them ([ADR 0002](../docs/adr/0002-unsafe-policy-undecided.md)). It is not a workspace member (the root `Cargo.toml` excludes `spikes`), and clippy and rustfmt do not check it. `spike check` builds it, without running it, in `cargo xtask ci`.
+- A spike may use `unsafe` and nightly features if the question needs them: they are exempt from the confinement and lint rules of [ADR 0006](../docs/adr/0006-test-strategy-and-unsafe-policy.md), which kernel code follows (a spike may follow them as a trial, as `testing/` does). It is not a workspace member (the root `Cargo.toml` excludes `spikes`), and clippy and rustfmt do not check it. `spike check` builds it, without running it, in `cargo xtask ci`.
 - Its result is logged with the command and its output in the chunk's `log.md`, and cited from the research note.
 - The chunk's spec says whether the spike is kept after the chunk (to re-run it) or deleted.
 - No code copied from other projects ([ADR 0001](../docs/adr/0001-licence-and-originality.md)).

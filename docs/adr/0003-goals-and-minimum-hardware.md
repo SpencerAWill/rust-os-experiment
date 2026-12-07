@@ -71,4 +71,4 @@ So no isolation the core offers guests, S4's included, can exclude these roles, 
 - Specs for later chunks are checked against the goal roles and S1 to S4, through the spec template and the spec conformance review item in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 - The provisional features are confirmed or dropped by the chunks the note names; dropping a required feature, or making an optional one required, supersedes this ADR.
 - The options for #3, #4, #5, #6 and [#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7) are in the note's §4 and §5. Where the evidence leans, the note says so; this ADR decides none of them.
-- [ADR 0002](0002-unsafe-policy-undecided.md) stands: this ADR sets no `unsafe` or testing policy.
+- [ADR 0002](0002-unsafe-policy-undecided.md) stands: this ADR sets no `unsafe` or testing policy. *(Annotation, 2026-12-06: [ADR 0006](0006-test-strategy-and-unsafe-policy.md) has since superseded ADR 0002 and set the policy.)*

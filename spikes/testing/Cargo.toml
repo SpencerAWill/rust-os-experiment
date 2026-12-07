@@ -1,0 +1,71 @@
+[package]
+name = "testing"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Spike: host checks and QEMU pass or fail exits for the unsafe policy"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+missing_safety_doc = "deny"
+
+[features]
+# aarch64: exit by PSCI SYSTEM_OFF. riscv64: `finisher` exits by the virt test finisher
+# (-bios none, M-mode), `srst` by SBI System Reset (-bios default, S-mode). `fail` withholds the
+# marker and takes the failure exit. QEMU's own exit status is not observed by the runner.
+psci = []
+finisher = []
+srst = []
+fail = []
+
+[[package.metadata.spike.run]]
+name = "aarch64-psci-ok"
+arch = "aarch64"
+qemu = ["-M", "virt", "-cpu", "max", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["psci"]
+
+[[package.metadata.spike.run]]
+name = "aarch64-psci-fail"
+arch = "aarch64"
+qemu = ["-M", "virt", "-cpu", "max", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["psci", "fail"]
+
+[[package.metadata.spike.run]]
+name = "riscv64-finisher-ok"
+arch = "riscv64"
+qemu = ["-M", "virt", "-cpu", "rv64,h=false", "-bios", "none", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["finisher"]
+
+[[package.metadata.spike.run]]
+name = "riscv64-finisher-fail"
+arch = "riscv64"
+qemu = ["-M", "virt", "-cpu", "rv64,h=false", "-bios", "none", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["finisher", "fail"]
+
+[[package.metadata.spike.run]]
+name = "riscv64-srst-ok"
+arch = "riscv64"
+qemu = ["-M", "virt", "-cpu", "rv64,h=false", "-bios", "default", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["srst"]
+
+[[package.metadata.spike.run]]
+name = "riscv64-srst-fail"
+arch = "riscv64"
+qemu = ["-M", "virt", "-cpu", "rv64,h=false", "-bios", "default", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["srst", "fail"]

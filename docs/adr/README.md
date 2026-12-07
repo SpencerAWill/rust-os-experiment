@@ -14,7 +14,8 @@ Accepted ADRs are not rewritten to change the decision; a new ADR supersedes the
 | ADR | Decision | Status |
 |---|---|---|
 | [`0001-licence-and-originality.md`](0001-licence-and-originality.md) | `MIT OR Apache-2.0`; no copied code; AI conversations are sources of ideas, not code; allowed dependency licences | Accepted |
-| [`0002-unsafe-policy-undecided.md`](0002-unsafe-policy-undecided.md) | The `unsafe` policy is set by an M1 chunk before any kernel code | Accepted (placeholder) |
+| [`0002-unsafe-policy-undecided.md`](0002-unsafe-policy-undecided.md) | The `unsafe` policy is set by an M1 chunk before any kernel code | Superseded by 0006 |
 | [`0003-goals-and-minimum-hardware.md`](0003-goals-and-minimum-hardware.md) | Goal roles, reference scenarios S1 to S4 as tests, the minimum CPU rule and minimum per architecture, trusted components as roles; a design that rules out a role-2 goal or scenario needs a new ADR | Accepted |
 | [`0004-privilege-model.md`](0004-privilege-model.md) | The core runs in kernel mode (ring 0, EL1, S-mode) and guests in user mode on all three architectures; virtualization features stay optional and a B guest kind is left open | Accepted |
 | [`0005-boot-path-and-toolchain.md`](0005-boot-path-and-toolchain.md) | One core-owned boot-information structure with an adapter per boot path; a bare ELF under QEMU on aarch64 and riscv64, Limine on x86_64 (UEFI directly as the fallback); stable Rust, prebuilt `core`, bare-metal targets | Accepted |
+| [`0006-test-strategy-and-unsafe-policy.md`](0006-test-strategy-and-unsafe-policy.md) | `unsafe` confined to named modules with `SAFETY` comments, `deny` at the crate root and `allow` per module (`forbid` where a crate has none); host tests, Miri on a pinned nightly; headless TCG boots on three architectures judged by a serial marker; supersedes 0002 | Accepted |
