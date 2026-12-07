@@ -1,6 +1,6 @@
 # spikes/capability-model/
 
-Status: Living (2026-12-07). A host-tested model of the exokernel interface's bookkeeping (capability derivation, revocation in bounded restartable steps, kernel objects made only from supplied memory, fault routing), and a bare-metal scenario that runs it under QEMU on aarch64 and riscv64. Serves [chunk 014](../../docs/chunks/014-exokernel-interface/spec.md) (spec §4.5, R7, R8) and [#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6); the semantics are in [the note](../../docs/research/exokernel-interface.md) (C.8, D.6, E.3, E.4, E.8).
+Status: Living (2026-12-07). A host-tested model of the exokernel interface's bookkeeping (capability derivation, revocation in bounded restartable steps, kernel objects made only from supplied memory, fault routing), and a bare-metal scenario that runs it under QEMU on aarch64 and riscv64. Serves [chunk 014](../../docs/chunks/014-exokernel-interface/spec.md) (spec §4.5, R7, R8) and [#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6); the semantics are in [the note](../../docs/research/exokernel-interface/README.md) (C.8, D.6, E.3, E.4, E.8).
 
 ## When this applies
 

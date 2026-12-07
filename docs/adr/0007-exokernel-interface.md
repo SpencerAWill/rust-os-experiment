@@ -1,6 +1,6 @@
 # ADR 0007: The exokernel interface, version 0
 
-Status: Accepted (2026-12-07), in [chunk 014](../chunks/014-exokernel-interface/spec.md) ([#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6)). Evidence: [exokernel-interface.md](../research/exokernel-interface.md) ("the note" below, with part letters A to L) and the spike [`spikes/capability-model/`](../../spikes/capability-model/README.md).
+Status: Accepted (2026-12-07), in [chunk 014](../chunks/014-exokernel-interface/spec.md) ([#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6)). Evidence: [exokernel-interface/](../research/exokernel-interface/README.md) ("the note" below, with part letters A to L, one file per part) and the spike [`spikes/capability-model/`](../../spikes/capability-model/README.md).
 
 ## In plain words
 
@@ -84,7 +84,7 @@ Map rights: read, read-write, read-execute and read-write-execute on all three a
 
 ### Names
 
-The glossary and the mapping from each name in the transcript to its replacement are in the note, [A.1](../research/exokernel-interface.md#a1-glossary) and [A.2](../research/exokernel-interface.md#a2-the-transcripts-names-and-their-replacements). The names are working names; the Rust spelling is M3's.
+The glossary and the mapping from each name in the transcript to its replacement are in the note, [A.1](../research/exokernel-interface/a-names.md#a1-glossary) and [A.2](../research/exokernel-interface/a-names.md#a2-the-transcripts-names-and-their-replacements). The names are working names; the Rust spelling is M3's.
 
 ### What is left open, and where
 

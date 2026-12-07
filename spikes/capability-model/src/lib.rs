@@ -1,5 +1,5 @@
 //! Spike (chunk 014, spec §4.5): a host-tested model of the exokernel interface's bookkeeping,
-//! as the research note `docs/research/exokernel-interface.md` parts C, D and E decide it.
+//! as the research note `docs/research/exokernel-interface/` parts C, D and E decide it.
 //! Tables live in storage the caller supplies; nothing allocates and nothing panics on a guest's
 //! input (every bad argument is an error value).
 

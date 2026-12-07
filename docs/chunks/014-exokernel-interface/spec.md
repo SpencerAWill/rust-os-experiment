@@ -46,7 +46,7 @@ The note does not reopen these; it cites them.
 - **ADR 0006:** the architecture-independent logic of the core is host-tested; `unsafe` only in confined modules.
 - **ADR 0001:** the original conversation ([`docs/research/sources/gemini-architecture-conversation.txt`](../../research/sources/gemini-architecture-conversation.txt)) is an idea source; its interface sketch (lines 476 to 596) is not reused as code, and its claims are checked like any other source.
 
-### 4.2 The research note: `docs/research/exokernel-interface.md`
+### 4.2 The research note: `docs/research/exokernel-interface/` (one file per part)
 
 **Three hypotheses the evidence decides** (*decided by the maintainer in the grill, 2026-12-06*: the brainstorm's domain tree and strict stance, and the grill's domain shape, become the note's starting hypotheses, not decisions; log). Each is compared with its alternatives on the measures named, weighed together where they interact (H1 and H3 do), and ADR 0007 takes the option the evidence supports by §4.7's criteria. Each measure is cited, counted from the design and labelled so, or measured here (014-R9).
 
