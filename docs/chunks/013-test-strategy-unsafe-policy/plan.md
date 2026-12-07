@@ -20,7 +20,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ### Step 2: Spike, QEMU exit runs (R4, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/testing/src/main.rs`, entry assembly and linker scripts per architecture (start from `spikes/boot-path/`; lesson spikes-2: the README says what the entry code does not set up), `Cargo.toml` runs, `README.md`.
 - **Test first:** a run whose success marker is never printed fails with the runner's `FAIL`; this is also the failure run (spec §4.3 check 2).
 - **Change:** runs `aarch64-psci-ok`, `aarch64-psci-fail`, `riscv64-finisher-ok`, `riscv64-finisher-fail` (`-bios none`), `riscv64-srst-ok`, `riscv64-srst-fail` (`-bios default`), each naming its option by a Cargo feature, `-accel tcg` and `-cpu` set explicitly (lesson spikes-4; riscv64 `-cpu rv64,h=false`). A run states the realised state it reads (lesson spikes-3). Bound any hand-started QEMU with a watchdog (lesson spikes-1); prefer the runner.
