@@ -56,7 +56,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ### Step 6: Note, debugging, repeatable and concurrent runs (R1, R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/testing-and-unsafe.md`
 - **Test first:** as step 3.
 - **Change:** serial, gdbstub, unwinding, x86_64 triple-fault behaviour; record and replay and plugins (from QEMU documents, unverified, with the runner's refused flags named); how races and failure paths are tested; what needs real hardware.
