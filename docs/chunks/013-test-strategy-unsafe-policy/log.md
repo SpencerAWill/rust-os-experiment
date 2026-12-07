@@ -108,6 +108,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 done step 7 note part "## 5. Items assigned to this chunk, and fit" (5.1 row 3, 5.2 other rows naming #5, 5.3 unverified claims U1 to U19 with owners, 5.4 fit of the whole) appended to `docs/research/testing-and-unsafe.md`; parts 1 to 4 not edited. Every §4.4 item has an answer or an owner. `cargo xtask check-docs`: `check-docs: 0 problems`; `typos docs/research docs/chunks/013-test-strategy-unsafe-policy`: exit 0, no output.
 - 2026-12-06 lesson? An assignments grep for an issue number finds rows the spec's list missed (here two in privilege-model); grep `#N` over `docs/research` when the spec is written, not only when the note is.
 
+- 2026-12-06 surprise ADR 0001 line 15 defers "whether kernel code may depend on external crates" to the `unsafe` policy (ADR 0002); the spec and note do not cover it. Recorded in ADR 0006 as not decided, ADR 0001 annotated; raised with the maintainer (stop-and-ask: the spec is silent on something that may change what gets built).
+- 2026-12-06 lesson? A superseded ADR's text in other ADRs can hide a deferred decision; `git grep` the superseded ADR's number AND read each hit's sentence, not only its link (docs-5 covers the grep).
+- 2026-12-06 done step 8 ADR 0006 written; ADR 0002 superseded; ADR index, ADRs 0001, 0003 to 0005 annotated; open-questions row 3 and assignments rows, goals-and-hardware §5 pointer updated.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

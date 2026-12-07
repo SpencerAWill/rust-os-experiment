@@ -1,6 +1,6 @@
 # ADR 0002: The `unsafe` policy is undecided
 
-Status: Accepted (2026-11-17), in [M0.0](../chunks/000-foundations/spec.md), as a placeholder. To be superseded by the M1 chunk that sets the policy ([#5](https://github.com/SpencerAWill/rust-os-experiment/issues/5)).
+Status: Superseded by [ADR 0006](0006-test-strategy-and-unsafe-policy.md) (2026-12-06). Accepted (2026-11-17), in [M0.0](../chunks/000-foundations/spec.md), as a placeholder; [chunk 013](../chunks/013-test-strategy-unsafe-policy/spec.md) ([#5](https://github.com/SpencerAWill/rust-os-experiment/issues/5)) set the policy.
 
 ## Context
 

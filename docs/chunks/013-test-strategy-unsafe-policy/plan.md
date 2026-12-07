@@ -74,7 +74,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ### Step 8: ADR 0006 and indexes (R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0006-test-strategy-and-unsafe-policy.md` (new, `Accepted`), `docs/adr/0002-unsafe-policy-undecided.md` (status `Superseded by ADR 0006`), `docs/adr/README.md`, the "ADR 0002 stands" lines of ADRs 0003 to 0005 (annotated), `docs/research/open-questions.md` row 3 and the assignments-table rows naming #5, `docs/research/goals-and-hardware.md` §5 pointer.
 - **Test first:** `git grep -n "ADR 0002\|undecided"` lists every place to change (lesson docs-5).
 - **Change:** the ADR per spec §4.6; the exact lint shape; which checks CI enforces now and which a later chunk adds; the QEMU decisions of §4.1; and the chunks that verify the unverified claims.
