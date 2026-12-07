@@ -81,7 +81,7 @@ For each abstraction the core keeps under H2, why a guest cannot provide it safe
 
 - **S1, kernel lab:** helps; a microkernel guest builds its own IPC (synchronous, asynchronous, typed or not) over frames and notify, and two different guests can use two different protocols. A guest that wants seL4-style IPC implements it in its own domain tree.
 - **S2, record and replay:** helps; the only core inputs are notify records and wake-ups. Data written to a shared frame by another domain is an input the recorder must capture as memory, which a message call would have shown at the trap boundary instead.
-- **S3, fast server:** neutral to helps; 2 crossings per round trip on one core as with a message call, 0 across cores by polling, and Xen-style rings batch many requests per notify (§3.2). The cost is the latency open item (H.4).
+- **S3, fast server:** neutral to helps; hinders by the delay of a reply from a receiver that has used its budget (H.4); 2 crossings per round trip on one core as with a message call, 0 across cores by polling, and Xen-style rings batch many requests per notify (§3.2). The cost is the latency open item (H.4).
 - **S4, untrusted tenants:** helps; a tenant reaches another only through a frame and a notify right it was given; a notify flood leaves at most one record unread in the receiver's ring, and none more until the receiver has read it, whether or not the core's runs of attempts at the OR fail (G.3 item 3); the receiver validates a copy. The risk is a receiver that reads the shared frame twice, which is the guest's bug, not the core's.
 - **Role 2:** fixed work per operation and no queues serve verification; across cores, wake-ups need part I's interrupts.
 - **Trusted roles A to D:** no effect.

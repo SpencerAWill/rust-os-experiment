@@ -42,4 +42,4 @@ The note is one file per part, A to L (parts F and G are three files each, becau
 ## Conventions
 
 - Each file has its own status line and links back here; relative links are written from this directory.
-- A fact stated in one part and repeated in another (a call's errors in F.4 and the ADR's table, a limit in a part's closing sentences) is kept in step by hand; after a change, search every file here and the ADR for the other places (docs-5).
+- A fact stated in one part and repeated in another (a call's errors in F.4 and the ADR's table, a limit in a part's closing sentences) is kept in step by hand; after a change, search every file here and the ADR for the other places.

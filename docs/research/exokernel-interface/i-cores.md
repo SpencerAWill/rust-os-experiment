@@ -17,7 +17,7 @@ Sources new in part I, read on 2026-12-07: Nevill, "An Evaluation of Capabilitie
 | Events to that context | its event queue, mask, notify word and alarm | G.1 to G.4, H.3 |
 | An interrupt source's target | bind interrupt's core index | G.4 |
 | A call aimed at a context | the core index argument of read and write context, resume, stop, set event queue, bind interrupt, set timer, notify, wait's notify target and set handler's optional handler core (the handler's context, checked at set time); each fails with *no grant on that core* if the domain has no context there | F.4, G.3, G.4, G.7, H.3, I.7 |
-| The core index in an event | 16 bits of record word 0 | G.3 |
+| The core index in an event | bits 16 to 31 of record word 0 | G.3 |
 
 Nothing in this list is global except the core index space itself. Capability tables, frames and page tables belong to a domain, not a core, and a domain with grants on two cores uses them from both (B.7). Those are the shared objects I.3 to I.5 deal with.
 
