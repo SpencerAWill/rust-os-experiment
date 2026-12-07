@@ -346,3 +346,99 @@ A flag given at creation makes every call of the child go to its handler, for a 
 **Fallback.** If no ancestor up to the top accepts the event, or *D* has no handler, *D* is destroyed: its child domains first, then every capability in its table is deleted (C.3, so what it passed on survives under its parent's capabilities), its mappings are removed and its objects' memory returns to the ranges it came from (C.5), in bounded, restartable steps charged to *D*'s own remaining grants (*reasoning*; part E bounds the steps). This combines *Failure and restart* option B, delivery to a handler (seL4 manual §6.2), with option A as the fallback, as Nemesis kills a domain that misses its revocation deadline and reclaims its frames (Hand 1999, §6.2), both in [goals-and-hardware](goals-and-hardware.md#failure-and-restart); seL4 instead pauses a thread with no handler for good (manual §6.1.13.1). The initial domain has no ancestor, so a fault in it destroys everything above the core; it is trusted for that reason (C.4).
 
 **Part D in one sentence** (spike property P5): a fault or unrecognised call in a domain goes to its handler, or, if the handler does not accept child events, to the nearest ancestor above it that does, within the depth limit; if none does, the domain is destroyed, its capabilities deleted and its memory returned to its supplier.
+
+## E. Revocation
+
+Sources new in part E, each read on 2026-12-06 and cited by section: Blackham, Shi and Heiser, ["Improving Interrupt Response Time in a Verifiable Protected Microkernel"](https://trustworthy.systems/publications/nicta_full_text/5391.pdf), EuroSys 2012, cited as "Blackham 2012"; Nevill, ["An Evaluation of Capabilities for a Multikernel"](https://barrelfish.org/publications/nevill-master-capabilities.pdf), ETH Zurich Master's Thesis 46, 2012, cited as "Nevill"; Nelson et al., ["Hyperkernel: Push-Button Verification of an OS Kernel"](https://unsat.cs.washington.edu/papers/nelson-hyperkernel.pdf), SOSP 2017, cited as "Hyperkernel"; Hand, ["Self-Paging in the Nemesis Operating System"](https://www.usenix.org/legacy/events/osdi99/full_papers/hand/hand.pdf), OSDI 1999, cited as "Hand 1999"; the seL4 source at commit `1552ac299c50fa8eaa8a4cee5fec9ab0e5f8935b`, read for the behaviour of its revoke (log, "seL4 revoke at commit"). The seL4 manual is still 17.0.0.
+
+### E.1 The options, and which combination
+
+*Revocation* in [goals-and-hardware](goals-and-hardware.md#revocation) lists A (visible, then an abort protocol), B (ask with a deadline, then kill), C (revoke over a derivation tree without asking), D (no forced revocation) and E (sweeping tagged capabilities). What the sources do with a holder that does not give a resource back:
+
+- **Exokernel, take and tell.** A revocation request ("please return a memory page") can become an imperative ("return a page within 50 microseconds"); if the library OS does not comply, the exokernel "simply breaks all existing secure bindings to the resource and informs the library operating system", records the loss in a repossession vector and raises a "repossession" exception (Engler et al. 1995, pp. 5-6). Killing the library OS was rejected "because we believe that most programmers have great difficulty reasoning about hard real-time bounds" (p. 5). A few pages are never repossessed (pp. 5-6).
+- **Nemesis, deadline then kill.** The frames allocator asks a domain to "release k frames by time T"; "If these are not all unused, or if the application fails to reply by time T, the domain is killed and all of its frames reclaimed"; guaranteed frames are "immune from revocation in the short term" (Hand 1999, §6.2).
+- **seL4, revoke without asking.** `seL4_CNode_Revoke()` deletes every derivation-tree child of a capability and keeps the capability itself (manual §3.2).
+
+**Lean: C is the core's one revocation mechanism; A and B are policies a granting domain builds on it.** *Reasoning:*
+
+- The core holds no allocation policy (A.2, `AllocFrame` dropped), so it never decides on its own that a resource must come back; the domain that granted it does. A revoke is a call by the holder of the source capability, as in seL4.
+- Asking first, waiting for a deadline and then forcing are steps of that domain's policy, built from a notify and a shared frame (E.2). The core supplies the forced step (the revoke, E.3) and the telling (E.6).
+- D is rejected: it "rules out taking resources back from a hostile guest short of destroying it" (S4, the entry's table), and destroying is itself a revoke here (C.5). E is not buyable (same entry).
+- No guaranteed floor in the core. The exokernel's few pages and Nemesis's guaranteed frames are promises by an allocator with admission control (Hand 1999, §6.2); here any ancestor can revoke what it granted, and every ancestor is already in a domain's trusted base (D.4, C.4). A floor is a promise a granter may make and keep in its own policy (*reasoning*).
+
+### E.2 Visible revocation, then forced
+
+*Reasoning*, the lean, as version 0:
+
+1. **Request.** The granter writes a request into a frame it shares with the holder (which slots, or how much, and by when) and notifies it (part H). The holder learns of it as a notify event (part G). The granter can name the holder's slot because it chose that slot when it derived into the holder's table (C.7). Nemesis's frame stack, a list of frames ordered by how willing the domain is to lose each, kept where the allocator can read it (Hand 1999, §6.2), is a convention a guest may adopt in the same frame; the core does not read it.
+2. **Compliance.** The holder deletes the capabilities (C.3) or answers that it has. A delete is one call per capability; batching is part F's.
+3. **Deadline.** The granter keeps its own deadline; it needs a time source and a wake-up, which part G provides (slice events, timer).
+4. **Forced.** At the deadline the granter revokes (E.3): exokernel-style, the holder loses the capabilities and is told (E.6), and keeps running. Or the granter destroys the holder (E.5), Nemesis-style, if it holds the holder's domain capability with the control right, which a parent does (D.6).
+
+The choice between taking and killing is the granter's, per grant. *Reasoning:* the exokernel's objection to killing (hard real-time bounds, p. 5) and Nemesis's reason for it (a domain that misses T is not keeping its contract, §6.2) are both policy arguments, and part D's handler and fallback already give a parent both tools. A.2's "revoke request" row (transcript line 534) is therefore a message between guests, not a core event.
+
+### E.3 Revocation in bounded, restartable steps
+
+seL4 makes a long operation restartable: "simply re-executing the original system call will continue the operation", with any state kept in the objects, not the thread (Blackham 2012, §2.1), which rests on "incremental consistency", composite objects added and removed one component at a time (§2.1); each preemption point needs the proof updated, sometimes with a weaker invariant (§2.2). Its revoke deletes one descendant per loop iteration and calls a preemption point after each (log, "seL4 revoke at commit"). Hyperkernel leaves derivation-tree revoke out because it "involves potentially unbounded loops over recursive data structures" (Hyperkernel §4.4). Barrelfish across cores requires that "once a revoke has been successfully initiated, that revoke must continue to completion", while partial views are allowed if invariants hold (Nevill §2.4).
+
+**Lean.** *Reasoning:*
+
+- **A unit of work** is one delete of a descendant of the revoke target *X*: the first child of *X* is deleted, its own children are spliced into *X*'s child list in its place (C.3), its one mapping is removed with the TLB entry for it (C.1; on other cores, part I), and a carved part returns to its parent (C.3). Each unit is a fixed amount of work and leaves the tree consistent. Destroying a domain object adds units of its own (E.5).
+- **A step** is one revoke call. It does at most *B* units, *B* a constant fixed in the core (M3's value), and returns "not finished" when units remain; the caller re-issues the same call. Unlike seL4, whose preemption point returns only once enough work is done *and* an interrupt is pending (log, "seL4 revoke at commit"), the step stops at *B* whatever the interrupts: the work per crossing is then bounded without depending on interrupt timing, and what a step does is a function of the table alone, which a recorder (S2) need not capture.
+- **State between steps** is one mark on *X*'s slot, "revoke in progress", and the tree itself: the next unit always takes *X*'s first child. No continuation is kept, as in seL4.
+- **Cost** is charged to the caller's running grant, step by step (C.6).
+- **The holder's own delete of *X*** while it is marked is refused with an error; otherwise its descendants would be re-attached to *X*'s parent unrevoked and the revoke lost. seL4 lists this case, the revoke target's storage deleted during the revoke, as one of two in which a revoke "may only partially complete" (manual §3.2). A delete of *X* by an ancestor's revoke or by destruction (E.5) still proceeds, and the descendants it re-attaches stay under that ancestor's revoke.
+
+### E.4 A derive made between two steps: refused or swept
+
+Between two steps the holders of *X*'s descendants run, and may derive from them. Nevill shows the race: "a copy and revoke may be ordered such that the copy occurs between two steps of a revoke, leaving a capability in the system that should have been deleted by the revoke operation" (Nevill §2.1, Figure 2.3). The two answers:
+
+- **Swept.** The derive succeeds and a later step deletes the new capability. seL4 does this: its revoke re-reads the target's next entry in the derivation list on every iteration, and a new capability is inserted directly after its source, so one derived below the target between steps lies in the range the re-issued revoke deletes (log, "seL4 revoke at commit"). Nevill permits the same across cores: a retype whose results "are deleted by the revoke once created" breaks no invariant, and the client "must be able to handle unexpected deletion" (Nevill §3.1, Figure 3.1). The cost: a revoke finishes only once derives below *X* stop. *Reasoning:* a hostile holder deriving in a loop below *X*, on another core or in its own slices, can keep a re-issued revoke from finishing; whether this happens on seL4 in practice was not looked for (*unverified*).
+- **Refused.** The derive fails with an error while the revoke is unfinished. Blackham 2012 uses the same idea for endpoint deletion: "Forward progress is ensured by deactivating the endpoint at the beginning of delete operations", so no thread can start another operation on it (§3.3); for badge removal the kernel records the last waiting thread at the start, "so that new waiting clients do not affect the execution time of the original operation" (§3.4).
+
+**How a derive knows it is below a revoke.** *Reasoning:* the mark is on *X* only, so the derive walks the parent links of its source up to the root, refusing if it meets a marked slot. Marking each descendant as the revoke reaches it does not close the race: a derive from a descendant not yet marked adds another unmarked one. The walk is bounded by a **maximum derivation depth** fixed in the core, a derive past it failing; this is a new constant beside D.6's nesting depth (M3's value), and it limits how deep guests can delegate. seL4 bounds ordinary capabilities to "one level of derived capabilities", while untyped copies "always create children" and so derive deeper (manual §3.1.5).
+
+**Decision: refused**, *reasoning*, on the decision criteria numbered as in B.7 and D.5: (1, whether a scenario or role-2 goal is ruled out) neither rules out a scenario, but swept lets a hostile holder delay forced revocation without bound, which weakens S4's "needs no cooperation"; refused gives the forced path of E.2 a finish the granter can count on. (3, the cost of changing later) A later move from refused to swept only turns errors into successes, while swept to refused breaks guests that derive during a revoke. (5, what keeps verification possible) Refused makes completion a property of the tree at the start: no descendants are added, each unit deletes one, so *N* descendants at the start take at most ⌈*N*/*B*⌉ steps, a bound a host test or a proof can state; swept needs an assumption about other domains. The cost is the ancestor walk per derive, bounded by the depth limit (4, crossings: none added).
+
+**The sentence the spike implements (P2, P6):** while a revoke of capability *X* is unfinished, a derive whose source is *X* or a descendant of *X* (found by walking parent links, at most the maximum derivation depth, to a slot marked "revoke in progress") is refused with an error and changes nothing, and derives from any other capability and deletes of any capability but *X* proceed as usual; so a re-issued revoke always completes within ⌈*N*/*B*⌉ steps, *N* being the number of *X*'s descendants when the revoke started.
+
+*Reasoning*, for P2: a refused derive leaves the table as the reference model's single revoke at the completion point leaves it, since that revoke deletes the same derive's result and anything derived from it, and returns its carved part. The spike tests this.
+
+### E.5 Destroying a domain is a stepped revoke
+
+C.5 made a child's lifetime the memory it was built from: revoking that memory range destroys the child and everything it made, in bounded steps. D.6's fallback destroys a faulting domain with no handler in bounded, restartable steps. Both are the same operation (*reasoning*, the lean):
+
+- **The trigger.** A unit that deletes a domain object's original capability (the one create domain returned, a child of the memory range, D.6) begins destroying the domain; a copy of the domain capability is just deleted. A destroy call by a holder of the control right does the same.
+- **The units of a destruction**, in order: stop the domain's contexts and mark it "being destroyed", after which a derive *into* its table through an insert capability (C.7) is refused, so its table only empties; for each memory range in its table, revoke it and then delete it, which destroys the child domains and objects made from it; delete every other slot, which re-attaches what the domain passed on to its parent's capabilities (C.3) and removes each mapping; time grants last, since they fund the steps below; then free the table, the domain object and the page-table pages into the ranges they came from (C.5). Memory ranges are revoked rather than deleted because C.3's re-attachment would otherwise let the domain's children outlive it, against D.6.
+- **Restart.** The mark on the domain is the state; each further revoke step of the range, or destroy call, continues it.
+- **Who pays.** A parent's revoke or destroy is charged to the parent (C.6). D.6's fallback has no caller: the core runs destruction steps in the dying domain's own slices, charged to its own grants (D.6), and if none remain it is left stopped, and the next revoke of an ancestor's range or destroy call finishes it.
+- **Freed memory** is not cleared in the revoke; it is cleared when next made into an object or frame, as seL4 clears objects on creation in steps (Blackham 2012, §3.5).
+
+Under refused (E.4), a destruction's unit count is fixed at its start too: the domain cannot run, nothing can be inserted into its table, and nothing can be derived below the range being revoked.
+
+### E.6 What a domain is told
+
+- **On a request:** a notify event and a record in a shared frame, from the granter (E.2); part H fixes the record's form, part G the event's.
+- **On a forced revoke:** for each capability a unit deletes from a domain's table, other than the caller's own, the core appends a **revoked** event naming the slot to that domain's event queue, if it has one. If the queue is full, it sets the queue's overflow mark and the domain reads its table to find what is gone (*reasoning*; part G fixes the record and the overflow). This is the exokernel's repossession vector and exception (Engler et al. 1995, pp. 5-6) as per-slot events. Events per step are at most *B*, so telling stays within the step's bound. Without the event, a domain whose frame was unmapped would learn of it by a fault, and under D.6 its fault goes to its handler, not to itself.
+- **On destruction of a child:** the parent's slot holding the child's domain capability is emptied by the destruction, and the parent gets the revoked event for it.
+- **To the caller:** "not finished" until the last step, then success; a refused derive returns its own error. The errors are part F's.
+
+### E.7 Against S1 to S4, role 2 and trusted roles A to D
+
+*Reasoning:*
+
+- **S1, kernel lab:** helps; a misbehaving guest loses resources without being killed, or is destroyed, at its granter's choice.
+- **S2, record and replay:** neutral; requests and revoked events are inputs to record, as the *Revocation* table says of A and C, and step results do not depend on interrupt timing (E.3); a deadline depends on timing, which is recorded.
+- **S3, fast server:** neutral; no upcall on the data path unless a granter revokes, and the ancestor walk adds bounded work to each derive.
+- **S4, hostile tenants:** helps; forced revocation needs no cooperation and, under refused, cannot be delayed by derives.
+- **Role 2:** the per-step bound serves the verification of goals-and-hardware §5 (bounded work per call, Hyperkernel §4.4). Across cores, a mark set on one core must be seen by a derive on another before the derive's walk passes it, and each unmap needs a shootdown; Barrelfish needed an ownership model for this (Nevill §2.1). That is part I's; the spike is single-threaded and shows nothing about cores.
+- **Trusted roles A to D:** no effect.
+
+### E.8 Part E in one sentence each
+
+The spike implements these, with C.8:
+
+- **Revoke step:** a revoke call deletes at most *B* descendants of its target, each by deleting the target's first child and splicing that child's children into its place, and returns "not finished" while descendants remain; re-issuing it continues from the tree as it stands.
+- **Between steps:** the sentence in E.4.
+- **Delete of the target:** refused while its revoke is unfinished, unless done by an ancestor's revoke or a destruction.
+- **Destroy:** a domain is destroyed in the same units, its memory ranges revoked, its other slots deleted, its time grants last.

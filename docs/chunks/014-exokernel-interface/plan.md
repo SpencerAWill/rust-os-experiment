@@ -37,7 +37,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 3: Note, revocation (R1)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/exokernel-interface.md`
 - **Test first:** as step 1, for part E.
 - **Change:**
