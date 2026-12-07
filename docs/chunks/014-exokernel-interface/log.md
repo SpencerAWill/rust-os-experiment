@@ -1,10 +1,23 @@
-# <NNN> log: <title>
+# 014 log: What is the exokernel interface?
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-06)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-06 done claimed #6 as chunk 014 on `chunk/6-exokernel-interface`; context read: issue #6, open-questions row 4 and the assignments table, goals-and-hardware §4 to §6, privilege-model §7.3, ADRs 0003 to 0006, roadmap M3 to M5, and the original transcript `docs/research/sources/gemini-architecture-conversation.txt` (its interface sketch at lines 476-596 is an idea source only, ADR 0001).
+- 2026-12-06 decision (maintainer) scope: the note covers every item assigned to #6; ADR 0007 decides what M3/M4 build against (resources, capability model and derivation, kernel-memory accounting, revocation, call/event/fault ABI, physical names, authority at boot) and, for devices, DMA, leakage and interposition, fixes only what is costly to add later and names the chunk that decides the rest. One chunk.
+- 2026-12-06 decision (maintainer) "consider the architecture": read as the whole stack of the transcript (core, shim at the trap boundary, microkernel and library-OS guests, their applications, the initial domain, later compatibility domains). The note tests the interface end to end against it: boot hand-out to two guests, a microkernel guest running its own servers and apps, the M4 typed message, the shim seeing each crossing as an abstract event (#7), a later compatibility or option-B guest on the same ABI. CPU architectures are already per-architecture columns.
+- 2026-12-06 decision (maintainer) guest applications: domain tree. A guest creates child domains from a subset of its capabilities through the same interface; each domain names a handler for its faults and unrecognised calls (its parent by default), so a microkernel's apps are hardware-isolated children whose calls reach it as events. M4 needs one level; deeper nesting is designed for. Prior work to check: Fluke (recursive virtual machines), L4Linux, seL4 fault endpoints; cost: two core crossings per app-to-guest-kernel call.
+- 2026-12-06 decision (maintainer) names: the note and ADR use readable, self-explanatory names of their own, not the transcript's (`ExoCall`, `ExoSharedPage`, `CapId`, "Domain 0", ...); the note maps each transcript name to the chosen one once.
+- 2026-12-06 decision (maintainer) spike: host model only, plain Rust without `unsafe`, run as host tests, kept in `spikes/`: capability table and derivation tree, revoke with a per-step work budget checked by property tests against an unbounded revoke, caller-supplied kernel memory, fault and call routing up a domain tree. About 400 lines. No QEMU spike.
+- 2026-12-06 decision (maintainer) ABI detail: ADR 0007 fixes the register convention per architecture (call number, argument and result registers and their count), the error return, how a batched call passes its list, the event record layout, and the operation set with semantics and errors; exact numbers and Rust types are left to M3's first chunk; marked version 0, may change until M4 is shown.
+- 2026-12-06 decision (maintainer) stance: strict exokernel by default. The core multiplexes, protects and notifies; what a guest can build safely from granted resources stays out (messages over shared frames plus a notify event, scheduling within a slice). A core abstraction is admitted only where the note shows guests cannot do it safely or at all. M4's typed message is built by the guests.
+- 2026-12-06 surprise `cargo xtask spike check` refuses a spike without a QEMU run and a binary target (`xtask/src/spike/metadata.rs`, "a spike needs at least one run"), so a host-only spike does not fit the runner as it is.
+- 2026-12-06 decision (maintainer) spike shape: as `spikes/testing/`, a `no_std` library without an allocator (tables in fixed storage the caller supplies) tested on the host with `cargo test --lib`, plus a small binary that runs one scenario of it on aarch64 and riscv64 under QEMU; no xtask change.
+- 2026-12-06 decision (maintainer) no dependencies in the spike: exhaustive checks over small cases plus a small seeded generator written here; no proptest.
+- 2026-12-06 done lessons: docs/chunks/**, docs/research/**, docs/adr/**, spikes/capability-model/**, spikes/README.md -> docs-1, docs-2, docs-3, docs-4, docs-5, docs-6, docs-7, specs-1, specs-3, specs-4, specs-6, specs-7, spikes-1, spikes-2, spikes-3, spikes-4, spikes-5, spikes-6 (lessons-researcher, registered agent).
 
 ## Metrics
 
