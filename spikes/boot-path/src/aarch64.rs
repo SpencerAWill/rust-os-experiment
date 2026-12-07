@@ -5,8 +5,11 @@
 //! `gic-version=3` and checked through `GICD_PIDR2`).
 //!
 //! Not set up: secondary cores (the entry code assumes one core); MMU and caches (EL2 and EL1
-//! run with them off); `CPTR_EL2` and `CPACR_EL1` are set only so the compiler's FP/SIMD
-//! cannot trap; the EL2 vector table has only the lower-EL sync slot; the EL1 table only the
+//! run with them off); `CPTR_EL2` and `CPACR_EL1` are written late, after Rust code has
+//! already run at EL2 (`put_str`, `put_hex`, the GICD reads), so FP/SIMD could trap before
+//! then. The spike works only because no build emits FP/SIMD before the write (checked on
+//! debug and release disassembly). Code copied from it must write `CPTR_EL2` in the assembly
+//! entry, before the first Rust function; the EL2 vector table has only the lower-EL sync slot; the EL1 table only the
 //! IRQ slot (other exceptions hang); `.bss` is not zeroed (QEMU's loader zero-fills it, the
 //! stub's statics depend on it); the GIC: one redistributor (core 0's), group 1 only, no
 //! priorities beyond `ICC_PMR_EL1` = 0xff, no end of interrupt, no ITS/LPIs/GICv2 compatibility;
@@ -120,7 +123,7 @@ extern "C" fn entry_rust() -> ! {
     }
     put_str("GIC = v3 (GICD_PIDR2.ArchRev = 3)\n");
     // SAFETY: EL2 setup, one core, DAIF stays masked until EL1 unmasks IRQs. CPTR_EL2: no FP
-    // trap; HCR_EL2.RW: EL1 is AArch64, IMO clear: IRQs go to EL1; ICC_SRE_EL2: system register
+    // trap (written late, see the header); HCR_EL2.RW: EL1 is AArch64, IMO clear: IRQs go to EL1; ICC_SRE_EL2: system register
     // interface on, and EL1 may enable its own; CNTHCTL_EL2: EL1 may use
     // the physical counter and timer; SPSR_EL2: EL1h with DAIF masked; the EL1 stack sits
     // below EL2's.

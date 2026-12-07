@@ -8,7 +8,8 @@ description = "Spike: the boot-path points ADR 0004 assigns to chunk #4 (EL2 ent
 
 [features]
 # aarch64 only: the run's option is "entered at EL2". The entry code fails the run when
-# CurrentEL is not 2 (and, without the feature, does nothing).
+# CurrentEL is not 2. Without the feature the entry code prints "CHECK 1a FAIL: not entered at
+# EL2 (or built without feature el2)" and halts, so the run fails.
 el2 = []
 # riscv64 only: the run's options. `sstc` is the expected state of the Sstc extension (the entry
 # code fails the run when the devicetree disagrees) and adds check 2c; `smp` adds check 3.
