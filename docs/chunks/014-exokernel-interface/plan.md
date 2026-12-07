@@ -152,7 +152,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 9: Note, fit, end to end and assigned items (R1, R4, R5, R6)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/exokernel-interface.md` (status stays `Draft` until step 10 sets it to Reference).
 - **Test first:**
   - The §4.4 items are listed in one table with empty outcome cells.

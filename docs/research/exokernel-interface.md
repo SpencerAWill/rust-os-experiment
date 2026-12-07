@@ -2,7 +2,7 @@
 
 Status: Draft (2026-12-06). Reference: not a decision.
 
-> **Provenance.** Written on 2026-12-06 by `researcher` agents for [#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6) from primary sources: the seL4 Reference Manual 17.0.0, the exokernel (SOSP 1995), Xok/ExOS (SOSP 1997), Barrelfish (SOSP 2009) and scheduler activations (ACM TOCS 1992) papers, each read on 2026-12-06 and cited by section, and the specifications in `reference/text/`, cited by document id, version and section. "Measured here" means a command was run on the maintainer's machine (Apple M4 Pro) and its output is in the chunk's [log.md](../chunks/014-exokernel-interface/log.md) under 2026-12-06, named by the entry's first words. Statements that follow from the sources rather than being stated by them are labelled *reasoning*; claims that could not be confirmed say *unverified* and what was tried. The seed conversation ([transcript](sources/gemini-architecture-conversation.txt)) is cited in part A only, as the source of the names being replaced; it is an idea source, not evidence, and none of its code or text is reused ([ADR 0001](../adr/0001-licence-and-originality.md)). No code from the systems compared is reproduced. The note records options; the decision is an ADR's.
+> **Provenance.** Written on 2026-12-06 by `researcher` agents for [#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6) from primary sources: the seL4 Reference Manual 17.0.0, the exokernel (SOSP 1995), Xok/ExOS (SOSP 1997), Barrelfish (SOSP 2009) and scheduler activations (ACM TOCS 1992) papers, each read on 2026-12-06 and cited by section, and the specifications in `reference/text/`, cited by document id, version and section. "Measured here" means a command was run on the maintainer's machine (Apple M4 Pro) and its output is in the chunk's [log.md](../chunks/014-exokernel-interface/log.md) under 2026-12-06, named by the entry's first words. Statements that follow from the sources rather than being stated by them are labelled *reasoning*; claims that could not be confirmed say *unverified* and what was tried. The seed conversation ([transcript](sources/gemini-architecture-conversation.txt)) is cited in part A only, as the source of the names being replaced; it is an idea source, not evidence, and none of its code or text is reused ([ADR 0001](../adr/0001-licence-and-originality.md)). Engler et al. 1995 is cited by the page numbers printed on the pages of the copy at <https://pdos.csail.mit.edu/6.828/2008/readings/engler95exokernel.pdf>, which match its PDF page numbers (1 to 16; checked on 2026-12-07, log "decision Engler page numbers"). No code from the systems compared is reproduced. The note records options; the decision is an ADR's.
 
 ## A. Names
 
@@ -122,7 +122,7 @@ The sources that leave scheduling within a slice to the guest: the kernel "alloc
 
 ### B.6 Taking the CPU back from a looping domain
 
-M4 must show the core taking the CPU back from a guest that loops ([ADR 0003](../adr/0003-goals-and-minimum-hardware.md)). The core's timer interrupt reaches it while a guest runs on each architecture if the core keeps one condition: on x86_64 `RFLAGS.IF` set and IOPL below 3, on aarch64 `PSTATE.I` clear in `SPSR_EL1` on entry, and on riscv64 nothing, since higher-privilege interrupts are always enabled ([privilege-model](privilege-model.md) §2, §3, §4, "Preemption", with QEMU runs measured there). On riscv64 the timer is armed through SBI, and the core uses an abstract "arm a timer on this core" ([ADR 0005](../adr/0005-boot-path-and-toolchain.md)). *Reasoning:* at budget exhaustion the core saves the running domain's context and runs the next grant; a slice-end upcall that the domain does not answer within a bound is the same case. Aegis charges a slice overrun to the next slice and destroys an environment past a threshold (Engler et al. 1995, p. 7); whether the core also does this is part G's.
+M4 must show the core taking the CPU back from a guest that loops ([ADR 0003](../adr/0003-goals-and-minimum-hardware.md)). The core's timer interrupt reaches it while a guest runs on each architecture if the core keeps one condition: on x86_64 `RFLAGS.IF` set and IOPL below 3, on aarch64 `PSTATE.I` clear in `SPSR_EL1` on entry, and on riscv64 nothing, since higher-privilege interrupts are always enabled ([privilege-model](privilege-model.md) §2, §3, §4, "Preemption", with QEMU runs measured there). On riscv64 the timer is armed through SBI, and the core uses an abstract "arm a timer on this core" ([ADR 0005](../adr/0005-boot-path-and-toolchain.md)). *Reasoning:* at budget exhaustion the core saves the running domain's context and runs the next grant; a slice-end upcall that the domain does not answer within a bound is the same case. Aegis charges a slice overrun to the next slice and destroys an environment past a threshold (Engler et al. 1995, pp. 7-8); whether the core also does this is part G's.
 
 ### B.7 What a domain is: H3 and its alternatives
 
@@ -132,7 +132,7 @@ M4 must show the core taking the CPU back from a guest that loops ([ADR 0003](..
 - **Alternative 1, seL4.** Address spaces and threads are separate objects held by capability: a TCB "represents a thread of execution", a VSpace is built "for one or more threads" (manual §2.3), each TCB has a CSpace and VSpace "which may be shared with other threads" (§6.1.1), and the kernel schedules threads with "256 priority levels" (§6.1.6). Page tables are separate objects the user creates and maps (§7, "Developers need to create and map all paging structures").
 - **Alternative 2, Barrelfish.** "A process in Barrelfish is represented by a collection of dispatcher objects, one on each core on which it might execute"; the CPU driver schedules dispatchers through an upcall interface, "the mechanism used in Psyche and scheduler activations" (Baumann et al. 2009, §4.5). Threads across cores in one address space are a user-level library's work; "Barrelfish is responsible only for multiplexing the dispatchers on each core" (§4.8).
 
-The Aegis environment is close to H3: it "stores the information needed to deliver events to applications", all resource use is charged to it, and its contexts, including an addressing context, "are the event-handling contexts required to define a process" (Engler et al. 1995, p. 7). *Reasoning:* H3 is Barrelfish's structure with the per-core dispatcher made part of the domain rather than a separate object type.
+The Aegis environment is close to H3: it "stores the information needed to deliver events to applications", all resource use is charged to it, and its contexts, including an addressing context, "are the event-handling contexts required to define a process" (Engler et al. 1995, p. 8). *Reasoning:* H3 is Barrelfish's structure with the per-core dispatcher made part of the domain rather than a separate object type.
 
 **The measures** (counted from the designs; *reasoning* unless cited). A *core crossing* is one entry into the core (a call, fault or interrupt) and its return.
 
@@ -201,7 +201,7 @@ Two kinds of derivation are needed here (*reasoning*):
 - **Copy**, for frames, device frames, interrupt sources, port ranges and domains: the child names the same resource, or a sub-range of it, with equal or fewer rights; parent and child are both usable, which is how memory is shared.
 - **Carve**, for memory ranges (C.5) and time grants (C.6): the child takes a part, and the source loses that part until the child is deleted or revoked, when it returns. A carved resource is never copied, so no two holders can use the same kernel memory or the same CPU time.
 
-**Delete** removes one capability. *Reasoning, the lean:* its children are re-attached to its own parent, so authority a domain passed on outlives the domain's own copy (M4's surviving guest keeps a frame it was given even if the giver crashes) and stays reachable by an ancestor's revoke. Kept as a list of children per capability, re-attaching is a splice of that list into the parent's, so a delete does a fixed amount of work (*reasoning*; the spike tests the bound). The alternative, a delete that also revokes everything below it, would make each delete unbounded and would take a shared frame from the receiver when the giver drops it.
+**Delete** removes one capability. *Reasoning, the lean:* its children are re-attached to its own parent, so authority a domain passed on outlives the domain's own copy (M4's surviving guest keeps a frame it was given even if the giver crashes) and stays reachable by an ancestor's revoke. The interface requires a fixed bound on a delete's work, whatever the number of children, since each call's work is bounded (F.5). Kept as a list of children per capability with a tail pointer, re-attaching is a splice of that list into the parent's, a fixed amount of work, but only if the children's own parent links need no rewriting (*reasoning*). E.4's derive walks parent links, so each child has one, and rewriting them makes a delete's work, and a revoke unit's (E.3), the number of children, at most the table length (*reasoning*). **Open for M3:** either a delete re-attaches at most a fixed number of children per call and is re-issued like revoke (E.3), which takes delete out of F.6's batchable list, or parent links are replaced by something E.4's walk can use without per-child rewriting (*reasoning*; neither was tried). The spike does not show a fixed bound: its delete finds and re-attaches children by one pass over the caller's fixed table, so its work is bounded by the table length (log 2026-12-07, "decision children found by scanning the caller's fixed table"). The alternative, a delete that also revokes everything below it, would make each delete unbounded and would take a shared frame from the receiver when the giver drops it.
 
 **What a derivation records**, so that revoke, destroy and restart can find everything (*reasoning*): in each slot, the link to its parent and to its first child and next sibling; the carved amount (C.5, C.6); and its one mapping (C.1). The objects a domain owns are found from its memory ranges (C.5), its capabilities from its table. Nothing else is needed to reclaim a domain: its table is deleted slot by slot and its objects return to the memory they were made in.
 
@@ -258,7 +258,7 @@ M4's two guests share a frame, and neither created the other. Options in the sou
 The spike (`spikes/capability-model/`) implements these:
 
 - **Derive:** makes a new capability, in an empty slot of the caller's table or of a table the caller holds an insert capability to, as a child of the source in the derivation tree, with rights that are a subset of the source's (more is an error) and, for a range or a budget, a part of the source's; a carved part leaves the source until the child is deleted or revoked.
-- **Delete:** removes one capability with a fixed amount of work; its children are re-attached to its parent, so an ancestor's revoke still reaches them, and a carved part returns to the parent.
+- **Delete:** removes one capability, with work bounded by the table length (a fixed bound is C.3's open item); its children are re-attached to its parent, so an ancestor's revoke still reaches them, and a carved part returns to the parent.
 - **Kernel memory:** a kernel object is created only in a memory range the caller holds and names, creation fails when the range has too little unused space, and destroying the object returns its space to that range.
 - **Accounting:** a domain runs only on time grants it holds, grants are carved so the grants on a core never exceed the core, and a core call's work is charged to the caller's running grant.
 
@@ -355,7 +355,7 @@ Sources new in part E, each read on 2026-12-06 and cited by section: Blackham, S
 
 *Revocation* in [goals-and-hardware](goals-and-hardware.md#revocation) lists A (visible, then an abort protocol), B (ask with a deadline, then kill), C (revoke over a derivation tree without asking), D (no forced revocation) and E (sweeping tagged capabilities). What the sources do with a holder that does not give a resource back:
 
-- **Exokernel, take and tell.** A revocation request ("please return a memory page") can become an imperative ("return a page within 50 microseconds"); if the library OS does not comply, the exokernel "simply breaks all existing secure bindings to the resource and informs the library operating system", records the loss in a repossession vector and raises a "repossession" exception (Engler et al. 1995, pp. 5-6). Killing the library OS was rejected "because we believe that most programmers have great difficulty reasoning about hard real-time bounds" (p. 5). A few pages are never repossessed (pp. 5-6).
+- **Exokernel, take and tell.** A revocation request ("please return a memory page") can become an imperative ("return a page within 50 microseconds"); if the library OS does not comply, the exokernel "simply breaks all existing secure bindings to the resource and informs the library operating system", records the loss in a repossession vector and raises a "repossession" exception (Engler et al. 1995, p. 6). Killing the library OS was rejected "because we believe that most programmers have great difficulty reasoning about hard real-time bounds" (p. 6). A few pages are never repossessed (p. 6).
 - **Nemesis, deadline then kill.** The frames allocator asks a domain to "release k frames by time T"; "If these are not all unused, or if the application fails to reply by time T, the domain is killed and all of its frames reclaimed"; guaranteed frames are "immune from revocation in the short term" (Hand 1999, §6.2).
 - **seL4, revoke without asking.** `seL4_CNode_Revoke()` deletes every derivation-tree child of a capability and keeps the capability itself (manual §3.2).
 
@@ -375,7 +375,7 @@ Sources new in part E, each read on 2026-12-06 and cited by section: Blackham, S
 3. **Deadline.** The granter keeps its own deadline; it needs a time source and a wake-up, which part G provides (slice events, timer).
 4. **Forced.** At the deadline the granter revokes (E.3): exokernel-style, the holder loses the capabilities and is told (E.6), and keeps running. Or the granter destroys the holder (E.5), Nemesis-style, if it holds the holder's domain capability with the control right, which a parent does (D.6).
 
-The choice between taking and killing is the granter's, per grant. *Reasoning:* the exokernel's objection to killing (hard real-time bounds, p. 5) and Nemesis's reason for it (a domain that misses T is not keeping its contract, §6.2) are both policy arguments, and part D's handler and fallback already give a parent both tools. A.2's "revoke request" row (transcript line 534) is therefore a message between guests, not a core event.
+The choice between taking and killing is the granter's, per grant. *Reasoning:* the exokernel's objection to killing (hard real-time bounds, p. 6) and Nemesis's reason for it (a domain that misses T is not keeping its contract, §6.2) are both policy arguments, and part D's handler and fallback already give a parent both tools. A.2's "revoke request" row (transcript line 534) is therefore a message between guests, not a core event.
 
 ### E.3 Revocation in bounded, restartable steps
 
@@ -383,7 +383,7 @@ seL4 makes a long operation restartable: "simply re-executing the original syste
 
 **Lean.** *Reasoning:*
 
-- **A unit of work** is one delete of a descendant of the revoke target *X*: the first child of *X* is deleted, its own children are spliced into *X*'s child list in its place (C.3), its one mapping is removed with the TLB entry for it (C.1; on other cores, part I), and a carved part returns to its parent (C.3). Each unit is a fixed amount of work and leaves the tree consistent. Destroying a domain object adds units of its own (E.5).
+- **A unit of work** is one delete of a descendant of the revoke target *X*: the first child of *X* is deleted, its own children are spliced into *X*'s child list in its place (C.3), its one mapping is removed with the TLB entry for it (C.1; on other cores, part I), and a carved part returns to its parent (C.3). Each unit leaves the tree consistent; its work is fixed only once C.3's open item on parent links is settled. Destroying a domain object adds units of its own (E.5).
 - **A step** is one revoke call. It does at most *B* units, *B* a constant fixed in the core (M3's value), and returns "not finished" when units remain; the caller re-issues the same call. Unlike seL4, whose preemption point returns only once enough work is done *and* an interrupt is pending (log, "seL4 revoke at commit"), the step stops at *B* whatever the interrupts: the work per crossing is then bounded without depending on interrupt timing, and what a step does is a function of the table alone, which a recorder (S2) need not capture.
 - **State between steps** is one mark on *X*'s slot, "revoke in progress", and the tree itself: the next unit always takes *X*'s first child. No continuation is kept, as in seL4.
 - **Cost** is charged to the caller's running grant, step by step (C.6).
@@ -419,7 +419,7 @@ Under refused (E.4), a destruction's unit count is fixed at its start too: the d
 ### E.6 What a domain is told
 
 - **On a request:** a notify event and a record in a shared frame, from the granter (E.2); part H fixes the record's form, part G the event's.
-- **On a forced revoke:** for each capability a unit deletes from a domain's table, other than the caller's own, the core appends a **revoked** event naming the slot to that domain's event queue, if it has one. If the queue is full, it sets the queue's overflow mark and the domain reads its table to find what is gone (*reasoning*; part G fixes the record and the overflow). This is the exokernel's repossession vector and exception (Engler et al. 1995, pp. 5-6) as per-slot events. Events per step are at most *B*, so telling stays within the step's bound. Without the event, a domain whose frame was unmapped would learn of it by a fault, and under D.6 its fault goes to its handler, not to itself.
+- **On a forced revoke:** for each capability a unit deletes from a domain's table, other than the caller's own, the core appends a **revoked** event naming the slot to that domain's event queue, if it has one. If the queue is full, it sets the queue's overflow mark and the domain reads its table to find what is gone (*reasoning*; part G fixes the record and the overflow). This is the exokernel's repossession vector and exception (Engler et al. 1995, p. 6) as per-slot events. Events per step are at most *B*, so telling stays within the step's bound. Without the event, a domain whose frame was unmapped would learn of it by a fault, and under D.6 its fault goes to its handler, not to itself.
 - **On destruction of a child:** the parent's slot holding the child's domain capability is emptied by the destruction, and the parent gets the revoked event for it.
 - **To the caller:** "not finished" until the last step, then success; a refused derive returns its own error. The errors are part F's.
 
@@ -506,7 +506,7 @@ Each row: the operation, the capabilities and rights it needs, what it returns i
 | **inspect** | holding the capability | its kind, rights and size | none |
 | **physical address** (B.2, C.2) | a frame or device frame range with **address** | the physical address | none |
 | **create domain** (D.6) | a memory range with **derive** for the domain object and its table, and one for its page tables (C.5); a flag word (F.8's forward-all flag) | the new domain's reference | *no memory* (too little unused space, C.5); *slot occupied*; *too deep* (the maximum nesting depth, D.6) |
-| **set handler** (D.6) | the domain with **control**; a capability to the handler domain | nothing | *not an ancestor* (D.6) |
+| **set handler** (D.6, G.5) | the domain *D* with **control**; a capability to the handler domain (or **self**); the reference, in the handler's table, of the handler's own capability to *D* with **control**, which the core keeps and puts in child fault and child call records (G.5); optionally the handler's core for delivery (I.7) | nothing | *not an ancestor* (D.6); *handler holds no control* (that reference does not name a capability to *D* with **control** in the handler's table) |
 | **read context**, **write context** | the domain with **control**; a core index; a frame range (**write** to read the context into it, **read** to write it from it) and an offset | nothing | *no grant on that core*; *running* (the context is not stopped) |
 | **resume**, **stop** (D.6) | the domain with **control**; a core index | nothing | *no grant on that core* |
 | **destroy** (E.5) | the domain with **control** | units done; *ok* or *not finished* | none |
@@ -515,7 +515,7 @@ Each row: the operation, the capabilities and rights it needs, what it returns i
 | **unmap** | **self**, or the domain with **control**; the frame range whose mapping is removed | nothing | *not mapped* |
 | **yield** (B.5) | nothing | nothing, when the domain next runs | none |
 | **batch** (F.6) | a frame range with **read** and **write** holding the list; an offset, a start index and a count | the index reached; *ok* or *not finished* | *list outside frame*; the failing entry's own error, with its index |
-| **notify**, **set event queue**, **bind interrupt** | named here; parts G and H define them | | |
+| **set event queue**, **bind interrupt**, **ack interrupt**, **set timer**, **wait**, **notify** | named here; parts G (G.3, G.4, G.7) and H (H.3) define them | | |
 
 **Map rights per architecture.** The map rights are subsets of read, write and execute; which combinations a page table can express differs:
 
@@ -545,7 +545,7 @@ Xen 2003 batches page-table updates: one hypercall carries a set of page-table u
 
 - **The list** is an array of fixed-size entries in a frame range the caller holds with **read** and **write**, named by the capability and a byte offset, never by a virtual address (F.7). The call's arguments are the frame range, the offset, the start index and the count.
 - **An entry** is eight 64-bit words, 64 bytes: the operation number, its six arguments as in registers, and one word the core writes with the operation's value result. An entry is the register convention laid out in memory, so a guest's call stub and its batch builder share one encoding.
-- **What may be batched:** every operation of F.4 that does a fixed amount of work: derive, retype, delete, inspect, physical address, set handler, read and write context, resume, stop, set insert window, map, unmap, notify. Not revoke or destroy, which are themselves stepped; not yield; not batch, so lists do not nest.
+- **What may be batched:** every operation of F.4 that does a fixed amount of work: derive, retype, delete, inspect, physical address, set handler, read and write context, resume, stop, set insert window, map, unmap, notify, and part G's set event queue (G.3); delete only if C.3's open item keeps it fixed. Not revoke or destroy, which are themselves stepped; not yield; not batch, so lists do not nest.
 - **Order and failure.** Entries run in order. The batch stops at the first entry that fails and returns that entry's error and index; the entries before it have taken effect, and their value words are written. The guest fixes the cause and re-issues from that index, or not.
 - **Bound.** A call runs at most a fixed number of entries (M3's value), then returns *not finished* with the index reached; the guest re-issues with that index as the start (F.5).
 - **TLB invalidation** for unmaps in a batch may be done once at its end, but before the call returns, so a guest never sees a frame unmapped in its table and still reachable through a stale TLB entry. Xen relies on guests committing updates "immediately before a TLB flush" (Xen 2003, §3.3.3), which the core does not need to, since it does the invalidation itself. On other cores this is part I's.
@@ -608,7 +608,7 @@ The options are those of *Calls, events and interrupt delivery* in [goals-and-ha
 - **seL4**: "Interrupts are delivered as notifications"; the source is not delivered again until the driver calls `seL4_IRQHandler_Ack()`, which "informs the kernel that the userspace driver has finished processing the interrupt and the kernel can send further pending or new interrupts" (manual §8.1). Faults go to an exception handler, "delivered in such a way as to imitate a Call from the faulting thread" (§6.2).
 - **Nemesis** sends a memory fault "to the faulting domain" as an event; an event transmission "involves a few sanity checks followed by the increment of a 64-bit value" (Hand 1999, §6.3, §6.4).
 
-**Lean: seven event kinds**, *reasoning* unless cited:
+**Lean: nine event kinds, in seven rows**, *reasoning* unless cited:
 
 | Kind | Cause | Subject named in the record |
 |---|---|---|
@@ -687,7 +687,7 @@ Under ADR 0004 a guest cannot mask hardware interrupts. The sources defer *deliv
 - **Clearing the mask** is the guest's: it clears the mask, then reads the pending flag; if set, it reads the ring. An event arriving between the two finds the mask clear and upcalls, so none is missed. No crossing is needed for either.
 - **The mask defers only the domain's own upcalls.** The core still takes the CPU at budget exhaustion (B.6); it saves a masked context into the masked save area and, at the domain's next slice, resumes it there directly with a slice start record pending, instead of upcalling. A domain that never clears its mask therefore delays only itself.
 
-**Closing B.6's open item.** Aegis lets the end-of-slice handler save its own context, so it must bound that time, recording overruns in "an excess time counter" and destroying an environment past a threshold (Engler et al. 1995, p. 7). Here the core saves the context itself at budget exhaustion, with no grace period, so no overrun can happen and no counter is needed (*reasoning*). The cost is the full save on every preemption, which a preemptive core pays anyway.
+**Closing B.6's open item.** Aegis lets the end-of-slice handler save its own context, so it must bound that time, recording overruns in "an excess time counter" and destroying an environment past a threshold (Engler et al. 1995, pp. 7-8). Here the core saves the context itself at budget exhaustion, with no grace period, so no overrun can happen and no counter is needed (*reasoning*). The cost is the full save on every preemption, which a preemptive core pays anyway.
 
 **Bind interrupt and ack interrupt** (*reasoning*, the lean): **bind interrupt** needs an interrupt source with **use**, **self** or a domain with **control**, and a core index; it directs the source's events to that context's queue. The core masks the source at the controller when it fires, as seL4 does until the acknowledgement (manual §8.1), and **ack interrupt**, needing the same source with **use**, unmasks it. At most one interrupt record per source is outstanding, so a stuck line cannot fill the ring.
 
@@ -706,7 +706,7 @@ The sources disagree on who sees a fault first. Aegis "dispatches all hardware e
 5. **Restart.** *D*'s context on that core stays stopped until the receiver acts, as D.6 says. The receiver resumes it in one batch (F.6): write context if it changes registers, map if it fixes a page, then resume. With the fault, that is D.2's two crossings. Or it destroys *D* (E.5), or resumes *D* at its event entry with a "blocked" record so that *D*'s own scheduler runs another thread (D.3).
 6. **No receiver.** As D.6: *D* is destroyed.
 
-Own delivery serves a guest that runs a library OS's paging, as ExOS does over Aegis (Engler et al. 1995, p. 8), and a guest kernel still controls its children's mappings (D.6), since a child can map only what it holds.
+Own delivery serves a guest that runs a library OS's paging, as ExOS does over Aegis (Engler et al. 1995, pp. 9-10), and a guest kernel still controls its children's mappings (D.6), since a child can map only what it holds.
 
 ### G.6 A full queue, and the overflow mark
 
@@ -1043,7 +1043,7 @@ The questions are those of *Interposition* in [goals-and-hardware](goals-and-har
 
 ### J.8 For ADR 0007: what is left open, and where
 
-**Values and designs left to M3** (section where stated): the Rust spelling of names (A.1); Rust result types (A.2); how unused space in a memory range is tracked (C.5); the maximum nesting depth (D.6); the revoke step budget *B* (E.3); the maximum derivation depth (E.4); operation numbers outside the SBI extension space (F.2, F.8); the index and generation split of a reference (F.3); the maximum entries per batch call (F.6); the core's own mapping of physical memory (F.7); queue frame and record sizes, which may change before M4 (G.3); the alarm ordering structure (G.4); the fast path for notify and wait (H.4, H.7); the multicore structure A, B or C, the cores a shootdown targets, the tag assignment and the lock order (I.3, I.5, I.6); the default handler core for routed faults (I.7); whether the allocator colours (J.3); speculation hardening of the table lookup (J.3); firmware calls for the initial domain (J.4); IOMMU drivers, on hardware (J.2).
+**Values and designs left to M3** (section where stated): the Rust spelling of names (A.1); Rust result types (A.2); how unused space in a memory range is tracked (C.5); the maximum nesting depth (D.6); the revoke step budget *B* (E.3); how a delete and a revoke unit keep a fixed bound with parent links (C.3); the maximum derivation depth (E.4); operation numbers outside the SBI extension space (F.2, F.8); the index and generation split of a reference (F.3); the maximum entries per batch call (F.6); the core's own mapping of physical memory (F.7); queue frame and record sizes, which may change before M4 (G.3); the alarm ordering structure (G.4); the fast path for notify and wait (H.4, H.7); the multicore structure A, B or C, the cores a shootdown targets, the tag assignment and the lock order (I.3, I.5, I.6); the default handler core for routed faults (I.7); whether the allocator colours (J.3); speculation hardening of the table lookup (J.3); firmware calls for the initial domain (J.4); IOMMU drivers, on hardware (J.2).
 
 **Left to M3 or M4, whichever gives a guest its first device:** device grants direct or through a driver domain (J.1); DMA in flight at revocation (J.2); device filters (J.5 question 8).
 
@@ -1058,3 +1058,184 @@ The questions are those of *Interposition* in [goals-and-hardware](goals-and-har
 **Still *unverified* in parts I and J:** whether two x86_64 processors' TSCs agree (I.2); the aarch64 IPI mechanism (I.4); whether OpenSBI sets `mcounteren.TM` (G.3, J.3); an x86_64 and riscv64 bounds-check speculation barrier (J.3); the aarch64 and riscv64 performance-counter controls (J.5).
 
 **Deferrals to parts I and J closed here:** B.7's per-core state (I.1, I.3); D.2's tags (I.5); D.4's routing (I.7); E.3's and F.6's remote invalidation (I.3); E.7's and F.7's cross-core table changes and F.9's two cores on one table (I.6); G.8's, H.4's and H.6's cross-core delivery (I.4); A.2's packet filter (J.1); C.4's firmware calls (J.4); C.6's interrupt charging, F.7's speculative read, G.3's and G.8's counter, and B.2's and C.2's address right (J.3).
+
+## K. Fit
+
+Each decision of parts B to J, taken together, is set against ADR 0003's scenarios (S1, kernel lab: two different guest kernels side by side, one crashing without affecting the other; S2, record and replay of one guest; S3, fast server: one guest driving a network card with little core involvement, on several cores; S4, untrusted tenants: hostile guests sharing a machine and one of its devices), its role-2 goals (production use, hostile guests, performance on real multicore hardware, where hardware is heading), and its trusted roles (A, boot code that ran before the core, trusted for the memory map and hardware description it hands over; B, resident code more privileged than the core, such as SMM, EL3 firmware or M-mode SBI firmware, whose running time the core cannot see; C, firmware services the core calls, such as UEFI runtime services, ACPI, PSCI and SBI; D, microcode and other processors) ([ADR 0003](../adr/0003-goals-and-minimum-hardware.md)). ADR 0003's rule: a design that **rules out** a role-2 goal or a scenario needs an ADR saying what is given up; one that **hinders** one says why. The verification costs are those of [goals-and-hardware](goals-and-hardware.md#5-measuring-and-verifying) §5: bounded work per call, no allocation policy in the core, and per-core state, with the fewest core object types and operations. Each part's own fit section (B.7, D.4, E.7, F.9, G.8, H.6, I.8, J.6) has the detail; this part collects it and adds the cost of changing each decision later. *Reasoning* throughout, citing the section that holds the evidence.
+
+### K.1 Against S1 to S4, role 2 and trusted roles A to D
+
+| Decision | S1 | S2 | S3 | S4 | Role 2 | Trusted roles A to D |
+|---|---|---|---|---|---|---|
+| Physical frame names, with an **address** right (B.2, C.2) | helps | hinders (B.2, the *Physical names* entry's table) | helps: DMA descriptors need them without an IOMMU | hinders, as a policy the granter can reduce by withholding the right; whether timing reveals the address anyway is *unverified* (J.3) | open | A: the addresses are those of the memory map role A hands over (C.4) |
+| A domain is one address space with one context per granted core (H3, B.7) | helps | neutral to helps | helps: thread switches stay in the guest | neutral | multicore kept open by per-core contexts (I.1) | none |
+| Time grants, carved per core (B.4, C.6) | helps | helps: no admission test, each derive checks its source | helps: a whole core is a grant with budget equal to period | helps: grants on a core never exceed it | open | B: role-B time is charged to whichever grant runs and cannot be accounted (C.6, J.5 question 9) |
+| One flat table per domain, slot and generation references (C.1, F.3) | helps | neutral | neutral | helps: a stale reference cannot reach a later capability (F.3) | open: a register-width reference allows a multi-level table later (C.1) | none |
+| Delete re-attaches children; revoke over the derivation tree (C.3, E) | helps: a guest keeps what it was given when the giver crashes | helps: step results depend on the table only (E.3) | neutral | helps: forced revocation needs no cooperation, and derives below a revoke are refused (E.4) | the bound per call is open for delete (C.3) | none |
+| Boot authority to an initial domain (C.4) | helps | neutral | neutral | the initial domain is in every guest's trusted base | open | A: the hand-out is built from role A's memory map and hardware description; C: UEFI runtime memory stays reserved, and no firmware call is offered to guests (J.4) |
+| Kernel memory supplied by the caller (C.5) | helps: a guest's subtree is its memory | neutral | neutral | helps: no shared kernel pool to exhaust | open | none |
+| Derive into another domain's table, with an insert window (C.7, F.3) | helps | neutral | neutral | helps: no domain receives inserts it has not asked for | open | none |
+| Domain tree, handler any ancestor (H1, D.5, D.6) | helps: a microkernel guest isolates its servers | neutral | hinders for isolated applications only: 2 crossings per call to the guest kernel (D.2) | helps: a child cannot change its own handler without its own capability | open | none above the core; every domain trusts its ancestors (D.4) |
+| One system call per architecture, number in a register, six arguments, two results (F.1, F.2) | helps | helps: one record per call at the trap boundary | neutral | neutral | a virtualization-mode guest kind can share the numbers (F.2, L.5) | C: on riscv64 the numbers stay clear of the SBI's extension IDs (F.2) |
+| No call blocks; long work in re-issued steps (F.5) | helps | helps: no state for a half-done call | neutral | helps: an interrupt waits at most one call's bound | open | none |
+| Batch over a list in a frame (F.6) | neutral | helps: the list is copied once | helps: Xen's mapping amortisation (F.6) | helps: each entry validated, the list re-checked | open | none |
+| Events as records in a guest ring, upcall with a mask (G) | helps | helps: every event written at one place (G.8) | helps: polling with no crossing | helps: the mask defers only the domain's own upcalls | open | none |
+| Shared frames, notify and wait; no message call (H2, H.7) | helps | helps, with shared-frame data recorded as memory (H.6) | neutral to helps | helps: a notify flood costs one record | open | none |
+| Per-core naming; *retry* and asynchronous stop not promised away (I) | neutral | neutral: cross-core order is a core-only input (I.2) | helps | neutral to helps: topology lets granters keep tenants off sibling threads (I.1) | all three multicore structures stay open (I.8) | B: on riscv64 shootdown and IPIs go through SBI (I.3, I.4) |
+| Devices as register frames and interrupts; driver domains; per-domain interposition settings (J) | helps | helps | helps | neutral: random-number instructions and shared caches stay open where hardware has no control (J.6) | no IOMMU or virtualization feature required (J.6) | D: an unconfined DMA device given to a tenant gives away all memory (J.2) |
+
+No decision rules out a scenario or a role-2 goal. The hindrances, each with its reason in the section named: S2 by physical names (B.2), S3 by the two crossings for an isolated application (D.2) and the receiver's budget delaying a reply (H.4), and S4 by physical names (reduced by the **address** right) and by inputs no core can withdraw (J.5 question 1). Role 2's "where hardware is heading" is hindered by ADR 0004's user-mode guests, not by this interface ([ADR 0004](../adr/0004-privilege-model.md), Consequences; L.5).
+
+### K.2 The verification costs
+
+| Cost | Where the interface stands | Exceptions and limits |
+|---|---|---|
+| **Bounded work per call** | Every operation returns (F.5); revoke and destroy do at most *B* units per call (E.3, E.5); batch runs at most a fixed number of entries (F.6); routing walks at most the maximum nesting depth (D.6); a derive's ancestor walk at most the maximum derivation depth (E.4); notify and event delivery do fixed work with no queue of waiters (G.6, H.4) | **Delete** and a revoke unit cost the number of children while parent links must be rewritten (C.3, open for M3); **set timer**'s ordering grows with the contexts on a core (G.4, M3's structure); a step that removes mappings waits for other cores' invalidation, on riscv64 through firmware (role B), which the core cannot bound (I.3) |
+| **No allocation policy in the core** | Every kernel object is made in a memory range the caller names (C.5); the caller chooses every destination slot (F.3); page-table pages come from a range bound to the domain (C.5); event queues and batch lists are the guest's frames (F.6, G.3); grants are carved, so no admission test (C.6) | How unused space in a range is tracked (C.5), address-space tags (I.5) and the alarm structure (G.4) are the core's own bookkeeping, not policy, and are M3's |
+| **Per-core state** | Contexts, event queues, notify words, alarms and time grants are per core, named by a core index (I.1); nothing is global except the index space (I.1) | Capability tables, frames and page tables are per domain and shared by its cores, so each multicore structure needs I.6's ordering for the revoke mark, and unmapping needs shootdown (I.3) |
+| **Fewest object types and operations** | Object types: memory range, frame range, device frame range, domain, time grant, interrupt source, port range (C.2) and interrupt control (C.4); no thread, endpoint or message object (B.7, H.5); F.4's operations, two of them with numbers fixed forever (F.8) | Every addition is found by probe (F.8) |
+
+The spike (`spikes/capability-model/`) tested derive, revoke steps and routing on one core with no concurrency, and its delete is bounded by its table length (log, 2026-12-07, "decision children found by scanning the caller's fixed table"); none of the multicore rows is measured (part I's introduction).
+
+### K.3 The cost of changing each decision later
+
+Ordered from costliest to cheapest; *reasoning*, from each section's own statement where it has one.
+
+| Decision | Cost of changing it after guests exist |
+|---|---|
+| Register convention and the entry instruction per architecture (F.1) | every guest's call stub and batch builder; F.2 keeps the instruction replaceable |
+| Physical names (B.2) | guests store addresses in their own structures and descriptors; a move to opaque names breaks every DMA-capable guest |
+| A domain is address space plus per-core contexts, threads in the guest (H3) | adding core threads later reverses H3 for every guest's scheduler (H.4) |
+| Domain tree and ancestor handlers (H1) | adding a hierarchy later changes domain creation for every guest; lifting the ancestor restriction breaks none (D.5) |
+| Operation numbers outside the SBI's extension IDs (F.2) | free now, costly once guests exist (F.2) |
+| Reference format, slot and generation (F.3) | every stored reference; the split between index and generation is M3's until M4 |
+| Event record and queue frame layout (G.3) | every guest's event loop; leans that M3 may change before M4 |
+| Refused derive during a revoke (E.4) | refused to swept turns errors into successes; the reverse breaks guests (E.4) |
+| No message call, no time donation (H2) | adding either later breaks no guest; removing one would (H.7) |
+| The **address** right, the insert window, per-domain counter setting (C.2, F.3, J.3) | cheap now; adding a right later would leave earlier capabilities holding it implicitly (C.2) |
+| Map rights allowed per architecture (F.4) | allowing execute-only later turns an error into a success |
+| New operations, flags, event kinds, fault causes | additive: probe (F.8), flag words that refuse unknown bits (F.7), and the record's kind field (G.3) |
+
+## L. End to end
+
+The interface walked through the whole system, in five steps. Each names the operations (F.4) and the events (G.1) it uses; a step the interface cannot express is a **finding**, either fixed in the decision or recorded as a limit. *Reasoning* unless cited. *I* is the initial domain; *A* and *B* are two guests.
+
+### L.1 Boot: the initial domain divides authority between two guests
+
+**Before any call.** Role A hands the core a memory map and a hardware description (ADR 0003); the core builds *I* from them as C.4 lists: a memory range for each usable region, a device frame range for each device region, interrupt control, on x86_64 a port range covering all ports, a time grant with budget equal to period on each core, a domain capability to itself, and the boot information frame, which also carries the interface version (F.8) and the counter frequency (G.3).
+
+**Finding 1: the guest images are not in C.4's hand-out.** On x86_64 the boot path is Limine ([ADR 0005](../adr/0005-boot-path-and-toolchain.md)), whose Module response gives each file's address, size and path, the file arriving as bytes, not loaded as an executable, and whose memory map types modules apart from usable memory ([boot-path](boot-path.md) §2.1). C.4 gives *I* only usable RAM, so *I* would hold no capability to the bytes of the two guests it must start. **Fixed in the decision:** the hand-out also holds a frame range, with **read** and **derive**, for each boot module, listed in the boot information frame. On aarch64 and riscv64 the core is a plain executable started by QEMU (ADR 0005), and how guest images reach memory there (built into the core image, or placed by QEMU) is M2's or M3's.
+
+**Dividing authority** (one batch, F.6, except where noted):
+
+| Action of *I* | Operations |
+|---|---|
+| Learn the version, if not from the boot information | **interface version**, **probe operation** (F.8) |
+| Receive its children's faults and calls | **set event queue** on **self**, with a frame retyped for the ring (G.3) |
+| Make the guests' memory | **retype** frames from a memory range; **derive** (carve) memory ranges for each guest's domain object, table and page tables (C.5) |
+| Create *A* and *B* | **create domain**, twice, flags zero; each starts stopped, with *I* as parent and handler (D.6) |
+| Give each guest its share of the core | **derive** (carve) a time grant from *I*'s, same period, into each table (C.6); *I* keeps a part for itself, since it serves the console below |
+| Load each image | **map** a module's frames into *I* (**self**) to read its headers, **derive** the frames into the guest's table or copy them into new frames, and **map** them into the guest through the domain capability (C.2, D.6 step 3) |
+| Start each guest | **write context** (entry point, stack, arguments), **resume** (D.6 step 4) |
+| Share a frame and notify rights for M4's message | as H.2's setup: **derive** a frame into both tables, and a domain capability with only **notify**, badged, into each (H.3) |
+
+**Console output**, which M4's demonstrations need for their test to read. Under QEMU the boot console is a UART: devicetree's `/chosen` node has a `stdout-path` property naming the node of the boot console device (`devicetree` 0.4 §3.6, Table 3.7). Measured here (log, 2026-12-07, "console devices measured here", QEMU 11.1.3): on aarch64 `virt` a PL011 at 0x0900_0000, 0x1000 bytes; on riscv64 `virt` an NS16550A at 0x1000_0000, 0x100 bytes, alone in its 4 KiB page; on x86_64 `q35` an ISA serial port at I/O base 0x3F8, interrupt 4. In this interface the first two are device frame ranges and the third a port range (B.1), all in *I*'s hand-out (C.4). Two ways to give a guest output:
+
+- **A device-register grant.** *I* **derive**s the UART's device frame range (or the port range 0x3F8 to 0x3FF) into one guest, which **map**s it with **read** and **write** and writes the transmit register itself; on x86_64 the core opens the ports through the TSS bitmap when the guest runs (B.1). Only one guest can have it: two guests writing one UART's registers would interleave their bytes, and neither can arbitrate.
+- **A parent's service** (the lean). *I* keeps the UART and **map**s it into itself (**self**). Each guest gets a console frame shared with *I* and a notify capability to *I* with its own badge, derived from *I*'s capability to itself (C.4, H.3). A guest writes bytes into its frame and calls **notify**; *I* receives a **notify** event, sees the badge, copies the bytes out (F.7's read-once rule, applied by *I*), and writes them to the UART. Both guests print, their output told apart by badge. It needs no core operation beyond those of H2, and it is part J's mediated path (J.1) with the UART as the device.
+
+**Events used:** **notify** (console), **child fault** and **child call** (D.6, in *I*'s ring), **slice start** and **slice end** if a guest asks for them. M4's other demonstrations need no operation: the core takes the CPU back at budget exhaustion (B.6); a guest's crash is a **child fault** to *I*, which calls **destroy** (E.5) while the other guest runs.
+
+### L.2 A microkernel guest runs its servers and applications as child domains
+
+Guest *A* is a microkernel. Its own tree (D.6):
+
+| Action | Operations | Events |
+|---|---|---|
+| Create a server and an application from its own memory | **derive** (carve) memory ranges; **create domain** for each; **derive** time grants carved from *A*'s (C.6) | |
+| Give the server a device | **derive** a device frame range and an interrupt source into the server's table; the server **map**s the frames and calls **bind interrupt**, then **ack interrupt** after each one (G.4) | **interrupt** |
+| Connect application and server | as H.2, with *A* as the common ancestor: **derive** a shared frame and badged notify capabilities into both (C.7) | **notify** |
+| Application calls *A*'s kernel | a number in F.8's reserved range traps and becomes a **child call** to *A*; *A* answers with **write context** and **resume** in one **batch**: 2 crossings (D.2) | **child call** |
+| Application page fault | routed to *A*; **map**, **write context** if needed, **resume** in one **batch**: 2 crossings (D.2, G.5) | **child fault** |
+| *A* schedules threads inside each domain | none: each domain's own scheduler runs in its slice (B.5) | **slice start**, **slice end**, **timer** (**set timer**) |
+| A server crashes | *A* receives the fault and **destroy**s or restarts the server; *A*'s other children keep running (D.6, E.5) | **child fault**, **revoked** in the domains that held capabilities derived from the server's |
+
+**Limit, not a finding.** A pager that is a sibling of the application cannot be its handler, since handlers are ancestors (D.6); *A* either forwards the fault to the pager at 2 more crossings, or creates the application from the pager so that the pager is an ancestor. Both are expressible. How *A* divides its own time among its children is through the grants it carves; the core's scheduling algorithm across grants is B.5's open item.
+
+### L.3 M4's typed message between two guests
+
+H.2 walks it in full. **Operations:** **retype** and **derive** (the shared frame, into both tables), **derive** (badged **notify** capabilities), **create domain** (in L.1), **set event queue** and **map** (**self**) by each guest, **wait** with a notify target (send and wait in one call), **set timer** (the timeout). **Events:** **notify**, **timer** (a missing reply), **revoked** (the peer destroyed, E.6). 2 crossings per round trip on one core (H.2). Both guests use only what *I* gave them in L.1, which is M4's "using only permissions they were given" ([ADR 0003](../adr/0003-goals-and-minimum-hardware.md)).
+
+### L.4 The shim sees each crossing as an architecture-independent event (#7)
+
+ADR 0004 places the shim inside the core at the trap boundary, or as a less privileged component the core forwards events to ([ADR 0004](../adr/0004-privilege-model.md), decision 5). At the trap boundary:
+
+- **Every call** arrives as F.2's record: the operation number and six argument words, read from saved registers by architecture-specific code, whatever the entry instruction (F.2). A batch's entries are each copied once into core memory (F.7), so the shim sees each entry as a call.
+- **Every event** is written as a G.3 record at one place in the core (G.8): kind, core index, sequence number, subject, timestamp and payload. A fault's payload has an architecture-independent cause beside the raw syndrome (G.3); a shim written once for three architectures works on the first and passes the second through.
+- **Per-domain policy** is the interposition settings held in the domain and written by a holder of **control** (J.5 question 2), which is where the shim note puts its per-domain policies ([shim-layer](shim-layer.md), "Proposed placement"; that note is transcript-derived, so this is a match with a proposal, not evidence).
+
+**Operations used:** at the trap boundary the shim observes every operation of F.4 and adds none in version 0; the interposition settings are written through the domain capability with **control** (J.5 question 2); the forwarding variant below uses **create domain** (forward-all flag), **set handler**, **set event queue**, **write context**, **resume** and **batch**. **Events:** all nine kinds of G.1 at the trap boundary; **child call** and **child fault** in the forwarding variant.
+
+**Limit, recorded for #7.** What enters a domain without a crossing is not a crossing, so the shim cannot see it: data in shared frames and rings read by polling (H.6), counter reads unless the domain's counter setting withdraws them (J.3), random-number instructions, which cannot be withdrawn at user level on x86_64 or aarch64 (J.5 question 1), cross-core ordering only the core sees (I.2 item 3), and role-B time (J.5 question 9). **The forwarding variant** is expressible for calls and faults: a domain created with the forward-all flag (F.8) under a shim domain as handler sends every call to it as a **child call**, at 2 crossings (F.8), and its routed faults arrive as **child fault**. Its interrupts, timer and slice events go to its own queue, not to the handler, so a less privileged shim sees those only if the core also forwards them, which version 0 does not; that is #7's to decide.
+
+### L.5 A later compatibility domain, or a virtualization-mode guest kind, on the same ABI
+
+**A compatibility domain** ([compatibility](compatibility.md)), for a Linux system-call personality: a personality domain *P* creates the foreign program's domain *X* with the forward-all flag (F.8). *X*'s SYSCALL on x86_64 puts the number in RAX and arguments in RDI, RSI, RDX, R10, R8 and R9, the same registers as F.1 (`x86-64-psabi` §A.2.1, in F.1), so each foreign call reaches *P* whole as a **child call** record (G.3). *P* does the work with its own operations (**map** into *X* through **control** for memory calls, for one), then **write context** with the result and **resume**, in one **batch**: 2 crossings per foreign call (F.8). Faults reach *P* as **child fault**. Whether the aarch64 and riscv64 Linux conventions also match F.1's registers was not checked (*unverified*); a mismatch costs *P* a register shuffle, not an interface change, since *P* reads the full context. D.3's fork cost (no shared page tables) is the recorded limit for a POSIX personality. A WASI runtime is an ordinary library inside a domain, its calls are procedure calls into the runtime, and it needs no flag (*reasoning*; the [compatibility](compatibility.md) note's row "implement the WASI calls on our rings" is transcript-derived and gives no source).
+
+**A virtualization-mode guest kind** (ADR 0004's option B, added later with its own ADR): its calls arrive by VMCALL or VMMCALL, `HVC`, or `ecall` from VS-mode (cause 10) ([privilege-model](privilege-model.md) §7.3), and F.2 makes them the same record, with the number in the same register and core numbers kept clear of the SBI's extension IDs on riscv64. **Finding 2, recorded as a limit:** the rest of such a guest is not expressible in version 0. **Map** has no guest-physical (second-stage) target; G.3's fault causes have no second-stage fault or exit kinds; **read context** and **write context** carry no guest-privileged register state (EL1 system registers, VS-mode CSRs, VMCS fields). ADR 0004 gives these up until B is added ([ADR 0004](../adr/0004-privilege-model.md), Consequences), and each is additive: a create-domain flag for the guest kind, a map target, new cause values and a larger context block, found by **probe operation** (F.8). The only part that is costly later, the numbering outside the SBI's extension IDs, is fixed now (F.2).
+
+**Operations used:** **create domain** (forward-all flag), **set handler**, **set event queue**, **map**, **write context**, **resume**, **batch**, **probe operation**. **Events:** **child call**, **child fault**.
+
+### L.6 Findings
+
+1. **Guest images at boot** (L.1): C.4's hand-out gains a frame range per boot module; fixed in the decision.
+2. **A virtualization-mode guest kind** (L.5): only its call path is expressible in version 0; the rest is recorded as a limit, additive later.
+
+Limits recorded, not findings: the sibling pager (L.2, D.6), the inputs a shim cannot see without a crossing and the forwarding variant's missing events (L.4, J.5), and fork without shared page tables (L.5, D.3).
+
+## Items assigned to #6
+
+Every item assigned to this issue, with the section that treats it and its outcome. *Answered* means the note gives a lean for ADR 0007; *shaped* means the note fixes what is costly to add later and defers the rest to the chunk or milestone named. No M3, M4 or M5 chunk issue exists yet (log, 2026-12-07, "no M3, M4 or M5 chunk issue"), so deferrals name a milestone of the [roadmap](../roadmap.md), #7 (the shim) or #8 (the crate layout). Items with no milestone to fit go to **a follow-up issue to be opened when ADR 0007 is accepted**.
+
+| # | Item | Source of the item | Sections | Outcome |
+|---|---|---|---|---|
+| 1 | Which resources the interface multiplexes | [open-questions](open-questions.md) row 4 | B.1, B.3, B.4, C.5 | **Answered:** frames, kernel memory as memory ranges, cores by index and time as grants, interrupt sources, device frames, x86_64 port ranges |
+| 2 | How capabilities are represented and revoked | open-questions row 4 | C.1 to C.3, E, F.3 | **Answered:** a flat table per domain, slot and generation references, a derivation tree, revoke in bounded re-issued steps with derives below it refused. **Deferred to M3:** the constants and a fixed bound on delete (C.3) |
+| 3 | The call ABI per architecture | open-questions row 4 | F.1 to F.8 | **Answered:** SYSCALL, `SVC #0`, ECALL; number in RAX, X8, A7; six arguments; status and value. **Deferred to M3:** operation numbers (F.2, F.8) |
+| 4 | The shared event page or ring | open-questions row 4 | G.2, G.3, G.6 | **Answered:** a ring of 128-byte records in a guest frame, an upcall mask, an overflow mark. **Deferred to M3:** sizes, which may change before M4 |
+| 5 | *Multicore structure* | goals-and-hardware entry | I | **Shaped:** per-core naming, *retry* and asynchronous stop not promised away, cross-core guarantees for unmap and notify. **Deferred to M3:** A, B or C |
+| 6 | *DMA and the IOMMU* | goals-and-hardware entry | J.2 | **Shaped:** every mapping held by a capability; the boot information says which devices an IOMMU covers. **Deferred:** IOMMU drivers to M3 or later; DMA in flight at revocation to M3 or M4, whichever first gives a guest a DMA device |
+| 7 | *Revocation* | goals-and-hardware entry | E | **Answered:** revoke over the derivation tree is the core's one mechanism; asking first and deadlines are the granter's policy; derives below a running revoke refused. **Deferred to M3:** *B* and the maximum derivation depth |
+| 8 | *Calls, events and interrupt delivery* | goals-and-hardware entry | F, G, H | **Answered:** delivery by events in rings with polling allowed (option B), interrupts taken by the core as events (option a), no message call (H2) |
+| 9 | *Leakage and interference* | goals-and-hardware entry | J.3 | **Shaped:** the **address** right and a per-domain counter setting. **Deferred:** colouring to M3; switch-path flushing and interrupt charging to M4; counter default to #7 and M5; whether withholding the address hides anything from timing to a follow-up issue to be opened when ADR 0007 is accepted |
+| 10 | *Alike cores and memory* | goals-and-hardware entry | B.3, I.1 | **Answered:** dense core indices and a per-core feature record with topology; placement is the granter's |
+| 11 | *Accounting of kernel memory and CPU time* | goals-and-hardware entry | C.5, C.6 | **Answered:** kernel memory supplied by the caller; time grants carved. **Deferred to M4:** carving with a different period, role-B time |
+| 12 | *Device sharing* | goals-and-hardware entry | J.1 | **Shaped:** the unit is a register frame range and its interrupts; a driver domain is the mediated path. **Deferred:** direct or mediated per device to M3 or M4, whichever gives a guest its first device; hardware isolation of shared devices to a follow-up issue to be opened when ADR 0007 is accepted, and real hardware to the roadmap's "Later" |
+| 13 | *Authority at boot* | goals-and-hardware entry | C.4, J.4, L.1 | **Answered:** option A, an initial domain holding all authority, with boot modules added (L.1, finding 1). **Deferred to M3:** firmware calls for the initial domain (J.4) |
+| 14 | *Failure and restart* | goals-and-hardware entry | D.6, E.5, G.5, H.2 | **Answered:** faults routed to a handler or an ancestor, destruction as a stepped revoke as the fallback, timeouts by **set timer** |
+| 15 | *Physical names visible to guests* | goals-and-hardware entry | B.2, C.2 | **Answered:** physical names (A), readable only with the **address** right |
+| 16 | *Interposition* question 1: inputs reached without a core entry | goals-and-hardware entry | J.5 | **Shaped:** each withdrawable input is withdrawable per domain. **Deferred to #7:** random numbers |
+| 17 | *Interposition* question 2: a domain property, fixed or changeable | same | J.5 | **Shaped:** settings live in the domain, written with **control**. **Deferred to #7:** when they may change |
+| 18 | *Interposition* question 3: a mediated path per device class | same | J.1, J.5 | **Answered:** a driver domain, with no core operation |
+| 19 | *Interposition* question 4: time and random numbers as calls or a page | same | G.3, J.5 | **Shaped:** counter frequency in the boot information, counter in every record, no call. **Deferred to #7 and M5** |
+| 20 | *Interposition* question 5: performance counters | same | J.5 | **Shaped:** none given to guests in version 0. **Deferred to #7 and M5** |
+| 21 | *Interposition* question 6: a recorded guest with several cores | same | J.5 | **Shaped:** guests never write page tables directly. **Deferred to #7 and M5** |
+| 22 | *Interposition* question 7: fault injection | same | J.5 | **Shaped:** documented errors per call and one event path. **Deferred to #7 and M5** |
+| 23 | *Interposition* question 8: bind-time checks for work that bypasses the core | same | J.5 | **Answered:** checks at bind time, revocation the only withdrawal. **Deferred:** device filters to M3 or M4 for the first device, and their hardware checks to a follow-up issue to be opened when ADR 0007 is accepted |
+| 24 | *Interposition* question 9: time in role B | same | J.5, C.6 | **Shaped:** the interface states it cannot account for it. **Deferred to M4:** measuring it |
+| 25 | Guests call the core by system call, not hypercall | [ADR 0004](../adr/0004-privilege-model.md) decision 5; [privilege-model](privilege-model.md) §7.3 | F.1 | **Answered** |
+| 26 | Faults and interrupts reach a guest by upcall or event, defined from the first version | ADR 0004 decision 5; privilege-model §7.3 | G.1, G.2, G.5 | **Answered** |
+| 27 | Call numbers and the register convention independent of the entry instruction | ADR 0004 decision 5; privilege-model §7.3 | F.2, L.5 | **Answered.** **Deferred to M3:** numbering outside the SBI's extension IDs |
+| 28 | The cost of a core call per mapping, reduced by batching | ADR 0004, Consequences; privilege-model §7.3 | F.6 | **Answered:** a batch of 64-byte entries in a frame |
+| 29 | Physical names visible or opaque | privilege-model §7.3 | B.2 | **Answered:** visible (item 15) |
+| 30 | Interrupts through the core or polling | privilege-model §7.3 | G.2 | **Answered:** through the core as events, with rings a guest may poll |
+| 31 | Per-guest trap controls or guest cooperation for interposition | privilege-model §7.3 | J.3, J.5 | **Shaped:** per-domain settings held in the domain. **Deferred to #7 and M5:** defaults |
+| 32 | A virtualization-mode guest kind's entry (VMCALL or VMMCALL, `HVC`, `ecall` from VS-mode) sharing the ABI | privilege-model §7.3 | F.2, L.5 | **Answered** for the call path; the rest is a limit (L.5, finding 2). **Deferred** to the later chunk that adds ADR 0004's option B, which the roadmap does not yet schedule: a follow-up issue to be opened when ADR 0007 is accepted |
+
+## Verdicts
+
+- **H3, what a domain is: supported** (B.7). A domain is one address space with one execution context on each core it holds a grant on; its threads are its own, scheduled within its slices through events. Against seL4's threads and address spaces it adds no thread or address-space object; against Barrelfish's dispatchers it folds the per-core context into the domain. Its cost, a domain that loses the core while a call blocks, is removed by F.5 (no call blocks) and G.7 (wait).
+- **H1, the domain tree: supported, refined** (D.5, D.6, G.5). A domain creates children from a subset of its capabilities; faults and unrecognised calls go to the handler, which may be any ancestor, set by a holder of the domain's capability with **control**, and a domain cannot set its own handler without that capability. 2 crossings per application call to its guest kernel, and 2 per fault fixed in one batch, 3 without it (D.2). The handler's record names the domain by the handler's own capability (G.5).
+- **H2, the strict stance: supported** (H.7). The core keeps event delivery, notify, wait, one alarm per context and bind and ack interrupt, each because no guest can provide it safely (H.5); it has no message call, endpoint or core-scheduled thread. M4's typed message takes 2 crossings per round trip on one core (H.2).
+
+The three fit together: H3 gives H1 one place for the parent link and the handler (D.3), and the rule that no call blocks is what lets H3 do without core threads (F.5, G.7). Part L found two gaps, one fixed in the decision (boot modules) and one recorded as a limit (a virtualization-mode guest kind), and neither changes a verdict.
