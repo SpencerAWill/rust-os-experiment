@@ -47,7 +47,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ### Step 5: Note, QEMU boot tests (R1, R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/testing-and-unsafe.md`
 - **Test first:** as step 3.
 - **Change:** per-architecture machine and exit mechanism, serial capture, timeout, TCG against HVF, whether CI can run all three per pull request, how each ADR 0005 boot path (including Limine on x86_64) is booted headless, citing step 2's log entries; the aarch64 failure-code finding; QEMU's exit status as unverified with the named chunk.
