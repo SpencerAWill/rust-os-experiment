@@ -29,7 +29,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ### Step 3: Note, `unsafe` practice (R1, R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/testing-and-unsafe.md` (new, status line, provenance header, part "`unsafe` practice"), `docs/research/README.md` index line.
 - **Test first:** the spec §4.2 row's sub-questions are the gaps; each answer cites a source or a logged command, or says unverified.
 - **Change:** comparable Rust kernels' practice (Theseus, Asterinas OSTD, Redox, one more if needed), rustc and clippy lints, what a kernel must do in `unsafe`; the lint shape question (`deny` plus `allow`, or per-crate `forbid`) with the rustc documentation, and a lint run logged.
