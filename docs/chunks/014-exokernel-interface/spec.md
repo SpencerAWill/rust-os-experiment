@@ -1,6 +1,6 @@
 # 014: What is the exokernel interface?
 
-- **Status:** Draft (2026-12-06)
+- **Status:** Accepted (2026-12-06)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md), [ADR 0005](../../adr/0005-boot-path-and-toolchain.md) and [ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md)) · **Decides:** ADR 0007 (exokernel interface)
 - **Issue:** #6, the chunk issue (the pull request closes it)
 - **Estimated size:** about 1,300 changed lines of documents and about 600 lines of spike code and 400 of its tests (estimates; §4.5 sets the cut point)
