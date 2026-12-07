@@ -593,3 +593,266 @@ Nothing a guest passes is trusted. Xen 2003 validates every update: "to ensure s
 - **Long calls:** revoke, destroy and batch return *not finished* with their progress, and the guest re-issues the call; no call blocks and none is preempted.
 - **Batching:** a list of 64-byte entries, each an operation in its register layout plus a value word, in a frame the caller names by capability, copied entry by entry and run in order until one fails.
 - **Version:** interface version and probe operation have numbers fixed forever; a reserved range goes always to the handler; a forward-all domain's calls all go to its handler.
+
+## G. Events and faults
+
+Sources new in part G, read on 2026-12-07 with `pdftotext`: none new as documents. Re-read for events: the seL4 manual 17.0.0 (Chapters 4 to 6, §8.1); Engler et al. 1995 (pp. 7 to 10, 13); Kaashoek et al. 1997 (§5.1, §5.2, §9.1, §9.3); Xen 2003 (§2.1, §3.1 to §3.3); Hand 1999 (§6.3 to §6.5, §7.1); Baumann et al. 2009 (§4.5, §4.6, §5.2, §5.4); Anderson et al. 1992 (Table II). From `reference/text/`: `intel-sdm` 325462-093, `arm-arm` DDI 0487 M.d and `riscv-isa-manual` 20261127, for the counters guests can read. Operations are named, not numbered, as in part F.
+
+### G.1 What reaches a domain
+
+The options are those of *Calls, events and interrupt delivery* in [goals-and-hardware](goals-and-hardware.md#calls-events-and-interrupt-delivery): delivery by A (synchronous calls with protected control transfer), B (events and rings with a notify call) or C (polling); interrupts by a (the core turns them into events), b (direct to the guest, ruled out by [ADR 0004](../adr/0004-privilege-model.md)) or c (downloaded handlers). What each source delivers:
+
+- **Aegis** delivers four kinds of events: "exceptions, interrupts, protected control transfers, and address translations" (Engler et al. 1995, p. 8). Timer interrupts "denote the beginning and end of time slices" and go to separate start-of-slice and end-of-slice entry points (pp. 7, 8).
+- **Xok** gives "explicit notification of the beginning and the end of a time slice" (Kaashoek et al. 1997, §5.1, in B.4), and wakeup predicates, downloaded expressions the kernel evaluates "when an environment is about to be scheduled" (§5.1).
+- **Xen** sends notifications "by updating a bitmap of pending event types and, optionally, by calling an event handler specified by the guest OS" (Xen 2003, §2.1). Each guest "can program a pair of alarm timers", and "Timeouts are delivered using Xen's event mechanism" (§3.3.2).
+- **seL4**: "Interrupts are delivered as notifications"; the source is not delivered again until the driver calls `seL4_IRQHandler_Ack()`, which "informs the kernel that the userspace driver has finished processing the interrupt and the kernel can send further pending or new interrupts" (manual §8.1). Faults go to an exception handler, "delivered in such a way as to imitate a Call from the faulting thread" (§6.2).
+- **Nemesis** sends a memory fault "to the faulting domain" as an event; an event transmission "involves a few sanity checks followed by the increment of a 64-bit value" (Hand 1999, §6.3, §6.4).
+
+**Lean: seven event kinds**, *reasoning* unless cited:
+
+| Kind | Cause | Subject named in the record |
+|---|---|---|
+| **interrupt** | a source bound to this context (**bind interrupt**, G.4) fired | the interrupt source |
+| **timer** | this context's alarm (**set timer**, G.4) expired | none |
+| **slice start**, **slice end** | the core began, or took back, this context's slice (B.5, B.6) | the time grant |
+| **notify** | another domain's **notify** (H.3) raised a bit in this context's notify word; written only when the word goes from zero to non-zero (G.6) | none; the bits are in the word |
+| **fault** | this domain's own fault, if it handles its own (G.5) | **self** |
+| **child fault**, **child call** | a fault or an unrecognised call in a domain below, routed here (D.6, G.5) | the receiver's reference to that domain, or to its own child on the path (G.5) |
+| **revoked** | a unit of someone's revoke deleted a slot in this table (E.6) | the deleted slot's reference |
+
+A revocation request is a message between guests over a shared frame and a notify (E.2), not a core event, so it has no kind here.
+
+### G.2 Delivery: ring, upcall, polling
+
+The sources combine the three. Xen records the event and then, optionally, calls the guest's handler (§2.1), and the guest may hold the callback off (§3.1, G.3). Aegis dispatches an exception by saving "three scratch registers into an agreed-upon 'save area'", loading the cause, and jumping "to an application-specified program counter value" in user mode, in 18 instructions and 1.5 µs on a DECstation5000/125 (Engler et al. 1995, p. 8). seL4 notifications are polled or waited on: Wait blocks while the word is zero, Poll does not (manual §5.2). Barrelfish polls shared memory, and "a dispatcher awaiting messages on URPC channels will poll those channels for a short period before blocking" (Baumann et al. 2009, §4.6); with sleep and wake-up costing about 6000 cycles, polling for as long as that bounds the overhead at twice it (§5.2).
+
+**Lean: B with polling allowed, and a for interrupts.** *Reasoning:*
+
+1. The core writes every event as a record into the domain's **event queue**, a ring in a frame range the domain names (G.3).
+2. If the context's **upcall mask** is clear, the core then upcalls: it saves the interrupted registers in the queue frame, sets the mask, and enters the domain at its event entry point (G.3). If the mask is set, it records a pending flag and does not upcall (G.4).
+3. The domain may read the ring at any time without a crossing, which is polling, and may give up the core until an event arrives with **wait** (G.7).
+
+Interrupts are always taken by the core and become events (option a). Option b would need a guest to own the hardware interrupt, which ADR 0004 forbids. Option c is rejected on the Xok authors' own evidence: "Downloaded interrupt handlers are of questionable utility on exokernels", since their second benefit, "fast upcalls to unscheduled processes", "does not require downloading code, only an upcall mechanism" (Kaashoek et al. 1997, §9.3).
+
+Option A's synchronous transfer is part H's question.
+
+### G.3 The event queue and the event record
+
+**Set event queue** (*reasoning*, the lean): needs **self**, or the domain with **control**; a core index; a frame range with **read** and **write**, a byte offset, and a record count that is a power of two; an event entry point, a virtual address in the domain; and a flag word, whose one version-0 flag asks for the domain's own faults (G.5). It replaces any earlier queue for that context. The frame range is named by capability, not by pointer, so the core writes records through its own mapping and never takes a fault delivering one (F.7). It does a fixed amount of work, so it may be batched (F.6).
+
+**The queue frame**, version 0 (*reasoning*; sizes are leans, M3 may change them before M4):
+
+| Part | Size | Written by | Meaning |
+|---|---|---|---|
+| notify word | 8 bytes, first, so it is aligned for an atomic OR | core ORs bits in, guest swaps it to zero | the notify badges received (H.3) |
+| producer index | 4 bytes | core | count of records written, modulo 2^32 |
+| consumer index | 4 bytes | guest | count of records consumed; the core reads it once per delivery (F.7) and treats a value that makes the ring look over-full as "full" |
+| overflow mark | 4 bytes | core sets, guest clears | at least one record was dropped since the guest last cleared it (G.6) |
+| upcall mask | 4 bytes | guest; core sets it on upcall | non-zero: do not upcall (G.4) |
+| pending flag | 4 bytes | core sets, guest clears | an event arrived while the mask was set |
+| reserved | to 64 bytes | | zero |
+| upcall save area | per architecture | core | the registers of the context the last upcall interrupted |
+| masked save area | per architecture | core | the registers of a context preempted while masked (G.4) |
+| records | count × 128 bytes | core | the ring |
+
+Two save areas are needed because a slice can end while the upcall handler runs: if it reused the upcall save area, the core would overwrite the interrupted thread's registers before the handler had copied them out (*reasoning*). Aegis saves only three registers and leaves the rest to the handler (Engler et al. 1995, p. 8); Nemesis saves the full context, at 750 ns on its PC164 (Hand 1999, §7.1). The full save is the lean, because it lets the core take the CPU back without the guest's help (G.4).
+
+**The record**, 128 bytes, sixteen 64-bit words (*reasoning*):
+
+| Word | Field |
+|---|---|
+| 0 | kind (16 bits), core index (16 bits), flags (32 bits) |
+| 1 | sequence number, per context, incremented for every record including dropped ones, so a gap shows loss |
+| 2 | subject: a capability reference (slot and generation, F.3), or zero |
+| 3 | timestamp: the architecture's counter when the core wrote the record |
+| 4 to 15 | payload, by kind |
+
+The payloads that need the space:
+
+- **Fault** (own or child): the architecture-independent cause (page fault, alignment, illegal instruction, breakpoint, arithmetic), the faulting address, the program counter, the stack pointer and the raw syndrome (`ESR_EL1`, `scause` with `stval`, or the x86 error code). seL4's virtual memory fault message carries four words: program counter, address, whether it was an instruction fetch, and the status register (manual §6.2.7).
+- **Child call**: the program counter, the operation number and the six argument words, as F.2's call record. seL4 passes an unknown system call to the handler with the caller's registers, so that it "may, for example, emulate the system call" (manual §6.2.2, in D.1). With them in the record the handler needs no read context call, so D.2's two crossings hold.
+
+A child call needs eight payload words beyond a four-word header; a 64-byte record (F.6's batch entry size) would hold four, so 128 bytes is the smallest power of two that holds it. All other registers of a stopped child stay readable with read context (D.6).
+
+**The timestamp** is the raw counter, not a converted time, so the core does no division on the event path; its frequency goes in the boot information frame (C.4). *Reasoning:* a guest can then compare event times with the counter it reads itself, which each architecture lets the core allow: on x86_64 RDTSC runs at any privilege level when `CR4.TSD` is clear (`intel-sdm` 325462-093 Vol. 3A §2.5); on aarch64 `CNTKCTL_EL1.EL0VCTEN` controls EL0 reads of `CNTVCT_EL0` (`arm-arm` DDI 0487 M.d §D24.10.15); on riscv64 "U-mode may only access a counter if the corresponding bits in scounteren and mcounteren are both set" (`riscv-isa-manual` 20261127 Vol. II §4.1.5). `mcounteren` is the firmware's; whether OpenSBI sets its TM bit was not checked (*unverified*). A readable clock is also a timing source for side channels (part J), so whether a grant can withhold it is J's.
+
+### G.4 Deferring events without masking interrupts
+
+Under ADR 0004 a guest cannot mask hardware interrupts. The sources defer *delivery* instead. Xen: "A domain may explicitly defer event handling by setting a Xen-readable software flag: this is analogous to disabling interrupts on a real processor" (Xen 2003, §3.1). ExOS implements critical sections "by disabling software interrupts (e.g., time slice termination upcalls)", which "removes the need to communicate to manage a lock" (Kaashoek et al. 1997, §9.3). In Nemesis, until a thread is run "the application is said to be running within an activation handler", where "further activations are disallowed" (Hand 1999, §6.5).
+
+**Lean: the upcall mask**, a word in the queue frame (G.3). *Reasoning:*
+
+- The core **sets the mask** when it upcalls, so the handler is not re-entered.
+- While the mask is set, the core still **takes every hardware interrupt** (ADR 0004), writes the record, and sets the pending flag, but does not upcall.
+- **Clearing the mask** is the guest's: it clears the mask, then reads the pending flag; if set, it reads the ring. An event arriving between the two finds the mask clear and upcalls, so none is missed. No crossing is needed for either.
+- **The mask defers only the domain's own upcalls.** The core still takes the CPU at budget exhaustion (B.6); it saves a masked context into the masked save area and, at the domain's next slice, resumes it there directly with a slice start record pending, instead of upcalling. A domain that never clears its mask therefore delays only itself.
+
+**Closing B.6's open item.** Aegis lets the end-of-slice handler save its own context, so it must bound that time, recording overruns in "an excess time counter" and destroying an environment past a threshold (Engler et al. 1995, p. 7). Here the core saves the context itself at budget exhaustion, with no grace period, so no overrun can happen and no counter is needed (*reasoning*). The cost is the full save on every preemption, which a preemptive core pays anyway.
+
+**Bind interrupt and ack interrupt** (*reasoning*, the lean): **bind interrupt** needs an interrupt source with **use**, **self** or a domain with **control**, and a core index; it directs the source's events to that context's queue. The core masks the source at the controller when it fires, as seL4 does until the acknowledgement (manual §8.1), and **ack interrupt**, needing the same source with **use**, unmasks it. At most one interrupt record per source is outstanding, so a stuck line cannot fill the ring.
+
+**Set timer** (*reasoning*, the lean): one alarm per context, an absolute counter value, or zero to cancel; on expiry the core writes a timer record. The core multiplexes the alarms on the hardware timer it keeps (C.4), as Xen multiplexes guest alarm timers and expects guests "to maintain internal timer queues" (Xen 2003, §3.3.2). Keeping alarms ordered costs work that grows with the number of contexts on a core, and the structure that bounds it is M3's; one alarm per context bounds the count.
+
+### G.5 Faults, and where the handler resumes or destroys
+
+The sources disagree on who sees a fault first. Aegis "dispatches all hardware exceptions to applications (save for system calls)", which can "immediately resume execution without entering the kernel", provided "all exception state be available for user reconstruction" (Engler et al. 1995, p. 8). Nemesis dispatches all faults but TLB misses "directly to the faulting application in order to prevent QoS crosstalk", and "the kernel-part of fault handling is complete once the dispatch has occurred" (Hand 1999, §6.4). seL4 sends a fault to the thread's exception handler (manual §6.2). D.3 left the choice to this part.
+
+**Lean: a domain may handle its own faults first; otherwise D.6 routes them.** *Reasoning:*
+
+1. **Own delivery.** A fault in domain *D* is delivered to *D* itself as a **fault** record and an upcall if *D* asked for this with a flag to set event queue and its upcall mask is clear. It costs one crossing (the fault) plus *D*'s own map call if it needs one; the resumption is the guest's, from the upcall save area, with no crossing, as Aegis does.
+2. **Routed delivery.** Otherwise (no queue, the flag not set, or the mask set) the fault follows D.6's routing to the handler or the nearest ancestor that accepts child events. A fault with the mask set is a fault inside *D*'s own event handling, so *D* cannot take it; this includes an event entry point that is not mapped.
+3. **Unrecognised calls** always follow D.6 and F.8, never own delivery, since the reserved call range exists to reach the guest kernel.
+4. **What the record names.** Set handler (D.6) takes the domain capability that the handler holds to *D*, with **control**; the core keeps that reference and puts it in the child fault or child call record, so the handler can act on *D* at once. If that capability has since been deleted, the handler counts as not accepting. A receiver further up (D.6's "nearest ancestor above the handler") may hold no capability to *D*; it is given its reference to its own child on the path, and can stop, destroy or re-handle that subtree, but not repair *D* directly. This refines D.6; spike P5 does not model it.
+5. **Restart.** *D*'s context on that core stays stopped until the receiver acts, as D.6 says. The receiver resumes it in one batch (F.6): write context if it changes registers, map if it fixes a page, then resume. With the fault, that is D.2's two crossings. Or it destroys *D* (E.5), or resumes *D* at its event entry with a "blocked" record so that *D*'s own scheduler runs another thread (D.3).
+6. **No receiver.** As D.6: *D* is destroyed.
+
+Own delivery serves a guest that runs a library OS's paging, as ExOS does over Aegis (Engler et al. 1995, p. 8), and a guest kernel still controls its children's mappings (D.6), since a child can map only what it holds.
+
+### G.6 A full queue, and the overflow mark
+
+E.6 has the core set the queue's **overflow mark** when a revoked record does not fit, and the domain reread its table. The sources avoid overflow by keeping state, not a log. Xen's pending events are "stored in a per-domain bitmask" (Xen 2003, §3.1); seL4's notification is one word that Signal ORs the badge into (manual §5.1, §5.2); a Nemesis event increments "a 64-bit value" (Hand 1999, §6.3).
+
+**Lean: the ring is a hint; the core's state is the truth.** *Reasoning.* On a full ring the core drops the record, sets the overflow mark and the pending flag, and still upcalls if the mask is clear. It does a fixed amount of work and never waits. For each kind the state to reread is:
+
+| Kind | Where the truth is | Records outstanding at most |
+|---|---|---|
+| interrupt | the source stays masked until ack (G.4); **inspect** on the source reports it pending | one per bound source |
+| timer | the alarm reads zero once fired | one per context |
+| slice start, slice end | the domain is running, or is being upcalled | one of each per context |
+| notify | the notify word (G.3) | one, since a record is written only on the change from zero |
+| fault (own) | the upcall save area | one; a second fault is routed (G.5) |
+| child fault, child call | the child stays stopped; read context includes its stop reason | one per stopped child context |
+| revoked | the table (E.6) | at most *B* per step (E.3) |
+
+A guest that sizes its ring for its bound sources, children and expected revocations does not overflow; one that does, recovers by rereading.
+
+### G.7 Blocking, and the wait operation
+
+F.5 says no call blocks except yield and "part G's wait". B.7 recorded that a thread blocking on something the core does would need an upcall so its domain keeps the core, as scheduler activations' upcall "Scheduler activation has blocked" (Anderson et al. 1992, Table II).
+
+**Wait** (*reasoning*, the lean): needs nothing; optional arguments a notify capability and a word to raise in it (H.3). If the ring holds unread records, or the pending flag or notify word is set, it returns at once; otherwise the context gives up the core and becomes runnable again when an event is recorded for it, and is then upcalled or resumed. With a notify target, the notify happens first in the same call, which is seL4's `seL4_ReplyRecv`, which "exists mostly for efficiency reasons" to do in "a single kernel system call instead of two" (manual §2.2). The remaining budget in the period is kept; how the core picks the next grant to run is B.5's open scheduling algorithm.
+
+**No "blocked" upcall is needed.** Every core call returns (F.5), so a thread never waits inside the core. The two waits a domain does see are its own choice (wait, yield) or a fault: an own-delivered fault comes back to the domain's handler, whose scheduler can run another thread while it resolves it (G.5), which is the blocked upcall's purpose; a routed fault is D.3's case, served by the handler.
+
+### G.8 Against S1 to S4, role 2 and trusted roles A to D
+
+*Reasoning:*
+
+- **S1, kernel lab:** helps; one record format for every event, own-delivered faults for a library OS, routed faults for a microkernel guest's servers.
+- **S2, record and replay:** helps; each event is a record with a sequence number and timestamp written at one place in the core, so a recorder at that place sees every input a domain receives. Interrupt timing within a guest is set by where the core upcalled it, which a recorder must also capture.
+- **S3, fast server:** helps; a server can poll its ring and shared rings with no crossing (Barrelfish's lighttpd gained "mainly due to avoiding kernel-user crossings", Baumann et al. 2009, §5.4), and coalesced notifies cost one record per burst.
+- **S4, untrusted tenants:** helps; the mask defers only the domain's own upcalls, the core takes the CPU back regardless, and a full ring cannot make the core wait or lose state. A tenant learns the counter; whether that is withheld is part J's.
+- **Role 2:** each delivery is bounded work and touches only the target context's queue; delivery to a context on another core needs an interrupt between cores, which is part I's.
+- **Trusted roles A to D:** no effect.
+
+### G.9 Part G in one sentence each
+
+- **Delivery:** the core writes each event as a 128-byte record into the context's ring and upcalls it if its mask is clear; the domain may also poll the ring or wait.
+- **Deferring:** the upcall mask, set by the core on upcall and cleared by the guest, defers upcalls only; hardware interrupts are always taken by the core, and the CPU is taken back at budget exhaustion whatever the mask.
+- **Faults:** a domain that asked for it gets its own faults while unmasked; otherwise, and for every unrecognised call, D.6's routing applies, and the receiver resumes, restarts or destroys the stopped context.
+- **Overflow:** a dropped record sets the overflow mark, and the domain rereads the state, which the core always keeps: masked sources, the notify word, stopped children, its table.
+
+## H. Messages between domains
+
+Sources new in part H, read on 2026-12-07: none new as documents. Re-read for messages: the seL4 manual 17.0.0 (§2.2, Chapter 4, Chapter 5, §6.1.6); Engler et al. 1995 (pp. 8 to 10, 13); Kaashoek et al. 1997 (§5.2, §9.1); Xen 2003 (§3.2); Baumann et al. 2009 (§4.1, §4.3, §4.6); Blackham 2012 (§3.1, §3.3, §3.4).
+
+### H.1 The options
+
+H2 (spec §4.2) says the core multiplexes, protects and notifies, and what a guest can build safely from granted resources stays out of it, including messages over shared frames with a notify event. Its alternatives:
+
+- **H2: shared frames, notify and wait.** The core gives two domains a shared frame (C.7), a **notify** right on each other's domain capability, and **wait** (G.7); the message format, queueing and flow control are the guests'. Xen's I/O rings do this between a guest and a driver domain, with producer and consumer pointers in shared memory; they "decouple the production of requests or responses from the notification of the other party", and a domain can defer notification "by specifying a threshold number of responses" (Xen 2003, §3.2). ExOS pipes are "implemented using Xok's software regions, coupled with a 'directed yield' to the other party when it is required to do work" (Kaashoek et al. 1997, §5.2). Barrelfish's URPC sends cache-line-sized messages through shared memory and the receiver polls (Baumann et al. 2009, §4.6).
+- **A message call in the core (seL4, L4).** seL4 endpoints use "a rendezvous model and as such is synchronous and blocking" (manual §4.2). A message is a tag and message registers, the first in CPU registers and the rest in an IPC buffer; the tag's label "is not interpreted by the kernel and is passed unmodified as the first data payload of the message" (§4.1). Capabilities travel in a message if the sender's endpoint capability has Grant, and "The sender retains access to the sent capability" (§4.2.2). Call is "a standard Send operation atomically followed by a variant of Receive which waits for a Reply", and `seL4_ReplyRecv` replies and waits in one call (§2.2). A one-shot reply capability is guaranteed by the kernel never to block (§4.2.4).
+- **Threads scheduled by the core** (B.7's alternative 1). seL4 schedules threads "with 256 priority levels" (manual §6.1.6), and an endpoint "maintains a linked list of all threads waiting to send or receive a message" (Blackham 2012, §3.3). This is what lets a message call block one thread without stopping its address space.
+- **Protected control transfer** (exokernel), between the two: it "changes the program counter to an agreed-upon value in the callee, donates the current time slice to the callee's processor environment", is atomic, and does not overwrite "any application-visible register", so registers serve "as a temporary message buffer" (Engler et al. 1995, p. 9). It moves control, not a message object.
+
+### H.2 The test case: M4's typed message under H2
+
+ADR 0003 asks that two guests "exchange a typed message using only permissions they were given" ([ADR 0003](../adr/0003-goals-and-minimum-hardware.md)). Under H2, *reasoning*, counted from the design:
+
+**Setup**, done once by the initial domain *I*, in one batch (F.6): create domains *A* and *B* (D.6); retype a frame range from its memory and derive it into both tables with **read** and **write** (C.7, the common ancestor); derive a domain capability to *B* with only **notify** and badge 1 into *A*'s table, and one to *A* with badge 2 into *B*'s (H.3); bind nothing else. Each guest then sets its event queue (G.3) and maps the shared frame (**self**, F.3). *A* and *B* hold nothing that names the other's table or memory beyond these.
+
+**The message**, a guest convention in the shared frame: a sequence number, a type tag, a length and the payload. "Typed" is a convention in every option: seL4's label is not interpreted by the kernel either (manual §4.1).
+
+**One round trip**, one core:
+
+1. *A* writes the request into the frame, then calls **wait** with notify target *B*: one crossing. The core ORs *A*'s badge into *B*'s notify word, writes a notify record into *B*'s ring, makes *B* runnable, and stops *A* until an event arrives for it.
+2. The core runs *B* (if *B*'s grant has budget left, G.7), resuming its earlier wait or upcalling it. *B* swaps its notify word to zero, sees badge 1, and **copies the message into its own memory before checking it**: *A* can still write the frame, so *B* applies F.7's read-once rule itself. It checks the type tag and the length against what it expects, acts, and writes the reply.
+3. *B* calls **wait** with notify target *A*: one crossing. *A* runs and reads the reply.
+
+That is **2 crossings** per round trip, or **4** if notify and wait are separate calls. Nothing in it is a core message: the core moved a badge bit and a context switch.
+
+**Failure.** If *B* never answers, *A*'s wait does not return; *A* arms **set timer** (G.4) before waiting, and the timer record ends the wait. This meets the *Failure and restart* point that "call paths need a timeout or error return from the first version" ([goals-and-hardware](goals-and-hardware.md#failure-and-restart)). If *B* is destroyed, *A*'s notify capability to it is revoked and *A* gets a revoked record (E.6).
+
+### H.3 Notify
+
+**Notify** (*reasoning*, the lean): needs a domain capability with the **notify** right, and a core index (the context to notify; M4 has one core). The capability carries a **badge**, one word set by whoever derived it, as seL4's badge is "a data word chosen by the invoker of the mint operation" (manual §4.2.1). The core ORs the badge into the target context's notify word, as seL4's Signal "updates the notification word by bit-wise or-ing it with the badge" (§5.2); writes a notify record only if the word was zero (G.6); and makes the context runnable if it was waiting. It returns at once. A sender cannot choose its badge, and a capability derived from a badged one keeps the badge, as seL4's badged capabilities "cannot be unbadged, rebadged" (§4.2.1, §5.1); so a receiver tells senders apart by the deriver's choice; a sender in a loop sets bits already set and adds no records.
+
+It is a fixed amount of work with no queue: the target's own context is the only thing that waits on its word. seL4 notifications can have several threads waiting (manual §5.2), which needs a queue; under H3 there is one context per core (B.7), so none is needed.
+
+Notify carries no data (A.1). The badge is not a payload: the sender cannot change it.
+
+### H.4 The measures
+
+A crossing is an entry into the core and its return (B.7). Counts are from the designs (*reasoning*); figures are cited with their machine.
+
+| Measure | H2: shared frame, notify, wait | Message call in the core | Threads scheduled by the core |
+|---|---|---|---|
+| Crossings per M4 round trip, one core | 2 (notify combined with wait), 4 if separate | 2: Call, then the server's ReplyRecv (manual §2.2) | 2 with an endpoint as in the middle column; the threads add no crossing and save none |
+| Crossings per round trip, sender and receiver on two cores | 0 if both poll (Barrelfish's URPC, Baumann et al. 2009, §4.6); 2 plus an interrupt between cores to wake a waiting receiver (part I) | 2, plus an interrupt between cores (part I) | as the middle column |
+| Latency figures | DEC5000, 1995: ExOS shared-memory ping-pong with Aegis's directed yield, 5.7 µs each way (Engler et al. 1995, Table 8, p. 10); 2×2-core AMD Opteron 2220, 2.8 GHz (Baumann et al. 2009, §4.1): URPC between cores, 450 cycles (Table 3) | DEC5000, 1995: ExOS LRPC over protected control transfer, 6.3 µs round trip (Table 8, p. 10); same AMD: L4 IPC, 424 cycles, L4Ka::Pistachio of 2009-02-25 (Table 3, footnote 3) | same AMD: Barrelfish's own one-way LRPC, through a scheduler activation and its user-level thread scheduler, 757 cycles (§4.3, Table 1) |
+| Core object types added | none: notify is a right on the domain capability, the queue is the guest's frame | endpoint, reply object; message registers and an IPC buffer (manual §4.1, §4.2.4) | thread (TCB) and, with MCS, scheduling context (B.7) |
+| Core operations added | set event queue, notify, wait, set timer, bind interrupt, ack interrupt; all needed for events anyway (part G) | send, receive, call, reply-receive, capability transfer in a message (§4.2.2), plus part G's | thread create, configure, suspend, resume, priority, plus the middle column's |
+| Fit with F.5 and H3 | yes: no call blocks; wait gives up the core for the whole domain, as it asked | no: a rendezvous call blocks, and under H3 it would stop the domain's only context on that core (B.7) | yes, by making threads core objects, which reverses H3 |
+| Verification (goals-and-hardware §5) | every operation does fixed work; no queue of waiters | an endpoint's queue of waiting threads is unbounded, so its deletion needs a preemption point (Blackham 2012, §3.3), and so does badge removal (§3.4) | as the middle column, plus a scheduler over any number of threads; seL4 had to remove lazy scheduling because dequeuing blocked threads was unbounded and "it is not feasible or even meaningful to add a preemption point" there (§3.1) |
+
+**What the figures show.** On the DEC5000 a round trip by shared memory and directed yield was two one-way trips of 5.7 µs, about 11.4 µs, against 6.3 µs by protected control transfer (Engler et al. 1995, Table 8). Both ran over Aegis's directed yield or transfer, which donates "the remainder of a process' current time slice to another (specific) process" (p. 13); protected control transfers "are treated as a special case for efficiency" on their own system call path (p. 8), 30 instructions (p. 9). *Reasoning:* the gap is the fast path into the callee, not the message copy, and H2's combined notify-and-wait can take such a path in M3. On the Opteron, URPC between cores was within 7% of L4's in-core IPC, and "inter-core messages are cheaper than intra-core context switches in direct cost" (Baumann et al. 2009, §4.6). None of these is this project's machine; M4 measures its own.
+
+**Latency open item.** Under H2 the receiver runs on its own time grant, so a reply waits if *B* has used its budget for the period. seL4's MCS lends the caller's scheduling context to a passive server (manual §6.1.11, in C.6) and the exokernel's transfer donates the slice (Engler et al. 1995, p. 9). Directed yield and time donation are deferred (H.5). *Reasoning:* M4 needs only that the message arrives, not a bound on when.
+
+### H.5 What the core admits, and why guests cannot provide it
+
+For each abstraction the core keeps under H2 (spec 014-R5), *reasoning* from the cited sources:
+
+| Abstraction | Why a guest cannot provide it safely |
+|---|---|
+| **Event delivery** (the record, the upcall, the mask) | Only the core takes traps and interrupts: a guest runs with interrupts unmasked and cannot mask them ([ADR 0004](../adr/0004-privilege-model.md)), and entering a domain at its entry point is a privileged switch of address space. A guest could poll for its own state, but not learn of a fault or a slice end it did not cause. |
+| **Notify and wait** | On one core, a domain that is not running cannot read shared memory; only the core can make it run. Xok's authors note that fast "upcalls to unscheduled processes" need "only an upcall mechanism" (Kaashoek et al. 1997, §9.3), but the mechanism must be the core's. Barrelfish's dispatchers poll, then block and ask their monitor "to be notified when messages arrive" (Baumann et al. 2009, §4.6); here no guest can wake another without the core. |
+| **One alarm per context** | The core keeps the hardware timer (C.4). A guest timer service could serve other guests through notify, but would itself need a wake-up at a time it chooses. Xen gives each guest alarms and leaves the timer queues to guests (Xen 2003, §3.3.2); one alarm per context is the same split. |
+| **Bind and ack interrupt** | The interrupt controller is shared by all sources; masking one is a controller register write that the core holds (C.4). Mapping the controller into a guest would let it mask or steal every source. |
+
+**Not admitted** (*reasoning*):
+
+- **A message call, endpoints and message copying.** The shared frame carries the data, and a guest copies it once (H.2). The call would block against F.5 and H3, and add unbounded queues (H.4).
+- **Capability transfer in a message.** Derive with a destination table and the insert window does it without a message (C.7, F.3).
+- **Threads and priorities.** H3 (B.7).
+- **Directed yield and time donation.** A guest cannot provide them, since only the core switches domains and accounts time (C.6). Xok's authors found "time slices, initiation/termination upcalls, and directed yields" valuable, including for "two applications communicating through a shared message queue" to "yield to each other" (Kaashoek et al. 1997, §9.1). They are deferred, not rejected: M4 does not need them, and adding an optional target to wait later breaks no guest (criterion 3).
+
+### H.6 Against S1 to S4, role 2 and trusted roles A to D
+
+*Reasoning:*
+
+- **S1, kernel lab:** helps; a microkernel guest builds its own IPC (synchronous, asynchronous, typed or not) over frames and notify, and two different guests can use two different protocols. A guest that wants seL4-style IPC implements it in its own domain tree.
+- **S2, record and replay:** helps; the only core inputs are notify records and wake-ups. Data written to a shared frame by another domain is an input the recorder must capture as memory, which a message call would have shown at the trap boundary instead.
+- **S3, fast server:** neutral to helps; 2 crossings per round trip on one core as with a message call, 0 across cores by polling, and Xen-style rings batch many requests per notify (§3.2). The cost is the latency open item (H.4).
+- **S4, untrusted tenants:** helps; a tenant reaches another only through a frame and a notify right it was given; a notify flood costs one record; the receiver validates a copy. The risk is a receiver that reads the shared frame twice, which is the guest's bug, not the core's.
+- **Role 2:** fixed work per operation and no queues serve verification; across cores, wake-ups need part I's interrupts.
+- **Trusted roles A to D:** no effect.
+
+### H.7 Verdict
+
+The evidence supports **H2** for messages: the core holds event delivery, notify, wait, one alarm per context and interrupt binding, and no message call, endpoint or core-scheduled thread.
+
+- *Criterion 1:* none of the three options rules out a role-2 goal, a scenario or an M4 demonstration; seL4-style IPC remains buildable by a guest (H.6).
+- *Criterion 2:* M4's typed message needs only C.7's shared frame and H.3's notify and wait (H.2), all of which part G needs anyway.
+- *Criterion 3:* adding a message call or time donation later breaks no guest; removing one would. The lean is the reversible side.
+- *Criterion 4:* 2 crossings per round trip, as seL4's Call and ReplyRecv, if notify is combined with wait; 0 across cores by polling. The measured gap between shared memory with yield and a protected control transfer on Aegis (H.4) is a fast-path question for M3, not a reason for a message object.
+- *Criterion 5:* no new object type; every operation does fixed work with no queue of waiters, whereas endpoints needed preemption points in seL4 (Blackham 2012, §3.3, §3.4).
+- *Criterion 6:* *share a frame, notify, wait* is three steps a learner can follow.
+
+**Recorded costs:** a receiver that has used its budget delays the reply until its next period (H.4); every guest must copy before validating (H.2). Both are M4's to measure.
+
+### H.8 Part H in one sentence each
+
+- **Message:** two domains exchange a typed message by writing it into a frame they both hold and calling wait with a notify target, 2 crossings per round trip, the receiver copying the message before checking its type and length.
+- **Notify:** ORs the badge its deriver chose into the target context's notify word, writes one record when the word becomes non-zero, and makes the target runnable, with no queue.
+- **Admitted:** event delivery, notify and wait, one alarm per context, and interrupt binding are in the core because no guest can wake, interrupt or enter another domain; message calls, endpoints, core threads and time donation are not.

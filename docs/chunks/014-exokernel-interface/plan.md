@@ -130,7 +130,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 7: Note, events, faults and messages; H2 (R1, R5)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/exokernel-interface.md`
 - **Test first:** as step 1, for parts G and H and H2's measures.
 - **Change:**
