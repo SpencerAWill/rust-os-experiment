@@ -26,7 +26,7 @@ Status: Living (2026-12-06). Which of the `unsafe` policy's checks run on this M
 cd spikes/testing
 cargo test --lib                 # host unit tests
 cargo clippy --lib --locked      # the lint gate
-cargo +nightly-2026-11-12 miri test --lib   # needs the miri component; see below
+cargo +nightly-2026-11-12 miri test --lib   # needs the miri and rust-src components; see the first bullet below
 cargo xtask spike check          # from the repository root: builds and runs cargo deny
 cargo xtask spike run testing    # from the repository root: the six QEMU exit runs
 ```
@@ -48,6 +48,7 @@ QEMU 11.1.3 on an Apple M4 Pro, TCG only, 2026-12-06. Commands and full output s
 - aarch64: PSCI over `hvc` works for a guest entered at EL1 (version 1.1). `SYSTEM_OFF` has no status argument, so there is no failure code without semihosting; the fail run differs from the pass run only by the missing marker.
 - riscv64 `-bios none`: the test finisher takes a pass (`0x5555`) and a fail (`(1 << 16) | 0x3333`) word.
 - riscv64 `-bios default`: OpenSBI v1.8.1 lists the `srst` extension and SRST shutdown ends the machine; reason 1 (system failure) is passed, whether OpenSBI turns it into a status is not observed. OpenSBI's own region table shows the finisher page (`0x10_0000`) as S/U read-write, so S-mode may reach it; not tried.
+- Host checks: `cargo test --lib` (4 passed), clippy with `undocumented_unsafe_blocks` denied, and Miri (`nightly-2026-11-12`, 4 passed, no undefined behaviour) pass on the lib. Miri needs the `miri` and `rust-src` components and builds its sysroot, which needs network access to crates.io; the sandbox blocks that, so run it with the `!` prefix. Kani is not installed (the sandbox blocks its install) and is unverified.
 - Not measured, so unverified: QEMU's own exit status for any run (the runner kills QEMU on the marker and returns only whether it was seen; M2's build-and-run tooling chunk owns that), and HVF (aarch64 only, not run).
 
 ## What the entry code does not set up
