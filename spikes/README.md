@@ -1,6 +1,6 @@
 # spikes/
 
-Status: Living (2026-11-28). Throwaway code that answers a research question by running it.
+Status: Living (2026-12-06). Throwaway code that answers a research question by running it.
 
 ## When this applies
 

@@ -1,6 +1,6 @@
 # docs/research/
 
-Status: Living (2026-11-17). Research notes: what was surveyed, what it suggests, and what is still open. **Not decisions**: decisions are ADRs in [`../adr/`](../adr/README.md).
+Status: Living (2026-12-06). Research notes: what was surveyed, what it suggests, and what is still open. **Not decisions**: decisions are ADRs in [`../adr/`](../adr/README.md).
 
 ## When this applies
 
