@@ -188,6 +188,14 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-07 lesson? the state compiled code expects at an asynchronous entry point comes from the ABI's section on asynchronous transfers (AAPCS64 6.6.10), not only its call registers.
 - 2026-12-07 lesson? when a round adds a field to a layout a guest writes, re-check every validation rule that names that layout's fields.
 - 2026-12-07 done round 8 docs and sources reviewers read F.2's "changed registers are a superset" bullet (note ~497) against the fixed RCX and R11 values and found it consistent: a guest that treats them as changed is still correct.
+- 2026-12-07 done review round 8 at `5fcec57`: docs 0 blockers, 4 should-fix, 5 nits (main-session fixes at `0020106`); sources 0/6/3 (ADR and README fixes at `0020106`, one note finding); conditional 1/2/6. The blocker: copies of a domain capability in other tables survived the domain's destruction, so a notify through one wrote to a freed object.
+- 2026-12-07 done review round 8 fixes in the note and the ADR at `f74de43`: destroy revokes the domain's original capability first (every copy deleted, its holders told), every call that would add a slot or record to a domain being destroyed fails with *being destroyed*, the publish-point wording says "after it has consumed any outstanding notify record", every core write to a queue frame takes the per-queue serialisation and rechecks the binding, a set event queue for the same context replaces, RCX and R11 are fixed on every entry path, the IRET alternative is for write context only, and a fallback destruction stops after its last grant (an ancestor pays for the rest).
+- 2026-12-07 decision destruction also takes a context's alarms out of the core's alarm structure when it frees the domain object (the researcher added it unprompted; without it a freed domain's alarm stays in the structure).
+- 2026-12-07 surprise round 8 found a second blocker in the destroy design (copies of the domain capability), one round after the first (records in another domain's slot); both came from asking what a destroy leaves pointing at freed memory. Left open and listed in ADR 0007: what a fault does when its handler is being destroyed.
+- 2026-12-07 lesson? when a step frees an object, list every place a reference to it can live (copies in other tables, core alarm lists, cross-core pending work) and check each.
+- 2026-12-07 lesson? a serialisation rule stated for one path names every write to the same memory (upcall, return from upcall, preemption).
+- 2026-12-07 lesson? when an ADR row condenses a note's table row, diff each row's error list and promise clauses against the note after every fix round (docs-5; three round 8 findings were clauses the ADR's rows dropped).
+- 2026-12-07 lesson? a stepped sequence paid for by a resource it deletes says what pays for the units after that deletion.
 
 ## Metrics
 
