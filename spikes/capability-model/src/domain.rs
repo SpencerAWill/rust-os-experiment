@@ -22,6 +22,8 @@ pub enum DomainError {
     Full,
     /// The supplied memory cannot hold the domain object.
     Memory(MemError),
+    /// The new domain would be deeper than `MAX_DOMAIN_DEPTH` (note D.6).
+    TooDeep,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -77,7 +79,8 @@ impl<'a> Domains<'a> {
     }
 
     /// Creates a domain, charging `DOMAIN_COST` to `mem`; it fails, changing nothing, without
-    /// space. `accepts` says whether it takes its descendants' faults.
+    /// space or past `MAX_DOMAIN_DEPTH`, so routing always reaches the root. `accepts` says whether
+    /// it takes its descendants' faults.
     pub fn create(
         &mut self,
         parent: Option<DomainId>,
@@ -86,6 +89,9 @@ impl<'a> Domains<'a> {
     ) -> Result<DomainId, DomainError> {
         if let Some(p) = parent {
             self.get(p)?;
+            if self.depth(p) >= MAX_DOMAIN_DEPTH {
+                return Err(DomainError::TooDeep);
+            }
         }
         let i = self
             .slots
@@ -102,6 +108,17 @@ impl<'a> Domains<'a> {
             object: Some(object),
         };
         Ok(DomainId(i as u8))
+    }
+
+    /// Ancestors above `d`; `create` keeps it within `MAX_DOMAIN_DEPTH`.
+    fn depth(&self, d: DomainId) -> u32 {
+        let mut n = 0;
+        let mut cur = &self.slots[d.0 as usize];
+        while cur.parent != NONE && n <= MAX_DOMAIN_DEPTH {
+            cur = &self.slots[cur.parent as usize];
+            n += 1;
+        }
+        n
     }
 
     /// The handler for a fault in `d`: the nearest ancestor that accepts child events, looking
@@ -160,9 +177,15 @@ mod tests {
     use std::{vec, vec::Vec};
 
     type Route = fn(&Domains, DomainId) -> Option<DomainId>;
+    type Create = for<'a, 'b, 'c> fn(
+        &'a mut Domains<'b>,
+        Option<DomainId>,
+        bool,
+        &'c mut Memory,
+    ) -> Result<DomainId, DomainError>;
 
-    /// Reference for P5, without the depth limit (trees here are shallower than it): the nearest
-    /// strict ancestor that accepts.
+    /// Reference for P5, without the depth limit (`create` keeps every tree within it): the
+    /// nearest strict ancestor that accepts.
     fn expected(par: &[Option<usize>], acc: &[bool], d: usize) -> Option<usize> {
         let mut cur = par[d];
         while let Some(p) = cur {
@@ -174,9 +197,28 @@ mod tests {
         None
     }
 
-    /// P5, for `route`, over every tree of up to 4 domains and every choice of which accept.
-    fn p5_holds(route: Route) -> bool {
-        for n in 1..=4usize {
+    /// `create` without the depth check: what the check is tested against.
+    fn broken_create_without_depth_check(
+        ds: &mut Domains,
+        parent: Option<DomainId>,
+        accepts: bool,
+        mem: &mut Memory,
+    ) -> Result<DomainId, DomainError> {
+        let i = ds.slots.iter().position(|s| s.object.is_none()).unwrap();
+        let object = mem.create(DOMAIN_COST).map_err(DomainError::Memory)?;
+        ds.slots[i] = Domain {
+            parent: parent.map_or(NONE, |p| p.0),
+            accepts,
+            object: Some(object),
+        };
+        Ok(DomainId(i as u8))
+    }
+
+    /// P5, for `route` and `create`, over every tree of up to 6 domains (deep enough to pass the
+    /// limit) and every choice of which accept: each domain `create` allows is routed to the
+    /// nearest accepting ancestor, so no fault destroys a domain whose ancestor accepts.
+    fn p5_holds(route: Route, create: Create) -> bool {
+        for n in 1..=MAX_DOMAIN_DEPTH as usize + 2 {
             let mut trees: Vec<Vec<Option<usize>>> = vec![vec![]];
             for i in 0..n {
                 trees = trees
@@ -196,13 +238,20 @@ mod tests {
                     let mut slots: Vec<Domain> = (0..n).map(|_| Domain::EMPTY).collect();
                     let mut ds = Domains::new(&mut slots);
                     let mut mem = Memory::new(64);
+                    let mut ids: Vec<Option<DomainId>> = vec![];
                     for i in 0..n {
-                        let p = par[i].map(|p| DomainId(p as u8));
-                        ds.create(p, acc[i], &mut mem).unwrap();
+                        let id = match par[i] {
+                            None => create(&mut ds, None, acc[i], &mut mem).ok(),
+                            Some(p) => {
+                                ids[p].and_then(|p| create(&mut ds, Some(p), acc[i], &mut mem).ok())
+                            }
+                        };
+                        ids.push(id);
                     }
                     for d in 0..n {
-                        let want = expected(par, &acc, d).map(|p| DomainId(p as u8));
-                        if route(&ds, DomainId(d as u8)) != want {
+                        let Some(id) = ids[d] else { continue };
+                        let want = expected(par, &acc, d).map(|p| ids[p].unwrap());
+                        if route(&ds, id) != want {
                             return false;
                         }
                     }
@@ -214,14 +263,26 @@ mod tests {
 
     #[test]
     fn p5_fault_goes_to_the_nearest_accepting_ancestor() {
-        assert!(p5_holds(|ds, d| ds.route(d)));
+        assert!(p5_holds(
+            |ds, d| ds.route(d),
+            |ds, p, a, m| ds.create(p, a, m)
+        ));
     }
 
     #[test]
     fn p5_broken_routing_that_skips_the_nearest_handler_is_rejected() {
         let broken: Route = |ds, d| ds.parent(d).and_then(|p| ds.route(p));
-        assert!(!p5_holds(broken));
+        assert!(!p5_holds(broken, |ds, p, a, m| ds.create(p, a, m)));
         std::println!("P5 broken variant (skips the nearest handler): rejected");
+    }
+
+    #[test]
+    fn p5_create_without_the_depth_check_is_rejected() {
+        assert!(!p5_holds(
+            |ds, d| ds.route(d),
+            broken_create_without_depth_check
+        ));
+        std::println!("P5 broken variant (create skips the depth check): rejected");
     }
 
     #[test]
@@ -255,18 +316,23 @@ mod tests {
     }
 
     #[test]
-    fn p5_routing_stops_at_the_depth_limit() {
+    fn p5_create_past_the_depth_limit_is_refused_so_routing_reaches_the_root() {
         let n = MAX_DOMAIN_DEPTH as usize + 2;
         let mut slots: Vec<Domain> = (0..n).map(|_| Domain::EMPTY).collect();
         let mut ds = Domains::new(&mut slots);
         let mut mem = Memory::new(64);
         let mut prev = ds.create(None, true, &mut mem).unwrap();
         let mut ids = vec![prev];
-        for _ in 1..n {
+        for _ in 0..MAX_DOMAIN_DEPTH {
             prev = ds.create(Some(prev), false, &mut mem).unwrap();
             ids.push(prev);
         }
-        assert_eq!(ds.route(ids[MAX_DOMAIN_DEPTH as usize]), Some(ids[0]));
-        assert_eq!(ds.route(ids[MAX_DOMAIN_DEPTH as usize + 1]), None);
+        let free = mem.free();
+        assert_eq!(
+            ds.create(Some(prev), false, &mut mem),
+            Err(DomainError::TooDeep)
+        );
+        assert_eq!(mem.free(), free);
+        assert_eq!(ds.route(prev), Some(ids[0]));
     }
 }

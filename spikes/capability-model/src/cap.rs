@@ -30,8 +30,8 @@ pub enum CapError {
     Rights,
     /// No empty slot.
     Full,
-    /// A revoke of the source or of an ancestor of it is unfinished (note E.4), or the target of
-    /// an unfinished revoke was deleted (note E.3).
+    /// A revoke of the source or of an ancestor of it is unfinished (note E.4), or a delete named
+    /// the target of an unfinished revoke (note E.3).
     Revoking,
     /// The derivation would be deeper than `MAX_DERIVE_DEPTH`.
     TooDeep,

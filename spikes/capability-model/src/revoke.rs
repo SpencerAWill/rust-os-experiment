@@ -152,6 +152,7 @@ mod tests {
                 Op::Delete(s) => {
                     let id = self.map[s as usize];
                     let target = matches!((self.active, id), (Some((x, ..)), Some(i)) if x == i);
+                    // The reference model mirrors the refused delete of the revoke target (E.4).
                     match self.t.delete(CapRef(s)) {
                         Ok(()) => {
                             self.mask |= if target { P2 } else { 0 };
@@ -213,7 +214,7 @@ mod tests {
         }
 
         fn same_as_model(&self) -> bool {
-            let live = |c: usize| self.map.iter().any(|&i| i == Some(c));
+            let live = |c: usize| self.map.contains(&Some(c));
             (0..self.m.par.len()).all(|c| self.m.alive[c] == live(c))
                 && self.map.iter().enumerate().all(|(i, id)| match id {
                     Some(id) => {
@@ -301,7 +302,8 @@ mod tests {
         t.revoke_step(c, u32::MAX)
     }
 
-    /// Deletes only the descendants present at its first step and never marks the target.
+    /// Deletes only the descendants present at its first step. It never marks the target, so
+    /// derives below it are allowed.
     fn broken_skips_later_derives()
     -> impl FnMut(&mut CapTable, CapRef, u32) -> Result<Progress, CapError> {
         let mut left: Option<u32> = None;

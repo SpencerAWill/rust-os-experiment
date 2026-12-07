@@ -40,17 +40,18 @@ QEMU 11.1.3 on an Apple M4 Pro, TCG only, 2026-12-07. Output is in the [chunk lo
 
 | Run | QEMU arguments | Result |
 |---|---|---|
-| host tests | `cargo test --lib` | 18 tests pass: properties P1 to P6, each with a broken variant that the check rejects |
+| host tests | `cargo test --lib` | 19 tests pass: properties P1 to P6, each with a broken variant that the check rejects |
 | `aarch64-scenario` | `-M virt -cpu max -accel tcg` | 16 checks `ok`, `result: all checks passed`, `SPIKE DONE`; runner `ok` |
 | `riscv64-scenario` | `-M virt -cpu rv64,h=false -bios none -accel tcg` | the same lines; runner `ok` |
 
-The scenario creates two domains from an 8-unit memory supply (a third fails for lack of memory), derives a four-capability tree, revokes its root three descendants at a time of one (two `More`, then `Done`), and routes a fault (child to its accepting parent; the parent, with no handler, is destroyed and its memory returns). With one check edited to be wrong, the run printed `check ... FAIL`, no `SPIKE DONE`, and the runner reported `FAIL` on both architectures.
+The scenario creates two domains from an 8-unit memory supply (a third fails for lack of memory), derives a four-capability tree, revokes the root's three descendants one per step (two `More`, then `Done`), and routes a fault (child to its accepting parent; the parent, with no handler, is destroyed and its memory returns). With one check edited to be wrong, the run printed `check ... FAIL`, no `SPIKE DONE`, and the runner reported `FAIL` on both architectures.
 
 What this adds over the host tests: the library builds for both targets with no allocator, runs with no panic on these inputs, and the same results appear on both architectures. It adds no semantics.
 
 ## Not modelled
 
 - Cores and concurrency: one core or hart; no locks, no races between a revoke and another call.
+- Objects are not bound to their supplier: `fault` with the wrong `Memory` loses the units (the `.min(self.total)` clamp hides it).
 - Real page tables: memory is a count of units, not addresses; the MMU is off in both runs.
 - Timing: "bounded" means a count of steps, not a cycle count; nothing is measured.
 - Carved amounts (memory ranges and time grants as capability payloads, note C.8) are not modelled.

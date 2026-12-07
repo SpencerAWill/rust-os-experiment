@@ -28,8 +28,8 @@ use aarch64 as arch;
 use riscv64 as arch;
 
 use capability_model::{
-    CapError, CapRef, CapTable, Delivery, Domain, DomainError, Domains, MemError, Memory,
-    Progress, Rights, Slot,
+    CapError, CapRef, CapTable, Delivery, Domain, DomainError, Domains, MemError, Memory, Progress,
+    Rights, Slot,
 };
 use guest::put_str;
 
@@ -79,11 +79,19 @@ fn scenario() -> bool {
         "derive-widening-refused",
         caps.derive(leaf, Rights(0b11)) == Err(CapError::Rights),
     );
-    check(&mut all, "leaf-parent-is-mid", caps.parent(leaf) == Some(mid));
+    check(
+        &mut all,
+        "leaf-parent-is-mid",
+        caps.parent(leaf) == Some(mid),
+    );
 
     // Three descendants at one per step: two steps report More, the third Done.
     let step1 = caps.revoke_step(root, 1);
-    check(&mut all, "revoke-step-1-more", step1 == Ok(Progress::More(1)));
+    check(
+        &mut all,
+        "revoke-step-1-more",
+        step1 == Ok(Progress::More(1)),
+    );
     check(&mut all, "revoke-marks-root", caps.is_revoking(root));
     check(
         &mut all,
@@ -91,9 +99,17 @@ fn scenario() -> bool {
         caps.derive(root, Rights(1)) == Err(CapError::Revoking),
     );
     let step2 = caps.revoke_step(root, 1);
-    check(&mut all, "revoke-step-2-more", step2 == Ok(Progress::More(1)));
+    check(
+        &mut all,
+        "revoke-step-2-more",
+        step2 == Ok(Progress::More(1)),
+    );
     let step3 = caps.revoke_step(root, 1);
-    check(&mut all, "revoke-step-3-done", step3 == Ok(Progress::Done(1)));
+    check(
+        &mut all,
+        "revoke-step-3-done",
+        step3 == Ok(Progress::Done(1)),
+    );
     check(
         &mut all,
         "revoke-leaves-root-only",
