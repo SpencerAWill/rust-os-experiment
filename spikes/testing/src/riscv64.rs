@@ -10,9 +10,15 @@
 //! FP; no trap vector (`mtvec`/`stvec` are not written, a trap hangs); no MMU (`satp` 0);
 //! `.bss` is not zeroed (QEMU's loader zero-fills it); the H extension is off in every run.
 //! Whether S-mode can reach the finisher under OpenSBI is not tried.
+//!
+//! `describe` returns true only if the state is the expected one: `finisher`, `a0` equals
+//! `mhartid` (the read succeeded, so the run is in M-mode); `srst`, the probe call succeeded
+//! (error 0) and reports the extension present (nonzero).
 
-use crate::{halt, put_hex, put_str};
+use crate::guest::{put_hex, put_str};
 use core::arch::{asm, global_asm};
+#[cfg(feature = "finisher")]
+use testing::mmio::WordReg;
 
 #[cfg(feature = "finisher")]
 macro_rules! status_csr {
@@ -56,7 +62,8 @@ fn sbi(eid: u64, fid: u64, a0: u64, a1: u64) -> (u64, u64) {
 }
 
 #[cfg(feature = "finisher")]
-pub fn describe(hartid: u64) {
+/// Prints the state read and returns whether it is the expected one.
+pub fn describe(hartid: u64) -> bool {
     let mhartid: u64;
     // SAFETY: the run is entered in M-mode (`-bios none`), where `mhartid` is readable.
     unsafe { asm!("csrr {}, mhartid", out(reg) mhartid, options(nomem, nostack)) };
@@ -65,10 +72,12 @@ pub fn describe(hartid: u64) {
     put_str(" mhartid=");
     put_hex(mhartid);
     put_str("\n");
+    hartid == mhartid
 }
 
 #[cfg(not(feature = "finisher"))]
-pub fn describe(hartid: u64) {
+/// Prints the state read and returns whether it is the expected one.
+pub fn describe(hartid: u64) -> bool {
     // Base extension (0x10), function 3: probe an extension.
     let (err, val) = sbi(0x10, 3, 0x5352_5354, 0);
     put_str("arch=riscv64 mech=sbi-srst mode=S a0=");
@@ -78,15 +87,17 @@ pub fn describe(hartid: u64) {
     put_str(" probe_srst=");
     put_hex(val);
     put_str("\n");
+    err == 0 && val != 0
 }
 
-/// Ends the machine with a pass or a fail. Returns only if the call failed.
+/// Asks the machine to end with a pass or a fail. On `virt` it does not return; if it does, the
+/// caller reports it (`srst` also prints the SBI error).
 pub fn exit(ok: bool) {
     #[cfg(feature = "finisher")]
     {
         let word: u32 = if ok { 0x5555 } else { (1 << 16) | 0x3333 };
         // SAFETY: 0x10_0000 is the test finisher of `virt`, a 32-bit register.
-        unsafe { core::ptr::write_volatile(0x10_0000 as *mut u32, word) };
+        unsafe { WordReg::new(0x10_0000 as *mut u32) }.write(word);
     }
     #[cfg(not(feature = "finisher"))]
     {
@@ -95,5 +106,4 @@ pub fn exit(ok: bool) {
         put_hex(err);
         put_str("\n");
     }
-    halt()
 }

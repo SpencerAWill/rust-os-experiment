@@ -9,16 +9,16 @@ Status: Living (2026-12-06). Which of the `unsafe` policy's checks run on this M
 
 ## Contents
 
-- `Cargo.toml`: the package, a clippy lint table (`undocumented_unsafe_blocks` denied), the features (`psci`, `finisher`, `srst` name the exit mechanism, `fail` withholds the marker and takes the failure exit) and the six runs.
+- `Cargo.toml`: the package, a lint table (`unsafe_op_in_unsafe_fn` and clippy's `undocumented_unsafe_blocks` denied), the features (`psci`, `finisher`, `srst` name the exit mechanism, `fail` withholds the marker and takes the failure exit) and the six runs.
 - `Cargo.lock`: committed; no dependencies.
 - `build.rs`: picks the linker script from the target and the `finisher` feature.
 - `link-aarch64.ld`: aarch64 at `0x4020_0000`; one load segment with the 16 KiB stack inside it.
 - `link-riscv64.ld`: riscv64 at `0x8020_0000`, where OpenSBI jumps (`srst` runs); same layout.
 - `link-riscv64-nobios.ld`: riscv64 at `0x8000_0000`, the start of RAM (`finisher` runs, `-bios none`); same layout.
-- `src/lib.rs`: `no_std` library; denies `clippy::undocumented_unsafe_blocks` crate-wide.
+- `src/lib.rs`: `no_std` library; `#![deny(unsafe_code)]` at the root, `#[allow(unsafe_code)]` on `mmio` only, and `clippy::undocumented_unsafe_blocks` denied crate-wide.
 - `src/ring.rs`: safe logic (a byte ring and a hex formatter), `#![forbid(unsafe_code)]`, with unit tests.
-- `src/mmio.rs`: the one library module with `unsafe` (a volatile byte register), each block with a `// SAFETY:` comment, with a unit test. The booted `bin` writes the serial port through it.
-- `src/main.rs`, `src/aarch64.rs`, `src/riscv64.rs`: the `bin`: serial output, entry code, the state read and the exit call. The `unsafe` in the arch files (inline assembly, the finisher write) is in the bin, not confined to `mmio.rs`; each block has a `SAFETY` comment.
+- `src/mmio.rs`: the one library module with `unsafe` (volatile byte and 32-bit registers), each block with a `// SAFETY:` comment, with a unit test. The booted `bin` writes the serial port through it.
+- `src/main.rs`, `src/guest.rs`, `src/aarch64.rs`, `src/riscv64.rs`: the `bin`: entry code, the state read and the exit call. `unsafe` is confined as [ADR 0006](../../docs/adr/0006-test-strategy-and-unsafe-policy.md) rule 2 says: `deny(unsafe_code)` at the root of `main.rs` (which holds none), `#[allow(unsafe_code)]` on `guest` (serial output, `halt`, `entry_rust`) and the two arch modules (inline assembly, `global_asm!`); each block has a `SAFETY` comment. A scratch copy with an `unsafe` block added outside an allowed module fails `cargo clippy` with `usage of an unsafe block` (chunk log).
 
 ## How to run
 
@@ -46,10 +46,11 @@ QEMU 11.1.3 on an Apple M4 Pro, TCG only, 2026-12-06. Commands and full output s
 
 - A failure run's `FAIL` comes in well under a second, not at the 20 s deadline: the machine ended on its own (the placeholder stub, which cannot exit, took its whole deadline). The runner's message says "within 20 s" for end of input too.
 - aarch64: PSCI over `hvc` works for a guest entered at EL1 (version 1.1). `SYSTEM_OFF` has no status argument, so there is no failure code without semihosting; the fail run differs from the pass run only by the missing marker.
-- riscv64 `-bios none`: the test finisher takes a pass (`0x5555`) and a fail (`(1 << 16) | 0x3333`) word.
+- riscv64 `-bios none`: the guest writes the test finisher a pass (`0x5555`) or a fail (`(1 << 16) | 0x3333`) word; the `-ok` run shows the guest read M-mode state, not that the pass exit works (its exit status was measured by hand, below).
 - riscv64 `-bios default`: OpenSBI v1.8.1 lists the `srst` extension and SRST shutdown ends the machine; reason 1 (system failure) is passed, whether OpenSBI turns it into a status is not observed. OpenSBI's own region table shows the finisher page (`0x10_0000`) as S/U read-write, so S-mode may reach it; not tried.
 - Host checks: `cargo test --lib` (4 passed), clippy with `undocumented_unsafe_blocks` denied, and Miri (`nightly-2026-11-12`, 4 passed, no undefined behaviour) pass on the lib. Miri needs the `miri` and `rust-src` components and builds its sysroot, which needs network access to crates.io; the sandbox blocks that, so run it with the `!` prefix. Kani is not installed (the sandbox blocks its install) and is unverified.
-- Not measured, so unverified: QEMU's own exit status for any run (the runner kills QEMU on the marker and returns only whether it was seen; M2's build-and-run tooling chunk owns that), and HVF (aarch64 only, not run).
+- The `-ok` runs show only that the marker was printed and the guest read the checked state (it withholds the marker with `state mismatch` otherwise); the runner stops QEMU at the marker, so they do not show that the pass exit works. The pass and fail exit statuses were measured by hand (chunk log, "step 6 QEMU exit status by hand"; note §3.9).
+- Not measured, so unverified: semihosting, `isa-debug-exit` and HVF (aarch64 only, not run).
 
 ## What the entry code does not set up
 

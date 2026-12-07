@@ -6,9 +6,10 @@
 //! Not set up: secondary cores (one core assumed); MMU and caches (off); no exception vectors
 //! (`VBAR_EL1` is not written, any exception hangs); `.bss` is not zeroed (QEMU's loader
 //! zero-fills it); `CPACR_EL1.FPEN` is set before the first Rust function, nothing else for FP;
-//! no EL2 setup (entered at EL1, which is not checked beyond printing `CurrentEL`).
+//! no EL2 setup (entered at EL1; `describe` returns true only for `CurrentEL` 1 and a PSCI
+//! version that is not negative as a 32-bit value; the version's number is not compared).
 
-use crate::{halt, put_hex, put_str};
+use crate::guest::{put_hex, put_str};
 use core::arch::{asm, global_asm};
 
 const PSCI_VERSION: u64 = 0x8400_0000;
@@ -40,19 +41,26 @@ fn psci(function: u64) -> u64 {
     ret
 }
 
-pub fn describe(_arg0: u64) {
+/// Prints the state read and returns whether it is the expected one.
+pub fn describe(_arg0: u64) -> bool {
     let el: u64;
     // SAFETY: reading `CurrentEL` has no side effect.
     unsafe { asm!("mrs {}, CurrentEL", out(reg) el, options(nomem, nostack)) };
     put_str("arch=aarch64 mech=psci-system-off CurrentEL=");
     put_hex(el >> 2);
     put_str(" psci_version=");
-    put_hex(psci(PSCI_VERSION));
+    let version = psci(PSCI_VERSION);
+    put_hex(version);
     put_str("\n");
+    // A negative 32-bit value is a PSCI error code (NOT_SUPPORTED is -1).
+    el >> 2 == 1 && (version as u32 as i32) >= 0
 }
 
-/// Ends the machine; `ok` makes no difference (PSCI has no status). Returns only if it fails.
+/// Calls PSCI `SYSTEM_OFF`; `ok` makes no difference (PSCI has no status). On `virt` it does not
+/// return; if it does, the return value is printed and the caller reports it.
 pub fn exit(_ok: bool) {
-    let _ = psci(PSCI_SYSTEM_OFF);
-    halt()
+    let ret = psci(PSCI_SYSTEM_OFF);
+    put_str("psci returned ");
+    put_hex(ret);
+    put_str("\n");
 }

@@ -203,6 +203,8 @@ QEMU here is 11.1.3 for all three system emulators (measured here, log "step 5 v
 | riscv64 | `virt`, `-bios default` (OpenSBI), S-mode, option C (ADR 0005 decision 2) | SBI SRST shutdown, reason 0 | SRST shutdown, reason 1 ("system failure") | no, by source (§3.4) | `ok` and `FAIL`, TCG (log "step 2 runs") |
 | x86_64 | `q35` or `pc`, Limine from UEFI or BIOS (ADR 0005 decision 3) | `isa-debug-exit` port write | the same, another value | yes, as `(value << 1) \| 1` by source (§3.5) | not run: no x86_64 runs in the runner, and `-device` is refused (§3.5) |
 
+The `ok` runs show that the guest printed the marker after checking the state it read; they do not test the pass exit, because the runner stops at the marker. The exit statuses of the pass and failure exits were measured by hand outside the runner (§3.9, log "step 6 QEMU exit status by hand" and "stage 5 riscv64 hand runs").
+
 Shared by all three: the serial marker protocol of §3.1. *Reasoning:* the marker is the one signal that works through the runner as it is on every row, so it stays the pass condition, and the exit mechanism's job is to end the machine promptly on failure (which the spike showed for the measured rows, §3.1).
 
 ### 3.3 aarch64: PSCI has no failure code; semihosting does
