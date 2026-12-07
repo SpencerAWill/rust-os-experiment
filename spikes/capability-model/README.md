@@ -37,7 +37,7 @@ cargo xtask spike run capability-model   # the two QEMU runs
 
 ## What it showed
 
-QEMU 11.1.3 on an Apple M4 Pro, TCG only, 2026-12-07. Output is in the [chunk log](../../docs/chunks/014-exokernel-interface/log.md).
+QEMU 11.1.3 on an Apple M4 Pro, TCG only, 2026-12-07, on `dd1e518` (the last commit that changed the spike's behaviour). Output is in the [chunk log](../../docs/chunks/014-exokernel-interface/log.md).
 
 | Run | QEMU arguments | Result |
 |---|---|---|
