@@ -152,7 +152,7 @@ mod tests {
                 Op::Delete(s) => {
                     let id = self.map[s as usize];
                     let target = matches!((self.active, id), (Some((x, ..)), Some(i)) if x == i);
-                    // The reference model mirrors the refused delete of the revoke target (E.4).
+                    // The harness expects only the revoke target's delete to be refused (note E.3); the model is left unchanged.
                     match self.t.delete(CapRef(s)) {
                         Ok(()) => {
                             self.mask |= if target { P2 } else { 0 };

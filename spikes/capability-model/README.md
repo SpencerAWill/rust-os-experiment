@@ -15,7 +15,7 @@ Status: Living (2026-12-07). A host-tested model of the exokernel interface's bo
 - `src/cap.rs`: the capability table and derivation tree (derive, delete).
 - `src/revoke.rs`: `revoke_step`, and the exhaustive and seeded checks of P1, P2, P3 and P6 with a broken variant of each.
 - `src/memory.rs`: supplied memory (P4) and its broken variant.
-- `src/domain.rs`: domains and fault routing (P5) and its broken variant.
+- `src/domain.rs`: domains and fault routing (P5) and its two broken variants (skips the nearest handler; `create` skips the depth check).
 - `src/main.rs`: the scenario and the checks; `deny(unsafe_code)` at the root, no `unsafe`.
 - `src/guest.rs`: serial output, `halt` and `entry_rust`; `#[allow(unsafe_code)]`, each block with a `SAFETY` comment ([ADR 0006](../../docs/adr/0006-test-strategy-and-unsafe-policy.md) rule 2).
 - `src/aarch64.rs`, `src/riscv64.rs`: entry code and exit (PSCI `SYSTEM_OFF` over `hvc`; the `virt` test finisher write); same `unsafe` rule. Each file's header says what it does not set up.
@@ -29,6 +29,7 @@ Status: Living (2026-12-07). A host-tested model of the exokernel interface's bo
 cd spikes/capability-model
 cargo test --lib -- --nocapture   # each broken variant prints "rejected"
 cargo clippy --lib --locked
+cargo clippy --lib --profile test --locked   # also lints the test code (`--tests` would build the no_std bin)
 cd ../..
 cargo xtask spike check           # builds both targets, runs cargo deny
 cargo xtask spike run capability-model   # the two QEMU runs
