@@ -205,6 +205,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-07 lesson? each state added to an object (stopped, being destroyed) is checked against every call that can wake or add to the object, set handler included.
 - 2026-12-07 lesson? a stepped operation that can stop and wait for a third party names how that party learns it must act.
 - 2026-12-07 lesson? the ADR's open-items list is diffed against the note's open-items section in both directions before each round, and an item raised in review goes into a note section first (the ADR cited a round).
+- 2026-12-07 decision the maintainer asked, during round 9, for the large research notes to be split and indexed because they cost too much context to read. This chunk splits its own note (`bb8c90d`): `docs/research/exokernel-interface/` has a README (provenance, how to read, a table from section label to file) and one file per part, F and G in three each; G.3 stays one 39 KB file because it has no smaller sections. Content is unchanged (checked line by line against the old file) and section labels are kept. The other large notes (`goals-and-hardware.md` 1,066 lines, `boot-path.md`, `privilege-model.md`, `testing-and-unsafe.md`) belong to earlier chunks and are left for a follow-up issue, to open at close-out with the four the ADR names.
+- 2026-12-07 lesson? a research note over about 40 KB or 400 lines is written as a folder with a README index from the start (a table from section label to file), and a part that grows past about 25 KB is split at a section boundary; one file this size costs a reader and every reviewer its whole length.
 
 ## Metrics
 
