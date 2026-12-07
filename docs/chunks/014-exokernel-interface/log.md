@@ -217,49 +217,67 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-07 lesson? quotes from downloaded papers are matched by script against the downloaded text before review, not only quotes from reference/text.
 - 2026-12-07 lesson? a summary paragraph that lists hindrances is checked against the fit table's rows.
 
+- 2026-12-07 done review round 11 at `751ef64` (docs, agent `af50740ef7e2e6f15`): no findings; the ADR's open list against J.8 (both ways), the event record and queue frame rows against G.3, and the version wording against F.8 agree. No sources or conditional round 11: round 10 had no blocker or should-fix for them.
+- 2026-12-07 done review results for the PR (agent files at the round dispatches; one line each): code, security and spec reviewed rounds 1 and 2 (code 0/1/12, security 0/1/1, spec 0/1/4: all fixed or recorded in the plan); docs 11 rounds, 0 blockers, 16 should-fix, 46 nits; sources 10 rounds, 0/25/27; conditional 10 rounds (interfaces and ABI, architecture portability, concurrency and memory ordering), 4 blockers, 49 should-fix, 54 nits; the last three rounds' agents are `a6b11326813146e7d` (docs 10), `a9d4ee99c06be1390` (sources 10), `a0c90768930998850` (conditional 10), `af50740ef7e2e6f15` (docs 11). Every blocker and should-fix was fixed. Round 10 had no blocker and only a docs should-fix. No trial replays: the diff touches no skill or trial path (the lessons commit edits two agent files, after the reviews; its security review is below).
+- 2026-12-07 decision stage 6 outcomes, one per theme (every blocker and should-fix traced; round numbers are the review rounds):
+  - Shared-memory ordering and bounds (conditional should-fix in rounds 1 to 6, with the round 3 should-fix of an unbounded OR on guest memory; sources should-fix on ordering wording): new `interfaces-1`.
+  - A destroy or delete leaves a reference to freed or reused memory (conditional blockers in rounds 7, 8 and 9, twice in round 9; should-fix in rounds 7 to 9): new `interfaces-2`.
+  - A state or mechanism added by a fix breaks a call that wakes or adds to the object (conditional should-fix in rounds 8 and 9): new `interfaces-3`.
+  - ABI layout, register convention and rights tables (conditional and sources should-fix in rounds 1 to 6, round 10 nits on offsets and the 64-bit state): new `interfaces-4`.
+  - Cross-part consistency, seL4 error tables, feature-gated siblings (docs and sources should-fix in rounds 1 to 9): new `interfaces-5`.
+  - An ADR row, list or summary that restated the note and drifted (docs should-fix in rounds 2 to 8 and 10, the J.8 gap in round 10, sources should-fix in rounds 4 to 9): `recurred: docs-5` (twenty tags); sharpened with the both-ways diff of an ADR against the note; `review-docs.md` now says to diff it (docs-5's `*Enforced by:*` named that file, so this is the added item that would have caught the round 8, 9 and 10 findings).
+  - Quotes and per-architecture claims (sources should-fix in rounds 1 to 9): `recurred: docs-7` (twelve tags); sharpened with the script match against downloaded text and the hyphen at a PDF line break.
+  - Evidence and log entries without the commit they ran on, or a claim about what later commits change (docs and spec should-fix): `recurred: specs-4` (six tags); sharpened with "as of <hash>"; `*Not enforced:*` kept, comment on #53.
+  - A review fix that changed a rule the spec states without a Deviation (spec should-fix, round 1; the plan's Deviations): `recurred: specs-7` (second entry, so `*Enforced by:*` `review-spec.md`, which now says so).
+  - A note citing the log or the spec (docs should-fix in rounds 2 to 6): `recurred: docs-3` (two tags), `*Not enforced:*` kept, comment on #56. A count or format left stale in another document: `recurred: docs-2` (three tags), comment on #69. A rule restated in several places: `recurred: docs-1` (two tags), second entry, so `*Not enforced:* not yet; follow-up #23` (an existing issue about the duplicated waits), comment on #23. `typos` on a short hash: `recurred: docs-4` (one tag).
+  - Spike findings (code should-fix round 1: the depth limit; spec should-fix: Not modelled list against the note): new `spikes-8`; the `--lib` test run and lint command: new `spikes-7`.
+  - Note size: a convention, not a lesson: `docs/research/README.md`, "Size" (the maintainer's request).
+  - Dropped, with the reason: the PDF-to-text path (a one-off setup fact); the curl `allowed_domains` batching (a property of one session's classifier, not of the repository); the regex that pairs quote marks (a one-off script); the `check-docs` exit code hidden by `| tail` (shell habit, caught the same session); the `finisher` feature (stated in the spike README); the brief asking for per-call cost of each option (one occurrence, no evidence of recurrence); the "summary paragraph lists hindrances" check (folded into docs-5's both-ways diff).
+  - Counts for `lesson_covered` come from the `covered:` tags in the reviewers' hand-backs (45 tags, eight lesson IDs); the hand-backs are in the session transcript, not on disk in the repository, so a recount is not possible from the repository. The round ranges in the theme lines above are read from the round entries and the reviewers' tags, not from a per-finding table, so they are approximate.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
-sources = 0
+code = 2
+security = 2
+docs = 11
+spec = 2
+conditional = 10
+sources = 10
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 12
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 1
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 16
+nit = 46
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 4
 
 [findings.conditional]
-blocker = 0
-should_fix = 0
-nit = 0
+blocker = 4
+should_fix = 49
+nit = 54
 
 [findings.sources]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 25
+nit = 27
 
 [findings.trial_replay]
 blocker = 0
@@ -267,10 +285,10 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 45
+ids = ["docs-1", "docs-2", "docs-3", "docs-4", "docs-5", "docs-7", "specs-4", "specs-7"]
 
 [simplify]
-files = 0
-lines = 0
+files = 1
+lines = 16
 ```
