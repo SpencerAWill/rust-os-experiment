@@ -178,6 +178,15 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-07 lesson? when a design keeps a reference to guest memory beyond the call (a queue, an area held between calls), the document says what deleting or revoking that memory's capability does to it, next to the operation.
 - 2026-12-07 lesson? before a section relies on a named mechanism (an event kind, an operation, a record), check the defining table contains it (the "blocked" record in D.3 and G.5); a per-architecture list claimed complete is checked against the manual's register index for feature-gated siblings (`TPIDR2_EL0`).
 - 2026-12-07 lesson? an exception to a general rule (batch's failure value against "0 on failure") lists every failure path it covers, including the common errors on the call's own arguments.
+- 2026-12-07 done review round 7 at `c0363cf` (the first sources and conditional dispatches died on the usage limit and were re-dispatched fresh): docs 0 blockers, 1 should-fix, 7 nits; sources 0/4/2; conditional 1 blocker, 9 should-fix, 4 nits. The blocker: a record about a domain (mapping, queue binding, interrupt binding) lived in another domain's slot, so destroying the domain left it naming freed memory.
+- 2026-12-07 decision a record is kept in the table of the domain it concerns (a parent derives a frame into the child's table, then maps it), rather than a generation stored beyond the domain's life: it needs no new object type. The note's 14 round 7 items, and the ADR's carrying of them, are in the commit after `c0363cf` (`git log` names it); main-session fixes to the log, README and plan are `c0363cf`.
+- 2026-12-07 surprise round 7's conditional should-fix count is 9 again (6, 2, 4, 2, 8, 8, 9 over rounds 1 to 7); each round's findings come from the mechanisms the previous round added, and the round 7 blocker is a hole in the C.1 design from the start, not from a fix.
+- 2026-12-07 lesson? a record about an object kept in another owner's slot dangles when the object is freed; keep each record in the table of the object's owner, and say what destroying either end does to it.
+- 2026-12-07 lesson? when a design takes a seL4 object as its model, check that object's error table for refusals the design drops (seL4_RevokeFirst on IRQControl_Get).
+- 2026-12-07 lesson? a derive that changes an object's kind needs its own rule for checking rights; "rights only shrink" does not define it.
+- 2026-12-07 lesson? the state compiled code expects at an asynchronous entry point comes from the ABI's section on asynchronous transfers (AAPCS64 6.6.10), not only its call registers.
+- 2026-12-07 lesson? when a round adds a field to a layout a guest writes, re-check every validation rule that names that layout's fields.
+- 2026-12-07 dead-end the researcher's RCX/R11 edit left F.2's "changed registers are a superset" bullet (note ~497) saying a guest may not rely on their values; it reads against the fixed values and is left for round 8 to confirm.
 
 ## Metrics
 
