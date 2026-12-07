@@ -13,11 +13,24 @@ unsafe_op_in_unsafe_fn = "deny"
 undocumented_unsafe_blocks = "deny"
 missing_safety_doc = "deny"
 
-# Step 4 builds the library and its host tests; this run only lets `cargo xtask spike check`
-# build the stub binary. Step 5 replaces the stub with the scenario that prints the marker.
+[features]
+# aarch64 exits by PSCI SYSTEM_OFF (`psci`); riscv64, run with `-bios none`, by the virt test
+# finisher (`finisher`). The runner decides pass or fail from the marker, not QEMU's exit status.
+psci = []
+finisher = []
+
 [[package.metadata.spike.run]]
-name = "aarch64-stub"
+name = "aarch64-scenario"
 arch = "aarch64"
 qemu = ["-M", "virt", "-cpu", "max", "-accel", "tcg"]
 marker = "SPIKE DONE"
 deadline_secs = 20
+features = ["psci"]
+
+[[package.metadata.spike.run]]
+name = "riscv64-scenario"
+arch = "riscv64"
+qemu = ["-M", "virt", "-cpu", "rv64,h=false", "-bios", "none", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 20
+features = ["finisher"]

@@ -91,7 +91,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 5: Spike, QEMU runs and README (R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:**
   - `spikes/capability-model/src/main.rs`;
   - `src/guest.rs` (serial output, exit);
