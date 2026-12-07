@@ -65,7 +65,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ### Step 7: Note, assigned items and fit (R2, R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/testing-and-unsafe.md`
 - **Test first:** each §4.4 item, with the assignments-table rows naming #5, listed with no answer yet.
 - **Change:** answer or defer each, with a reason and a named chunk; assess against S1 to S4, role 2 and the trusted roles; the cost of changing later.
