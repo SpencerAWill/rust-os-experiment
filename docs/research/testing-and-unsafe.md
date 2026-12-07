@@ -110,7 +110,7 @@ The spike follows this split on a small scale: its safe `ring` module and its co
 ### 2.2 `no_std` crates under a `std` test harness
 
 - `rustc --test` builds the crate as an executable linked with `libtest`, "the test harness that is part of the standard library", sets `cfg(test)`, and requires the `unwind` panic strategy because "all tests run in the same process" ([rustc book, "Tests"](https://doc.rust-lang.org/rustc/tests/index.html), read 2026-12-06). Custom test harnesses are nightly-only (same page, "Custom test frameworks").
-- A crate that is `#![no_std]` with no `cfg_attr` still runs its unit tests this way: the spike's library is `no_std` and `cargo test --lib` passes 4 tests (measured here, log "step 4 host harness re-run"; first run in log "lint first"). Its `mmio` test points the register at a local variable instead of a device, which is how a confined `unsafe` module gets a host test.
+- A crate that is `#![no_std]` with no `cfg_attr` still runs its unit tests this way: the spike's library is `no_std` and `cargo test --lib` passes 4 tests (5 after the stage 5 fix, log "stage 5 fix round 1"; measured here, log "step 4 host harness re-run"; first run in log "lint first"). Its `mmio` test points the register at a local variable instead of a device, which is how a confined `unsafe` module gets a host test.
 - **The `bin` pitfall.** In the same package, `cargo test --tests` fails with ``error[E0152]: found duplicate lang item `panic_impl` `` while compiling the `no_std`/`no_main` `bin` as a test (measured here, log "step 4 host harness re-run"; first logged in the entry "lesson? A `bin` that is `no_std`/`no_main`"); `cargo clippy --tests` fails the same way (same entry). `rustc --explain E0152`: "Lang items are already implemented in the standard library" (log "step 4 `rustc --explain E0152`"). *Reasoning:* built as a test, the `bin` links `libtest` and so `std`, whose panic handler clashes with the `bin`'s own `#[panic_handler]`. The spike works around it by running host checks with `--lib`; a kernel's booted binary in its own package, with the logic in libraries, avoids it (#8's layout).
 - Doctests: `cargo test --doc` on the spike runs 0 tests (it has none) and passes (log "step 4 host harness re-run").
 
@@ -265,7 +265,7 @@ What exists today:
 
 ### 3.9 QEMU's exit status: measured for riscv64 and aarch64, unverified for x86_64
 
-What each mechanism should make QEMU return, from the sources above. The riscv64 and aarch64 rows were then measured in step 6 (§4, log "step 6 QEMU exit status by hand"; same ELFs as the spike's runs, QEMU 11.1.3, TCG, run twice with the same result): finisher pass 0, finisher fail 1, SRST pass and fail 0 and 0, PSCI pass and fail 0 and 0. They match the table. Those runs gave QEMU's default riscv64 CPU (`rv64`, H on); the stage 5 hand runs on the rebuilt ELFs used `-cpu rv64,h=false` and gave the same statuses (log "stage 5 riscv64 hand runs", "stage 5 hand exit statuses"). The semihosting and `isa-debug-exit` rows are not measured.
+What each mechanism should make QEMU return, from the sources above. The riscv64 and aarch64 rows were then measured in step 6 (§4, log "step 6 QEMU exit status by hand"; same ELFs as the spike's runs, QEMU 11.1.3, TCG, run twice with the same result): finisher pass 0, finisher fail 1, SRST pass and fail 0 and 0, PSCI pass and fail 0 and 0. They match the table. Those runs gave QEMU's default riscv64 CPU (`rv64`, H on); the stage 5 hand runs used `-cpu rv64,h=false` and gave the same statuses, on the step 6 ELFs (log "stage 5 riscv64 hand runs") and on the rebuilt ELFs (log "stage 5 hand exit statuses"). The semihosting and `isa-debug-exit` rows are not measured.
 
 | Mechanism | Pass | Fail | Basis |
 |---|---|---|---|
@@ -293,7 +293,7 @@ Items of [open-questions row 3](open-questions.md) this part answers: what runs 
 
 ## 4. Debugging, repeatable and concurrent runs
 
-QEMU here is 11.1.3, and its documents and source are cited at tag `v11.1.3`, read on 2026-12-06 (log "step 6 QEMU source and documents read"). Unlike part 3, this part started QEMU by hand, outside the spike runner, each time under a watchdog that kills and reaps it (log "step 6 setup"), on the spike's ELFs as built at commit `0aed6f78`; the spike's code was unchanged since `ac7ea934` until the stage 5 fix round, which changed every spike source file; the statuses were re-measured on the later code (log "stage 5 riscv64 hand runs" and the stage 5 re-run entry after it). Log entries are named "step 6 ...".
+QEMU here is 11.1.3, and its documents and source are cited at tag `v11.1.3`, read on 2026-12-06 (log "step 6 QEMU source and documents read"). Unlike part 3, this part started QEMU by hand, outside the spike runner, each time under a watchdog that kills and reaps it (log "step 6 setup"), on the spike's ELFs as built at commit `0aed6f78`; the spike's code was unchanged since `ac7ea934` until the stage 5 fix round, which changed every spike source file; the statuses were re-measured on the later code (log "stage 5 hand exit statuses"; log "stage 5 riscv64 hand runs" is the `h=false` re-run on the step 6 ELFs). Log entries are named "step 6 ...".
 
 ### 4.1 Serial first, and panics
 
