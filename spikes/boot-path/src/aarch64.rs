@@ -5,12 +5,15 @@
 //! `gic-version=3` and checked through `GICD_PIDR2`).
 //!
 //! Not set up: secondary cores (the entry code assumes one core); MMU and caches (EL2 and EL1
-//! run with them off); `CPTR_EL2` and `CPACR_EL1` are written late, after Rust code has
-//! already run at EL2 (`put_str`, `put_hex`, the GICD reads), so FP/SIMD could trap before
-//! then. The spike works only because no build emits FP/SIMD before the write (checked on
-//! debug and release disassembly). Code copied from it must write `CPTR_EL2` in the assembly
-//! entry, before the first Rust function; the EL2 vector table has only the lower-EL sync slot; the EL1 table only the
-//! IRQ slot (other exceptions hang); `.bss` is not zeroed (QEMU's loader zero-fills it, the
+//! run with them off); `VPIDR_EL2` and `VMPIDR_EL2` (EL1 reads of `MIDR_EL1` and `MPIDR_EL1`
+//! return their UNKNOWN reset values); `CPTR_EL2` and `CPACR_EL1` are written late, after Rust
+//! code has already run at EL2 (`put_str`, `put_hex`, the GICD reads), so FP/SIMD could trap
+//! before then. The spike works only because neither the debug nor the release build emits
+//! FP/SIMD before the write (disassembly check at 27c6696, in the chunk's log). Code copied
+//! from it must write `CPTR_EL2` in the assembly entry, before the first Rust function.
+//!
+//! Also not set up: the EL2 vector table has only the lower-EL sync slot; the EL1 table only
+//! the IRQ slot (other exceptions hang); `.bss` is not zeroed (QEMU's loader zero-fills it, the
 //! stub's statics depend on it); the GIC: one redistributor (core 0's), group 1 only, no
 //! priorities beyond `ICC_PMR_EL1` = 0xff, no end of interrupt, no ITS/LPIs/GICv2 compatibility;
 //! no stage-2 translation; no virtual timer or `CNTVOFF_EL2`.

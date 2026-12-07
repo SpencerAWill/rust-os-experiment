@@ -123,60 +123,25 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-06 done checks cited by the note, run at 5908335 (sources round 2): `grep -rn '#!\[feature' spikes/*/src` prints nothing, exit 1 (no unstable feature in any spike); `rustup component list --toolchain 1.100.0 | grep riscv64` lists no `rust-std` for `riscv64im-unknown-none-elf` (so `riscv64im` would need `build-std`).
 - 2026-12-06 lesson? a log entry that omits its output ("banner omitted") cannot later be cited for that output; and when a target is chosen, check its assumed extensions against ADR 0003's minimum-CPU table (riscv64imac assumes M, A, C; ADR 0005 now records the deviation for the maintainer).
 
+- 2026-12-06 done disassembly check at 27c6696 (researcher): `cd spikes/boot-path && CARGO_TARGET_DIR=$TMPDIR/disasm-check/target cargo build --locked --target aarch64-unknown-none --features el2` (dev, then with `--release`), then `$(rustc --print sysroot)/lib/rustlib/aarch64-apple-darwin/bin/llvm-objdump -d --no-show-raw-insn <elf>` and a regex for v/q/d/s/b/h register operands and FP mnemonics (checked first to match `stp q0,q1`, `fmov d0`, `ldr s3`, `mov v0.16b`). Debug: 1188 instructions, `.text` 0x1bbc, 0 FP/SIMD, `CPTR_EL2` write at 0x40201700. Release: 1152 instructions, `.text` 0x2064, 0 FP/SIMD, write at 0x40201c54. No FP/SIMD instruction anywhere in `.text`, so none runs before the write.
+- 2026-12-06 done round-3 reviews (docs, sources, conditional, fresh, at 27c6696): no blocker. Fixed in the next commits: the log citations and hashes in the note, the disassembly claim (above), stale `privilege-model.md` rows, `VPIDR_EL2`/`VMPIDR_EL2`/`SCTLR_EL1` in the EL2 list, the explicit-ABI handover clause, the HHDM pointer-fields-only rule, ADR decision 6 cut to its reasons, rustc source citations for `-neon`, the GIC §12.2.24 citation. Not run again: a further round, since the third-round findings were citation and wording fixes the author checked against the logged commands (no disagreement outstanding).
+- 2026-12-06 lesson? a code comment or note that says a check was done needs a log entry with the command and hash (docs-3 pattern); cite log entries by their real title and hash, grep the log before committing (sources r3); a list of EL2 registers to set before the drop covers every EL2 register that changes what EL1 sees (`VPIDR_EL2`, `VMPIDR_EL2`, `CNTVOFF_EL2`, `SCTLR_EL1`); a handover between binaries built for different targets names its ABI explicitly.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
-sources = 0
+code = 2
+security = 2
+docs = 3
+spec = 2
+conditional = 3
+sources = 3
 trial_replay = 0
 
-[findings.code]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.security]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.docs]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.spec]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.conditional]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.sources]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.trial_replay]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[lesson_covered]
-count = 0
-ids = []
-
 [simplify]
-files = 0
-lines = 0
+files = 1
+lines = 21
 ```
