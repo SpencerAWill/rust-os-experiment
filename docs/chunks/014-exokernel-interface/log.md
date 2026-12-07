@@ -64,6 +64,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-07 surprise the P3 and P2 broken variants never call the real step, so under a `todo!()` step they pass; a "fails against todo!()" run shows only the tests that use the real code.
 - 2026-12-07 surprise slot indices are reused after a delete or revoke and a `CapRef` has no generation, so a guest's stale reference can name a newer capability; the reference model tracks identities through a slot-to-id map for this reason. M3's table needs generation counts or an equivalent (finding for the note and ADR 0007).
 - 2026-12-07 lesson? A cargo `--lib` test run in a spike with a stub bin leaves the bin warning (unused import) in `spike check`; a spike bin that only links the library should say what it uses.
+- 2026-12-07 done step 4 checked by the main session on commit `ab0f724926ef794737df68344f9e01af0443bdbc` (library and tests identical to the later README fix): `cargo test --lib` 18 passed, all six broken variants print "rejected"; `cargo clippy --lib --locked` clean; `cargo xtask spike check` exit 0; `cargo xtask ci --quick` exit 0 (before the commit). Library size: 452 lines by `wc -l`, 344 without comments and blanks; the main session took no cut and recorded a Deviation in the plan (specs-7), with the "not modelled" list and the `CapRef` generation finding.
+- 2026-12-07 surprise `check-docs` failed on that commit: a spike README's status must read `Living (<date>)`, and the builder wrote `In progress (...)`; the main session's commit command did not stop on the failed check. Fixed in the next commit. `lesson?` a commit command that runs `check-docs` must stop on its exit code (the `| tail` hid it).
 
 ## Metrics
 
