@@ -48,7 +48,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 4: Spike, library and host tests (R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:**
   - `spikes/capability-model/Cargo.toml` (package `capability-model`, edition 2024, no dependencies, the lint table of `spikes/testing/`);
   - `Cargo.lock`;
@@ -217,4 +217,6 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ## 5. Deviations
 
-None.
+- **Step 4, library size (spec §4.5 cut rule).** `wc -l` of the library's non-test code is 452 against "about 350"; without comment and blank lines it is 344 (measured 2026-12-07, main session). No cut was taken: P4 and P5 are already written and pass, and cutting them would leave the fault-routing and kernel-memory decisions without running evidence, which §4.5 ranks above the size. The overshoot is in doc comments. The cut order's first item, the seeded generator, is test code and does not shrink the library. Tests are about 640 lines against about 400, mostly the harness and reference model.
+- **Step 4, what the spike does not show.** Carved amounts (memory ranges and time grants as capability payloads, note C.8) are not modelled, and `Domains` does not own capability tables, so `fault` does not delete a destroyed domain's capabilities. Children are found by scanning the fixed table, so a delete is bounded by the table length, not by a fixed amount of work as note C.3 says. Step 9's pass over the note must either say the spike does not show that bound or correct C.3. The README (step 5) lists these under "not modelled".
+- **Finding carried to the note and ADR 0007.** `CapRef` has no generation, so a stale reference can name a newer capability after its slot is reused; part C and ADR 0007 must say how M3's table prevents that.
