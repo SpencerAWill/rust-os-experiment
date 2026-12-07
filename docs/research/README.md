@@ -30,3 +30,7 @@ Status: Living (2026-12-06). Research notes: what was surveyed, what it suggests
 3. If it decides something, the same pull request adds an ADR that cites the note.
 
 The six seed notes above came from one AI conversation and carry its provenance line; M1.7 checked some of their claims. A research chunk that checks a claim replaces it with the cited version, or marks it wrong in the note's Corrections section.
+
+## Size
+
+A note over about 40 KB or 400 lines is a folder with a `README.md` index (a table from section label to file) and one file per part; a part that grows past about 25 KB is split at a section boundary. [`exokernel-interface/`](exokernel-interface/README.md) is the example. One large file costs every reader and reviewer its whole length. The older notes above this size are split in a follow-up chore.
