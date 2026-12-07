@@ -26,7 +26,7 @@ Status: Living (2026-12-06). Which of the `unsafe` policy's checks run on this M
 cd spikes/testing
 cargo test --lib                 # host unit tests
 cargo clippy --lib --locked      # the lint gate
-cargo +nightly-2026-11-12 miri test --lib   # needs the miri and rust-src components; see the first bullet below
+cargo +nightly-2026-11-12 miri test --lib   # needs the miri and rust-src components; see "Host checks" below
 cargo xtask spike check          # from the repository root: builds and runs cargo deny
 cargo xtask spike run testing    # from the repository root: the six QEMU exit runs
 ```
