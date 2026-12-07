@@ -1,6 +1,6 @@
 # 012 log: Which boot path and toolchain?
 
-- **Status:** Living (2026-12-06)
+- **Status:** Historical: PR #84 (2026-12-06)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -146,4 +146,70 @@ trial_replay = 0
 [simplify]
 files = 1
 lines = 21
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 160
+output = 65832
+cache_read = 4180123
+cache_create = 358238
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 12
+output = 4068
+cache_read = 62498
+cache_create = 25041
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 394
+output = 107201
+cache_read = 16726490
+cache_create = 685677
+
+[tokens."researcher"."claude-opus-5-5"]
+input = 864
+output = 281182
+cache_read = 38506635
+cache_create = 1219972
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 104
+output = 55129
+cache_read = 2778160
+cache_create = 160415
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 118
+output = 35122
+cache_read = 2607793
+cache_create = 230957
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 108
+output = 30703
+cache_read = 2785882
+cache_create = 269175
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 30
+output = 10410
+cache_read = 430221
+cache_create = 94908
+
+[tokens."review-sources"."claude-opus-5-5"]
+input = 332
+output = 80490
+cache_read = 16734249
+cache_create = 399131
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 46
+output = 12309
+cache_read = 778949
+cache_create = 132284
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 10
+output = 4259
+cache_read = 95162
+cache_create = 38358
 ```

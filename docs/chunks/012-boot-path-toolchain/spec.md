@@ -1,6 +1,6 @@
 # 012: Which boot path and toolchain?
 
-- **Status:** Accepted (2026-12-06)
+- **Status:** Implemented (PR #84, 2026-12-06)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md)) · **Decides:** ADR 0005 (boot path and toolchain)
 - **Issue:** #4, the chunk issue (the pull request closes it)
 - **Estimated size:** about 700 changed lines of documents and about 400 lines of spike code (estimates, not limits)
@@ -107,9 +107,9 @@ Records the decision, the options given up and why, the targets and channel, and
 
 ## 9. Done when
 
-- [ ] Note, spike, ADR 0005 and index updates are in the chunk's pull request, merged on the go-ahead.
-- [ ] `cargo xtask ci` passes.
-- [ ] M2 can start from the ADR: it names the bootloader or boot path, targets, channel and image steps per architecture.
+- [x] Note, spike, ADR 0005 and index updates are in the chunk's pull request (#84), merged on the go-ahead (pending: the merge).
+- [x] `cargo xtask ci` passes (exit 0 at 50b444c; log.md, final spike runs entry, and the PR).
+- [x] M2 can start from the ADR (ADR 0005 decisions 1 to 9): it names the bootloader or boot path, targets, channel and image steps per architecture.
 
 ## 10. Open questions
 
