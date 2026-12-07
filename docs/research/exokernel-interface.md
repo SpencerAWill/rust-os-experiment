@@ -442,3 +442,154 @@ The spike implements these, with C.8:
 - **Between steps:** the sentence in E.4.
 - **Delete of the target:** refused while its revoke is unfinished, unless done by an ancestor's revoke or a destruction.
 - **Destroy:** a domain is destroyed in the same units, its memory ranges revoked, its other slots deleted, its time grants last.
+
+## F. Calls and the register convention
+
+Sources new in part F, read on 2026-12-07: Barham, Dragovic, Fraser, Hand, Harris, Ho, Neugebauer, Pratt and Warfield, ["Xen and the Art of Virtualization"](https://www.cl.cam.ac.uk/research/srg/netos/papers/2003-xensosp.pdf), SOSP 2003, cited as "Xen 2003", read with `pdftotext`; and, from `reference/text/`, `intel-sdm` 325462-093, `amd-apm` (Vol. 3, publication 24594 Rev. 3.39), `arm-arm` DDI 0487 M.d, `riscv-isa-manual` 20261127, `x86-64-psabi` 1.0, `arm-aapcs64` 2026Q3, `riscv-psabi` 1.0 and `riscv-sbi` 3.0. The spike's results are cited by their `log.md` entries (2026-12-07). Operations are named, not numbered; numbers, Rust types and constants are M3's.
+
+### F.1 The register convention per architecture
+
+| Architecture | Entry instruction | Call number | Arguments (6) | Results (2) | Registers the entry instruction changes | Error return |
+|---|---|---|---|---|---|---|
+| x86_64 | `SYSCALL` from ring 3, "Fast call to privilege level 0 system procedures", entering at `IA32_LSTAR`; `#UD` unless `IA32_EFER.SCE` is 1 (`intel-sdm` Vol. 2B, SYSCALL, Description and Operation; `amd-apm` Vol. 3, SYSCALL) | RAX: "The number of the syscall has to be passed in register %rax" (`x86-64-psabi` §A.2.1 item 3); RAX passes no argument (Figure 3.4) | RDI, RSI, RDX, R10, R8, R9, the "kernel interface" sequence (§A.2.1 item 1); "System-calls are limited to six arguments" (item 4) | RAX status, RDX value: the "1st return register" and "2nd return register" (Figure 3.4) | RCX and R11: SYSCALL loads RCX with the address of the next instruction and R11 with RFLAGS (`intel-sdm` Vol. 2B, SYSCALL, Operation, the `CR4.FRED = 0` branch; `amd-apm` Vol. 3, SYSCALL, "The current value of RFLAGS is saved in R11."); SYSRET reads them back, "loading RIP from RCX and loading RFLAGS from R11" (`intel-sdm` Vol. 2B, SYSRET) | status in RAX (*ok*, *not finished*, or a named error), value in RDX |
+| aarch64 | `SVC #0` at EL0; "This instruction causes an exception to be taken to EL1", recorded in `ESR_EL1` with EC 0x15 "and the value of the immediate argument" (`arm-arm` §C6.2.466); from EL0 taken to EL1 if `HCR_EL2.TGE` is 0 (§D1.4.9, RTNSNV) | X8, the "Indirect result location register (Caller-saved)", not a parameter register (`arm-aapcs64` §6.1.1, Table 2) | X0 to X5, from the "Parameter/result registers (Caller-saved)" r0 to r7 (§6.1.1, Table 2) | X0 status, X1 value; r0 to r7 also "return result values from a function" (§6.1.1) | none of X0 to X30: exception entry writes `SPSR_EL1`, `ELR_EL1`, `ESR_EL1` and PSTATE (`arm-arm` §D1.4.2, RDQXFW); `ELR_EL1` holds "the address of the instruction that follows" the SVC (§D1.4.1.5, RDKWPP) | status in X0, value in X1 |
+| riscv64 | `ECALL` in U-mode, which raises an environment-call-from-U-mode exception "and performs no other operation" (`riscv-isa-manual` Vol. II §3.3.1), cause 8 in `scause` (§4.1.8), delegated to S-mode by firmware ([privilege-model](privilege-model.md) §4, measured there); "The EEI will define how parameters for the service request are passed" (Vol. I §2.1.8) | A7, as the SBI puts its extension ID in a7 (`riscv-sbi` Chapter 3); an argument register in `riscv-psabi` §1.1, Table 1 | A0 to A5, as the SBI's "a0 through a5 contain the arguments" (`riscv-sbi` Chapter 3); psABI argument registers a0 to a7 (§2.1) | A0 status, A1 value; a0 and a1 "are also used to return values" (`riscv-psabi` §2.1); the SBI returns its error and value pair the same way (Chapter 3) | none of x1 to x31: the trap writes `sepc` with the ECALL's own address, "not the address of the following instruction" (Vol. II §3.3.1, §4.1.7), `scause` (§4.1.8) and `sstatus.SPIE`/`SIE` (§4.1.1) | status in A0, value in A1 |
+
+**What the call changes** (*reasoning*, the lean): a call changes the two result registers and, on x86_64, RCX and R11; every other general-purpose register, the stack pointer and the floating-point and vector state are as the guest left them. The SBI makes the same promise for its calls: "All registers except a0 & a1 must be preserved across an SBI call by the callee" (`riscv-sbi` Chapter 3). Linux on x86_64 promises it too: "The kernel clobbers registers %rcx and %r11 but preserves all other registers except %rax" (`x86-64-psabi` §A.2.1 item 2, an informative section). Preserving the rest costs the core nothing extra, since it saves a domain's whole register state when it switches domains ([privilege-model](privilege-model.md) §2 to §4, Option A, "What the core saves").
+
+**Why six arguments and two results** (*reasoning*). On x86_64, RCX cannot carry an argument because SYSCALL overwrites it (above), so R10 replaces it, as the psABI's kernel sequence does (§A.2.1 item 1). The only other registers are RBX, RBP and R12 to R15, which the psABI makes callee-saved (Figure 3.4), so a call stub that used them would save and restore them on every call. Six is therefore x86_64's natural count, and the same count on all three keeps each operation's argument list architecture-independent; aarch64 and riscv64 leave X6, X7 and A6 unused. Two results fit every operation in F.4 (a status and one value) and are the two return registers each procedure-call standard already has, so a call stub returns a two-word structure with no moves on the way out.
+
+**Status, not a negative value.** Linux returns an error as a value "between -4095 and -1" in RAX (`x86-64-psabi` §A.2.1 item 5). *Reasoning:* a separate status register keeps the whole 64-bit value for results such as physical addresses and capability references (F.3), and is the SBI's error-and-value pair (Chapter 3).
+
+**The entry instruction is always present.** `SVC` (`arm-arm` §C6.2.466) and `ECALL` (`riscv-isa-manual` Vol. I §2.1.8) are defined without a feature gate, so their presence on every aarch64 and riscv64 processor is an architectural argument from those sections, not product evidence. SYSCALL is listed as "Valid" in 64-bit mode (`intel-sdm` Vol. 2B, SYSCALL, opcode table), and the core must set `IA32_EFER.SCE` (same, Operation).
+
+**FRED.** With FRED enabled, SYSCALL performs "FRED event delivery" and the handler returns with ERETU (`intel-sdm` Vol. 2B, SYSCALL, "When FRED Transitions are Enabled"); the operation that writes RCX and R11 is the `CR4.FRED = 0` branch only (same, Operation). *Reasoning:* the convention still lists RCX and R11 as changed, so a core may use SYSRET or FRED, and later switch, without changing a guest.
+
+### F.2 Independence from the entry instruction
+
+ADR 0004 requires that call numbers and the register convention not depend on the entry instruction, so that a later guest kind in a virtualization mode can share the ABI ([ADR 0004](../adr/0004-privilege-model.md)); such a guest would enter by VMCALL or VMMCALL, `HVC`, or `ecall` from VS-mode (cause 10) ([privilege-model](privilege-model.md) §7.3). The convention above meets it (*reasoning*, per point):
+
+- **The number is in a general-purpose register on all three, never in an instruction field.** `SVC` carries a 16-bit immediate into `ESR_EL1` (`arm-arm` §C6.2.466); the core ignores it, and a guest writes `SVC #0`. SYSCALL and ECALL have no operand at all (`intel-sdm` Vol. 2B, SYSCALL, operand encoding "N/A"; `riscv-isa-manual` Vol. II §3.3.1).
+- **The return address is the core's business.** x86_64 hands it over in RCX, aarch64 in `ELR_EL1` past the SVC, and riscv64 in `sepc` at the ECALL itself (F.1), so on riscv64 the core adds the instruction's length before it returns. None of it is part of the convention a guest sees.
+- **The changed registers are a superset.** A guest that treats RCX and R11 as changed is correct whether or not an entry instruction writes them, so the same guest code works after SYSCALL, after a FRED SYSCALL and after an entry that writes neither.
+- **The core reads the call from saved state.** At the trap boundary every entry becomes the same record: the operation number and six argument words, read from the saved registers by architecture-specific code, then handled by architecture-independent code. That record is also what a shim at the trap boundary sees of each call ([shim-layer](shim-layer.md); #7).
+- **One constraint carries over to a riscv64 guest in VS-mode.** Such a guest's `ecall` is both its call to the core and its SBI call, since the hypervisor "is expected to implement the SBI for its VS-mode guest" ([privilege-model](privilege-model.md) §4, Option B, quoting `riscv-isa-manual` Chapter 5). The SBI uses small numbers in a7: legacy extensions take EIDs 0x00 to 0x0F (`riscv-sbi` Chapter 5) and the base extension 0x10 (Chapter 4). If core operation numbers are to share a7 with SBI calls, M3 must number them outside the SBI's EIDs; the SBI's firmware-specific space, 0x0A000000 to 0x0AFFFFFF, "is reserved for SBI implementations" (Chapter 23). *Reasoning:* this is free to decide now and costly once guests exist.
+
+### F.3 Naming a capability in a call
+
+The spike names a capability by its slot index alone, and indices are reused after a delete or a revoke, so a stale reference held by a guest can name a newer capability placed in the same slot (log, 2026-12-07, "surprise slot indices are reused after a delete or revoke"). Under C.7 the newer capability may have been put there by another domain, through an insert capability, so the guest cannot always avoid the reuse by managing its own slots.
+
+**Lean: a capability reference is a slot index and a generation in one register.** *Reasoning:*
+
+- Each slot holds a generation counter, incremented whenever the slot is emptied (delete, a revoke unit, destruction). A reference carries the slot's index and the generation it was created with; a lookup checks the index against the table's size, then the generation against the slot's, and fails with *stale reference* on a mismatch or an empty slot.
+- **The core assigns generations; the caller chooses slots.** A call that creates a capability (derive, retype, create domain) names the destination slot's index, and the full reference comes back in the value register. Revoked events (E.6) carry full references, so a guest can match them against what it holds.
+- **The split** (for example a 32-bit index and a 32-bit generation in a 64-bit register) is M3's. C.1's point stands: a register-width reference leaves room for a multi-level table later.
+- **The cost.** A generation field per slot (4 bytes at a 32-bit generation, against seL4's 32-byte slot in C.1), one comparison per lookup, and one error kind. A generation wraps after 2^32 reuses of one slot, after which a reference held across all of them would name the wrong capability; that is the remaining hole, and a wider generation narrows it.
+- **The alternative,** seL4's, names a slot by address with no generation (manual, Chapter 3, in C.1), leaving reuse to the guest's own slot management; under C.7's insert into another domain's table, the guest does not control every reuse.
+
+**A reference for the caller itself.** C.2 puts mapping into a domain under that domain's **control** right, and D.6 gives a child no capability to itself. *Reasoning:* one reserved reference value, **self**, names the caller's own domain in map, unmap, derive and set insert window, and needs no capability, since mapping a frame the caller already holds into its own address space, or deriving into its own table, gives it nothing new. Control over the caller's handler and context still needs a domain capability with the control right (D.6).
+
+**The insert window** (C.7's open risk). *Reasoning, the lean:* a domain sets a window, a first slot and a count, with **set insert window** on **self**; a derive through a domain capability that has the **insert** right but not **control** must name a destination inside the receiver's window, or it fails with *outside insert window*. A holder of **control** (a parent filling a child's table, D.6) is not limited by it. The window starts empty, so no domain receives inserts it has not asked for.
+
+### F.4 The operations
+
+Each row: the operation, the capabilities and rights it needs, what it returns in the value register, and its errors beyond those every operation that takes a reference can return: *bad reference* (index outside the table), *stale reference* (F.3), *wrong kind*, *missing right* and *invalid argument* (unknown flag bits, a zero count, an arithmetic overflow). Rights are those of C.2. *Reasoning* throughout, except where a part is cited.
+
+| Operation | Needs | Returns | Errors (beyond the common ones) |
+|---|---|---|---|
+| **interface version** | nothing | major and minor version (F.8) | none |
+| **probe operation** | nothing | whether the core implements a given operation number (F.8) | none |
+| **derive** (copy or carve, C.3, C.8) | the source with **derive**; the destination: **self**, or a domain capability with **insert** (inside the window) or **control** | the new reference | *rights exceed source*; *outside source* (a range or budget not within the source's unused part); *slot occupied*; *outside insert window*; *revoke in progress* (E.4); *too deep* (the maximum derivation depth, E.4); *being destroyed* (E.5) |
+| **retype** (C.5) | a memory range with **derive** | a reference to the new frame range | *outside source*; *slot occupied*; *revoke in progress* |
+| **delete** (C.3) | holding the capability | nothing | *revoke in progress*, when the target's own revoke is unfinished (E.3) |
+| **revoke** (E.3) | holding the capability | units done; status *ok* or *not finished* (F.5) | none |
+| **inspect** | holding the capability | its kind, rights and size | none |
+| **physical address** (B.2, C.2) | a frame or device frame range with **address** | the physical address | none |
+| **create domain** (D.6) | a memory range with **derive** for the domain object and its table, and one for its page tables (C.5); a flag word (F.8's forward-all flag) | the new domain's reference | *no memory* (too little unused space, C.5); *slot occupied*; *too deep* (the maximum nesting depth, D.6) |
+| **set handler** (D.6) | the domain with **control**; a capability to the handler domain | nothing | *not an ancestor* (D.6) |
+| **read context**, **write context** | the domain with **control**; a core index; a frame range (**write** to read the context into it, **read** to write it from it) and an offset | nothing | *no grant on that core*; *running* (the context is not stopped) |
+| **resume**, **stop** (D.6) | the domain with **control**; a core index | nothing | *no grant on that core* |
+| **destroy** (E.5) | the domain with **control** | units done; *ok* or *not finished* | none |
+| **set insert window** (F.3) | **self**, or the domain with **control** | nothing | *outside table* |
+| **map** | **self**, or the domain with **control**; a frame or device frame range with each map right asked for; a page offset in the range, a virtual address, a page count, the map rights | nothing | *rights exceed source*; *rights not allowed* (below); *outside source*; *misaligned*; *not a user address*; *overlaps a mapping*; *already mapped* (one mapping per capability, C.1); *no page-table memory* (C.5) |
+| **unmap** | **self**, or the domain with **control**; the frame range whose mapping is removed | nothing | *not mapped* |
+| **yield** (B.5) | nothing | nothing, when the domain next runs | none |
+| **batch** (F.6) | a frame range with **read** and **write** holding the list; an offset, a start index and a count | the index reached; *ok* or *not finished* | *list outside frame*; the failing entry's own error, with its index |
+| **notify**, **set event queue**, **bind interrupt** | named here; parts G and H define them | | |
+
+**Map rights per architecture.** The map rights are subsets of read, write and execute; which combinations a page table can express differs:
+
+- x86_64: a user-mode page with a translation "may be read" whenever its protection key permits; writes need R/W 1 in every entry; fetches need XD 0 when `IA32_EFER.NXE` is 1 (`intel-sdm` Vol. 3A §5.6.1). So read alone, read-write, read-execute and read-write-execute exist, and neither write-only nor execute-only does without protection keys (*reasoning* from that section).
+- aarch64: `AP[2:1]` gives EL0 read-write (01) or read-only (11) or no data access (00, 10) (`arm-arm` §D8.4, Table D8-63), and `UXN` 0 adds EL0 execute, so `AP` 00 or 10 with `UXN` 0 is execute-only at EL0 (Table D8-65); with `SCTLR_EL1.WXN` 1 a writable page is not executable (same table, "UnprivWXN"). Write-only does not exist.
+- riscv64: "Writable pages must also be marked readable"; read-only, read-write, execute-only, read-execute and read-write-execute exist (`riscv-isa-manual` Vol. II §4.3.1, Table 119).
+
+*Reasoning, the lean:* version 0 allows read, read-write, read-execute and read-write-execute on all three, and refuses write without read and execute without read with *rights not allowed*, the first because no architecture has it, the second because x86_64 does not. Allowing execute-only later turns an error into a success and breaks no guest. Whether writable pages may also be executable is a guest's policy, so the core leaves `SCTLR_EL1.WXN` 0 and read-write-execute means the same on all three.
+
+**Changed rights** have no operation in version 0: a guest unmaps and maps again, in one batch (F.6).
+
+### F.5 Results, long calls and where a preempted call resumes
+
+**No call blocks** (*reasoning*, the lean). Every operation does a bounded amount of work and returns; the only calls that give up the core are yield and part G's wait, which give it up for the whole domain, as the domain asked. A guest's threads therefore never wait inside the core, which answers part F's share of B.7's limit on "a core call ... could block the context": the domain keeps the core, and its own scheduler runs another thread. Waiting for a resource is waiting for an event (part G).
+
+**The core is not preempted inside a call.** Entry masks interrupts on aarch64 (`PSTATE.I` is set, `arm-arm` §D1.4.2, RWTXBY) and riscv64 (`SIE` is set to 0, `riscv-isa-manual` Vol. II §4.1.1), and on x86_64 when the core's `IA32_FMASK` clears IF (`intel-sdm` Vol. 2B, SYSCALL, Description). *Reasoning:* with every call bounded, an interrupt waits at most one call's bound, and the core needs no saved state for a half-done call.
+
+**Long work is split into steps, each a call.** Revoke and destroy do at most *B* units per call (E.3, E.5), and batch at most a fixed number of entries (F.6). The status is *not finished* while work remains, and the value is the units done. The spike's `revoke_step` returns `Progress::Done(n)` or `Progress::More(n)`, *n* the units done (log, 2026-12-07, "decision names kept as the plan's"); the QEMU scenario checks the progress of three steps, two *More* then *Done*, and passed on aarch64 and riscv64 on commit `320f0ae5303ff8fe66a4b319d68dc2080847a5e2` (log, 2026-12-07, "done step 5 checked by the main session"). The spike passes the budget as an argument; the core fixes *B* (E.3), and a guest passes none.
+
+**Where it resumes.** *Reasoning:* the guest re-issues the same call. Between two steps the guest is ordinary user code: its slice may end and another domain run, and its own scheduler may run other threads first. The state between steps is in the core's objects, never in the calling thread: the revoke mark (E.3), the destruction mark (E.5), and for a batch the start index the guest passes back. seL4 resumes its long operations the same way: "simply re-executing the original system call will continue the operation" (Blackham 2012, §2.1, in E.3). The alternative, the core rewinding the guest's program counter to the entry instruction so that the re-issue happens without the guest seeing it, needs an instruction-specific rewind (F.2) and takes the choice of what to run between steps from the guest's scheduler; it is not taken.
+
+### F.6 Batching and the list format
+
+Xen 2003 batches page-table updates: one hypercall carries a set of page-table updates, in which "Xen validates and applies a list of updates, returning control to the calling domain when this is completed" (§3.1); guests "locally queue updates before applying an entire batch with a single hypercall" (§3.3.3); and XenoLinux could "amortize each hypercall across 2048 updates (the maximum size of its batch buffer)" when creating page tables (§4.2; on a Dell 2650 dual processor 2.4GHz Xeon server with 2GB RAM, §4). In this design a page fault fixed by a guest kernel costs 2 crossings, not 3, if the map and the resume are one call (D.2).
+
+**Lean: one batch operation over a list in a frame.** *Reasoning:*
+
+- **The list** is an array of fixed-size entries in a frame range the caller holds with **read** and **write**, named by the capability and a byte offset, never by a virtual address (F.7). The call's arguments are the frame range, the offset, the start index and the count.
+- **An entry** is eight 64-bit words, 64 bytes: the operation number, its six arguments as in registers, and one word the core writes with the operation's value result. An entry is the register convention laid out in memory, so a guest's call stub and its batch builder share one encoding.
+- **What may be batched:** every operation of F.4 that does a fixed amount of work: derive, retype, delete, inspect, physical address, set handler, read and write context, resume, stop, set insert window, map, unmap, notify. Not revoke or destroy, which are themselves stepped; not yield; not batch, so lists do not nest.
+- **Order and failure.** Entries run in order. The batch stops at the first entry that fails and returns that entry's error and index; the entries before it have taken effect, and their value words are written. The guest fixes the cause and re-issues from that index, or not.
+- **Bound.** A call runs at most a fixed number of entries (M3's value), then returns *not finished* with the index reached; the guest re-issues with that index as the start (F.5).
+- **TLB invalidation** for unmaps in a batch may be done once at its end, but before the call returns, so a guest never sees a frame unmapped in its table and still reachable through a stale TLB entry. Xen relies on guests committing updates "immediately before a TLB flush" (Xen 2003, §3.3.3), which the core does not need to, since it does the invalidation itself. On other cores this is part I's.
+
+### F.7 Validating what a guest passes
+
+Nothing a guest passes is trusted. Xen 2003 validates every update: "to ensure safety, requests are validated before being applied" (§3.3.3). *Reasoning*, the rules for the core:
+
+- **Capability references:** the index is checked against the table's size before the table is read, then the generation, the kind and the rights (F.3). Whether the processor may read beyond the table speculatively before the bounds check resolves is a leakage question for part J.
+- **Integers:** offsets and lengths are checked against the capability's range with overflow checks; virtual addresses must be aligned and in the user part of the address space; flag and rights words must have no unknown bit set, so a later version can give those bits a meaning without an old guest's stray bits changing behaviour.
+- **Guest memory is named by capability, not by pointer.** A buffer (a batch list, a register block for read and write context) is a frame range the caller holds, with **read** to be read and **write** to be written, and a byte offset inside it. Device frame ranges are refused with *wrong kind*, since a read of a device register is not a plain memory read (*reasoning*; devices are reached through MMIO, B.1). The core reaches the frame through its own mapping of physical memory (M3's), so it never follows a guest's page tables and never takes a page fault on a guest's behalf. The cost: a guest must know which frame holds its buffer, which a guest that built its own address space does.
+- **Read once.** A batch list or a context block is in memory the guest can change while the core reads it: from another core, or from another domain that shares the frame. The core copies each entry into its own memory once and validates and acts on the copy only. A change during the copy can only make the core run a different valid entry, as if the guest had written it before the call.
+- **The list's capability is checked again before each entry.** An entry may delete the frame range that holds the list, and a later entry could retype the memory beneath it into a kernel object (C.5); if the core kept writing value words through the first check, it would write into that object. Re-checking the list's reference before each entry (one lookup per entry) stops the batch with *stale reference* instead.
+- **The table can change during a call only on another core** (single core: never, since no call is preempted, F.5). A derive on one core and a revoke on another are part I's question, as E.7 records.
+
+### F.8 The ABI version, which operations exist, and calls the core does not implement
+
+**Options in the sources.** The SBI's base extension "only contains functionality for probing which SBI extensions are available and for querying the version of the SBI", and "All functions in the base extension must be supported by all SBI implementations" (`riscv-sbi` Chapter 4); its version has the minor number in the low 24 bits and the major in the next 7 (§4.1), and its probe returns whether an extension is available (§4.4). An unsupported extension or function returns `SBI_ERR_NOT_SUPPORTED` (Chapter 3). seL4 gives its initial thread a boot information frame (manual §9.2, in C.4).
+
+**Probing by calling does not work here.** Under D.6 a call the core does not recognise goes to the domain's handler as an event, and with no handler the domain is destroyed. So an unknown operation number never comes back as an error.
+
+**Lean** (*reasoning*):
+
+- **Two operations with numbers fixed for every version:** **interface version**, returning a major and a minor number (a major change can break guests, a minor change only adds operations), and **probe operation**, returning whether the core implements a given number. These two are the only numbers frozen from version 0; the rest are M3's and may change until M4 (ADR 0007 version 0). The interface version reads 0 until then.
+- **The boot information frame** (C.4) carries the same version, so the initial domain learns it without a call.
+- **A range of operation numbers the core never implements,** reserved for calls between a guest's applications and its guest kernel. Such a call always goes to the handler (D.6), and a later core version cannot take its number over. Without the reservation, a guest that picked a number for its own calls would break when a later core defined it; with H1, a guest kernel's own call interface runs over exactly this path (D.2).
+- **The forward-all flag** (D.6), given to create domain: every call the domain makes, whatever its number, goes to its handler as an event, and the core executes none. It serves a compatibility domain whose own system call numbers overlap the core's, which follows from F.2: the number is in a register, so the core cannot tell a foreign call from its own. The domain then cannot call the core itself, interface version and probe included; its handler acts for it, at the 2 crossings of D.2 per call. A second entry path for core calls from such a domain (a different instruction) would tie the ABI to the instruction, against ADR 0004, so it is not offered.
+- **A handler can supply a missing operation.** A call the core does not implement reaches the handler, which can emulate it for an older core; probe answers for the core only.
+
+### F.9 Against S1 to S4, role 2 and trusted roles A to D
+
+*Reasoning:*
+
+- **S1, kernel lab:** helps; one convention and one operation list on three architectures, operations named for what they do, and a guest learns what the core offers by probing.
+- **S2, record and replay:** helps; every call is one record of a number and six words at the trap boundary (F.2), step results do not depend on interrupt timing (E.3, F.5), and a batch list is copied once, so a recorder captures the copy.
+- **S3, fast server:** neutral to helps; batching cuts the crossings for mapping work (Xen 2003's 2048 updates per hypercall, F.6), and naming buffers by capability costs the guest a lookup it already has.
+- **S4, untrusted tenants:** helps; every argument is validated, lists are read once, the address right and the insert window keep a tenant from learning addresses or filling tables it was not given, and generations stop a stale reference from reaching a capability given later.
+- **Role 2:** the per-call bound keeps verification possible, which the design tries not to rule out ([goals-and-hardware](goals-and-hardware.md) §1); what happens when two cores act on one table is part I's.
+- **Trusted roles A to D:** no effect; the convention changes nothing below the core.
+
+### F.10 Part F in one sentence each
+
+- **Convention:** a guest puts an operation number in RAX, X8 or A7 and up to six arguments in RDI, RSI, RDX, R10, R8, R9, in X0 to X5 or in A0 to A5, enters by SYSCALL, `SVC #0` or ECALL, and gets a status and a value back in RAX and RDX, X0 and X1, or A0 and A1; the call changes no other register except RCX and R11 on x86_64.
+- **References:** a capability is named by a slot index and a generation; a stale reference fails, and **self** names the caller's own domain.
+- **Long calls:** revoke, destroy and batch return *not finished* with their progress, and the guest re-issues the call; no call blocks and none is preempted.
+- **Batching:** a list of 64-byte entries, each an operation in its register layout plus a value word, in a frame the caller names by capability, copied entry by entry and run in order until one fails.
+- **Version:** interface version and probe operation have numbers fixed forever; a reserved range goes always to the handler; a forward-all domain's calls all go to its handler.

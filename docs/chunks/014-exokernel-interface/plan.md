@@ -115,7 +115,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 6: Note, calls and the ABI (R1, R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/exokernel-interface.md`
 - **Test first:** a table with one row per architecture and empty cells for the entry instruction, call-number register, argument and result registers and count, clobbered registers, and error return. Each empty cell is a gap.
 - **Change:**
