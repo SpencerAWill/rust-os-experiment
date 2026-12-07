@@ -38,7 +38,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 
 ### Step 4: Note, host tests (R1, R2, R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/testing-and-unsafe.md`
 - **Test first:** as step 3.
 - **Change:** which logic runs on the host, `no_std` crates under a `std` harness, what `cargo xtask test` already runs, Miri and Kani and their limits, citing step 1's log entries.
