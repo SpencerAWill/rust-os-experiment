@@ -26,7 +26,7 @@ The note `docs/research/exokernel-interface.md` is written part by part by `rese
 
 ### Step 2: Note, capabilities and domain structure; H1 (R1, R5)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/exokernel-interface.md`
 - **Test first:** as step 1, for parts C and D and H1's measures.
 - **Change:**

@@ -161,3 +161,188 @@ The Aegis environment is close to H3: it "stores the information needed to deliv
 - Trusted roles A to D: no effect; the domain shape changes nothing below the core.
 
 **Verdict.** The evidence supports **H3**. No option rules out a part L guest, a scenario or an M4 demonstration (criterion 1); H3 has the fewest object types for the core to build and verify (criteria 2 and 5), and the same crossings as the others for an app-to-kernel call and fewer for thread switches (criterion 4). User-level threads beat kernel threads by an order of magnitude where measured (Anderson et al. 1992, Tables I and IV). Two costs are recorded as limits: a thread that blocks on something the core does needs an upcall so its domain keeps the core, which parts F and G must provide (or core calls must never block); and fork in a POSIX domain is slow if child domains cannot share page tables (ExOS §6.1), which part D should weigh. Moving to seL4's separate objects later would add types and change every guest's thread code (*reasoning*, criterion 3).
+
+## C. Capabilities and authority
+
+Sources new in parts C and D, each read on 2026-12-06 and cited by section: Ford, Hibler, Lepreau, Tullmann, Back and Clawson, ["Microkernels Meet Recursive Virtual Machines"](https://www.usenix.org/legacy/publications/library/proceedings/osdi96/full_papers/hibler/hibler.txt), OSDI 1996, cited as "Fluke"; Härtig, Hohmuth, Liedtke, Schönberg and Wolter, ["The Performance of µ-Kernel-Based Systems"](https://os.inf.tu-dresden.de/pubs/sosp97/), SOSP 1997, cited as "L4Linux"; Watson, Moore, Sewell and Neumann, ["An Introduction to CHERI"](https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-941.pdf), UCAM-CL-TR-941, September 2019, cited as "TR-941". The seL4 manual is still 17.0.0, cited as "manual".
+
+### C.1 Representation
+
+**Options in the sources.**
+
+- **seL4: tables of slots, linked into a graph.** "A CNode is a table of slots, each of which may contain a capability", CNodes may hold capabilities to further CNodes, and a thread names a capability by the address of its slot (manual, Chapter 3); a slot takes 32 bytes on 64-bit architectures (§3.1.1); the multi-level lookup exists because "CSpaces are designed to permit sparsity" (§3.3).
+- **Fluke: capabilities inside kernel objects at virtual addresses.** A process holds a capability in a "reference object" and names it "by the virtual address of the kernel object in which it is contained; it never has direct access to the capability itself" (Fluke §4.2.4).
+- **CHERI: capabilities in registers and memory, checked by hardware**, derived under "capability monotonicity": a new capability "cannot exceed the permissions and bounds of the capability from which it was derived" (TR-941 §2.3). Not buyable (*Revocation* option E in [goals-and-hardware](goals-and-hardware.md#revocation)), so it is a later option, not a representation for M3.
+
+**Lean: one flat table per domain**, sized when the domain is created, in kernel memory the creator supplies (C.5). A slot holds the kind of resource, which one (a physical range, an object, a budget), the rights (C.2), the derivation links (C.3), and at most one mapping. *Reasoning:* a flat table gives a lookup of fixed cost, which keeps the bounded work per call of goals-and-hardware §5; sparsity, seL4's reason for a graph (manual §3.3), matters less to a guest that names a few hundred resources. Passing the slot as a full register-width value keeps a later multi-level table possible without changing the call convention (*reasoning*). seL4 lets a frame capability be mapped in one place only: "the page may be mapped in multiple VSpaces by copying the capability" (manual §10.7.6.6, Arm page map). Taking the same rule, a capability's one mapping is recorded in its slot, so revoking capabilities also finds every mapping made through them, with no separate reverse map (*reasoning*).
+
+### C.2 Rights
+
+seL4 attaches Read, Write, Grant and GrantReply rights to some capability types; for pages Read and Write mean mapping readable and writable (manual §3.1.4, Table 3.1), and a request for more rights than the source has is "silently downgraded" (§3.1.4). Rights here, *reasoning* unless cited, version-0 details that M3 may adjust:
+
+| Capability kind | Rights |
+|---|---|
+| memory range (untyped memory, C.5) | **derive** (carve a part, or retype into frames or kernel objects) |
+| frame range and device frame range | **read**, **write**, **execute** (the map rights; which combinations each architecture encodes is part F's), **address** (read the physical address), **derive** |
+| domain | **control** (configure, map into, read and write the context of, start, stop and destroy the domain, set its handler), **insert** (derive into its table, C.7), **notify** (part H) |
+| time grant | **derive** (carve part of the budget, C.6); holding a grant in its table is what lets a domain run |
+| interrupt source, port range | **use** (receive the interrupt, or access the ports), **derive** |
+
+- **Closing B.2's open item: the address right.** seL4 answers a request for a frame's physical address (manual §7.1.2), and its page rights cover only mapping (Table 3.1). *Reasoning:* a separate **address** right lets a granting domain give an S4 tenant memory without its physical address, while a guest that drives DMA gets it; the right is cheap now and costly later, because every capability created before it existed would hold it implicitly. Whether withholding the address hides anything a tenant could learn by timing stays open (B.2).
+- **A request for more rights than the source has is an error**, not seL4's silent downgrade (*reasoning*: a guest asking for a right it lacks has a bug the error shows).
+- **The derive right** controls passing on. *Reasoning:* without it a domain cannot hand a guest a capability that stops at that guest; it does not confine data, which can still be copied through shared memory.
+
+### C.3 Derivation, deletion, and what a derivation records
+
+seL4 records every derivation in a capability derivation tree: "The revoke method removes all capabilities (in all CSpaces) that were derived from a selected capability" (manual, Chapter 3; tree in §2.4.1, §3.1.5). Ordinary original capabilities "can have one level of derived capabilities" and untyped copies "always create children" (§3.1.5). Deleting the last capability to an object destroys it, and a container's destruction deletes the capabilities it holds (§3.2). A revoke can stop part way in two cases (§3.2), which part E takes up.
+
+Two kinds of derivation are needed here (*reasoning*):
+
+- **Copy**, for frames, device frames, interrupt sources, port ranges and domains: the child names the same resource, or a sub-range of it, with equal or fewer rights; parent and child are both usable, which is how memory is shared.
+- **Carve**, for memory ranges (C.5) and time grants (C.6): the child takes a part, and the source loses that part until the child is deleted or revoked, when it returns. A carved resource is never copied, so no two holders can use the same kernel memory or the same CPU time.
+
+**Delete** removes one capability. *Reasoning, the lean:* its children are re-attached to its own parent, so authority a domain passed on outlives the domain's own copy (M4's surviving guest keeps a frame it was given even if the giver crashes) and stays reachable by an ancestor's revoke. Kept as a list of children per capability, re-attaching is a splice of that list into the parent's, so a delete does a fixed amount of work (*reasoning*; the spike tests the bound). The alternative, a delete that also revokes everything below it, would make each delete unbounded and would take a shared frame from the receiver when the giver drops it.
+
+**What a derivation records**, so that revoke, destroy and restart can find everything (*reasoning*): in each slot, the link to its parent and to its first child and next sibling; the carved amount (C.5, C.6); and its one mapping (C.1). The objects a domain owns are found from its memory ranges (C.5), its capabilities from its table. Nothing else is needed to reclaim a domain: its table is deleted slot by slot and its objects return to the memory they were made in.
+
+### C.4 Authority at boot
+
+*Authority at boot* option A ([goals-and-hardware](goals-and-hardware.md#authority-at-boot)) is the one the sources describe in detail: seL4 hands "all remaining memory to the initial thread in the form of capabilities to Untyped Memory" (manual §2.4), its first table holds capabilities "to all available global resources" (§9.1), and a boot information frame says which slot holds what (§9.2); CHERI firmware starts with capabilities covering "the full address space", narrowed at each later stage (TR-941 §2.3). Option B (a control guest) stays privileged for the machine's life, and C and D put policy in the core (same entry's table).
+
+**Lean: A.** *Reasoning:* the core builds the **initial domain** with a capability table holding:
+
+- a memory range capability for each region of usable RAM the boot information reports, minus the core's own image, stacks and per-core data and the memory firmware reserves (UEFI runtime memory "must be reserved and not used by the OS", `uefi` 2.11 §2.2.2, cited in the same entry);
+- a device frame range for each device region in the devicetree or ACPI tables, an interrupt-control capability for each interrupt controller from which per-source capabilities are derived (as seL4's single IRQControl, manual §9.1, Table 9.1), and on x86_64 a port range covering all ports (seL4 I/O port control, §8.2.2);
+- a time grant with budget equal to period on each core (B.4), so it starts owning all CPU time;
+- a domain capability to itself with every right, so it can configure its own handler and context;
+- a boot information frame mapped read-only, listing what each slot holds, as seL4's (§9.2).
+
+The core keeps the timer and inter-processor interrupts, which on riscv64 go through SBI ([ADR 0005](../adr/0005-boot-path-and-toolchain.md)). *Reasoning:* SBI is called by `ecall` from S-mode, and an `ecall` from a user-mode guest traps to the core, not to firmware, so a guest cannot reach firmware services except through the core; whether the initial domain may ask the core to make firmware calls for it (ACPI methods, UEFI runtime services) is deferred to part J. The initial domain is in the trusted base of every guest it creates (same entry, "What is costly to add later").
+
+### C.5 Kernel memory supplied by the caller
+
+*Accounting* option A, kernel memory supplied by the caller, is the one whose source says it removes kernel resource exhaustion as a denial-of-service path: in seL4 every kernel object is made by retyping untyped memory the caller holds, so there are "no arbitrary resource limits in the kernel apart from those dictated by the hardware" (manual §2.4). Device untyped memory "can only be retyped into frames or other untyped objects" (§2.4), and an untyped capability with children cannot be derived again until they are revoked (§3.1.5, Table 3.2). Hyperkernel goes further: user space names the page to allocate and the kernel only checks it is free, which "avoids loops in the kernel" (Hyperkernel §4.1, cited in [goals-and-hardware](goals-and-hardware.md#5-measuring-and-verifying) §5).
+
+**Lean: A, with seL4's split between untyped memory and frames.** *Reasoning:*
+
+- The boot hand-out gives **memory ranges** (untyped memory). A memory range is carved into smaller ranges or retyped into frames, for mapping, or into kernel objects: a domain with its table of a given size, and page-table pages. A frame range cannot become kernel memory, so memory a guest has mapped, or shared with another guest, never holds core objects.
+- **Every call that creates a kernel object names the memory range it goes in**, and fails with an error if the range has too little unused space; destroying the object makes its space unused in that range again. How the core tracks unused space is M3's: seL4's watermark (manual §2.4.1) needs one counter per range but reuses space only once every object in the range is gone; a record per object reuses earlier but needs more state.
+- **Page-table pages** for a domain come from a memory range bound to the domain when it is created; a map that needs a new page-table page takes it from there, and fails if it is empty. Naming the range in every map call instead would add an argument to each entry of a batched map (part F).
+- **A domain's subtree is the memory it was given.** Revoking the memory range a parent built a child from destroys the child, every object the child made from it (its own children included) and every frame retyped from it, together with their mappings (seL4 does this for untyped memory, §2.4.1). Destroying a subtree is therefore one revoke, done in bounded steps (part E).
+
+### C.6 CPU-time accounting
+
+B.4 made a **time grant** a capability for a budget and a period on one core, with no admission test in the core, and left overcommitment to this part. The *Accounting* entry lists the CPU options a to d ([goals-and-hardware](goals-and-hardware.md#accounting-of-kernel-memory-and-cpu-time)); seL4 does no admission test (manual §6.1.8, §6.1.10) and lends a caller's scheduling context to a passive server for the length of a call (§6.1.11).
+
+**Closing B.4's open item: overcommitment.** *Reasoning, the lean:* a time grant is **carved**, never copied (C.3). Deriving a grant of budget *b* from one of budget *B* with the same period leaves the source with *B* − *b*, and deleting or revoking the derived grant returns *b*. The initial domain starts with the whole of each core (C.4), so the grants on a core can never add up to more than the core's time, without a global admission test: each derive checks only its source. Version 0 requires the derived grant to keep its source's period; carving with a different period (comparing *b*/*p* against the source's unused share) is left to M4, which has one guest per grant. Whether every grant then gets its full budget in every period depends on the core's scheduling algorithm, which B.5 leaves open; that the shares adding up to at most one core suffices under earliest-deadline-first is the standard result of Liu and Layland (JACM 1973), *unverified* here: both copies found could not be downloaded (log, 2026-12-06).
+
+**Who pays.** *Reasoning:*
+
+- A domain runs only on the grants in its table; its time is charged to the grant it is running on.
+- A core call's work is charged to the caller's running grant, since it runs in the caller's slice. Revocation done in bounded steps (part E) is then paid by the domain that asked for it, step by step.
+- An interrupt is charged to whichever domain was running when it arrived, since the core cannot know the owner before it has taken the interrupt; this is a cost one guest's device can impose on another (*Leakage and interference*, part J). Time in firmware below the core (role B) cannot be charged to anyone ([goals-and-hardware](goals-and-hardware.md#accounting-of-kernel-memory-and-cpu-time)).
+- A handler runs on its own grants while it handles a child's fault (D.6). Lending the faulting domain's time to it, as seL4 donates a caller's scheduling context to a passive thread it calls (manual §6.1.9, §6.1.11) and as the exokernel's protected control transfer donates the slice (Engler et al. 1995, p. 9), is left with directed yield to part H (B.5).
+
+### C.7 Passing a capability between domains that are not parent and child
+
+M4's two guests share a frame, and neither created the other. Options in the sources:
+
+- **Transfer in a message through a core endpoint.** seL4 copies capabilities named in a message to the receiver if the sender's endpoint capability has the Grant right; "The sender retains access to the sent capability" (manual §4.2.2). Fluke passes capabilities through IPC "freely between arbitrary processes ... allowing communication to short-circuit the process hierarchy" (Fluke §4.2.4). Both need a message object in the core, which part H tests (H2).
+- **A common ancestor grants to both.** *Reasoning:* the initial domain created both guests and holds a domain capability to each, so it derives the frame into both tables. No new mechanism is needed.
+- **Derive into another domain's table.** *Reasoning:* the derive operation takes a destination table, named by a domain capability with the **insert** right. A parent uses it to fill a child's table (D.6); a common ancestor can derive an insert-only capability to guest B into guest A's table, after which A can pass B a capability without the ancestor, and the passed capability is a child of A's, so A can revoke it.
+
+**Lean:** M4 uses the common ancestor; version 0 has **derive with a destination table** as the general mechanism, which also serves child creation, so passing capabilities adds no operation. The receiver learns which slot was filled from a notify and a shared frame (part H). Recorded risk: an insert capability lets its holder fill the receiver's table; whether the receiver limits inserts to a range of slots it chooses is a version-0 detail for part F. A message endpoint in the core is part H's question.
+
+### C.8 Part C in one sentence each
+
+The spike (`spikes/capability-model/`) implements these:
+
+- **Derive:** makes a new capability, in an empty slot of the caller's table or of a table the caller holds an insert capability to, as a child of the source in the derivation tree, with rights that are a subset of the source's (more is an error) and, for a range or a budget, a part of the source's; a carved part leaves the source until the child is deleted or revoked.
+- **Delete:** removes one capability with a fixed amount of work; its children are re-attached to its parent, so an ancestor's revoke still reaches them, and a carved part returns to the parent.
+- **Kernel memory:** a kernel object is created only in a memory range the caller holds and names, creation fails when the range has too little unused space, and destroying the object returns its space to that range.
+- **Accounting:** a domain runs only on time grants it holds, grants are carved so the grants on a core never exceed the core, and a core call's work is charged to the caller's running grant.
+
+## D. Domain structure
+
+### D.1 The options
+
+- **H1, the domain tree.** A domain creates child domains from a subset of its capabilities through the same interface; each domain's faults and the calls the core does not recognise go to a handler, its parent by default. M4 needs one level; deeper nesting is designed for.
+- **Flat.** One domain per guest, created from the boot authority; a guest cannot create domains, so it isolates its applications by other means (the compiler, which [ADR 0003](../adr/0003-goals-and-minimum-hardware.md) allows) or not at all.
+- **Freely named handlers.** Domains are created without a hierarchy, and each names any handler it holds a capability to, as seL4 threads name an exception endpoint; with no handler, a faulting seL4 thread is paused and "will not run again" (manual §6.1.13, §6.1.13.1). An unknown system call is delivered with the caller's registers "so that it may, for example, emulate the system call if a thread is being virtualised" (§6.2.2).
+- **Fluke, recursive virtual machines.** A parent nests children whose entire state is "logically a subset of the state of the parent process" (Fluke §3.1); the kernel's low-level calls are never interposed on, since a parent need "merely ... retain control over the resources to which the system calls refer" (§4.2); a child's page faults go to the parent "as an IPC message" (§4.2.1); higher-level services are IPC protocols each layer may interpose on (§4.3); the parent can read and set the state of every kernel object of a child (§4.2.2, §4.2.3).
+
+L4Linux shows the same structure as H1 for one guest: each Linux process is an L4 task whose pager is the Linux server, and L4 "converts any Linux user-process page fault into an RPC to the Linux server" (L4Linux §4.2); system calls are IPCs to the server, either from a modified C library or from a "trampoline" exception handler that catches the native trap instruction for binary compatibility (§4.2).
+
+### D.2 The measures
+
+A *crossing* is one entry into the core and its return (B.7). Counts are from the designs (*reasoning*) unless a figure is cited.
+
+| Measure | H1, domain tree | Flat | Freely named handlers | Fluke |
+|---|---|---|---|---|
+| An application's call to its guest kernel, round trip | 2: the call, routed to the handler as an event; the handler's call that resumes the application with the result | 0, a procedure call within the guest's domain, with no hardware isolation; the application cannot be a separate domain | 2, as H1 | 2 per IPC round trip; each layer that interposes on the protocol adds a round trip (§4.3) |
+| A page fault fixed by the guest kernel | 2 if the map and the resume are one batched call (part F), 3 otherwise | not applicable to an application inside the guest; a fault of the guest itself goes to the initial domain or destroys it | as H1 | 3: the fault IPC to the parent, its remap, its reply (§4.2.1) |
+| A core call by an application | 1 | 1 | 1 | 1, whatever the depth (§4.2) |
+| Figures with machine and date | none of this project's; L4Linux has the structure (below) | none | seL4's are not cited here | below |
+| Part L's guests (B.7) | all: a microkernel guest's servers and applications are child domains, and a compatibility domain's calls go to its handler | a microkernel guest cannot isolate its servers in hardware, so part L step 2 cannot be expressed | all, if guests may create domains, which gives H1 without the default | all but binary compatibility, which the paper does not describe |
+| Core object types and operations added beyond H3's domain | none; in the domain, a parent link and a handler; operations create, destroy, set handler, read and write context, resume | none; create and destroy, for the initial domain only | as H1, with a handler that may be any domain | several types, each with create, destroy, move, reference, get-state and set-state, plus type-specific operations (§4.2, Figure 7) |
+| Destroying or revoking a subtree | one stepped revoke of the memory range the child was built from (C.5) | per domain; no subtree | the same as H1, since lifetime follows the supplied memory (C.5) whatever the handler; a handler that is destroyed leaves its domains without one | the parent destroys the subtree (§3.1.1); cost not reported |
+
+**Figures.**
+
+- *L4Linux, 133 MHz Pentium, L4 version 2, Linux 2.0.21* (L4Linux §5.1; SOSP 1997): `getpid` took 223 cycles on native Linux, 526 on L4Linux and 753 through the trampoline; entering and leaving kernel mode cost 82 cycles natively, against "two IPCs taking 356 cycles in total" on L4Linux (§5.2, Table 2, Figure 5). Recompiling Linux was 6–7% slower than native, and the AIM benchmark averaged 8.3% slower (§5.3); "Typical penalties range from 5% to 10%" (§5.4). Running the server in a small address space, so that crossings flush no TLB, "improves IPC performance by at least a factor of 2" (§4.2).
+- *Fluke, 200 MHz Pentium Pro, 128 MB* (Fluke §6; OSDI 1996): a null system call took 2.0 µs, a context switch 7.5 µs and a null cross-domain RPC 14.9 µs (Table 3). Nesting layers cost "typically 0--35%, but only on certain classes of applications" (abstract): a tracing layer that interposes on file reads cost 34% on a file-read test, and a layer that remaps memory through itself cost 1–4% per level in the kernel (§6.3).
+
+**What reduces the two crossings.** *Reasoning*, with the sources that show each:
+
+- One call for the handler's reply and its mapping work (batching, part F), so a fault costs 2, not 3.
+- Address-space tags, so a crossing flushes no TLB: L4Linux's factor of 2 above came from avoiding flushes on a Pentium (§4.2); whether each architecture's tags (PCID, ASID) serve here is part I's question.
+- A shared queue the guest kernel polls on another core, which needs no crossing (Barrelfish, B.7).
+- Work the application's own library can do, as a library OS would, which needs no crossing at all. L4Linux sent even `getpid` to the server to keep Linux changes small (§4.2).
+
+### D.3 Weighed with H3, and B.7's limits
+
+H3 (supported in B.7) gives a domain one context per core and no core-scheduled threads, so under H1 a guest's applications are its child domains and every isolated application costs a domain object, a table and page tables, all from memory the guest supplies (C.5). The two fit (*reasoning*): H3 leaves a single place, the domain, for the parent link and the handler, and C.5's caller-supplied memory already gives H1's subtree lifetime, which Fluke names "hierarchical resource management" (§3.1.1). So H1 adds to the core a parent link, a handler and the routing in D.6, not a new object type.
+
+B.7 recorded two limits; under H1:
+
+- **A thread that blocks on something the core does.** While a child's fault or unrecognised call waits for its handler, the child's context on that core is stopped, and the child's other threads cannot run there. *Reasoning:* the handler can resume the child at its event entry with a "blocked" event, so the child's own scheduler runs another thread, as scheduler activations' "blocked" upcall does (Anderson et al. 1992, Table II, in B.7); that is handler policy and needs no core operation beyond resume. The exokernel's alternative, delivering hardware exceptions to the application itself (Engler et al. 1995, p. 8), would let a child see its own faults first; that is a delivery question, left to part G.
+- **Fork without shared page tables.** Under H1 and H3 a POSIX domain's fork creates a child domain and maps each frame into it, copy-on-write faults coming back to the parent as events; batched maps (part F) cut the calls, but ExOS's 6 ms fork against under 1 ms on OpenBSD, "because Xok does not yet allow environments to share page tables" (Kaashoek et al. 1997, §6.1, in B.7), is the expected order of cost. Sharing page-table pages between domains would be a later operation; M4 does not fork. Recorded as a limit for a POSIX compatibility domain.
+
+### D.4 Against S1 to S4, role 2 and trusted roles A to D
+
+*Reasoning:*
+
+- **S1, kernel lab:** H1 helps: a microkernel guest isolates its servers in hardware and handles their faults, and a crashing guest's subtree goes with it. Flat hinders: a microkernel guest cannot be one in the sense S1 means. Freely named handlers and Fluke help as H1.
+- **S2, record and replay:** neutral across all four; each fault and routed call is a core crossing, so a recorder at the core sees it.
+- **S3, fast server:** H1, free handlers and Fluke cost 2 crossings per call from an isolated application to its guest kernel (L4Linux: 2.4 times native `getpid`, 5–10% on whole workloads, §5.2, §5.4); flat costs none but isolates nothing. A server on S3's path can run as one domain, so the cost falls only on applications that are isolated.
+- **S4, untrusted tenants:** H1 and Fluke help: a parent controls everything its children reach (Fluke's "border control", §3.2), and a child cannot change its own handler unless it holds its own domain capability with the control right. Fluke's authors note that Mach "allows a task to change its own exception port reference, potentially allowing a buggy or uncooperative task to escape the debugger's control" (§5.3); freely named handlers carry the same risk unless the right to set the handler is withheld.
+- **Role 2:** no option rules out production use, hostile guests or multicore; routing is per domain and needs no shared state beyond the parent link (part I).
+- **Trusted roles A to D:** no effect. Above the core, every domain trusts its ancestors, the initial domain at the top (C.4).
+
+### D.5 Verdict
+
+The evidence supports **H1**, with two refinements taken from the alternatives: the handler may be any ancestor, set by whoever holds the domain's capability with the control right (seL4's freedom, limited to the tree), and a domain cannot set its own handler unless given that capability (Fluke §5.3).
+
+- *Criterion 1:* no option rules out a role-2 goal, a scenario or an M4 demonstration. Flat hinders S1 and cannot express part L step 2, but ADR 0003 lets a guest isolate its programs with the compiler, so it rules nothing out.
+- *Criterion 2:* M4 needs one level, which H1 and flat both give.
+- *Criterion 3:* adding a hierarchy later would change domain creation for every guest, while removing H1's ancestor restriction on handlers later breaks no guest (*reasoning*).
+- *Criterion 4:* H1 has the same crossings as freely named handlers and Fluke; flat's 0 buys no isolation. The two-crossing cost stands (L4Linux, above) and is reduced by batching and address-space tags.
+- *Criterion 5:* H1 adds no object type to H3's domain. Fluke adds several types with state export for each; its full state visibility serves checkpointing and migration (§3.1.2), which M3 and M4 do not need.
+- *Criterion 6:* "a guest's applications are its children" is one rule a learner can follow.
+
+### D.6 Under H1: creating a child, routing, and the fallback
+
+**Creating a child.** *Reasoning*, with the operations named but not numbered (part F gives the convention):
+
+1. **Create domain:** names a memory range for the domain object and its table, the table's size, and a memory range for its page tables (C.5). It returns a domain capability with every right in the caller's table. The new domain's parent is the caller, its handler is the caller, and it is stopped.
+2. **Derive** into the child's table through that capability (C.7): frames, time grants carved from the parent's (C.6), interrupt sources, and anything else the child should hold. The child starts with nothing else: not its own domain capability, unless the parent gives it, so it cannot change its own handler. Everything it holds is derived from the parent's capabilities, so it is a subset by construction.
+3. **Map** frames into the child's address space through the domain capability, as Fluke's parent remaps memory into a child (§4.2.1) and L4Linux's server maps pages into a process (§4.2).
+4. **Write the context** (entry point, stack, argument registers) and **start** it, as seL4's thread-register calls do (manual §6.1.14).
+
+A flag given at creation makes every call of the child go to its handler, for a compatibility domain whose own call numbers would collide with the core's (*reasoning*: under ADR 0004 call numbers do not depend on the entry instruction, so a foreign system call can look like a core call); part F fixes the flag and part L step 5 tests it.
+
+**Routing.** A fault, or a call the core does not recognise, in domain *D* becomes an event carrying *D*'s registers and the cause (part G fixes the record; seL4 §6.2.2 and §6.2.7 carry the same contents). It goes to *D*'s handler if that domain accepts child events (it has an event queue set up to receive them); otherwise to the nearest ancestor above the handler that does. *D*'s context on that core stays stopped until the receiver resumes it (with registers changed, if it chooses), or destroys it. The walk is bounded by a maximum nesting depth fixed in the core (*reasoning*: it keeps the routing work bounded, goals-and-hardware §5; M4 needs depth 1, and the value is M3's). Limiting handlers to ancestors also rules out cycles. A pager that is a sibling is reached through the parent, at 2 more crossings, until the restriction is lifted.
+
+**Fallback.** If no ancestor up to the top accepts the event, or *D* has no handler, *D* is destroyed: its child domains first, then every capability in its table is deleted (C.3, so what it passed on survives under its parent's capabilities), its mappings are removed and its objects' memory returns to the ranges it came from (C.5), in bounded, restartable steps charged to *D*'s own remaining grants (*reasoning*; part E bounds the steps). This combines *Failure and restart* option B, delivery to a handler (seL4 manual §6.2), with option A as the fallback, as Nemesis kills a domain that misses its revocation deadline and reclaims its frames (Hand 1999, §6.2), both in [goals-and-hardware](goals-and-hardware.md#failure-and-restart); seL4 instead pauses a thread with no handler for good (manual §6.1.13.1). The initial domain has no ancestor, so a fault in it destroys everything above the core; it is trusted for that reason (C.4).
+
+**Part D in one sentence** (spike property P5): a fault or unrecognised call in a domain goes to its handler, or, if the handler does not accept child events, to the nearest ancestor above it that does, within the depth limit; if none does, the domain is destroyed, its capabilities deleted and its memory returned to its supplier.
