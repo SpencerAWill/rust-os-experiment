@@ -137,32 +137,32 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 3
+security = 3
+docs = 3
+spec = 2
 conditional = 0
-sources = 0
+sources = 3
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 8
+nit = 5
 
 [findings.security]
 blocker = 0
-should_fix = 0
+should_fix = 3
 nit = 0
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 6
 
 [findings.spec]
 blocker = 0
-should_fix = 0
+should_fix = 5
 nit = 0
 
 [findings.conditional]
@@ -172,8 +172,8 @@ nit = 0
 
 [findings.sources]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 7
+nit = 13
 
 [findings.trial_replay]
 blocker = 0
@@ -181,8 +181,8 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 4
+ids = ["docs-3", "docs-5", "specs-4", "spikes-1"]
 
 [simplify]
 files = 0
