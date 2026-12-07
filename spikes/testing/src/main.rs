@@ -10,6 +10,17 @@
 #![no_main]
 #![deny(unsafe_code)]
 
+#[cfg(all(target_arch = "aarch64", not(feature = "psci")))]
+compile_error!("aarch64 needs the feature `psci`");
+#[cfg(all(target_arch = "riscv64", feature = "finisher", feature = "srst"))]
+compile_error!("riscv64 needs exactly one of the features `finisher` and `srst`, not both");
+#[cfg(all(
+    target_arch = "riscv64",
+    not(feature = "finisher"),
+    not(feature = "srst")
+))]
+compile_error!("riscv64 needs exactly one of the features `finisher` and `srst`");
+
 #[cfg(target_arch = "aarch64")]
 #[allow(unsafe_code)]
 mod aarch64;

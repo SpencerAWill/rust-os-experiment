@@ -11,7 +11,11 @@ pub struct Ring<const N: usize> {
 
 impl<const N: usize> Ring<N> {
     pub const fn new() -> Self {
-        Self { buf: [0; N], head: 0, len: 0 }
+        Self {
+            buf: [0; N],
+            head: 0,
+            len: 0,
+        }
     }
 
     pub fn len(&self) -> usize {

@@ -9,7 +9,7 @@ Status: Living (2026-12-06). Which of the `unsafe` policy's checks run on this M
 
 ## Contents
 
-- `Cargo.toml`: the package, a lint table (`unsafe_op_in_unsafe_fn` and clippy's `undocumented_unsafe_blocks` denied), the features (`psci`, `finisher`, `srst` name the exit mechanism, `fail` withholds the marker and takes the failure exit) and the six runs.
+- `Cargo.toml`: the package, a lint table (`unsafe_op_in_unsafe_fn` and clippy's `undocumented_unsafe_blocks` and `missing_safety_doc` denied), the features (`psci`, `finisher`, `srst` name the exit mechanism, `fail` withholds the marker and takes the failure exit) and the six runs.
 - `Cargo.lock`: committed; no dependencies.
 - `build.rs`: picks the linker script from the target and the `finisher` feature.
 - `link-aarch64.ld`: aarch64 at `0x4020_0000`; one load segment with the 16 KiB stack inside it.
@@ -46,9 +46,9 @@ QEMU 11.1.3 on an Apple M4 Pro, TCG only, 2026-12-06. Commands and full output s
 
 - A failure run's `FAIL` comes in well under a second, not at the 20 s deadline: the machine ended on its own (the placeholder stub, which cannot exit, took its whole deadline). The runner's message says "within 20 s" for end of input too.
 - aarch64: PSCI over `hvc` works for a guest entered at EL1 (version 1.1). `SYSTEM_OFF` has no status argument, so there is no failure code without semihosting; the fail run differs from the pass run only by the missing marker.
-- riscv64 `-bios none`: the guest writes the test finisher a pass (`0x5555`) or a fail (`(1 << 16) | 0x3333`) word; the `-ok` run shows the guest read M-mode state, not that the pass exit works (its exit status was measured by hand, below).
+- riscv64 `-bios none`: the guest writes the test finisher a pass (`0x5555`) or a fail (`(1 << 16) | 0x3333`) word; the `-ok` run shows the guest read M-mode state, not that the pass exit works (its exit status was measured by hand, below). The exit call returns: QEMU stops the machine a moment after the write, so the guest can print a stray byte of `EXIT RETURNED` (an `E` was seen in 3 of 3 pass runs and 1 fail run with `-serial stdio`); the runner is not affected, because the marker was already printed.
 - riscv64 `-bios default`: OpenSBI v1.8.1 lists the `srst` extension and SRST shutdown ends the machine; reason 1 (system failure) is passed, whether OpenSBI turns it into a status is not observed. OpenSBI's own region table shows the finisher page (`0x10_0000`) as S/U read-write, so S-mode may reach it; not tried.
-- Host checks: `cargo test --lib` (4 passed), clippy with `undocumented_unsafe_blocks` denied, and Miri (`nightly-2026-11-12`, 4 passed, no undefined behaviour) pass on the lib. Miri needs the `miri` and `rust-src` components and builds its sysroot, which needs network access to crates.io; the sandbox blocks that, so run it with the `!` prefix. Kani is not installed (the sandbox blocks its install) and is unverified.
+- Host checks: `cargo test --lib` (5 passed), clippy with `undocumented_unsafe_blocks` denied, and Miri (`nightly-2026-11-12`, 5 passed, no undefined behaviour, on commit f888575) pass on the lib. Miri needs the `miri` and `rust-src` components and builds its sysroot, which needs network access to crates.io; the sandbox blocks that, so run it with the `!` prefix. Kani is not installed (the sandbox blocks its install) and is unverified.
 - The `-ok` runs show only that the marker was printed and the guest read the checked state (it withholds the marker with `state mismatch` otherwise); the runner stops QEMU at the marker, so they do not show that the pass exit works. The pass and fail exit statuses were measured by hand (chunk log, "step 6 QEMU exit status by hand"; note §3.9).
 - Not measured, so unverified: semihosting, `isa-debug-exit` and HVF (aarch64 only, not run).
 

@@ -69,7 +69,7 @@ The rustc book: `forbid` "can not be overridden to be anything lower than an err
 - **`deny` at the crate root plus `allow` on named modules** confines `unsafe` to modules inside one crate, which the confinement-by-module rule needs. Its weakness is that any later `#[allow(unsafe_code)]` is accepted by the compiler, so the list of allowed modules has to be checked another way (review, or a check that lists every `allow(unsafe_code)` against a named list).
 - **`forbid` per crate** makes the compiler the check: a crate under `forbid` cannot contain `unsafe` at all. Confinement is then by crate, as in Asterinas and Tock, and depends on the crate layout. A crate that does need `unsafe` gets `deny` with `allow`, or nothing.
 - **Both together**: `forbid` on crates with no `unsafe`, `deny` plus `allow` inside the few that have it, and `forbid` as an inner attribute on safe modules within those (the spike's form). Because `unsafe_code` also flags entry symbols, `link_section` and `global_asm!`, entry code has to sit in an allowed module too.
-- **Workspace lints:** a `[lints]` table cannot both inherit `[workspace.lints]` and set its own `unsafe_code` (case (i)), but a source attribute can still change the level: with `[workspace.lints.rust] unsafe_code = "deny"` and both members inheriting, a crate with `#![forbid(unsafe_code)]` builds, a crate with `#[allow(unsafe_code)]` on one module builds, and an `unsafe` block in another module fails (sources review, rustc 1.100.0, scratch workspace; the rustc book: attributes in source take precedence over command-line levels except `-F`). So a workspace `deny` plus per-crate attributes is a working option that fails safe; only a workspace `forbid` cannot be relaxed in source. *Reasoning (not run in the log):* this reproduction is the reviewer's, not a logged case.
+- **Workspace lints:** a `[lints]` table cannot both inherit `[workspace.lints]` and set its own `unsafe_code` (case (i)), but a source attribute can still change the level: with `[workspace.lints.rust] unsafe_code = "deny"` and both members inheriting, a crate with `#![forbid(unsafe_code)]` builds, a crate with `#[allow(unsafe_code)]` on one module builds, and an `unsafe` block in another module fails (measured here: log "workspace lint check re-run", rustc 1.97.0, scratch workspace; the rustc book: attributes in source take precedence over command-line levels except `-F`). So a workspace `deny` plus per-crate attributes is a working option that fails safe for a crate that inherits the table; a crate without `[lints] workspace = true` gets no workspace level (in this repository only `xtask/Cargo.toml` inherits it today), and only a workspace `forbid` cannot be relaxed in source.
 - **SAFETY comments** are a Clippy restriction lint, off by default; Tock denies it at the crate root and the spike in its `[lints]` table, and both forms work (log "lint first"; log "Tock").
 
 ### 1.5 Fit
@@ -131,7 +131,7 @@ What ran here:
 
 | Run | Result | Source |
 |---|---|---|
-| spike library, `cargo +nightly-2026-11-12 miri test --lib` | 4 passed, no undefined behaviour, including the `unsafe` `mmio` test | measured here, log "Miri ran" (on the library of commit `e035717c`, unchanged in `ac7ea934`) and log "step 4 Miri in the sandbox" (at `e99b34b9`) |
+| spike library, `cargo +nightly-2026-11-12 miri test --lib` | 4 passed, no undefined behaviour, including the `unsafe` `mmio` test (5 passed after the stage 5 fix added the `WordReg` test: log "stage 5 Miri re-run") | measured here, log "Miri ran" (on the library of commit `e035717c`, unchanged in `ac7ea934`) and log "step 4 Miri in the sandbox" (at `e99b34b9`) |
 | a test calling `asm!("nop")` | `error: unsupported operation: inline assembly is not supported` (plain `cargo test` passes) | measured here, log "step 4 Miri limits", (1) |
 | a test whose `write_volatile` goes one byte past a `[u8; 4]` | Miri: `Undefined Behavior: memory access failed ... at or beyond the end of the allocation`; plain `cargo test` passes it | measured here, same entry, (2) |
 
@@ -184,7 +184,7 @@ Items of [open-questions row 3](open-questions.md) this part answers: what runs 
 
 ## 3. QEMU boot tests per architecture
 
-QEMU here is 11.1.3 for all three system emulators (measured here, log "step 5 versions"). QEMU documents and source are cited at tag `v11.1.3`, OpenSBI at `v1.8.1` and Limine at `v12.11.2`, each read on 2026-12-06 (log "step 5 QEMU source read", "step 5 OpenSBI", "step 5 Limine"). The spike's QEMU runs are in commit `ac7ea934` (log "step 2 runs", whose "on e035717 plus the working tree" is corrected by log "Miri ran"); its code is unchanged since (log "step 5 versions"). Nothing was booted by hand for this part.
+QEMU here is 11.1.3 for all three system emulators (measured here, log "step 5 versions"). QEMU documents and source are cited at tag `v11.1.3`, OpenSBI at `v1.8.1` and Limine at `v12.11.2`, each read on 2026-12-06 (log "step 5 QEMU source read", "step 5 OpenSBI", "step 5 Limine"). The spike's QEMU runs are in commit `ac7ea934` (log "step 2 runs", whose "on e035717 plus the working tree" is corrected by log "Miri ran"); its code was unchanged through step 6 (log "step 5 versions"); the stage 5 fix round then changed every spike source file (the lint shape, state checks, `WordReg`), so these runs are of the earlier code and the stage 5 runs (log "stage 5 fix round 1") are of the later. Nothing was booted by hand for this part.
 
 ### 3.1 How a run is driven, captured and bounded today
 
@@ -265,7 +265,7 @@ What exists today:
 
 ### 3.9 QEMU's exit status: measured for riscv64 and aarch64, unverified for x86_64
 
-What each mechanism should make QEMU return, from the sources above. The riscv64 and aarch64 rows were then measured in step 6 (§4, log "step 6 QEMU exit status by hand"; same ELFs as the spike's runs, QEMU 11.1.3, TCG, run twice with the same result): finisher pass 0, finisher fail 1, SRST pass and fail 0 and 0, PSCI pass and fail 0 and 0. They match the table. The semihosting and `isa-debug-exit` rows are not measured.
+What each mechanism should make QEMU return, from the sources above. The riscv64 and aarch64 rows were then measured in step 6 (§4, log "step 6 QEMU exit status by hand"; same ELFs as the spike's runs, QEMU 11.1.3, TCG, run twice with the same result): finisher pass 0, finisher fail 1, SRST pass and fail 0 and 0, PSCI pass and fail 0 and 0. They match the table. Those runs gave QEMU's default riscv64 CPU (`rv64`, H on); the stage 5 hand runs on the rebuilt ELFs used `-cpu rv64,h=false` and gave the same statuses (log "stage 5 riscv64 hand runs", "stage 5 hand exit statuses"). The semihosting and `isa-debug-exit` rows are not measured.
 
 | Mechanism | Pass | Fail | Basis |
 |---|---|---|---|
@@ -293,7 +293,7 @@ Items of [open-questions row 3](open-questions.md) this part answers: what runs 
 
 ## 4. Debugging, repeatable and concurrent runs
 
-QEMU here is 11.1.3, and its documents and source are cited at tag `v11.1.3`, read on 2026-12-06 (log "step 6 QEMU source and documents read"). Unlike part 3, this part started QEMU by hand, outside the spike runner, each time under a watchdog that kills and reaps it (log "step 6 setup"), on the spike's ELFs as built at commit `0aed6f78`; the spike's code is unchanged since `ac7ea934` (same entry). Log entries are named "step 6 ...".
+QEMU here is 11.1.3, and its documents and source are cited at tag `v11.1.3`, read on 2026-12-06 (log "step 6 QEMU source and documents read"). Unlike part 3, this part started QEMU by hand, outside the spike runner, each time under a watchdog that kills and reaps it (log "step 6 setup"), on the spike's ELFs as built at commit `0aed6f78`; the spike's code was unchanged since `ac7ea934` until the stage 5 fix round, which changed every spike source file; the statuses were re-measured on the later code (log "stage 5 riscv64 hand runs" and the stage 5 re-run entry after it). Log entries are named "step 6 ...".
 
 ### 4.1 Serial first, and panics
 

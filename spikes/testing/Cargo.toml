@@ -11,6 +11,7 @@ unsafe_op_in_unsafe_fn = "deny"
 
 [lints.clippy]
 undocumented_unsafe_blocks = "deny"
+missing_safety_doc = "deny"
 
 [features]
 # aarch64: exit by PSCI SYSTEM_OFF. riscv64: `finisher` exits by the virt test finisher

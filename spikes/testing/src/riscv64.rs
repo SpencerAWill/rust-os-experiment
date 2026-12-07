@@ -90,8 +90,10 @@ pub fn describe(hartid: u64) -> bool {
     err == 0 && val != 0
 }
 
-/// Asks the machine to end with a pass or a fail. On `virt` it does not return; if it does, the
-/// caller reports it (`srst` also prints the SBI error).
+/// Asks the machine to end with a pass or a fail. The call returns: QEMU stops the machine a
+/// moment after the request, not at the instruction, so after a `finisher` write the guest can
+/// print a few bytes of `EXIT RETURNED` (a stray `E` was seen) before it stops. `srst` also
+/// prints the SBI error if the call comes back.
 pub fn exit(ok: bool) {
     #[cfg(feature = "finisher")]
     {
