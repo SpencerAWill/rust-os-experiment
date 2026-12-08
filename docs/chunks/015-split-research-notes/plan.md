@@ -102,4 +102,4 @@ Run `cargo xtask ci --quick`, then the full `cargo xtask ci`, and check spec §9
 
 ## 5. Deviations
 
-None.
+- An extra commit before step 1, `b805db5`, puts the spec §4.2 status template in code: its live link to `README.md` failed `check-docs` (log, 2026-12-08 surprise).
