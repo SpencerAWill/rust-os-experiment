@@ -123,6 +123,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-08 done stage 5 review round 2 (fresh registered agents): `review-docs` and `review-code` mark the short-title should-fix fixed by the plan §5 entry; `review-spec` marks S1 and N1 fixed. New: one nit from `review-docs` and `review-code` (the entry's scope: the lowercasing covers all four notes' status lines), fixed by rewording; one should-fix from `review-spec` (the b-resources link to `2-bootloaders.md#21-option-a-limine` goes beyond spec §4.4, which sends a mention without a section to the README; covered: specs-7), fixed by reverting that link to `boot-path/README.md`. Full `cargo xtask ci` on `3576274` exits 0.
 - 2026-12-08 decision (review-code, outside the diff) `docs/adr/0008-riscv64-atomics.md:7` links `[G.3]` to `g3-faults-and-blocking.md`, which holds G.4 to G.9; G.3 is in `g2-event-queue.md`. Already so on `main`: a follow-up issue at close-out.
 
+- 2026-12-08 done stage 5 review round 3 (fresh registered `review-spec`): the b-resources should-fix is fixed by `87711cb`; no blocker or should-fix. Two nits, both fixed in this entry: the round 2 scope nit from `review-docs` was marked `covered: specs-6` in its report (so `[lesson_covered]` counts 5: three specs-6 in round 1, one specs-6 and one specs-7 in round 2), and the `lesson?` line above about a named table counting as a section codifies the reverted fix, so it is dropped at compound.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
@@ -132,7 +134,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 code = 2
 security = 1
 docs = 2
-spec = 2
+spec = 3
 conditional = 0
 sources = 0
 trial_replay = 0
@@ -155,7 +157,7 @@ nit = 3
 [findings.spec]
 blocker = 0
 should_fix = 2
-nit = 2
+nit = 4
 
 [findings.conditional]
 blocker = 0
