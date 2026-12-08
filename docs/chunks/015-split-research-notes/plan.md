@@ -58,7 +58,7 @@ Steps 1 to 4 all follow the same procedure, and each satisfies 015-R1 to R5 and 
 
 ### Step 5: the size rule and the changelog (R8)
 
-- [ ] **Who:** main session.
+- [x] **Who:** main session.
 - **Files:** `docs/research/README.md`, `CHANGELOG.md`, `log.md`.
 - **Test first:** `git grep -n 'follow-up chore' docs/research/README.md` prints the old sentence.
 - **Change:**

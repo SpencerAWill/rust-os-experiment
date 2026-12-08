@@ -33,4 +33,4 @@ The six seed notes above came from one AI conversation and carry its provenance 
 
 ## Size
 
-A note over about 40 KB or 400 lines is a folder with a `README.md` index (a table from section label to file) and one file per part; a part that grows past about 25 KB is split at a section boundary. [`exokernel-interface/`](exokernel-interface/README.md) is the example. One large file costs every reader and reviewer its whole length. The older notes above this size are split in a follow-up chore.
+A note over about 40 KB or 400 lines is a folder with a `README.md` index (a table from section label to file) and one file per part; a part that grows past about 25 KB is split at a section boundary, except a section with no subsections, which stays one file whatever its size (G.3 in `exokernel-interface/`, §2 in `goals-and-hardware/`). [`exokernel-interface/`](exokernel-interface/README.md) is the example. One large file costs every reader and reviewer its whole length. The older notes above this size (`goals-and-hardware/`, `boot-path/`, `privilege-model/`, `testing-and-unsafe/`) were split in chunk 015 (#91).
