@@ -33,7 +33,7 @@ The question: how does the core (ring 0, EL1, S-mode, [ADR 0004](../../adr/0004-
 - **C. Bare ELF with firmware and QEMU `-kernel`:** what the spikes already use; on riscv64 with OpenSBI as M-mode firmware. Assessed as the test-boot path, and for real hardware where it applies.
 - **D. Others,** if the evidence shows one matters (the `bootloader` crate on x86_64, PVH or multiboot2, U-Boot, an own bootloader), with the reason it is dropped.
 
-### 4.2 The research note: `docs/research/boot-path.md`
+### 4.2 The research note: `docs/research/boot-path/`
 
 | Part | Sub-questions | Read first | Evidence that settles it |
 |---|---|---|---|

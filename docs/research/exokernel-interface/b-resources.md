@@ -21,7 +21,7 @@ Status: Reference: not a decision (2026-12-07). A part of [the exokernel interfa
 
 ## B.3 Cores and their names; alike cores
 
-Hardware names processors differently: local APIC ids on x86_64, `MPIDR` on aarch64 and hart ids on riscv64, all handed over at boot ([boot-path](../boot-path.md), the Limine responses table). *Reasoning:* the core gives each a dense **core index** at boot and uses it in every call, so guests do not depend on one architecture's id format.
+Hardware names processors differently: local APIC ids on x86_64, `MPIDR` on aarch64 and hart ids on riscv64, all handed over at boot ([boot-path](../boot-path/README.md), the Limine responses table). *Reasoning:* the core gives each a dense **core index** at boot and uses it in every call, so guests do not depend on one architecture's id format.
 
 *Alike cores* ([goals-and-hardware](../goals-and-hardware.md#alike-cores-and-memory-and-newer-protection-features)) offers A, every core alike, against B, a feature set per core read at boot; client parts mix core types (same entry). *Reasoning:* naming cores by index costs nothing either way, and a per-core feature record readable by guests keeps B open; whether the core uses it in placement is not part of the interface, because placement is the granting domain's choice (B.4). M4 runs on one core ([ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)), so none of this is shown there.
 

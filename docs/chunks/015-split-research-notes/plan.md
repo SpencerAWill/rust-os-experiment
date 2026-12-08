@@ -43,7 +43,7 @@ Steps 1 to 4 all follow the same procedure, and each satisfies 015-R1 to R5 and 
 
 ### Step 2: split `boot-path.md` (R1–R5, R7)
 
-- [ ] **Partition:** `1-in-plain-words` through `8-sources`, one file per section §1 to §8.
+- [x] **Partition:** `1-in-plain-words` through `8-sources`, one file per section §1 to §8.
 - **Commit:** `docs(research): split the boot path note into one file per section (#91)`
 
 ### Step 3: split `testing-and-unsafe.md` (R1–R5, R7)

@@ -1,6 +1,6 @@
 # ADR 0005: The boot path and toolchain
 
-Status: Accepted (2026-12-06), in [chunk 012](../chunks/012-boot-path-toolchain/spec.md) ([#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4)). Evidence: [boot-path.md](../research/boot-path.md) ("the note" below) and the spike [`spikes/boot-path/`](../../spikes/boot-path/README.md).
+Status: Accepted (2026-12-06), in [chunk 012](../chunks/012-boot-path-toolchain/spec.md) ([#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4)). Evidence: [`boot-path/`](../research/boot-path/README.md) ("the note" below) and the spike [`spikes/boot-path/`](../../spikes/boot-path/README.md).
 
 ## In plain words
 
