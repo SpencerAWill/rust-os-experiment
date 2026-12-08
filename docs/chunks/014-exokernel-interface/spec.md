@@ -178,7 +178,7 @@ Rejected by the maintainer in the brainstorm (2026-12-06; log):
 ## 9. Done when
 
 - [ ] The note, the spike, ADR 0007 and the index updates are in the chunk's pull request (#92), merged on the go-ahead. Pending: the merge.
-- [ ] `cargo xtask ci` passes. Every step passes on `eeacafb` except `cargo deny check`, which fails on RUSTSEC-2026-0649 and -0650 (`serde_json` 1.0.154, also on `main`); `cargo xtask spike check`, the step after it, passes when run alone (log, final checks). Pending: CI on the pull request.
+- [x] `cargo xtask ci` passes. On the branch after `main` took `serde_json` 1.0.157 (#98, PR #100), the full run exits 0, `cargo deny check` included (2026-12-08). Before that, every step passed on `eeacafb` except `cargo deny check`, which failed on RUSTSEC-2026-0649 and -0650 (`serde_json` 1.0.154, also on `main`).
 - [x] M3's first chunk can start from ADR 0007 (ADR 0007 and its "What is left open, and where" list, which matches J.8's 31 items): it names the objects, operations, register convention per architecture, event record and revocation scheme, and the chunk that decides each deferred item.
 
 ## 10. Open questions

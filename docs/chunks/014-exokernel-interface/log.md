@@ -242,6 +242,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-08 done follow-up #99 opened (amend ADR 0003's riscv64 minimum to require the A extension; M1, Inbox, not scheduled), cited in the ADR and J.8.
 
+- 2026-12-08 done chore #98 merged (PR #100, `2857edb`): `main`'s lock now names `serde_json` 1.0.157. `main` merged into this branch (`113aa4c`); the full `cargo xtask ci` exits 0, `deny` included. The `.claude/agents/review-docs.md` and `review-spec.md` files in the working tree show as modified after each branch switch (the sandbox cannot rewrite them); they were not committed, and the branch's versions are in git.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
