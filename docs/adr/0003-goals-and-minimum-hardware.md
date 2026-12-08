@@ -1,6 +1,6 @@
 # ADR 0003: Goals, reference scenarios and minimum hardware
 
-Status: Amended (2026-12-08) by [ADR 0008](0008-riscv64-atomics.md), which adds the A extension to the riscv64 minimum. Accepted (2026-12-04), in [M1.7](../chunks/005-goals-hardware-baseline/spec.md). Evidence and sources: [goals-and-hardware.md](../research/goals-and-hardware.md) ("the note" below).
+Status: Amended (2026-12-08) by [ADR 0008](0008-riscv64-atomics.md), which adds the A extension to the riscv64 minimum. Accepted (2026-12-04), in [M1.7](../chunks/005-goals-hardware-baseline/spec.md). Evidence and sources: [`goals-and-hardware/`](../research/goals-and-hardware/README.md) ("the note" below).
 
 ## Context
 

@@ -35,5 +35,5 @@ Evidence for ADR 0003's minimum CPU rule:
 ## Consequences
 
 - ADR 0003's status line points here; its text is otherwise unchanged. ADR 0007's assumption and [J.8](../research/exokernel-interface/j-devices.md) no longer disagree with the minimum.
-- A riscv64 part without the A extension is outside the minimum. The other parts in [goals-and-hardware.md](../research/goals-and-hardware.md) §3.4 were not re-read for it.
+- A riscv64 part without the A extension is outside the minimum. The other parts in [goals-and-hardware](../research/goals-and-hardware/3c-riscv64.md) §3.4 were not re-read for it.
 - Whether the shared memory of G.3 lies in a region whose PMAs support AMOs (the Ziccamoa extension, Vol. I §4.12) on a given board is not checked here; the four QEMU CPUs above list `ziccamoa`. The first chunk that runs the protocol on riscv64 exercises the AMOs under QEMU.

@@ -13,13 +13,13 @@ The question: where may `unsafe` live in kernel code and how is it checked, and 
 
 ## 2. Goals and non-goals
 
-**Goals:** a decision on the `unsafe` policy and on the test strategy, each judged against ADR 0003's goal roles and scenarios; the questions [goals-and-hardware §5](../../research/goals-and-hardware.md) left for #5 answered or deferred with a reason and a named chunk (§4.4); the policy text in AGENTS.md and CONTRIBUTING.md changed to match, so kernel code may start.
+**Goals:** a decision on the `unsafe` policy and on the test strategy, each judged against ADR 0003's goal roles and scenarios; the questions [goals-and-hardware §5](../../research/goals-and-hardware/5-measuring-and-verifying.md) left for #5 answered or deferred with a reason and a named chunk (§4.4); the policy text in AGENTS.md and CONTRIBUTING.md changed to match, so kernel code may start.
 
 **Non-goals:**
 
 - kernel code, the call ABI (#6), the shim (#7) and the crate layout (#8). *(main session's call)* The ADR names what it needs from the crate layout (where confined `unsafe` modules and host-testable logic live) and leaves the layout to #8;
 - extending the spike runner or `cargo xtask`: *(main session's call)* the spike uses the runner as it is. Its flag allowlist ([xtask/src/spike/metadata.rs](../../../xtask/src/spike/metadata.rs)) refuses `-gdb`, `-s`, `-icount`, `-semihosting` and `-device`, so claims that need them (GDB stub, record and replay, plugins) come from QEMU's documents and are marked unverified, with the M2 chunk that verifies them named;
-- a commitment to formal verification: [goals-and-hardware §1](../../research/goals-and-hardware.md) decided none. The policy names Kani and Miri as checks for host-runnable code, not as a requirement for proofs;
+- a commitment to formal verification: [goals-and-hardware §1](../../research/goals-and-hardware/1-goals-and-trust.md) decided none. The policy names Kani and Miri as checks for host-runnable code, not as a requirement for proofs;
 - x86_64 spike runs (the runner boots only aarch64 and riscv64); x86_64 test-exit mechanisms are researched from QEMU documents.
 
 ## 4. Reference-level design
@@ -41,7 +41,7 @@ The question: where may `unsafe` live in kernel code and how is it checked, and 
 | Host tests | Which logic builds and runs as host tests (the architecture-independent core: capability tables, accounting, revocation bookkeeping, scheduling decisions); `no_std` crates with a `std` test harness; nextest and doctests (what `cargo xtask test` already runs); Miri over host tests; Kani's limits (no assembly, no concurrency) | goals-and-hardware §5 "Keeping the core small and testable"; dev-environment §4 | The spike's host check (§4.3 check 1); Miri and Kani documents |
 | QEMU boot tests | Per architecture: machine, how a test says pass or fail (aarch64 PSCI `SYSTEM_OFF` or semihosting; riscv64 `virt` test finisher; x86_64 `isa-debug-exit`), serial capture, timeout; TCG versus HVF; whether CI can run all three on every pull request | QEMU documentation at the version `cargo xtask doctor` reports; [dev-environment §2](../../research/dev-environment.md); ADR 0005 | The spike's runs (§4.3 check 2); QEMU documents per claim |
 | Debugging | Serial first; QEMU's gdbstub (`-s -S`) with the GDB builds on this Mac; unwinding to file and line; triple fault behaviour on x86_64 (`-d int`, `-no-reboot`); panics over serial | dev-environment (GDB builds); QEMU documents | Cited documents; unverified where the runner cannot run it |
-| Repeatable and concurrent runs | Record and replay (TCG only, one thread, [goals-and-hardware §5](../../research/goals-and-hardware.md)); how races and failure paths are tested (loom and Miri on host logic; fault injection under QEMU; the shim, #7, for S2); what only real hardware shows | goals-and-hardware §3.5, §5; `loom` and Miri documents | Cited documents, labelled reasoning |
+| Repeatable and concurrent runs | Record and replay (TCG only, one thread, [goals-and-hardware §5](../../research/goals-and-hardware/5-measuring-and-verifying.md)); how races and failure paths are tested (loom and Miri on host logic; fault injection under QEMU; the shim, #7, for S2); what only real hardware shows | goals-and-hardware §3.5, §5; `loom` and Miri documents | Cited documents, labelled reasoning |
 | Fit | Each option against S1 to S4, role 2 and the trusted roles; cost of changing the choice later | the parts above | Cited, or labelled reasoning |
 
 ### 4.3 The spike: `spikes/testing/`

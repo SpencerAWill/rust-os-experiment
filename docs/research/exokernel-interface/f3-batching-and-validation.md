@@ -55,7 +55,7 @@ Nothing a guest passes is trusted. Xen 2003 validates every update: "to ensure s
 - **S2, record and replay:** helps; every call is one record of a number and six words at the trap boundary (F.2), step results do not depend on interrupt timing (E.3, F.5), and the calls that also read guest memory, return from upcall and write context (a register block) and batch (its list), copy what they read once (F.7), so a recorder captures that copy with the call record.
 - **S3, fast server:** neutral to helps; batching cuts the crossings for mapping work (Xen 2003's 2048 updates per hypercall, F.6), and naming buffers by capability costs the guest a lookup it already has.
 - **S4, untrusted tenants:** helps; every argument is validated, lists are read once, the address right and the insert window keep a tenant from learning addresses or filling tables it was not given, and generations stop a stale reference from reaching a capability given later.
-- **Role 2:** the per-call bound keeps verification possible, which the design tries not to rule out ([goals-and-hardware](../goals-and-hardware.md) §1); what happens when two cores act on one table is part I's.
+- **Role 2:** the per-call bound keeps verification possible, which the design tries not to rule out ([goals-and-hardware](../goals-and-hardware/1-goals-and-trust.md) §1); what happens when two cores act on one table is part I's.
 - **Trusted roles A to D:** no effect; the convention changes nothing below the core.
 
 ## F.10 Part F in one sentence each

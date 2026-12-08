@@ -52,7 +52,7 @@ Multicore, forced revocation of memory and shared devices are designed for, not 
 
 **Not attempted,** until a later ADR says otherwise: 32-bit; compatibility with existing software in the core (a guest or a layer above may provide it); stable interfaces; a daily-use desktop; a commitment to formal verification or security certification (the design tries not to rule verification out); defence against physical attacks. Confidential computing, full virtual machines and GPUs or accelerators stay open options.
 
-### 4.2 The research note: `docs/research/goals-and-hardware.md`
+### 4.2 The research note: `docs/research/goals-and-hardware/`
 
 | Part | Sub-questions | Read first | Evidence that settles it |
 |---|---|---|---|

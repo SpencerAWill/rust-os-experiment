@@ -12,7 +12,7 @@ The ADRs already use *core* for the program in kernel mode and *guest* for what 
 | **guest** | The software a domain runs: a microkernel, a library OS, or a program. |
 | **domain** | The unit the core isolates and accounts to: one address space, a capability table, and, per part B.7, one execution context on each core it holds time on. |
 | **child domain** | A domain created by another domain from part of its capabilities (part D decides the structure). |
-| **initial domain** | The first domain, given the authority the core does not keep (*Authority at boot* in [goals-and-hardware](../goals-and-hardware.md#authority-at-boot)). |
+| **initial domain** | The first domain, given the authority the core does not keep (*Authority at boot* in [goals-and-hardware](../goals-and-hardware/4b-leakage-to-authority.md#authority-at-boot)). |
 | **capability** | An unforgeable reference to a resource with rights, held in a domain's capability table (part C). |
 | **slot** | The index a domain uses to name one of its own capabilities in a call; meaningful only in that domain's table. |
 | **frame** | A page-sized, page-aligned range of physical memory, named by its physical address (part B.2). |
@@ -46,7 +46,7 @@ Each row names a term from the transcript's interface sketch (lines 476 to 596) 
 | 497 | `YieldSlice` | **yield** (give up the rest of the current slice) | Kept as a concept; part B.5. |
 | 498 | `SpawnDomain` | **create domain** (a child domain) | Part D. |
 | 499 | `BindCore` | **time grant** on a core | Part B.4: a core is granted as time, not bound whole. |
-| 502 | `AllocFrame` (4 KB frames, returning a `CapId`) | dropped | The core holds no allocation policy: frames reach domains in the boot hand-out and are divided by deriving capabilities (part C; *Accounting* option A in [goals-and-hardware](../goals-and-hardware.md#accounting-of-kernel-memory-and-cpu-time)). |
+| 502 | `AllocFrame` (4 KB frames, returning a `CapId`) | dropped | The core holds no allocation policy: frames reach domains in the boot hand-out and are divided by deriving capabilities (part C; *Accounting* option A in [goals-and-hardware](../goals-and-hardware/4b-leakage-to-authority.md#accounting-of-kernel-memory-and-cpu-time)). |
 | 503 | `MapFrame` | **map**, with **unmap** | Part B.1; rights and batching in part F. |
 | 504 | `RevokeAck` | **revoke**; whether a domain acknowledges a revocation is part E's question | Part E. |
 | 507 | `BindIrq` | **bind interrupt** (an interrupt-source capability whose events go to a domain) | Part B.1, part G. |

@@ -8,11 +8,11 @@ Measured here at commit `e99b34b9` with `rustc 1.100.0`, `cargo 1.100.0`, `cargo
 
 ### 2.1 Which kernel logic can run on the host
 
-*Reasoning*, from [goals-and-hardware §5](../goals-and-hardware.md) ("Keeping the core small and testable on the host"): seL4 reached the hardware through a short list of machine-interface functions and checked the rest of its design against a simulated platform (seL4 2009, §2.2, §4.4, as cited there). The analogue here is the core's architecture-independent logic, written with no hardware access:
+*Reasoning*, from [goals-and-hardware §5](../goals-and-hardware/5-measuring-and-verifying.md) ("Keeping the core small and testable on the host"): seL4 reached the hardware through a short list of machine-interface functions and checked the rest of its design against a simulated platform (seL4 2009, §2.2, §4.4, as cited there). The analogue here is the core's architecture-independent logic, written with no hardware access:
 
 | Logic | Host-testable? | Why |
 |---|---|---|
-| Capability tables, derivation and revocation bookkeeping | yes | plain data structures; [goals-and-hardware §6](../goals-and-hardware.md#6-room-to-experiment), "Bounded, restartable revocation", already proposes a host-only model of it with property tests ("Cheap test") |
+| Capability tables, derivation and revocation bookkeeping | yes | plain data structures; [goals-and-hardware §6](../goals-and-hardware/6-room-to-experiment.md#6-room-to-experiment), "Bounded, restartable revocation", already proposes a host-only model of it with property tests ("Cheap test") |
 | Resource accounting (frames, quotas) | yes | arithmetic over tables; the frames themselves are not touched |
 | Scheduling decisions (which domain runs next) | yes | a function from state to choice; the context switch that acts on it is not |
 | Parsing what boot code hands over (memory map, devicetree) | yes, from a byte slice | the bytes can be a fixture; reading them from physical memory is the `unsafe` part of §1.1 |

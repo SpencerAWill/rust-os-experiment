@@ -6,7 +6,7 @@ Sources new in part E, each read on 2026-12-06 and cited by section: Blackham, S
 
 ## E.1 The options, and which combination
 
-*Revocation* in [goals-and-hardware](../goals-and-hardware.md#revocation) lists A (visible, then an abort protocol), B (ask with a deadline, then kill), C (revoke over a derivation tree without asking), D (no forced revocation) and E (sweeping tagged capabilities). What the sources do with a holder that does not give a resource back:
+*Revocation* in [goals-and-hardware](../goals-and-hardware/4a-multicore-to-interrupts.md#revocation) lists A (visible, then an abort protocol), B (ask with a deadline, then kill), C (revoke over a derivation tree without asking), D (no forced revocation) and E (sweeping tagged capabilities). What the sources do with a holder that does not give a resource back:
 
 - **Exokernel, take and tell.** A revocation request ("please return a memory page") can become an imperative ("return a page within 50 microseconds"); if the library OS does not comply, the exokernel "simply breaks all existing secure bindings to the resource and informs the library operating system", records the loss in a repossession vector and raises a "repossession" exception (Engler et al. 1995, p. 6). Killing the library OS was rejected "because we believe that most programmers have great difficulty reasoning about hard real-time bounds" (p. 6). A few pages are never repossessed (p. 6).
 - **Nemesis, deadline then kill.** The frames allocator asks a domain to "release k frames by time T"; "If these are not all unused, or if the application fails to reply by time T, the domain is killed and all of its frames reclaimed"; guaranteed frames are "immune from revocation in the short term" (Hand 1999, §6.2).

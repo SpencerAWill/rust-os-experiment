@@ -29,7 +29,7 @@ ADR 0003 asks that two guests "exchange a typed message using only permissions t
 
 That is **2 crossings** per round trip, or **4** if notify and wait are separate calls. Nothing in it is a core message: the core moved a badge bit and a context switch.
 
-**Failure.** If *B* never answers, *A*'s wait does not return; *A* arms **set timer** (G.4) before waiting, and the timer record ends the wait. This meets the *Failure and restart* point that "call paths need a timeout or error return from the first version" ([goals-and-hardware](../goals-and-hardware.md#failure-and-restart)). If *B* is destroyed, *A*'s notify capability to it, a copy of *B*'s domain capability, is deleted by the destruction's revoke of *B*'s original, and *A* gets a revoked record (E.5, E.6).
+**Failure.** If *B* never answers, *A*'s wait does not return; *A* arms **set timer** (G.4) before waiting, and the timer record ends the wait. This meets the *Failure and restart* point that "call paths need a timeout or error return from the first version" ([goals-and-hardware](../goals-and-hardware/4c-failure-to-conflicts.md#failure-and-restart)). If *B* is destroyed, *A*'s notify capability to it, a copy of *B*'s domain capability, is deleted by the destruction's revoke of *B*'s original, and *A* gets a revoked record (E.5, E.6).
 
 ## H.3 Notify
 

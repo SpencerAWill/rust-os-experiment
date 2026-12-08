@@ -53,7 +53,7 @@ Steps 1 to 4 all follow the same procedure, and each satisfies 015-R1 to R5 and 
 
 ### Step 4: split `goals-and-hardware.md` (R1–R5, R7)
 
-- [ ] **Partition:** as spec §4.1's table. Recorded commands are rewritten to `<note>/*.md` (spec §4.4). §4 subsection names and anchors pick their part, and a bare §4 goes to the README.
+- [x] **Partition:** as spec §4.1's table. Recorded commands are rewritten to `<note>/*.md` (spec §4.4). §4 subsection names and anchors pick their part, and a bare §4 goes to the README.
 - **Commit:** `docs(research): split the goals and hardware note into one file per section (#91)`
 
 ### Step 5: the size rule and the changelog (R8)

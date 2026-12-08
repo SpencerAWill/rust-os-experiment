@@ -6,7 +6,7 @@ Status: Reference: not a decision (2026-12-06); the decision is [ADR 0004](../..
 
 Other systems have already made this choice, so their papers show what each placement makes possible and what it costs. Some put their most trusted code in kernel mode and everything else in user mode (option A); some put it in the virtualization mode and let guests keep a kernel mode of their own (option B); a few started in one and moved. The numbers below are those systems' own measurements, on their hardware and at their dates: they are not this project's, and they are not comparable with each other.
 
-Starting point: [goals-and-hardware §2](../goals-and-hardware.md#2-prior-work), which reads ten systems for other questions. The sources were read again for this section on 2026-12-06: each paper's PDF was fetched and converted with `pdftotext`, cited by section, table or page. Seven systems below; Barrelfish appears as Arrakis's base.
+Starting point: [goals-and-hardware §2](../goals-and-hardware/2-prior-work.md#2-prior-work), which reads ten systems for other questions. The sources were read again for this section on 2026-12-06: each paper's PDF was fetched and converted with `pdftotext`, cited by section, table or page. Seven systems below; Barrelfish appears as Arrakis's base.
 
 **MIT exokernel: Aegis (1995) and Xok (1997).** Engler, Kaashoek and O'Toole, ["Exokernel: an operating system architecture for application-level resource management"](https://pdos.csail.mit.edu/6.828/2008/readings/engler95exokernel.pdf), SOSP 1995; Kaashoek et al., ["Application Performance and Flexibility on Exokernel Systems"](https://pdos.csail.mit.edu/papers/exo-sosp97/exo-sosp97.html), SOSP 1997.
 

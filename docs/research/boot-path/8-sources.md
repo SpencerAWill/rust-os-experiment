@@ -42,6 +42,6 @@ Read on 2026-12-06 unless stated. Specifications are cited by their `reference/t
 **This repository.**
 
 - Decisions and plans: [ADR 0001](../../adr/0001-licence-and-originality.md), [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md), [ADR 0004](../../adr/0004-privilege-model.md), [roadmap](../../roadmap.md).
-- Research notes: [goals-and-hardware](../goals-and-hardware.md) (§1, §3.4), [dev-environment](../dev-environment.md) (§2, §4, §6), [privilege-model](../privilege-model/4-riscv64.md) (§4), [open-questions](../open-questions.md).
+- Research notes: [goals-and-hardware](../goals-and-hardware/README.md) (§1, §3.4), [dev-environment](../dev-environment.md) (§2, §4, §6), [privilege-model](../privilege-model/4-riscv64.md) (§4), [open-questions](../open-questions.md).
 - Code and configuration: [`spikes/boot-path/`](../../../spikes/boot-path/README.md) (`Cargo.toml`, `build.rs`, `link-aarch64.ld`, `link-riscv64.ld`, `src/aarch64.rs`, `src/riscv64.rs`); [`rust-toolchain.toml`](../../../rust-toolchain.toml); [`xtask/src/spike/metadata.rs`](../../../xtask/src/spike/metadata.rs) (`Arch::triple`, `QEMU_FLAGS`, `MACHINE_KEYS`, the `disallowed_flags` test); [`xtask/src/spike/compile.rs`](../../../xtask/src/spike/compile.rs).
 - Measurements: the logs of [M0.1](../../chunks/001-dev-environment/log.md), [M0.4](../../chunks/004-spike-runner/log.md) and [this note's chunk](../../chunks/012-boot-path-toolchain/log.md), by date and entry as cited in each section.

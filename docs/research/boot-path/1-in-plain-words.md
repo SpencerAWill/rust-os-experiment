@@ -15,4 +15,4 @@ This note compares four ways for the core to get control, on each of the three a
 - **C. A bare executable started by QEMU or by firmware:** QEMU's `-kernel` option loads the core straight into memory, with whatever little the emulated machine hands over. This is how the project's test programs ("spikes") run today.
 - **D. Others:** a Rust bootloader for x86_64, older PC boot protocols, U-Boot, or a bootloader of our own.
 
-Whatever is chosen, some code runs before the core and some stays behind with more privilege than the core; the core has to trust both (the trusted roles A to D of [goals-and-hardware §1](../goals-and-hardware.md#1-goals-and-trust)). The options differ in how much code that is, in what the core is told, and in which machines they can boot.
+Whatever is chosen, some code runs before the core and some stays behind with more privilege than the core; the core has to trust both (the trusted roles A to D of [goals-and-hardware §1](../goals-and-hardware/1-goals-and-trust.md#1-goals-and-trust)). The options differ in how much code that is, in what the core is told, and in which machines they can boot.

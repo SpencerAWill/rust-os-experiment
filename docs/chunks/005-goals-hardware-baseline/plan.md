@@ -5,12 +5,12 @@
 
 ## 1. Approach
 
-`researcher` steps build one note, `docs/research/goals-and-hardware.md`, one at a time. Hardware comes before the decisions that use it; experiments, the ADR and the other documents come last. The note's headings are fixed here: `## 1. Goals and trust` (with `### 1.1 Reference scenarios`), `## 2. Prior work`, `## 3. Hardware` (`### 3.1 How features are labelled and checked`, `### 3.2 x86_64`, `### 3.3 aarch64`, `### 3.4 riscv64`, `### 3.5 Minimum CPU, testing and first boards`), `## 4. Decisions expensive to reverse` (one `###` per entry, then `### Where the scenarios conflict`), `## 5. Measuring and verifying`, `## 6. Room to experiment`, `## Corrections`. Step 1 creates the title, status and provenance lines; each later step adds only its own heading.
+`researcher` steps build one note, `docs/research/goals-and-hardware/`, one at a time. Hardware comes before the decisions that use it; experiments, the ADR and the other documents come last. The note's headings are fixed here: `## 1. Goals and trust` (with `### 1.1 Reference scenarios`), `## 2. Prior work`, `## 3. Hardware` (`### 3.1 How features are labelled and checked`, `### 3.2 x86_64`, `### 3.3 aarch64`, `### 3.4 riscv64`, `### 3.5 Minimum CPU, testing and first boards`), `## 4. Decisions expensive to reverse` (one `###` per entry, then `### Where the scenarios conflict`), `## 5. Measuring and verifying`, `## 6. Room to experiment`, `## Corrections`. Step 1 creates the title, status and provenance lines; each later step adds only its own heading.
 
 **For every `researcher` step:**
 
 - **Test first:** the evidence column of spec §4.2 for that part is what would settle its questions.
-- **Verify:** `cargo xtask check-docs` and `typos docs` pass; the step's headings exist (`grep -n '^##' docs/research/goals-and-hardware.md`); the main session reads the diff, and every factual claim has a citation or is marked unverified; for each "measured here", the main session finds the command's output in `log.md`.
+- **Verify:** `cargo xtask check-docs` and `typos docs` pass; the step's headings exist (`grep -n '^##' docs/research/goals-and-hardware/*.md`); the main session reads the diff, and every factual claim has a citation or is marked unverified; for each "measured here", the main session finds the command's output in `log.md`.
 - **Seed claims:** the researcher edits no seed note. Its report lists each seed-note claim it confirmed or found wrong, with the source, and the main session logs the list for step 12.
 - **Notes for the brief:** the note cites no plan step or chunk decision (it cites the spec's decisions only through its own text, as "decided for this project", with the ADR added in step 11). A log line naming a cause says how it is known.
 

@@ -6,7 +6,7 @@ Sources new in part G, read on 2026-12-07 with `pdftotext`: none new as document
 
 ## G.1 What reaches a domain
 
-The options are those of *Calls, events and interrupt delivery* in [goals-and-hardware](../goals-and-hardware.md#calls-events-and-interrupt-delivery): delivery by A (synchronous calls with protected control transfer), B (events and rings with a notify call) or C (polling); interrupts by a (the core turns them into events), b (direct to the guest, ruled out by [ADR 0004](../../adr/0004-privilege-model.md)) or c (downloaded handlers). What each source delivers:
+The options are those of *Calls, events and interrupt delivery* in [goals-and-hardware](../goals-and-hardware/4a-multicore-to-interrupts.md#calls-events-and-interrupt-delivery): delivery by A (synchronous calls with protected control transfer), B (events and rings with a notify call) or C (polling); interrupts by a (the core turns them into events), b (direct to the guest, ruled out by [ADR 0004](../../adr/0004-privilege-model.md)) or c (downloaded handlers). What each source delivers:
 
 - **Aegis** delivers four kinds of events: "exceptions, interrupts, protected control transfers, and address translations" (Engler et al. 1995, p. 8). Timer interrupts "denote the beginning and end of time slices" and go to separate start-of-slice and end-of-slice entry points (pp. 7, 8).
 - **Xok** gives "explicit notification of the beginning and the end of a time slice" (Kaashoek et al. 1997, §5.1, in B.4), and wakeup predicates, downloaded expressions the kernel evaluates "when an environment is about to be scheduled" (§5.1).

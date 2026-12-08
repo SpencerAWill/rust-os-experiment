@@ -2,11 +2,11 @@
 
 Status: Reference: not a decision (2026-12-07). A part of [the exokernel interface note](README.md); the decision is [ADR 0007](../../adr/0007-exokernel-interface.md).
 
-This part says, for each item, what the interface fixes now because it is costly to add later, and who decides the rest. The full mechanisms are not this chunk's. No chunk is yet scheduled in M3, M4 or M5 (log, "no M3, M4 or M5 chunk issue"), so deferrals name a milestone, or #7 (the shim) and #8 (the crate layout). The options and their sources are in [goals-and-hardware](../goals-and-hardware.md) and are not repeated; the design may not assume an IOMMU ([ADR 0003](../../adr/0003-goals-and-minimum-hardware.md), as in B.2).
+This part says, for each item, what the interface fixes now because it is costly to add later, and who decides the rest. The full mechanisms are not this chunk's. No chunk is yet scheduled in M3, M4 or M5 (log, "no M3, M4 or M5 chunk issue"), so deferrals name a milestone, or #7 (the shim) and #8 (the crate layout). The options and their sources are in [goals-and-hardware](../goals-and-hardware/README.md) and are not repeated; the design may not assume an IOMMU ([ADR 0003](../../adr/0003-goals-and-minimum-hardware.md), as in B.2).
 
 ## J.1 Device sharing: the unit and its name
 
-*Device sharing* offers A (the device shares itself: SR-IOV functions or queues with an IOMMU, Arrakis), B (a device or its queues dedicated to one guest), C (the core multiplexes) and D (a driver guest serves the others) ([goals-and-hardware](../goals-and-hardware.md#device-sharing)).
+*Device sharing* offers A (the device shares itself: SR-IOV functions or queues with an IOMMU, Arrakis), B (a device or its queues dedicated to one guest), C (the core multiplexes) and D (a driver guest serves the others) ([goals-and-hardware](../goals-and-hardware/4b-leakage-to-authority.md#device-sharing)).
 
 **Fixed now** (*reasoning*, the lean):
 
@@ -18,7 +18,7 @@ This part says, for each item, what the interface fixes now because it is costly
 
 ## J.2 DMA and the IOMMU
 
-*DMA and the IOMMU* offers A (IOMMU-confined), B (the guest is trusted with all memory), C (a trusted driver checks addresses) and D (IOPMP, a draft) ([goals-and-hardware](../goals-and-hardware.md#dma-and-the-iommu)).
+*DMA and the IOMMU* offers A (IOMMU-confined), B (the guest is trusted with all memory), C (a trusted driver checks addresses) and D (IOPMP, a draft) ([goals-and-hardware](../goals-and-hardware/4a-multicore-to-interrupts.md#dma-and-the-iommu)).
 
 **Fixed now** (*reasoning*, the lean):
 
@@ -31,7 +31,7 @@ This part says, for each item, what the interface fixes now because it is costly
 
 ## J.3 Leakage and interference
 
-*Leakage and interference* offers A (named, not defended), B (flush and pad), C (cache colouring), D (time partition) and E (core and bandwidth partition) ([goals-and-hardware](../goals-and-hardware.md#leakage-and-interference)). The items earlier parts sent here:
+*Leakage and interference* offers A (named, not defended), B (flush and pad), C (cache colouring), D (time partition) and E (core and bandwidth partition) ([goals-and-hardware](../goals-and-hardware/4b-leakage-to-authority.md#leakage-and-interference)). The items earlier parts sent here:
 
 - **Physical names and colouring.** C needs the frame allocator to know physical address bits (same entry); B.2's lean A exposes them, and C.5 puts a domain's kernel objects in memory its granter gave it, which is where per-domain kernel data for colouring would go (Ge et al. §3.3, in the same entry, *reasoning*). Colouring "rules out sharing of physical frames between domains" (Ge et al. §3.2, in the same entry), which H2's shared frames need; *reasoning:* this is a policy of the granting domain, which chooses whether two tenants share any frame. **Fixed now:** nothing more. **Deferred:** whether the core's own allocator colours, to **M3** (frame allocator).
 - **The address right (C.2).** Whether withholding a frame's physical address hides anything a tenant could learn by timing stays *unverified*: no source on inferring physical address bits by timing was looked for in this chunk. **Fixed now:** the right exists, on frame ranges and on the memory ranges they are retyped from (C.2), which is the costly-later part. **Deferred:** the question, to measurement after M4, which no chunk schedules; the decision that would use it (whether S4 granters withhold the right by default) to **M4**.
@@ -46,7 +46,7 @@ C.4 left whether the initial domain may ask the core to make firmware calls for 
 
 ## J.5 The nine interposition questions
 
-The questions are those of *Interposition* in [goals-and-hardware](../goals-and-hardware.md#interposition); the per-architecture trap table is there. Placement of the shim and its first feature are **#7**'s; **M5** builds them (roadmap). For each question, what the interface fixes now (*reasoning* unless cited):
+The questions are those of *Interposition* in [goals-and-hardware](../goals-and-hardware/4c-failure-to-conflicts.md#interposition); the per-architecture trap table is there. Placement of the shim and its first feature are **#7**'s; **M5** builds them (roadmap). For each question, what the interface fixes now (*reasoning* unless cited):
 
 1. **Inputs reached without a core entry, and withdrawal per guest.** Device registers, DMA and shared frames are reached only through capabilities, so revoke withdraws them for one guest. Counters are a per-domain setting (J.3). Random-number instructions cannot be withdrawn this way: RDRAND runs at all privilege levels and can only be hidden by CPUID faulting on x86_64, and RNDR traps only to EL3 on aarch64 (same entry's table). **Fixed now:** every withdrawable input is withdrawable per domain. **Deferred:** what to do about random numbers, to **#7**.
 2. **A domain property, fixed at creation or changeable.** **Fixed now:** interposition settings live in the domain (as J.3's counter setting), written by a holder of **control**; whether they may change while the domain runs, or only while it is stopped, is **#7**'s.

@@ -14,7 +14,7 @@ Problems that commonly stall OS projects. A spec's §6 should say which ones it 
 - **Time.** Timestamp counters can drift between cores or change with frequency; calibrate against a stable source (HPET, ACPI PM timer, the Arm generic timer).
 - **Power and heat.** Without idle states and frequency scaling, every core runs flat out.
 - **Display and input.** Framebuffer, compositor or GPU submission; fonts and Unicode; keyboard and USB HID.
-- **Crashes and persistence.** Journaling or copy-on-write for any file system; memory quotas and revocation so one domain cannot starve another (consistent with seL4 manual §2.4 and Nemesis §6.2; [goals-and-hardware](goals-and-hardware.md) §4, *Accounting of kernel memory and CPU time*); a crash log that survives a warm reboot.
+- **Crashes and persistence.** Journaling or copy-on-write for any file system; memory quotas and revocation so one domain cannot starve another (consistent with seL4 manual §2.4 and Nemesis §6.2; [goals-and-hardware](goals-and-hardware/4b-leakage-to-authority.md) §4, *Accounting of kernel memory and CPU time*); a crash log that survives a warm reboot.
 - **Security.** Speculative-execution mitigations at every privilege switch; entropy at boot (RDRAND/RDSEED, `intel-sdm` 325462-093 Vol. 2B; VirtIO-RNG, `virtio` 1.4 §5.4; jitter not checked); signed images.
 - **Debugging.** Serial first, unwinding to file and line, a GDB stub; a triple fault resets without a message.
 - **AI-specific.** Models invent register bit offsets and mix old BIOS behaviour with UEFI; keep registers in typed definitions cited to the manual, and pin the toolchain and QEMU flags.
@@ -22,4 +22,4 @@ Problems that commonly stall OS projects. A spec's §6 should say which ones it 
 
 ## Corrections
 
-- Checked in M1.7: the Arm generic timer and the RISC-V machine timer are not calibrated against something else; their frequency is given (CNTFRQ on aarch64; `timebase-frequency` and `riscv-isa-manual` Vol. II §3.2.1 on riscv64), so they are the reference. Calibration is an x86_64 problem, and which reference an AMD client machine offers is open ([goals-and-hardware](goals-and-hardware.md) §3.2 to §3.4).
+- Checked in M1.7: the Arm generic timer and the RISC-V machine timer are not calibrated against something else; their frequency is given (CNTFRQ on aarch64; `timebase-frequency` and `riscv-isa-manual` Vol. II §3.2.1 on riscv64), so they are the reference. Calibration is an x86_64 problem, and which reference an AMD client machine offers is open ([goals-and-hardware](goals-and-hardware/README.md) §3.2 to §3.4).
