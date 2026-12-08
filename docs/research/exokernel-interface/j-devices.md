@@ -94,6 +94,8 @@ The questions are those of *Interposition* in [goals-and-hardware](../goals-and-
 
 **Left to a follow-up issue opened at the chunk's close-out, for the later chunk that adds ADR 0004's option B, which the roadmap does not yet schedule:** a virtualization-mode guest kind beyond its call path (L.5, item 32, #90).
 
+**Tracked beyond the open items, in issues opened at the chunk's close-out:** the check of destroy, revoke and the G.3 protocol under interleavings (#93, before M3's first build chunk, since the lock structure of I.6 depends on it); the measurement of the accepted costs (#94); the mapping of this list to chunks, with the entry-path check in M3's first chunk (#95).
+
 **Still *unverified* in parts I, J and L:** whether two x86_64 processors' TSCs agree (I.2); the aarch64 IPI mechanism (I.4); whether OpenSBI sets `mcounteren.TM` (G.3, J.3); an x86_64 and riscv64 bounds-check speculation barrier (J.3); the aarch64 and riscv64 performance-counter controls (J.5); whether the aarch64 and riscv64 Linux system-call conventions match F.1's registers (L.5).
 
 **Deferrals to parts I and J closed here:** B.7's per-core state (I.1, I.3); D.2's tags (I.5); D.4's routing (I.7); E.3's and F.6's remote invalidation (I.3); E.7's and F.7's cross-core table changes and F.9's two cores on one table (I.6); G.8's, H.4's and H.6's cross-core delivery (I.4); A.2's packet filter (J.1); C.4's firmware calls (J.4); C.6's interrupt charging, F.7's speculative read, G.3's and G.8's counter, and B.2's and C.2's address right (J.3). Closed in D.6 and G.5 rather than parts I and J: a fault whose handler is being destroyed is routed to the next ancestor that accepts, since a handler being destroyed counts as not accepting (D.6, G.5 item 4).
