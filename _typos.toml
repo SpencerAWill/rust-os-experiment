@@ -3,7 +3,7 @@
 [default.extend-words]
 # `sie` is a RISC-V CSR (supervisor interrupt-enable), used in spikes/privilege-model.
 sie = "sie"
-# `TGE` is an Arm HCR_EL2 field (trap general exceptions), cited in docs/research/privilege-model.md.
+# `TGE` is an Arm HCR_EL2 field (trap general exceptions), cited in docs/research/privilege-model/3-aarch64.md.
 TGE = "TGE"
 # `STIP` is a RISC-V `sip` field (supervisor timer interrupt pending), used in spikes/boot-path and docs/research/boot-path.md.
 STIP = "STIP"

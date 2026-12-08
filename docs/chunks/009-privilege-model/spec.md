@@ -31,7 +31,7 @@ The question: in which CPU mode does the exokernel (the *core*) run on x86_64, a
 - **B. Core in virtualization mode, guests in guest kernel mode.** VMX root or SVM host / EL2 / HS-mode core; each guest kernel runs in guest kernel mode with second-stage translation (EPT, nested paging, stage 2, G-stage).
 - **C. Variants,** if the evidence shows one matters: aarch64 with VHE (core at EL2 running as a host kernel), a core that is itself a guest of a hypervisor (the "ring −1" case in architecture-landscape).
 
-### 4.2 The research note: `docs/research/privilege-model.md`
+### 4.2 The research note: `docs/research/privilege-model/`
 
 | Part | Sub-questions | Read first | Evidence that settles it |
 |---|---|---|---|

@@ -28,7 +28,7 @@ All the software layers can be Rust: user space, microkernels, the exokernel, a 
 - Nothing touches the Mac's own boot; a crashed kernel only resets the VM.
 - The usual pattern is `cargo xtask build/run --arch <arch>`: compile each binary for its target, build the boot image, start QEMU with the right flags. Headless tests exit QEMU with a status through a debug-exit device (`isa-debug-exit` on x86) or semihosting, so CI can run them.
 - Debugging: serial logging from the first instruction, a panic handler with file and line, and QEMU's GDB stub.
-- Whether QEMU with HVF exposes EL2 (nested virtualization) to a guest on an M4 Pro: QEMU starts with `-M virt,virtualization=on` ([dev-environment](dev-environment.md)) and the CPU then reports `has_el2` (queried on a stopped machine in M1.7, [goals-and-hardware](goals-and-hardware.md) §3.3), but no guest had run at EL2 then. Verified in [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3): the privilege-model spike ran a core at EL2 with a guest at EL1 under HVF ([privilege-model §5](privilege-model.md#5-what-qemu-on-the-m4-pro-runs)).
+- Whether QEMU with HVF exposes EL2 (nested virtualization) to a guest on an M4 Pro: QEMU starts with `-M virt,virtualization=on` ([dev-environment](dev-environment.md)) and the CPU then reports `has_el2` (queried on a stopped machine in M1.7, [goals-and-hardware](goals-and-hardware.md) §3.3), but no guest had run at EL2 then. Verified in [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3): the privilege-model spike ran a core at EL2 with a guest at EL1 under HVF ([privilege-model §5](privilege-model/5-what-qemu-runs.md#5-what-qemu-on-the-m4-pro-runs)).
 
 ## Corrections
 

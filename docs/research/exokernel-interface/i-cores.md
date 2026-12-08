@@ -45,7 +45,7 @@ A domain's address space is shared by its contexts on every core it holds a gran
 
 **Lean** (*reasoning*):
 
-- **Invalidation is the core's**, never a guest's: [privilege-model](../privilege-model.md) finds shootdown on unmap to be the core's work on x86_64 and aarch64, whose guests cannot issue the instructions (§2, §3), and on riscv64 the core must interrupt other harts (§4); the promise in I.2 needs the core to wait for completion.
+- **Invalidation is the core's**, never a guest's: [privilege-model](../privilege-model/README.md) finds shootdown on unmap to be the core's work on x86_64 and aarch64, whose guests cannot issue the instructions (§2, §3), and on riscv64 the core must interrupt other harts (§4); the promise in I.2 needs the core to wait for completion.
 - **Once per call, not per unit.** F.6 already invalidates a batch's unmaps once at its end; a revoke step (E.3) does the same for its *B* units. The step's time then includes one round of waiting for other cores, on riscv64 a call into firmware (role B), which the core cannot bound. The step's bound *B* bounds the core's own work, not the other cores' answer time; whether that is acceptable for verification (goals-and-hardware §1) is M3's to judge.
 - **Which cores.** At least every core on which the domain holds a grant; with address-space tags (I.5) also every core that ran the domain since its tag was last flushed there. Which set the core tracks is M3's and invisible to guests.
 

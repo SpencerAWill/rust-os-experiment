@@ -16,6 +16,39 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-08 decision (maintainer) spec approved as drafted, with the main session's calls listed at the end of the grill.
 - 2026-12-08 done plan written and accepted: one step per note (privilege-model, boot-path, testing-and-unsafe, goals-and-hardware), each split and repointed in one commit; step 5 the size rule and changelog; step 6 the final evidence. No new paths beyond the lessons line, so no further lessons-researcher dispatch. Self-check: R1 to R8 each have a step; every verify can fail.
 
+- 2026-12-08 surprise `cargo xtask check-docs` failed on the accepted spec itself: §4.2 quoted the part status template with a live link `[the <note title> note](README.md)`, which resolves to the chunk folder. Put in code in `b805db5`; `ci --quick` does not run check-docs, so stage 3 did not see it.
+- 2026-12-08 decision part title lines use a short note title (`# Privilege model: 3. aarch64`), not the full title, which has its own colon; the README Sections column uses `§n` labels as `exokernel-interface/` uses its labels. The README's added sections are Contents and Conventions only.
+- 2026-12-08 decision a link whose text was the old file name (`[privilege-model.md](...)`, `` [`privilege-model.md`](...) ``) gets the folder name as text (`privilege-model/`), since link text is a plain-text mention (§4.4).
+- 2026-12-08 done verify.sh (spec §4.5), the script every `verify.sh` entry below runs, from the repository root:
+
+  ```sh
+  #!/bin/sh
+  # One-off check for chunk 015 (spec §4.5). Usage: verify.sh <note>; run from the repository root.
+  note=$1
+  dir=docs/research/$note
+  tmp=${TMPDIR:-/tmp}/verify-$note
+  mkdir -p "$tmp"
+  norm() { sed -E 's/\]\([^)]*\)/](L)/g' | grep -v '^[[:space:]]*$'; }
+  git show "origin/main:docs/research/$note.md" | norm > "$tmp/old"
+  if [ ! -f "$dir/README.md" ]; then echo "FAIL: $dir/README.md missing"; exit 1; fi
+  parts=$(sed -n -E 's/^\| \[`([^`]+)`\]\(.*/\1/p' "$dir/README.md")
+  {
+    sed -n -E '/^## (Contents|How to read it|When this applies)$/q;p' "$dir/README.md"
+    for p in $parts; do tail -n +4 "$dir/$p"; done
+  } | norm > "$tmp/new"
+  if diff "$tmp/old" "$tmp/new" > "$tmp/diff"; then
+    echo "no difference ($(wc -l < "$tmp/old" | tr -d ' ') non-blank lines)"
+  else
+    echo "DIFFERENCE:"; cat "$tmp/diff"
+  fi
+  echo "sizes:"
+  wc -c "$dir"/*.md | sed '$d'
+  echo "grep:"
+  git grep -n -E '(^|[^a-z0-9-])(goals-and-hardware|boot-path|testing-and-unsafe|privilege-model)\.md'
+  ```
+
+- 2026-12-08 done step 1: `privilege-model.md` split into `privilege-model/` (README and 7 parts) and every mention repointed (31 files). Test first: `verify.sh privilege-model` before the split printed `FAIL: docs/research/privilege-model/README.md missing`. After, on the tree of the step 1 commit (parent `b805db5`): `no difference (275 non-blank lines)`; sizes 3212, 19691, 16322, 12744, 8591, 12921, 22689 bytes for parts 1 to 7, README 2402; `git grep -n -E '(^|[^a-z0-9-])privilege-model\.md'` prints lines only in `docs/chunks/015-split-research-notes/`; `typos docs _typos.toml CHANGELOG.md spikes` clean; `cargo xtask check-docs`: 0 problems. Mentions with several sections in different parts (b-resources §2, §3, §4; f1 §2 to §4; i-cores §2, §3, §4) point at the README.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

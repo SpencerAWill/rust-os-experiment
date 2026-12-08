@@ -1,6 +1,6 @@
 # ADR 0004: The privilege model
 
-Status: Accepted (2026-12-06), in [chunk 009](../chunks/009-privilege-model/spec.md) ([#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3)). Evidence: [privilege-model.md](../research/privilege-model.md) ("the note" below) and the spike [`spikes/privilege-model/`](../../spikes/privilege-model/README.md).
+Status: Accepted (2026-12-06), in [chunk 009](../chunks/009-privilege-model/spec.md) ([#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3)). Evidence: [`privilege-model/`](../research/privilege-model/README.md) ("the note" below) and the spike [`spikes/privilege-model/`](../../spikes/privilege-model/README.md).
 
 ## In plain words
 
