@@ -102,4 +102,5 @@ Run `cargo xtask ci --quick`, then the full `cargo xtask ci`, and check spec §9
 
 ## 5. Deviations
 
-- An extra commit before step 1, `b805db5`, puts the spec §4.2 status template in code: its live link to `README.md` failed `check-docs` (log, 2026-12-08 surprise).
+- An extra commit before step 1, `b805db5`, puts the spec §4.2 status template in code: its live link to `README.md` failed `check-docs` (log, 2026-12-08 surprise). It also carries step 1's `git rm docs/research/privilege-model.md`, staged earlier and swept in, so `check-docs` fails on `b805db5` alone (links to the deleted note) and passes again from `84b7604`, the step 1 commit, on. §1's "passes after every commit" holds for every other commit. The history is left as it is: rewriting it needs a force push, and the pull request is squash-merged.
+- Part title and status lines use a short note title, the title up to its own colon, lowercased in the status line (`# Privilege model: 3. aarch64`, `A part of [the privilege model note](README.md).`), not spec §4.2's full `<note title>`, which has its own colon (log, 2026-12-08 decision). This affects the privilege-model and testing-and-unsafe parts; the other two titles have no colon. The spec is not amended; the pull request asks the maintainer to agree.
