@@ -5,14 +5,14 @@
 
 ## 1. Approach
 
-The spike comes before the note, so the note can cite measured runs. The two spike steps copy [`spikes/entry-state/`](../../../spikes/entry-state/README.md)'s layout (entry code, linker scripts, UART, panic handler) into `spikes/privilege-model/`; the builder writes the new code and no code is taken from other projects. `researcher` steps then build one note, `docs/research/privilege-model.md`, one section per step. The main session writes the spike README, ADR 0004 and the indexes.
+The spike comes before the note, so the note can cite measured runs. The two spike steps copy [`spikes/entry-state/`](../../../spikes/entry-state/README.md)'s layout (entry code, linker scripts, UART, panic handler) into `spikes/privilege-model/`; the builder writes the new code and no code is taken from other projects. `researcher` steps then build one note, `docs/research/privilege-model/`, one section per step. The main session writes the spike README, ADR 0004 and the indexes.
 
 **Spike design (choices the spec leaves to the builder, fixed here).** One package, two binaries are not allowed by the runner, so one binary per architecture. aarch64 chooses the option at run time from `CurrentEL` at entry: entry at EL1 is option A (core at EL1, guest at EL0), entry at EL2 (`-M virt,virtualization=on`) is option B (core at EL2, guest at EL1 with stage 2). riscv64 chooses by cargo feature `hext`: without it the core is in S-mode with a U-mode guest (A); with it (and `-cpu rv64,h=true`, run feature `hext`) the core is in HS-mode and the guest in VS-mode behind G-stage tables (B). Each run prints `CHECK <n> <name>: PASS`, `FAIL (<why>)` or `NOT RUN (<why>)` for the four checks of spec §4.3, then `SPIKE DONE` only if no check failed. A check that cannot run is `NOT RUN` with the reason, and is a finding.
 
 **For every `researcher` step:**
 
 - **Test first:** the evidence column of spec §4.2 for that part is what would settle its questions.
-- **Verify:** `cargo xtask check-docs` and `typos docs` pass; the step's headings exist (`grep -n '^##' docs/research/privilege-model.md`); the main session reads the diff, and every factual claim has a citation or is marked unverified or reasoning; for each "measured here", the main session finds the command's output in `log.md`.
+- **Verify:** `cargo xtask check-docs` and `typos docs` pass; the step's headings exist (`grep -n '^##' docs/research/privilege-model/*.md`); the main session reads the diff, and every factual claim has a citation or is marked unverified or reasoning; for each "measured here", the main session finds the command's output in `log.md`.
 - **Notes for the brief:** the note cites no plan step or chunk decision (lesson docs-3), and uses plain words first: each section starts with two or three sentences a reader new to operating systems can follow, then the detail. A log line naming a cause says how it is known (specs-5). A claim that every part has a feature is an architectural argument unless a product source is cited (docs-6).
 
 The note's headings are fixed here: `## 1. In plain words` (what the core and guests are, the two options, with an analogy), `## 2. x86_64`, `## 3. aarch64`, `## 4. riscv64` (each with `### Option A`, `### Option B`, `### What QEMU shows`), `## 5. What QEMU on the M4 Pro runs`, `## 6. Prior work`, `## 7. Fit against the goals` (with `### 7.1 Scenarios`, `### 7.2 Items assigned to this note`, `### 7.3 Decision criteria applied`).
@@ -49,8 +49,8 @@ The note's headings are fixed here: `## 1. In plain words` (what the core and gu
 ### Step 4: note, plain words and x86_64 (R1, R2, R4)
 
 - [x] **Who:** researcher
-- **Files:** `docs/research/privilege-model.md` (new: title, status line, §1, §2)
-- **Change:** as headings above. x86_64 has no spike: its claims cite the Intel SDM and AMD APM sections and the measured TCG facts already in [goals-and-hardware](../../research/goals-and-hardware.md) §3.2 and the M0.1 log; SVM guests under TCG stay unverified unless a read-only query settles it.
+- **Files:** `docs/research/privilege-model/` (new: title, status line, §1, §2)
+- **Change:** as headings above. x86_64 has no spike: its claims cite the Intel SDM and AMD APM sections and the measured TCG facts already in [goals-and-hardware](../../research/goals-and-hardware/3a-labels-and-x86-64.md) §3.2 and the M0.1 log; SVM guests under TCG stay unverified unless a read-only query settles it.
 - **Commit:** `docs(research): privilege model, plain words and x86_64 (#3)`
 
 ### Step 5: note, aarch64 and riscv64 (R1, R2, R4)

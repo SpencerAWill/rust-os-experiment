@@ -12,7 +12,7 @@ The spike comes before the note, so the note can cite measured runs. It starts f
 **For every `researcher` step:**
 
 - **Test first:** the evidence column of spec §4.2 for that part is what would settle its questions.
-- **Verify:** `cargo xtask check-docs` and `typos docs` pass; the step's headings exist (`grep -n '^##' docs/research/boot-path.md`); the main session reads the diff; every factual claim has a citation (document id, version, section; quotes found verbatim with `rg` in `reference/text/`, [lesson docs-7](../../lessons/docs.md)) or a logged command, or is marked unverified or reasoning ([docs-6](../../lessons/docs.md)); for each "measured here" the main session finds the `log.md` entry holding the output ([docs-3](../../lessons/docs.md)).
+- **Verify:** `cargo xtask check-docs` and `typos docs` pass; the step's headings exist (`grep -n '^##' docs/research/boot-path/*.md`); the main session reads the diff; every factual claim has a citation (document id, version, section; quotes found verbatim with `rg` in `reference/text/`, [lesson docs-7](../../lessons/docs.md)) or a logged command, or is marked unverified or reasoning ([docs-6](../../lessons/docs.md)); for each "measured here" the main session finds the `log.md` entry holding the output ([docs-3](../../lessons/docs.md)).
 - **Notes for the brief:** the note cites no plan step or chunk decision; plain words first, each section starting with two or three sentences a reader new to operating systems can follow; a bootloader claim cites the document and version it came from; a claim about a known board is labelled an assumption (spec §2); "Limine boots here" is not claimed, since no Limine image is booted (spec §2); a logged cause says how it is known ([specs-5](../../lessons/specs.md)).
 
 The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D, per architecture), `## 3. Firmware handover and hardware description`, `## 4. Targets and channel`, `## 5. Linker scripts and images`, `## 6. What the spike showed`, `## 7. Fit and open items` (S1 to S4, role 2, roles A to D; the §4.4 table), `## 8. Sources`.
@@ -49,7 +49,7 @@ The note's headings: `## 1. In plain words`, `## 2. Bootloaders` (options A to D
 ### Step 4: note, plain words and bootloaders (R1, R4)
 
 - [x] **Who:** researcher
-- **Files:** `docs/research/boot-path.md` (new: title, status line, §1, §2)
+- **Files:** `docs/research/boot-path/` (new: title, status line, §1, §2)
 - **Change:** options A to D per architecture, from the bootloaders' own protocol documents, licence files and QEMU documentation (fetched with citations: document, version, section); EDK2's and OpenSBI's boots already measured in [dev-environment §2](../../research/dev-environment.md) are cited as such.
 - **Commit:** `docs(research): boot path, plain words and bootloaders (#4)`
 

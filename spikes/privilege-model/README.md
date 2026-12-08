@@ -1,6 +1,6 @@
 # spikes/privilege-model/
 
-Status: Living (2026-12-06). Runs two ways of placing the exokernel core on aarch64 and riscv64 under QEMU, so that the privilege-model note and ADR rest on running code. Serves [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3) ([chunk 009](../../docs/chunks/009-privilege-model/spec.md), spec §4.3) and the note [privilege-model](../../docs/research/privilege-model.md). Throwaway: nothing is built on it.
+Status: Living (2026-12-06). Runs two ways of placing the exokernel core on aarch64 and riscv64 under QEMU, so that the privilege-model note and ADR rest on running code. Serves [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3) ([chunk 009](../../docs/chunks/009-privilege-model/spec.md), spec §4.3) and the note [privilege-model](../../docs/research/privilege-model/README.md). Throwaway: nothing is built on it.
 
 ## When this applies
 

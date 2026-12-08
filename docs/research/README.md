@@ -9,15 +9,15 @@ Status: Living (2026-12-06). Research notes: what was surveyed, what it suggests
 
 ## Contents
 
-- [`open-questions.md`](open-questions.md): the ranked questions M1 answers, each mapped to its chunk, and who answers each open question in `goals-and-hardware.md`. **Start here.**
-- [`goals-and-hardware.md`](goals-and-hardware.md): what the exokernel is for, the decisions that would be expensive to reverse, and the hardware the design may assume.
+- [`open-questions.md`](open-questions.md): the ranked questions M1 answers, each mapped to its chunk, and who answers each open question in `goals-and-hardware/`. **Start here.**
+- [`goals-and-hardware/`](goals-and-hardware/README.md): what the exokernel is for, the decisions that would be expensive to reverse, and the hardware the design may assume.
 - [`architecture-landscape.md`](architecture-landscape.md): kernel architectures and design ideas surveyed, which ones conflict, exokernel versus hypervisor, and "layers" versus planes.
 - [`shim-layer.md`](shim-layer.md): the interposition layer between a hypervisor and the exokernel: candidate features, claimed costs, names, and the proposed placement.
 - [`toolchain-and-boot.md`](toolchain-and-boot.md): bootloaders, targets, how far down Rust reaches, testing on the M4 Pro, and the documents an OS needs.
 - [`dev-environment.md`](dev-environment.md): the host tools, QEMU on the M4 Pro (smoke boots, HVF nested virtualisation, the x86 VT-x gap), ground-truth sources and second emulators, as measured for M0.1.
-- [`privilege-model.md`](privilege-model.md): where the exokernel core and its guests run on x86_64, aarch64 and riscv64 (kernel mode versus virtualization mode), what QEMU on the M4 Pro shows, prior work and the fit against the goals.
-- [`boot-path.md`](boot-path.md): how the core gets control on x86_64, aarch64 and riscv64 (Limine, UEFI, a bare executable under QEMU), what firmware hands over, compiler targets and channel, linker scripts and images, and what the boot-path spike showed; decided by [ADR 0005](../adr/0005-boot-path-and-toolchain.md).
-- [`testing-and-unsafe.md`](testing-and-unsafe.md): how the core's `unsafe` is confined and checked (practice in Asterinas, Tock, Theseus and Redox, rustc and Clippy lints, the lint shape) and how kernel code is tested and debugged; the evidence for #5.
+- [`privilege-model/`](privilege-model/README.md): where the exokernel core and its guests run on x86_64, aarch64 and riscv64 (kernel mode versus virtualization mode), what QEMU on the M4 Pro shows, prior work and the fit against the goals.
+- [`boot-path/`](boot-path/README.md): how the core gets control on x86_64, aarch64 and riscv64 (Limine, UEFI, a bare executable under QEMU), what firmware hands over, compiler targets and channel, linker scripts and images, and what the boot-path spike showed; decided by [ADR 0005](../adr/0005-boot-path-and-toolchain.md).
+- [`testing-and-unsafe/`](testing-and-unsafe/README.md): how the core's `unsafe` is confined and checked (practice in Asterinas, Tock, Theseus and Redox, rustc and Clippy lints, the lint shape) and how kernel code is tested and debugged; the evidence for #5.
 - [`exokernel-interface/`](exokernel-interface/README.md): the interface the core offers guests: names, the resources it multiplexes, capabilities and revocation, the call convention and operations, events and messages, cores, devices and interrupts, and how it fits the scenarios; the evidence for #6, decided by [ADR 0007](../adr/0007-exokernel-interface.md). One file per part (A to L), indexed by its README.
 - [`compatibility.md`](compatibility.md): ways to run existing software, from WASI to a Linux domain.
 - [`realities-checklist.md`](realities-checklist.md): the problems that stall OS projects, as a checklist for specs.
@@ -33,4 +33,4 @@ The six seed notes above came from one AI conversation and carry its provenance 
 
 ## Size
 
-A note over about 40 KB or 400 lines is a folder with a `README.md` index (a table from section label to file) and one file per part; a part that grows past about 25 KB is split at a section boundary. [`exokernel-interface/`](exokernel-interface/README.md) is the example. One large file costs every reader and reviewer its whole length. The older notes above this size are split in a follow-up chore.
+A note over about 40 KB or 400 lines is a folder with a `README.md` index (a table from section label to file) and one file per part; a part that grows past about 25 KB is split at a section boundary, except a section with no subsections, which stays one file whatever its size (G.3 in `exokernel-interface/`, §2 in `goals-and-hardware/`). [`exokernel-interface/`](exokernel-interface/README.md) is the example. One large file costs every reader and reviewer its whole length. The older notes above this size (`goals-and-hardware/`, `boot-path/`, `privilege-model/`, `testing-and-unsafe/`) were split in chunk 015 (#91).
