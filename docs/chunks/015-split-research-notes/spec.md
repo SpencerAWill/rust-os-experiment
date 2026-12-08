@@ -48,7 +48,7 @@ A part over about 25 KB MUST be split at a subsection (`###`) boundary; a sectio
 
 ### 4.2 Content of a part
 
-A part file MUST start with a new title line `# <note title>: <section label and title>` (for `4a`, the subsection range), then a blank line, then a status line: the old note's status, followed by "A part of [the <note title> note](README.md)." Below that, the section's lines MUST follow verbatim and in order, with heading levels unchanged (a part may therefore go from `#` to `###`; my call: it keeps every line identical except links, and anchors do not depend on level). The only allowed changes to moved lines are link targets (§4.3).
+A part file MUST start with a new title line `# <note title>: <section label and title>` (for `4a`, the subsection range), then a blank line, then a status line: the old note's status, followed by `A part of [the <note title> note](README.md).` Below that, the section's lines MUST follow verbatim and in order, with heading levels unchanged (a part may therefore go from `#` to `###`; my call: it keeps every line identical except links, and anchors do not depend on level). The only allowed changes to moved lines are link targets (§4.3).
 
 Together the README and the parts MUST hold every line of the old note exactly once, apart from blank lines between moved blocks.
 
