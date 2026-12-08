@@ -34,7 +34,7 @@ Each note `docs/research/<note>.md` MUST become `docs/research/<note>/`, the fol
 
 The folder holds:
 
-- `README.md`: the note's title line, status line and provenance block, moved verbatim from the top of the old note (relative links rebased, §4.3); then a `## Contents` table with columns File, Sections, What it covers, one row per part, in section order; then a `## Conventions` list saying section labels are stable and never renumbered, each part has its own status line and links back here, and relative links are written from this folder. It MAY have a short `## How to read it` as `exokernel-interface/README.md` does; nothing else is added.
+- `README.md`: the note's title line, status line and provenance block, moved verbatim from the top of the old note (relative links rebased, §4.3); then a `## Contents` table with columns File, Sections, What it covers, one row per part, in section order (for `4a` to `4c` the Sections cell names the subsection range, such as "§4: Multicore structure to Calls, events and interrupt delivery"); then a `## Conventions` list saying section labels are stable and never renumbered, each part has its own status line and links back here, and relative links are written from this folder. It MAY have a short `## How to read it` as `exokernel-interface/README.md` does; nothing else is added.
 - One file per top-level section (`## <n>. <title>`), named `<n>-<slug>.md` with `<slug>` from the section title in kebab case (my call where the title is long: a few words of it). A section split at subsection boundaries becomes `<n>a-<slug>.md`, `<n>b-<slug>.md`, ..., the first one holding the `## <n>.` heading and any text before the first subsection.
 
 A part over about 25 KB MUST be split at a subsection (`###`) boundary; a section with no subsections stays one file whatever its size (as G.3 did in chunk 014). The partition below meets that and is normative for the file set; slugs MAY differ.
@@ -64,9 +64,11 @@ Every tracked file is in scope, closed chunks' logs, plans and specs and `CHANGE
 
 - A mention with a section (a `#anchor`, or a `§n` or `§n.m` next to it in the same sentence) MUST point at the part file holding that section: links become `<path>/<note>/<part>.md#<anchor>`, plain text becomes `<path>/<note>/<part>.md §n`. A mention of several sections in different parts names the folder README instead.
 - A mention without a section MUST point at the folder's README: a link becomes `<path>/<note>/README.md`, plain text becomes `<path>/<note>/`.
+- `goals-and-hardware` §4's subsections have no numbers. A subsection name next to the mention ("§4 Revocation", "*Interposition*") or an anchor (`#revocation`) counts as the section, so the mention points at the part holding that subsection; a bare "§4" spans three parts and points at the README *(main session's call)*.
+- A recorded command that names an old file (`grep -n '^##' docs/research/<note>.md` in a closed chunk's plan or log) is rewritten so it still runs against the parts: `docs/research/<note>/*.md` *(main session's call)*.
 - Bare mentions without `.md` ("goals-and-hardware §5", "the note §2.5") already name the folder and are left as they are (my call).
 - `docs/research/README.md`'s Contents entries for the four notes MUST take the form of the `exokernel-interface/` entry there: `` [`<note>/`](<note>/README.md) ``, which `check-docs` matches against the folder.
-- The README "Size" paragraph's last sentence MUST be replaced: the older notes above the size rule were split in chunk 015 (#91).
+- The README "Size" paragraph's last sentence MUST be replaced: the older notes above the size rule were split in chunk 015 (#91). The paragraph MUST also state the exception this chunk and chunk 014 apply: a section with no subsections stays one file whatever its size (G.3, goals-and-hardware §2) *(main session's call, docs-5)*.
 
 A mention inside this chunk's own spec, plan and log of the old files, as files that existed before the chunk, is intended and stays.
 
@@ -89,7 +91,7 @@ It also prints the byte size of every part file and the output of `git grep -n -
 - **015-R5** `cargo xtask check-docs` MUST pass (every relative link and anchor resolves).
 - **015-R6** The grep in §4.5 MUST print only lines in `docs/chunks/015-split-research-notes/`.
 - **015-R7** A mention with a section MUST point at the part holding it, and one without at the folder (§4.4); checked by review of the diff.
-- **015-R8** The README "Size" sentence MUST be replaced as §4.4 says.
+- **015-R8** The README "Size" sentence MUST be replaced and the no-subsection exception stated, as §4.4 says.
 
 ## 6. Cross-cutting concerns
 
@@ -130,7 +132,7 @@ It also prints the byte size of every part file and the output of `git grep -n -
 - [ ] The four folders exist with the parts of §4.1 and the old files are gone.
 - [ ] The §4.5 script reports no difference and its grep prints only this chunk's documents; output in `log.md`.
 - [ ] `cargo xtask ci` passes.
-- [ ] The README "Size" sentence is replaced.
+- [ ] The README "Size" sentence is replaced and the exception stated.
 
 ## 10. Open questions
 
