@@ -33,7 +33,7 @@ The question: where may `unsafe` live in kernel code and how is it checked, and 
 3. **QEMU in CI:** the ADR commits to headless TCG boot tests on x86_64, aarch64 and riscv64, with serial output and a pass or fail exit, bounded by a timeout; HVF is a local extra; record and replay and TCG plugins are recorded as options, not required.
 4. **Scope:** note, ADR and a small spike, no `xtask/` change.
 
-### 4.2 The research note: `docs/research/testing-and-unsafe.md`
+### 4.2 The research note: `docs/research/testing-and-unsafe/`
 
 | Part | Sub-questions | Read first | Evidence that settles it |
 |---|---|---|---|

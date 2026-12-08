@@ -5,7 +5,7 @@
 
 ## 1. Approach
 
-Spike first, so the note cites runs that exist: step 1 is the host check, step 2 the QEMU exit runs, both by a `builder` in `spikes/testing/`. Steps 3 to 7 are `researcher` sections of one note, `docs/research/testing-and-unsafe.md`, one commit each; the first of them creates the file with the provenance header [dev-environment](../../research/dev-environment.md) uses, and later ones append. Steps 8 and 9 are the main session's: the ADR with its index and cross-references, then the policy text in AGENTS.md and CONTRIBUTING.md. The runner stays as it is (R8); `spikes/testing/` follows [`spikes/entry-state/`](../../../spikes/entry-state/README.md) and uses the runs format in [spikes/README](../../../spikes/README.md#runs). Every "measured here" cites a `log.md` entry written in the same commit as the run, with the commit hash it ran on (lessons specs-4, docs-3, docs-4).
+Spike first, so the note cites runs that exist: step 1 is the host check, step 2 the QEMU exit runs, both by a `builder` in `spikes/testing/`. Steps 3 to 7 are `researcher` sections of one note, `docs/research/testing-and-unsafe/`, one commit each; the first of them creates the file with the provenance header [dev-environment](../../research/dev-environment.md) uses, and later ones append. Steps 8 and 9 are the main session's: the ADR with its index and cross-references, then the policy text in AGENTS.md and CONTRIBUTING.md. The runner stays as it is (R8); `spikes/testing/` follows [`spikes/entry-state/`](../../../spikes/entry-state/README.md) and uses the runs format in [spikes/README](../../../spikes/README.md#runs). Every "measured here" cites a `log.md` entry written in the same commit as the run, with the commit hash it ran on (lessons specs-4, docs-3, docs-4).
 
 ## 2. Steps
 
@@ -30,7 +30,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 ### Step 3: Note, `unsafe` practice (R1, R3)
 
 - [x] **Who:** researcher
-- **Files:** `docs/research/testing-and-unsafe.md` (new, status line, provenance header, part "`unsafe` practice"), `docs/research/README.md` index line.
+- **Files:** `docs/research/testing-and-unsafe/` (new, status line, provenance header, part "`unsafe` practice"), `docs/research/README.md` index line.
 - **Test first:** the spec §4.2 row's sub-questions are the gaps; each answer cites a source or a logged command, or says unverified.
 - **Change:** comparable Rust kernels' practice (Theseus, Asterinas OSTD, Redox, one more if needed), rustc and clippy lints, what a kernel must do in `unsafe`; the lint shape question (`deny` plus `allow`, or per-crate `forbid`) with the rustc documentation, and a lint run logged.
 - **Verify:** every factual sentence has a citation or log entry; `cargo xtask check-docs`.
@@ -39,7 +39,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 ### Step 4: Note, host tests (R1, R2, R3)
 
 - [x] **Who:** researcher
-- **Files:** `docs/research/testing-and-unsafe.md`
+- **Files:** `docs/research/testing-and-unsafe/`
 - **Test first:** as step 3.
 - **Change:** which logic runs on the host, `no_std` crates under a `std` harness, what `cargo xtask test` already runs, Miri and Kani and their limits, citing step 1's log entries.
 - **Verify:** as step 3.
@@ -48,7 +48,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 ### Step 5: Note, QEMU boot tests (R1, R2)
 
 - [x] **Who:** researcher
-- **Files:** `docs/research/testing-and-unsafe.md`
+- **Files:** `docs/research/testing-and-unsafe/`
 - **Test first:** as step 3.
 - **Change:** per-architecture machine and exit mechanism, serial capture, timeout, TCG against HVF, whether CI can run all three per pull request, how each ADR 0005 boot path (including Limine on x86_64) is booted headless, citing step 2's log entries; the aarch64 failure-code finding; QEMU's exit status as unverified with the named chunk.
 - **Verify:** as step 3.
@@ -57,7 +57,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 ### Step 6: Note, debugging, repeatable and concurrent runs (R1, R2)
 
 - [x] **Who:** researcher
-- **Files:** `docs/research/testing-and-unsafe.md`
+- **Files:** `docs/research/testing-and-unsafe/`
 - **Test first:** as step 3.
 - **Change:** serial, gdbstub, unwinding, x86_64 triple-fault behaviour; record and replay and plugins (from QEMU documents, unverified, with the runner's refused flags named); how races and failure paths are tested; what needs real hardware.
 - **Verify:** as step 3.
@@ -66,7 +66,7 @@ Spike first, so the note cites runs that exist: step 1 is the host check, step 2
 ### Step 7: Note, assigned items and fit (R2, R3)
 
 - [x] **Who:** researcher
-- **Files:** `docs/research/testing-and-unsafe.md`
+- **Files:** `docs/research/testing-and-unsafe/`
 - **Test first:** each §4.4 item, with the assignments-table rows naming #5, listed with no answer yet.
 - **Change:** answer or defer each, with a reason and a named chunk; assess against S1 to S4, role 2 and the trusted roles; the cost of changing later.
 - **Verify:** every §4.4 item has an answer or a deferral; as step 3.

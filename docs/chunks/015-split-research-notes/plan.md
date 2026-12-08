@@ -48,7 +48,7 @@ Steps 1 to 4 all follow the same procedure, and each satisfies 015-R1 to R5 and 
 
 ### Step 3: split `testing-and-unsafe.md` (R1–R5, R7)
 
-- [ ] **Partition:** `1-unsafe-practice` through `5-items-and-fit`, one file per section §1 to §5.
+- [x] **Partition:** `1-unsafe-practice` through `5-items-and-fit`, one file per section §1 to §5.
 - **Commit:** `docs(research): split the testing and unsafe note into one file per section (#91)`
 
 ### Step 4: split `goals-and-hardware.md` (R1–R5, R7)
