@@ -1,10 +1,17 @@
-# <NNN> log: <title>
+# 015 log: Split and index the large research notes
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-08)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-08 done claimed #91 as chunk 015 on `chunk/91-split-research-notes` (next by Order 30 in M1; #7 and #8 follow; no scheduled chores). Read: #91, docs/research/README.md "Size", exokernel-interface/ (README and a part), chunk 014's log and split commit `bb8c90d`, the four notes' section sizes, and the 50 tracked files that name them.
+- 2026-12-08 decision (maintainer) every mention of an old note file is rewritten, historical chunk logs, plans and CHANGELOG entries included, not only links and living documents.
+- 2026-12-08 decision (maintainer) part files are `<n>-<slug>.md`, one per top-level section; a section split at subsection boundaries becomes `<n>a-`, `<n>b-`, ...
+- 2026-12-08 decision (maintainer) a citation with a section points at the part file (links: part file plus anchor); one without a section points at the folder's README.
+- 2026-12-08 done lessons: docs/research/{goals-and-hardware,boot-path,testing-and-unsafe,privilege-model}.md and their new folders, docs/research/*.md, docs/research/exokernel-interface/*.md, docs/adr/*.md, docs/chunks/**, CHANGELOG.md, _typos.toml, spikes/{privilege-model,boot-path}/README.md -> docs-1, docs-3, docs-4, docs-5, specs-1, specs-2, specs-4, specs-6 (interfaces.md and spikes.md matched by path, no lesson applies).
+- 2026-12-08 done spec drafted; checked against the repository: sizes and line counts (`wc`), check-docs matches a research README Contents entry `<dir>/README.md` to the folder (`xtask/src/check_docs/readme.rs`), and a research subfolder needs no README of its own (`REQUIRED_READMES`). No reference-style link definitions in the four notes; 255 relative links and 2 self-anchors inside them need rebasing.
 
 ## Metrics
 
