@@ -1,6 +1,6 @@
 # 015: Split and index the large research notes
 
-- **Status:** Draft (2026-12-08)
+- **Status:** Accepted (2026-12-08)
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (follow-up of chunk 014, #6) · **Decides:** no ADR
 - **Issue:** #91, the chunk issue (the pull request closes it)
 - **Estimated size:** about 2,450 moved lines and about 200 edited lines of citations across about 50 files; no code
