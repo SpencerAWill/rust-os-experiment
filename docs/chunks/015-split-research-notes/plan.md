@@ -71,7 +71,7 @@ Steps 1 to 4 all follow the same procedure, and each satisfies 015-R1 to R5 and 
 
 ### Step 6: final evidence (R2, R3, R6)
 
-- [ ] **Who:** main session.
+- [x] **Who:** main session.
 - **Files:** `log.md`.
 - **Test first:** none. This step re-runs earlier checks on the final tree (specs-4).
 - **Change:**

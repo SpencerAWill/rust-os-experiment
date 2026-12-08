@@ -58,6 +58,58 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-08 done step 5: the README "Size" paragraph states the no-subsection exception (G.3, goals-and-hardware §2) and that the four notes were split in chunk 015 (#91); `CHANGELOG.md` has a 015 line. Test first: `git grep -n 'follow-up chore' docs/research/README.md` printed line 36; after, it prints nothing. docs-1: `git grep -n -E '25 KB|40 KB' -- docs .claude AGENTS.md CONTRIBUTING.md` outside chunks 014 and 015 prints only `docs/research/README.md:36`, and `git grep -i 'split in a follow-up\|older notes above' -- docs .claude` prints only that line and this chunk's spec. `cargo xtask check-docs`: 0 problems; `typos docs CHANGELOG.md` clean.
 
+- 2026-12-08 done step 6, final evidence (specs-4): `verify.sh` for the four notes on `eb784ad3a5f090c05857e01a79e44b3cfa620fad` (the step 5 commit, the last before this log entry; this entry changes only this file). Every part is under 25 KB except `goals-and-hardware/2-prior-work.md` (26877 bytes, the allowed exception). The grep over all tracked files prints 10 lines, all in this chunk's folder (`log.md` 5, `plan.md` 4, `spec.md` 1). `git ls-files docs/research/<note>.md` prints nothing for the four. `typos` over this chunk's folder and the four new folders is clean. The script can fail on content: deleting the line `### 6.1 The five runs` from `boot-path/6-what-the-spike-showed.md` made it print `DIFFERENCE:` and `< ### 6.1 The five runs` (restored with `git checkout`). Output:
+
+  ```text
+  == privilege-model
+  no difference (275 non-blank lines)
+  sizes:
+      3243 docs/research/privilege-model/1-in-plain-words.md
+     19815 docs/research/privilege-model/2-x86-64.md
+     16375 docs/research/privilege-model/3-aarch64.md
+     12766 docs/research/privilege-model/4-riscv64.md
+      8662 docs/research/privilege-model/5-what-qemu-runs.md
+     12934 docs/research/privilege-model/6-prior-work.md
+     22839 docs/research/privilege-model/7-fit-against-the-goals.md
+      2402 docs/research/privilege-model/README.md
+  == boot-path
+  no difference (318 non-blank lines)
+  sizes:
+      2547 docs/research/boot-path/1-in-plain-words.md
+     20221 docs/research/boot-path/2-bootloaders.md
+     22814 docs/research/boot-path/3-firmware-handover.md
+     18275 docs/research/boot-path/4-targets-and-channel.md
+     11239 docs/research/boot-path/5-linker-scripts-and-images.md
+      5578 docs/research/boot-path/6-what-the-spike-showed.md
+     21303 docs/research/boot-path/7-fit-and-open-items.md
+      7754 docs/research/boot-path/8-sources.md
+      3262 docs/research/boot-path/README.md
+  == testing-and-unsafe
+  no difference (332 non-blank lines)
+  sizes:
+     18187 docs/research/testing-and-unsafe/1-unsafe-practice.md
+     14242 docs/research/testing-and-unsafe/2-host-tests-and-tools.md
+     22401 docs/research/testing-and-unsafe/3-qemu-boot-tests.md
+     22242 docs/research/testing-and-unsafe/4-debugging.md
+     17672 docs/research/testing-and-unsafe/5-items-and-fit.md
+      2621 docs/research/testing-and-unsafe/README.md
+  == goals-and-hardware
+  no difference (767 non-blank lines)
+  sizes:
+     13518 docs/research/goals-and-hardware/1-goals-and-trust.md
+     26877 docs/research/goals-and-hardware/2-prior-work.md
+     22587 docs/research/goals-and-hardware/3a-labels-and-x86-64.md
+     22629 docs/research/goals-and-hardware/3b-aarch64.md
+     21039 docs/research/goals-and-hardware/3c-riscv64.md
+     16648 docs/research/goals-and-hardware/3d-minimum-cpu.md
+     16922 docs/research/goals-and-hardware/4a-multicore-to-interrupts.md
+     20947 docs/research/goals-and-hardware/4b-leakage-to-authority.md
+     21502 docs/research/goals-and-hardware/4c-failure-to-conflicts.md
+      9930 docs/research/goals-and-hardware/5-measuring-and-verifying.md
+     18979 docs/research/goals-and-hardware/6-room-to-experiment.md
+      3286 docs/research/goals-and-hardware/README.md
+  ```
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
