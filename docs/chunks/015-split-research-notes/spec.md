@@ -1,6 +1,6 @@
 # 015: Split and index the large research notes
 
-- **Status:** Accepted (2026-12-08)
+- **Status:** Implemented (PR #105, 2026-12-08)
 - **Kind:** build · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (follow-up of chunk 014, #6) · **Decides:** no ADR
 - **Issue:** #91, the chunk issue (the pull request closes it)
 - **Estimated size:** about 2,450 moved lines and about 200 edited lines of citations across about 50 files; no code
@@ -129,10 +129,10 @@ It also prints the byte size of every part file and the output of `git grep -n -
 
 ## 9. Done when
 
-- [ ] The four folders exist with the parts of §4.1 and the old files are gone.
-- [ ] The §4.5 script reports no difference and its grep prints only this chunk's documents; output in `log.md`.
-- [ ] `cargo xtask ci` passes.
-- [ ] The README "Size" sentence is replaced and the exception stated.
+- [x] The four folders exist with the parts of §4.1 and the old files are gone (`log.md`, step 6: sizes listed per part; `git ls-files docs/research/<note>.md` prints nothing).
+- [x] The §4.5 script reports no difference and its grep prints only this chunk's documents; output in `log.md` (step 6, on `eb784ad`).
+- [x] `cargo xtask ci` passes (locally on `d0ab6c6`; the pull request checks are pending at close-out).
+- [x] The README "Size" sentence is replaced and the exception stated (`log.md`, step 5).
 
 ## 10. Open questions
 

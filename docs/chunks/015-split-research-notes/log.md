@@ -1,6 +1,6 @@
 # 015 log: Split and index the large research notes
 
-- **Status:** Living (2026-12-08)
+- **Status:** Historical: PR #105 (2026-12-08)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -129,6 +129,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-08 decision stage 6, `lesson?` lines. All dropped: `git diff --cached --stat` before a commit (review-spec), covered by the skill's `git status` after adding; a named table counting as a section (review-code), contradicted by spec §4.4 and reverted in `87711cb`; a template deviation goes in plan §5 (review-docs), covered by stage 4's Deviations rule (not specs-6, which is about spec sentences that describe existing documents); a deviation entry stating its scope per part (review-code round 2), and checking stale `lesson?` lines after a revert (review-spec round 3), both narrow and caught by review and by this stage's gate.
 - 2026-12-08 done full `cargo xtask ci` on `7a47fa7` (after the last review fix) exits 0 (`advisories ok, bans ok, licenses ok, sources ok`).
 
+- 2026-12-08 done stage 7: follow-up #104 (ADR 0008's G.3 link); full `cargo xtask ci` on `d0ab6c6` exits 0; pull request #105 opened. Token tables from `cargo xtask tokens 015` pasted below as a snapshot.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
@@ -185,4 +187,52 @@ ids = ["specs-6", "specs-7"]
 [simplify]
 files = 0
 lines = 0
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 22
+output = 5714
+cache_read = 638548
+cache_create = 133909
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 12
+output = 3124
+cache_read = 63261
+cache_create = 24084
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 366
+output = 108504
+cache_read = 17162484
+cache_create = 326515
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 84
+output = 23622
+cache_read = 2046500
+cache_create = 133946
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 56
+output = 15647
+cache_read = 1365385
+cache_create = 108867
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 14
+output = 3260
+cache_read = 152521
+cache_create = 35416
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 60
+output = 16895
+cache_read = 899130
+cache_create = 111680
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 24
+output = 9311
+cache_read = 334572
+cache_create = 40798
 ```
