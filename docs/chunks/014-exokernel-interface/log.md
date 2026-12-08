@@ -240,6 +240,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-07 done final checks on `f5eeda9` (the last commit of this entry's run, before the close-out commit): `cargo xtask ci` passes fmt, clippy, tests (debug and release with ignored), docs, check-workflows, check-settings, check-docs and typos, and fails at `cargo deny check`: RUSTSEC-2026-0649 and RUSTSEC-2026-0650 on `serde_json` 1.0.154 in the root `Cargo.lock` (via `xtask`), also on `main`, fix `cargo update -p serde_json`; out of scope here, raised at the merge go-ahead. The one step after it, `cargo xtask spike check`, run alone: `ok` (advisories, bans, licences, sources). The spike's code is unchanged since `dd1e518` apart from comments, so its host and QEMU runs of that commit stand.
 
+- 2026-12-08 done follow-up #99 opened (amend ADR 0003's riscv64 minimum to require the A extension; M1, Inbox, not scheduled), cited in the ADR and J.8.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
