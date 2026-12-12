@@ -66,6 +66,7 @@ The ADR chooses by these, in order: (1) fits ADR 0003's goals and S1 to S4, losi
 - **How faults are chosen:** by a seeded schedule held in the settings, so a rerun repeats; the schedule's format is M5's. Which calls and events may be failed is M5's, within the documented errors of ADR 0007 F.4 and the overflow path of G.6.
 - **Injected faults are recorded** in the trace, as entries beside the crossings they changed.
 - **The trace sink** is a frame the controlling domain supplies and holds a capability to; the core writes records into it. ADR 0009 MUST state, as interfaces-2 requires, where a record lives, who owns it, and what each of the sink's deletion, revocation and the traced domain's destruction does to it. Hypothesis: when the sink is revoked or full, the core stops recording, counts the dropped records and reports the loss as an event, and never blocks the traced domain.
+- **Superseded by ADR 0009 (review, 2026-12-11):** the note corrected three bullets above and below: the sink is bound through a rightless copy in the traced domain's table, derived from a frame range the controller holds with read and write; loss is reported in the sink, not as an event; and the rights bullet is settled by ADR 0009 decision 7 (no new right). Where this section differs, the ADR governs.
 - **Random numbers:** the note decides among hiding the instructions where a manual allows it (x86_64 CPUID faulting, aarch64 ID registers), a core-supplied source as an additive call or page, and declaring a domain not replayable without them. Replay is not this chunk's feature, so the decision is how far the trace can claim completeness.
 
 - **Composition:** *(hypothesis)* a crossing is recorded as the guest made it, then changed or refused by injection, and the injection is recorded beside it; a shim domain's own shim sees the shim domain's crossings, not its child's. Settings writes are crossings and are recorded.
@@ -129,7 +130,7 @@ Contains: decision (placement, first feature, the three deferrals, the interface
 | 016-R1 to R5 | Review (`review-sources`, `review-spec`) of the note against its sources |
 | 016-R6, R7 | ADR and index diffs; `cargo xtask check-docs` |
 | 016-R8 | The ADR text; the follow-up issue number in the pull request |
-| 016-R9 | `git diff main...HEAD -- docs/adr/0007-exokernel-interface.md` shows one added line; `review-spec` and `review-conditional` (interfaces and ABI) on the additions |
+| 016-R9 | `git diff main...HEAD -- docs/adr/0007-exokernel-interface.md` shows one added annotation line (a blank separator may accompany it); `review-spec` and `review-conditional` (interfaces and ABI) on the additions |
 | 016-R11 to R13 | `review-spec` and `review-conditional` (interfaces and ABI) on part G and the ADR |
 | 016-R14 | `review-sources` on part C's comparison |
 | 016-R10 | `git diff --stat main...HEAD -- xtask/` and any `*.rs` files print nothing |

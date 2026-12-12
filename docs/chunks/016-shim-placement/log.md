@@ -112,7 +112,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-11 lesson? a count of a word in the repository changes as soon as the note that counts it is written; cite the count with `git grep <commit>` so it can be re-run, and say the working-tree number differs
 - 2026-12-11 lesson? check quotes by script against the downloads after joining wrapped lines; a plain line grep misses quotes that a PDF-to-text conversion broke across lines
 - 2026-12-11 done step 6 (parts F, G) checked: typos clean, check-docs 0 problems, git grep at 50d987c gives 174 lines for shim, matching F.2
-- 2026-12-11 done step 7: ADR 0009 written (Accepted), indexed; ADR 0007 has one added line (git diff --numstat 1 0); check-docs 0 problems
+- 2026-12-11 done step 7: ADR 0009 written (Accepted), indexed; ADR 0007 had one added line (git diff --numstat 1 0 then; 2 0 after the review's blank-line fix, see plan Deviations); check-docs 0 problems
 - 2026-12-11 done step 8: open-questions row 5 and the two assignment rows say what ADR 0009 settled; shim-layer.md has a status pointer and a correction; research README links ADR 0009. Grep of #7 across tracked docs: the other hits are accepted ADRs and chunk 014's note, which record what was said then and are left as written (docs-5)
 
 - 2026-12-11 done review round 1 at 64fe13c: review-spec (2 should-fix, 2 nit), review-docs (4 should-fix, 5 nit), review-sources (1 should-fix, 9 nit), review-conditional interfaces and ABI (1 blocker, 2 should-fix, 4 nit); review-code, review-security and simplify n/a (documents only, no spike); no trial replays (no skill or Reads file touched); no web searches by the main session
