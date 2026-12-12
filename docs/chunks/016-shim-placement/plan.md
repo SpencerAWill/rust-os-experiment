@@ -74,7 +74,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 ### Step 8: edits to existing documents (R7, R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/research/open-questions.md` (row 5 and the assignment rows naming #7), `docs/research/shim-layer.md` (corrections, pointer to the note), `docs/research/README.md` (list the note); `docs/roadmap.md` only if M5's goal changes
 - **Test first:** `grep -rn "#7" docs/research/open-questions.md` shows rows still open; after, they say what was settled (docs-5: grep the claim across all tracked text files).
 - **Change:** as listed; no document is renamed.

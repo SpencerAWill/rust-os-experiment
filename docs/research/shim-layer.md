@@ -1,6 +1,6 @@
 # The shim (interposition layer)
 
-Status: Reference: not a decision (2026-11-17).
+Status: Reference: not a decision (2026-11-17). Superseded in part (2026-12-11) by the [interposition note](interposition/README.md) and [ADR 0009](../adr/0009-shim-placement-and-first-feature.md): placement, first feature and name are decided there; this file stays as the seed.
 
 > **Provenance.** Distilled on 2026-11-17 from a conversation the maintainer had with an AI model (Google Gemini) in November 2026 ([transcript](sources/gemini-architecture-conversation.txt)), rewritten in our own words. Nothing here is verified unless a source is cited; the conversation cited none. Code from the conversation is not reused ([ADR 0001](../adr/0001-licence-and-originality.md)). Research chunks check these claims before a decision relies on them.
 
@@ -43,3 +43,4 @@ The conversation's final proposal: not a separate binary, but a crate (`exo-shim
 - Checked in M1.7: record and replay's cost depends on the workload, not a fixed 10-30 %. SMP-ReVirt measured about 12 % or less on one CPU and up to 8.7 times slower on two, from sharing rather than exits (SMP-ReVirt §4.3); XenTT measured 5.6 % on CPU-bound work and Apache at about 69 % of unmodified Xen (XenTT §5.2; [goals-and-hardware](goals-and-hardware/README.md) §4 *Interposition*, §6).
 - Checked in M1.7: the list of inputs for record and replay omits interaction between cores, the dominant cost on several CPUs (SMP-ReVirt §2, §2.2; rr §2.6).
 - Checked in M1.7: of the confidential-compute examples, Arm CCA's RME is specified but no product with it was found, and SEV-SNP and TDX were not found on the client parts examined ([goals-and-hardware](goals-and-hardware/README.md) §3.2, §3.3).
+- Checked for #7 ([interposition/](interposition/README.md)): the placement above, a trait inside the core at the trap boundary, is the one the evidence supports ([b-placement.md](interposition/b-placement.md) B.6); "layer −0.5" and "between a hypervisor and the exokernel" are wrong for it, since it is an interposition point inside the core, and "shim" is retired for "interposition" ([f-name.md](interposition/f-name.md) F.5). Fault injection with a crossing trace, not record and replay, is the first feature ([d-first-feature.md](interposition/d-first-feature.md) D.1); the claimed costs stay unsourced except where [c-candidates.md](interposition/c-candidates.md) C.6 re-checked them.

@@ -113,6 +113,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-11 lesson? check quotes by script against the downloads after joining wrapped lines; a plain line grep misses quotes that a PDF-to-text conversion broke across lines
 - 2026-12-11 done step 6 (parts F, G) checked: typos clean, check-docs 0 problems, git grep at 50d987c gives 174 lines for shim, matching F.2
 - 2026-12-11 done step 7: ADR 0009 written (Accepted), indexed; ADR 0007 has one added line (git diff --numstat 1 0); check-docs 0 problems
+- 2026-12-11 done step 8: open-questions row 5 and the two assignment rows say what ADR 0009 settled; shim-layer.md has a status pointer and a correction; research README links ADR 0009. Grep of #7 across tracked docs: the other hits are accepted ADRs and chunk 014's note, which record what was said then and are left as written (docs-5)
 
 ## Metrics
 
