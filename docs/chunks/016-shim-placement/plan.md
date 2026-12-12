@@ -56,7 +56,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 ### Step 6: parts F and G, the name, what M5 inherits and what M3 reserves (R1, R8, R11)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `f-name.md`, `g-m5-inherits.md`
 - **Test first:** no section lists the project's uses of "shim" and "interposition"; the check is `grep -rniI shim docs/ README.md` counted into the note.
 - **Change:** the names in the literature and in this repository, the collision with compatibility adapters and the shared forwarding mechanism; then the M5 chunk list the decisions imply, with what each needs, and what M3 reserves: the hook's place in the trap and call path and the settings field's place in the domain, each additive.

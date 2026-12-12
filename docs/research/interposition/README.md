@@ -22,8 +22,8 @@ Status: Draft (2026-12-11). Reference: not a decision; the decision will be ADR 
 | [`c-candidates.md`](c-candidates.md) | C.1 to C.7 | The candidate features, what each needs from the interface, costs a domain that does not use it, how it is tested and which scenarios it helps; the outside-the-core baseline (QEMU); hardware trace assists; the shim-layer table re-checked |
 | [`e-completeness.md`](e-completeness.md) | E.1 to E.7 | Random numbers, settings that change at run time, several cores: what the trace can and cannot claim, a proposed decision, owner and default for each, and the interface items they need |
 | [`d-first-feature.md`](d-first-feature.md) | D.1 to D.12 | The first feature (a crossing trace with fault injection recorded in it) against the criteria, what it does not do, its controls, the trace sink and its lifetime, the composition rule, the record format, what the sink exposes, the rights, timing, and the interface items with F.8's probe |
-| `f-name.md` (not yet written) | F | Whether "shim" stays |
-| `g-m5-inherits.md` (not yet written) | G | What M5 inherits and what M3 reserves |
+| [`f-name.md`](f-name.md) | F.1 to F.6 | Whether "shim" stays: the names in the literature, a count of this repository's uses of "shim" and "interposition", the collision with the compatibility adapters, the mechanism forwarding and compatibility share, and a proposed name for ADR 0009 |
+| [`g-m5-inherits.md`](g-m5-inherits.md) | G.1 to G.5 | What M5 inherits and what compiles out; what M3 reserves (the hook's places in the trap and call path, the settings field's place in the domain), each additive; the M5 chunk list and what each needs; what M3 must answer first |
 
 ## Conventions
 
