@@ -29,7 +29,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 ### Step 3: part C, candidate features (R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `c-candidates.md`
 - **Test first:** each candidate lacks an entry for what it needs from the interface, what it costs a domain that does not use it, how it is tested and which of S1 to S4 it helps; the check is one row per candidate.
 - **Change:** the spec's list, with the five weakest at one line each; re-check the shim-layer note's costs against sources, labelling any that stay unsourced; QEMU's record and replay, tracing and GDB stub as the outside-the-core baseline (R14: what in-core interposition does that the emulator does not), hardware trace assists as later candidates; prior art for each (rr, SMP-ReVirt, Theseus §7.2, the kernel's fault-injection documentation, seccomp, syzkaller), marked "from general knowledge, unverified" until fetched.
