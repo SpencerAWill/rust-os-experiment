@@ -2,7 +2,7 @@
 
 Status: Accepted (2026-12-07), in [chunk 014](../chunks/014-exokernel-interface/spec.md) ([#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6)). Evidence: [exokernel-interface/](../research/exokernel-interface/README.md) ("the note" below, with part letters A to L, one file per part) and the spike [`spikes/capability-model/`](../../spikes/capability-model/README.md).
 
-Annotation (2026-12-11): [ADR 0009](0009-shim-placement-and-first-feature.md) adds interposition items to this interface, additively; this ADR's decisions are unchanged.
+Annotation (2026-12-11): [ADR 0009](0009-shim-placement-and-first-feature.md) adds interposition items to this interface, additively, among them a sink bind that joins decision 7's list of adds and the calls failing with *being destroyed*; this ADR's decisions are unchanged.
 
 ## In plain words
 

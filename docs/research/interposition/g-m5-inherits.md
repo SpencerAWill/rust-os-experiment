@@ -74,7 +74,7 @@ In order, each a build chunk; none needs M4, since the first feature uses only d
 
 ## G.5 Part G in one sentence each
 
-- **Inherits:** an in-core trace of crossings with fault injection recorded in it, per-context order, five additive interface items, and the name interposition if ADR 0009 adopts it (G.1).
+- **Inherits:** an in-core trace of crossings with fault injection recorded in it, per-context order, five additive interface items, and the name interposition (ADR 0009) (G.1).
 - **Compiles out:** recording, the sink and injection; the settings field, generation, operation and trap-control reload stay in every build for the counter setting (G.1).
 - **M3 reserves:** empty hooks at the call as made, the call result, the event write, the return to the domain and the asynchronous entry, and the settings field in the domain object, per-context state beside the queue binding and a slot kind for the sink, all core-internal and so additive (G.2).
 - **M5 chunks:** settings write, then the trace, then fault injection; record and replay and the rest come later, each with an owner (G.3).
