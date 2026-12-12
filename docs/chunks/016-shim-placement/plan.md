@@ -11,7 +11,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 ### Step 1: the note's index and part A, what crosses (R1, R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/interposition/README.md` (status line, a table from part label to file, how to read it), `a-what-crosses.md`
 - **Test first:** the question "what enters a domain without a crossing, on each architecture, and which of ADR 0007 J.3's settings withdraw it?" has no cited answer yet; the check is that `grep -c` of the table's per-architecture rows finds three, each with a manual section.
 - **Change:** per architecture, the inputs the shim sees at the trap boundary (calls, events, faults) and those it cannot (polled rings, counters, random-number instructions, cross-core ordering, role-B time), each with the withdrawing control and its manual section; which are withdrawn by the J.3 setting. Reuse and re-cite goals-and-hardware §4 *Interposition*; check each quote verbatim in `reference/text/` (docs-7), and label ungated feature claims as architectural arguments (docs-6).
@@ -99,4 +99,4 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 ## 5. Deviations
 
-None.
+- Step 1 also adds the `interposition/` entry to `docs/research/README.md` (planned for step 8), because `check-docs` fails on a new research folder without it. Step 8 keeps the row updates only.

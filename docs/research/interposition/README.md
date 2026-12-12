@@ -1,0 +1,31 @@
+# Interposition: where the shim sits, and which feature comes first
+
+Status: Draft (2026-12-11). Reference: not a decision; the decision will be ADR 0009, written in the same chunk ([#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7)).
+
+> **Provenance.** Written from 2026-12-11 by `researcher` agents for [#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7), from the specifications in [`reference/text/`](../../../reference/README.md), cited by document id, version and section (`intel-sdm` 325462-093; `amd-apm` 4.11; `arm-arm` DDI 0487 M.d; `riscv-isa-manual` 20261127), from the accepted ADRs and the notes they rest on, and from primary sources fetched by each part, named where they are first cited. Web searches and fetches are listed in the chunk's [log.md](../../chunks/016-shim-placement/log.md), by date and entry. Statements that follow from the sources rather than being stated by them are labelled *reasoning*; claims that could not be confirmed say *unverified* and what was tried. A claim from a manual section with no feature gate is labelled an architectural argument. The seed conversation and the notes derived from it ([shim-layer](../shim-layer.md)) are idea sources, not evidence, and none of their code or text is reused ([ADR 0001](../../adr/0001-licence-and-originality.md)). The note records options; the decision is an ADR's.
+
+## When this applies
+
+- You plan or review M3's entry code or M5's interposition features, and need what crosses the trap boundary, where the shim sits, or what the first feature is and why.
+- A section label (A.2, D.4) in ADR 0009, a log entry or another note names where a claim is argued: find the label in the table below and open only that file.
+
+## How to read it
+
+"Shim" is the project's working name for the place where calls, faults and events crossing between a domain and the core can be observed, changed or refused ([ADR 0004](../../adr/0004-privilege-model.md), decision 5); part F decides whether the name stays. Part E is written before part D, because D's choice depends on what the trace can claim. Section labels are stable: other documents cite them, so a label is never renumbered and always lives in the file the table gives.
+
+## Contents
+
+| File | Sections | What it covers |
+|---|---|---|
+| [`a-what-crosses.md`](a-what-crosses.md) | A.1 to A.6 | What the shim sees at the trap boundary; what enters a domain without a crossing on x86_64, aarch64 and riscv64, which control withdraws each, and which the per-domain counter setting withdraws |
+| `b-placement.md` (not yet written) | B | Inside the core, forwarded to a less privileged domain, or below the core: cost per crossing, what each sees, trust |
+| `c-candidates.md` (not yet written) | C | The candidate features, what each needs from the interface and costs a domain that does not use it, and the outside-the-core baseline (QEMU) |
+| `e-completeness.md` (not yet written) | E | Random numbers, settings that change at run time, several cores: what the trace can and cannot claim |
+| `d-first-feature.md` (not yet written) | D | The first feature, the trace sink, the composition rule and the rights |
+| `f-name.md` (not yet written) | F | Whether "shim" stays |
+| `g-m5-inherits.md` (not yet written) | G | What M5 inherits and what M3 reserves |
+
+## Conventions
+
+- Each part has its own status line and links back here; relative links are written from this folder.
+- A fact stated in one part and repeated in another is kept in step by hand; after a change, search every file here, ADR 0009 and the notes it cites for the other places.
