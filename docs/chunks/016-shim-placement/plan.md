@@ -100,7 +100,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 ## 5. Deviations
 
 - Step 1 also adds the `interposition/` entry to `docs/research/README.md` (planned for step 8), because `check-docs` fails on a new research folder without it. Step 8 keeps the row updates only.
-- Step 5 corrects three hypotheses of spec §4.4 (sink binding, settings operation refuses self, loss reported in the sink); §4.4 was marked as to be confirmed or corrected by the note, so the spec is not amended and ADR 0009 states the corrected rules.
+- Step 5 corrects three hypotheses of spec §4.4 (sink binding, settings operation refuses self, loss reported in the sink); §4.4 was marked as to be confirmed or corrected by the note, so the spec's rules are not rewritten and ADR 0009 states the corrected rules; at review §4.4 gained a pointer to the ADR.
 - Stage 5 review: spec §2 and R11 said one hook place; the note and ADR 0009 reserve one hook module with five call sites. Spec wording amended to match (specs-7). Size estimate in the header updated with the actual.
 - Stage 5 review: the sink bind rule is stricter than spec §4.4's wording (the controller's own frame range with read and write, the traced domain's slot derived from it; ADR 0009 decision 5). §4.4 was marked to be confirmed or corrected, so the spec is not amended.
 - Stage 5 review: ADR 0007 gains one annotation line plus the blank line that separates it from the next heading, so `git diff --numstat` prints `2 0`, not `1 0` (spec §8, R9). The content change is still one line.
