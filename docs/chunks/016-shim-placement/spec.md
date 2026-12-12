@@ -1,75 +1,116 @@
-# <NNN>: <title>
+# 016: Where the shim sits, and which feature comes first
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+- **Status:** Draft (2026-12-11)
+- **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md) and [ADR 0007](../../adr/0007-exokernel-interface.md)) · **Decides:** ADR 0009 (where the shim sits and its first feature)
+- **Issue:** #7
+- **Estimated size:** about 700 changed lines of documents (note about 450, ADR about 120, edits to existing documents about 100); no code
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+The question: where does the shim sit, and which feature comes first? The note studies the shim as the place where calls, faults and events crossing between a domain and the core can be observed, changed or refused, and decides its placement and its first feature. Now, because [ADR 0007](../../adr/0007-exokernel-interface.md) fixed what crosses and left seven interposition items to #7 and M5, and M5 cannot be planned without them. At the end there is a research note with every claim cited, and an accepted ADR 0009; no code.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+**Goals**
 
-## 3. Guide-level explanation (optional for a small chunk)
+- Decide the shim's **placement** among the options [ADR 0004](../../adr/0004-privilege-model.md) decision 5 left: inside the core at the trap boundary, or a less privileged domain the core forwards to. A layer below the core is assessed and recorded as out unless the evidence says otherwise.
+- Decide the **first feature**. Recommended hypothesis, to be tested by the note: fault injection built on a trace of crossings.
+- Settle the three deferrals that decide whether a trace is complete: **random numbers** (ADR 0007 J.5 question 1), **when interposition settings may change** (question 2) and **recording a guest with several cores** (question 6). Give each a decision, or a named owner and a stated default.
+- Decide the **name**: whether "shim" stays. Recommended hypothesis: "interposition".
+- State what M5 inherits: what the shim sees per crossing, what it cannot see, what is per domain, and what compiles out.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+**Non-goals**
+
+- No code and no spike. M5 builds; this chunk's evidence is documents and the manuals in `reference/text/`.
+- The other deferrals (counter readability by default and coarsened timestamps, time and random-number calls, performance counters, which calls and events an injector may fail) stay with M5, each with a default stated in the ADR, unless the note finds one changes the first feature.
+- No renaming of existing documents. If the name changes, ADR 0009 records it and a separate chore applies it, because accepted ADRs are touched.
+- Designing any feature other than the first: replay, the capability firewall, confidential computing, disaggregation, mirroring, ISA translation and governors are assessed only as alternatives for the first feature, not designed.
+- No change to ADRs 0003, 0004 or 0007. If the note finds one wrong, it stops and asks.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Inherited constraints
+
+Placement is constrained by ADR 0004 (core in kernel mode, guests in user mode, virtualization features optional) and the interface by ADR 0007: one call record and one event record (F.2, G.3, G.8), settings held in the domain and written with **control** (J.5 question 2), and the forward-all flag (F.8). The shim must work on x86_64, aarch64 and riscv64 against ADR 0003's minimum CPUs.
+
+### 4.2 The note: `docs/research/interposition/` (README index, one file per part)
+
+| Part | Question | Evidence that would settle it |
+|---|---|---|
+| A. What crosses | What does the shim see at the trap boundary, per architecture, and what can it not see? | ADR 0007 F.2, G.3, G.8, L.4; goals-and-hardware §4 *Interposition* table; the manuals in `reference/text/` for each trap or withdrawal control claimed |
+| B. Placement | Inside the core, forwarded to a less privileged domain, or below the core: cost, trust, what each sees, what each makes testable | ADR 0004 §7.3 and decision 5; ADR 0007 F.8 and L.4 (crossings per forwarded call); NOVA's cost of forwarding; Fluke's recursive virtual machines; the core's trusted-computing-base size |
+| C. Candidate features | For each of fault injection (including resource-exhaustion and revocation injection), trace, record and replay, the capability firewall, capability audit and provenance, domain checkpoint and fork, schedule and time perturbation, message tap and mutation, per-domain call filtering, quotas, differential execution, fuzzing the core's interface and coarse information-flow tracking (the last five assessed in one line each): what it needs from the interface, what it costs a domain that does not use it, how it is tested, which of S1 to S4 it helps | [shim-layer](../../research/shim-layer.md) table, re-checked; rr and SMP-ReVirt (checked in M1.7); Linux fault injection and Theseus (§7.2) as prior art for injection; ADR 0007 F.4 and G.2 |
+| D. The first feature | Which one, and why before the others, including what it leaves M5 free to add | Parts A to C, judged by §4.4 |
+| E. Completeness of the trace | Random numbers, settings that change at run time, several cores: for each, a decision or a default and an owner | goals-and-hardware §4 *Interposition* questions 1, 2, 6; ADR 0007 J.3, J.5; the manuals for CPUID faulting, RNDR and `seed` |
+| F. Name | Whether "shim" stays | the literature's names for it; this project's own use; the collision with the compatibility adapters of the roadmap's "Later" row |
+| G. What M5 inherits | The M5 chunk list this implies, and what each needs | Parts A to F |
+
+Claims follow [reference/README](../../../reference/README.md#citing-a-specification) and lessons docs-6 and docs-7: a feature claim from an ungated manual section is labelled an architectural argument, and quotes are checked verbatim in `reference/text/` or, for a downloaded paper, by script. Every "measured here" claim points to a `log.md` entry with the command, its output and the commit ([docs-3](../../lessons/docs.md), [specs-4](../../lessons/specs.md)); web searches are logged with terms and results.
+
+### 4.3 Decision criteria
+
+The ADR chooses by these, in order: (1) fits ADR 0003's goals and S1 to S4, losing none; (2) no cost to a domain that does not enable the feature, beyond a register write per switch; (3) testable under QEMU or on the host with ADR 0006's tools; (4) does not depend on an unsolved item (random numbers, multicore) for its first useful result; (5) keeps later features additive.
+
+### 4.4 ADR 0009
+
+Contains: decision (placement, first feature, the three deferrals, the name), the evidence it rests on with links into the note, alternatives rejected with reasons, the effect on S1 to S4 and role 2 (ADR 0003's rule), the constraints it puts on M3 and M5, and what stays open. Status `Accepted` in the same pull request; listed in `docs/adr/README.md`.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **016-R1** The note MUST cover parts A to G of §4.2, and each factual claim MUST cite a source or a logged command, or be marked unverified or reasoning.
+- **016-R2** Part A MUST list, for each of x86_64, aarch64 and riscv64, what enters a domain without a crossing, citing that architecture's manual, and MUST say which of those the settings of ADR 0007 J.3 withdraw.
+- **016-R3** Part B MUST compare the three placements on cost per crossing, what each sees, and trust, and MUST state which the evidence supports and why.
+- **016-R4** Part D MUST compare at least fault injection, trace, record and replay and the capability firewall by §4.3's criteria, and MUST state what the chosen feature does not do.
+- **016-R5** Part E MUST give, for random numbers, run-time changes of settings and several cores, a decision or a named owner and default, and MUST say what each leaves the trace unable to claim.
+- **016-R6** ADR 0009 MUST contain §4.4's content, be `Accepted` in the same pull request and be listed in `docs/adr/README.md`; it MUST assess S1 to S4 and role 2.
+- **016-R7** `open-questions.md` row 5 and the assignment rows naming #7 MUST say what was settled; `shim-layer.md` MUST be corrected where the note finds it wrong and point to the note; `docs/research/README.md` MUST list the note. The roadmap MUST change only if M5's goal changes.
+- **016-R8** If the name changes, ADR 0009 MUST say so and no other document is renamed in this chunk; a follow-up chore issue MUST be opened at close-out.
+- **016-R9** No file under `xtask/` or any source code changes, and no code is copied from other projects or the transcript (ADR 0001).
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** n/a, because no code.
+- **Privilege and trust boundaries:** the central question of part B: what the shim is trusted with, and what a forwarded shim domain would have to be trusted with.
+- **Architecture portability:** parts A and E are per architecture; the decision must hold on all three.
+- **Concurrency and memory ordering:** part E, several cores; the ordering of events recorded on different cores.
+- **Interfaces and ABI:** the chunk MUST NOT change ADR 0007's interface. If a decision needs an addition, the ADR says it is additive under F.8's probe, or stops and asks.
+- **Goals and scenarios (ADR 0003):** assessed in ADR 0009 for S1 to S4 and role 2; the first feature is expected to help S1 and S2 and be neutral for S3 and S4.
+- **Hardware and specification assumptions:** every trap or withdrawal mechanism is cited per architecture and checked against ADR 0003's minimum CPU.
+- **Testing level:** documents only; the ADR says how each decided feature will be tested in M5.
+- **Performance:** no measurement; costs come from cited sources and are labelled.
+- **Documentation:** the note, ADR 0009, the index and open-question edits above.
+- **Policy changes:** none.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **First feature record and replay.** The goal that motivated the shim (S2), but blocked on random numbers (untrappable at user level on x86_64 and aarch64), device writes and several cores. Retained as the target the trace is built toward.
+- **First feature the capability firewall.** The core's checks at bind time already do this work (ADR 0007 J.5 question 8); little is left for a separate feature.
+- **Placement below the core.** Needs virtualization features, optional by ADR 0004, and EL2 on aarch64.
+- **First feature capability audit, resource-exhaustion injection or message tap.** Strong candidates from the maintainer's question (2026-12-11); the note compares them with the trace, and the ADR says which are folded into the first feature (resource-exhaustion injection is a case of fault injection) and which come later. The message tap needs M4's typed message, which does not exist yet.
+- **Placement as a forwarded domain.** Costs crossings per event and sees less (ADR 0007 L.4); kept as a later option, not the first.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 016-R1 to R5 | Review (`review-sources`, `review-spec`) of the note against its sources |
+| 016-R6, R7 | ADR and index diffs; `cargo xtask check-docs` |
+| 016-R8 | The ADR text; the follow-up issue number in the pull request |
+| 016-R9 | `git diff --stat main...HEAD -- xtask/` and any `*.rs` files print nothing |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] The note, parts A to G, is in `docs/research/interposition/`.
+- [ ] ADR 0009 is `Accepted` and listed.
+- [ ] The existing documents of R7 say what was settled.
+- [ ] `cargo xtask ci` passes; `review-sources`, `review-spec` and `review-docs` have no open blocker.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None yet; the grill fills this in.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+Starting points, to be verified: the extra candidate features of part C come from the maintainer's question and the main session's general knowledge, unsourced until the note cites prior art (rr's chaos mode, syzkaller, seccomp); the transcript (idea source only); [shim-layer](../../research/shim-layer.md); goals-and-hardware §4 *Interposition* and its sources (rr, SMP-ReVirt, XenTT); Fluke ("Microkernels Meet Recursive Virtual Machines", OSDI 1996); NOVA (Steinberg and Kauer, EuroSys 2010); Theseus (OSDI 2020); the kernel's fault-injection documentation; the manuals in `reference/text/`. Never code copied from other projects (ADR 0001).

@@ -1,10 +1,20 @@
-# <NNN> log: <title>
+# 016 log: Where the shim sits, and which feature comes first
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-11)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-11 done claimed chunk 016 for #7 (research, M1, Order 50, unblocked, no other chunk in flight); branch chunk/7-shim-placement pushed
+- 2026-12-11 decision maintainer asked to brainstorm and research first to align on what the chunk should produce, before any spec text is written
+- 2026-12-11 surprise "shim" is a poor name: it is an interposition point inside the core (ADR 0004 §5), not a layer below it; the roadmap and open questions already say "interposition"; "shim" also collides with the compatibility adapters of the Later row
+- 2026-12-11 decision scope (maintainer, following the recommendation): decide placement (a trait at the trap boundary inside the core; the forwarding variant kept as a later option) and the first feature (fault injection built on a crossing trace); settle only the ADR 0007 deferrals that decide whether the trace is complete (random numbers, when settings may change, multicore recording); the rest stay M5's with a stated default
+- 2026-12-11 decision name: the ADR records the name decision (recommended: "interposition"); renaming existing documents is a separate chore after the ADR, because it touches accepted ADRs
+- 2026-12-11 decision (my call) note goes in docs/research/interposition/ (README plus parts); the ADR is 0009
+- 2026-12-11 done lessons: docs/chunks/**, docs/research/**, docs/adr/**, docs/roadmap.md, reference/** -> docs-1, docs-3, docs-4, docs-5, docs-6, docs-7, interfaces-2, interfaces-5, specs-2, specs-4, specs-6, specs-7 (dispatched as the registered lessons-researcher agent)
+- 2026-12-11 decision candidate features widened (maintainer asked for more): capability audit, resource-exhaustion and revocation injection, domain checkpoint and fork, schedule and time perturbation, message tap, call filtering, quotas, differential execution, fuzzing the core, information-flow tracking; added to spec §4.2 part C and §7. These come from general knowledge, unsourced until the note cites prior art
+- 2026-12-11 decision the forwarding variant is the same mechanism a compatibility domain would use; ADR 0009 should say interposition and compatibility share it and differ in what they do (supports the rename)
 
 ## Metrics
 
