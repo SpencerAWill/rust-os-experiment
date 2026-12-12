@@ -122,6 +122,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-12 done correction to earlier entries (review-sources round 4): the part E MSR 140H entry says Vol. 4 Table 2-52, the bit is in Table 2-53 (the note is right); the part F entry puts NOVA's 'a software abstraction layer that interposes' in §1, it is in §2 Background (f-name.md is right)
 - 2026-12-12 done review rounds 2 to 4 (HEAD 8bb8a9f, 61cf1e1, d45e6ac): round 4 found one blocker (conditional: 'a slot holds one record' contradicted ADR 0007 C.1, introduced by a round 3 fix), docs 2 should-fix, sources nits only; fixes sent to a researcher; each round's findings were new, not repeats
 
+- 2026-12-12 done review round 5 at 4fb30a2: review-docs (0 blocker, 0 should-fix, 4 nit), review-conditional interfaces and ABI (0 blocker, 3 should-fix, 3 nit); fixed in e4595b0 (bind refuses rights beyond read, unbind cases, bind writes), nits fixed too, no round 6 by choice: findings had narrowed to one subsystem and the full CI is green. surprise: under the read-only fallback the traced domain can still read a sink copy through return from upcall or write context (read-only on a frame), so only the rightless lean hides the trace; D.4, D.7 and ADR decision 5 say so; blocking those two operations on sink slots is left to M3
+- 2026-12-12 done full `cargo xtask ci` at e4595b0: exit 0
+- 2026-12-12 decision Metrics: the counts of rounds 2 and 3 were not written to this log when they came in, so per-round counts are only on disk for rounds 1, 4 and 5; the totals below are therefore left out rather than guessed. Only the review rounds this log records are certain: round 1 (spec, docs, sources, conditional), round 4 (all four), round 5 (docs, conditional); code, security, simplify and trial replays were not run (research chunk, no spike code, no skill touched)
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
@@ -130,50 +134,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 [rounds]
 code = 0
 security = 0
-docs = 0
-spec = 0
-conditional = 0
-sources = 0
 trial_replay = 0
-
-[findings.code]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.security]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.docs]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.spec]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.conditional]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.sources]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.trial_replay]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[lesson_covered]
-count = 0
-ids = []
 
 [simplify]
 files = 0
