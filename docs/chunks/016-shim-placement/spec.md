@@ -1,9 +1,9 @@
 # 016: Where the shim sits, and which feature comes first
 
-- **Status:** Accepted (2026-12-11). Amended (2026-12-11): §2, §4.2, §4.4, §4.5, §5 (R11 to R14), §7, §8, §9 (approved by the maintainer)
+- **Status:** Accepted (2026-12-11). Amended (2026-12-11): §2, §4.2, §4.4, §4.5, §5 (R11 to R14), §7, §8, §9 (approved by the maintainer). Wording corrected at review (2026-12-11): §2, R11 and §10, to match the note; for the maintainer to confirm at the merge go-ahead
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md) and [ADR 0007](../../adr/0007-exokernel-interface.md)) · **Decides:** ADR 0009 (where the shim sits and its first feature)
 - **Issue:** #7
-- **Estimated size:** about 700 changed lines of documents (note about 450, ADR about 120, edits to existing documents about 100); no code
+- **Estimated size:** about 700 changed lines of documents (note about 450, ADR about 120, edits to existing documents about 100); actual about 1200, the note and ADR ran longer; no code
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
@@ -19,7 +19,7 @@ The question: where does the shim sit, and which feature comes first? The note s
 - Decide the **first feature**. Recommended hypothesis, to be tested by the note: fault injection built on a trace of crossings.
 - Settle the three deferrals that decide whether a trace is complete: **random numbers** (ADR 0007 J.5 question 1), **when interposition settings may change** (question 2) and **recording a guest with several cores** (question 6). Give each a decision, or a named owner and a stated default.
 - Decide the **additive interface items** the first feature needs, within §4.5's limit: the layout of the interposition settings in a domain, the trace sink and the random-number answer. Approved by the maintainer (2026-12-11): additive only, ADR 0007 gets a one-line annotation pointing to ADR 0009 and is otherwise unchanged.
-- State what **M3 reserves** so M5 needs no change to the entry code: an empty hook at the one place calls and events are recorded, and room for the interposition settings in a domain (amendment, 2026-12-11).
+- State what **M3 reserves** so M5 needs no change to the entry code: an empty hook module with its call sites (five, named by the note) where calls, faults and events cross, and room for the interposition settings in a domain (amendment, 2026-12-11).
 - Decide the **rights**: whether observing a trace and changing a domain's interposition settings are separate rights, so that a domain may read a trace without being able to inject (S4), and whether that is additive (amendment).
 - Decide the **composition rule**: the order in which features on one domain, and a shim domain's own shim, see a crossing; and that a change to a domain's settings is itself recorded (amendment).
 - Decide the **name**: whether "shim" stays. Recommended hypothesis: "interposition".
@@ -92,7 +92,7 @@ Contains: decision (placement, first feature, the three deferrals, the interface
 - **016-R7** `open-questions.md` row 5 and the assignment rows naming #7 MUST say what was settled; `shim-layer.md` MUST be corrected where the note finds it wrong and point to the note; `docs/research/README.md` MUST list the note. The roadmap MUST change only if M5's goal changes.
 - **016-R8** If the name changes, ADR 0009 MUST say so and no other document is renamed in this chunk; a follow-up chore issue MUST be opened at close-out.
 - **016-R9** Every interface item ADR 0009 adds MUST be additive under F.8's probe, be listed in one table with the ADR 0007 section it extends, and, for the trace sink, answer the three questions of §4.4. ADR 0007 MUST change only by one annotation line.
-- **016-R11** Part G and ADR 0009 MUST state what M3 reserves: the hook's place in the trap and call path, and the settings field's place in the domain, each additive.
+- **016-R11** Part G and ADR 0009 MUST state what M3 reserves: the hook module and its call sites in the trap and call path, and the settings field's place in the domain, each additive.
 - **016-R12** ADR 0009 MUST state the composition rule of §4.4, and that settings writes are recorded.
 - **016-R13** ADR 0009 MUST decide whether observing and changing are separate rights, with the check of ADR 0007's rights bits.
 - **016-R14** Part C MUST compare the chosen feature with QEMU's record and replay, tracing and GDB stub, and say what in-core interposition does that the emulator does not.
@@ -144,7 +144,7 @@ Contains: decision (placement, first feature, the three deferrals, the interface
 
 ## 10. Open questions
 
-None yet; the grill fills this in.
+None. The grill's answers are written into the sections above.
 
 ## 11. Prior art and sources
 

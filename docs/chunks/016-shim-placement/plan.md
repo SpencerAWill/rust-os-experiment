@@ -101,3 +101,4 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 - Step 1 also adds the `interposition/` entry to `docs/research/README.md` (planned for step 8), because `check-docs` fails on a new research folder without it. Step 8 keeps the row updates only.
 - Step 5 corrects three hypotheses of spec §4.4 (sink binding, settings operation refuses self, loss reported in the sink); §4.4 was marked as to be confirmed or corrected by the note, so the spec is not amended and ADR 0009 states the corrected rules.
+- Stage 5 review: spec §2 and R11 said one hook place; the note and ADR 0009 reserve one hook module with five call sites. Spec wording amended to match (specs-7). Size estimate in the header updated with the actual.
