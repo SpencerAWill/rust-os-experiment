@@ -1,0 +1,99 @@
+# ADR 0009: Where the interposition point sits, and its first feature
+
+Status: Accepted (2026-12-11), in [chunk 016](../chunks/016-shim-placement/spec.md) ([#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7)). Evidence: [interposition/](../research/interposition/README.md) ("the note" below, parts A to G, one file per part). Adds to [ADR 0007](0007-exokernel-interface.md)'s interface, additively only; changes no other ADR.
+
+## In plain words
+
+Calls, faults and events cross between a domain and the core. This ADR puts the code that can watch, change or refuse them inside the core, at the point where they cross. The first thing built on it is a trace of crossings, with fault injection recorded in it. The project calls this **interposition**, not "shim".
+
+## Context
+
+[ADR 0004](0004-privilege-model.md) decision 5 left the placement open: inside the core, or a less privileged domain the core forwards to. [ADR 0007](0007-exokernel-interface.md) fixed what crosses and left seven interposition items to #7 and M5 (J.5). M3 writes the entry code on three architectures, so a hook there costs least now and most later.
+
+## Decision
+
+1. **Placement: inside the core, at the trap boundary** ([B.6](../research/interposition/b-placement.md#b6-which-the-evidence-supports)). It is the only placement that sees every crossing as one record that is the same on all three architectures, and it needs no optional hardware. A domain with interposition off pays one settings test per crossing and a register write per switch.
+   - **Forwarding to a less privileged domain** stays a later option. It sees fewer inputs (no interrupt, timer or slice events in version 0, [L.4](../research/exokernel-interface/l-end-to-end.md)) and costs a watched call at least two crossings. This is a recorded limit of that variant, with no default; the chunk that adds forwarding decides it. It is the mechanism a compatibility domain would use, so the two share it and differ in purpose ([F.4](../research/interposition/f-name.md#f4-forwarding-and-compatibility-share-a-mechanism)).
+   - **Below the core** is out: it needs virtualization features ADR 0004 made optional, cannot be tested on x86_64 here, costs every domain, and does not see domain calls on x86_64 or aarch64.
+2. **First feature: a trace of crossings, with fault injection recorded in it** ([D.1](../research/interposition/d-first-feature.md#d1-the-candidates-against-the-criteria)). The trace is built first; injection adds a seeded schedule and one record kind. Record and replay is the target the trace is built toward. The capability firewall adds nothing to the core's bind-time checks; audit, message tap, checkpoint and the rest come later, each reading or extending the trace. What the feature does not do is in [D.2](../research/interposition/d-first-feature.md#d2-what-the-first-feature-does-not-do).
+3. **The three deferrals** ([E.5](../research/interposition/e-completeness.md#e5-the-three-items-in-one-table)). The trace claims crossing-completeness, in per-context order, and states per run which inputs were withdrawn.
+
+   | Item | Decision | Owner of the rest |
+   |---|---|---|
+   | Random numbers | Not withdrawable on x86_64 and aarch64; the trace never claims what a guest drew. On riscv64 under OpenSBI a `seed` access is a crossing. No random-number call or hiding setting in version 0 | M5's record-and-replay chunk |
+   | Settings changed while running | Written at any time by a holder of **control**; a settings generation; each core applies a write at the domain's next crossing there | M3 reserves the generation; M5 gives the write its form |
+   | Several cores | Core index and per-context sequence number on each record; no cross-core order; a schedule counts per context | M5's record-and-replay chunk |
+
+4. **The controls** ([D.3](../research/interposition/d-first-feature.md#d3-the-controls-spec-44-checked)). A holder of **control** writes a domain's interposition settings; the operation refuses **self**. Faults come from a seeded schedule held in the settings, counted per context; a call fails only with an error [F.4](../research/exokernel-interface/f2-operations.md) documents for it, decided before it acts, and an event is dropped only into the overflow path. Injected faults are recorded beside the crossing they changed.
+5. **The trace sink** ([D.4](../research/interposition/d-first-feature.md#d4-the-trace-sink-where-a-record-lives-who-owns-it-what-ends-it)). The controller derives a frame range it holds into the traced domain's table with no rights and binds it per context through the settings operation, as an event queue is bound. Binding it in the controller's slot would break ADR 0007 decision 9.
+
+   | Question | Answer |
+   |---|---|
+   | Where a record lives | Only in the sink frame. The core keeps the binding in the traced domain's slot, a per-context sequence number and the generation |
+   | Who owns it | The holder of the frame range the controller supplied; anyone with a readable copy reads it |
+   | Delete, revoke, destroy | Each unbinds the sink under a per-sink serialisation after one *end* record naming the reason. The core never blocks on a full sink: it drops the record and counts it in the sink header |
+
+   Loss is reported in the sink (dropped count, sequence gaps, the end record), not as an event, which would tell the traced domain it is traced. The traced domain can end its own trace by deleting its slot; the record shows it, and the design cannot prevent it.
+6. **Composition** ([D.5](../research/interposition/d-first-feature.md#d5-the-composition-rule)). At a crossing: record the call as made, apply the schedule, act, record the result the guest sees. Observers see the guest's call and result whatever changed them between. A domain's settings apply to its own crossings only: a forwarding domain's own interposition sees that domain's crossings, not its child's. Settings writes are recorded in the writer's trace as a call and in the traced domain's trace as a *settings applied* record where they take effect.
+7. **Rights** ([D.8](../research/interposition/d-first-feature.md#d8-the-rights-observing-and-changing)). **No new right.** The domain kind uses four of its five rights bits, so there is room, but observing and changing are already separate: **control** on the domain changes the settings, and a **read** copy of the sink frame observes. A fifth right, to record without injecting, is left to M5, before the first release with a compatibility promise.
+8. **Trace format** ([D.6](../research/interposition/d-first-feature.md#d6-the-record-format-and-its-versioning)). Versioned on its own and self-describing: records carry their length, fields are added only at a kind's end, a change that moves a field is a major version. Bit positions are M5's.
+9. **Name.** **Interposition**, with **interposition point**, **interposition settings** (ADR 0007's term) and **interposition features**. "Shim" is retired ([F.5](../research/interposition/f-name.md#f5-proposed-for-adr-0009)). No document is renamed here; a follow-up chore does that, before #8 names crates.
+
+### Additions to ADR 0007's interface
+
+Each is additive under F.8's probe: no existing operation, event, field or number changes ([D.10](../research/interposition/d-first-feature.md#d10-the-interface-items-each-checked-against-f8s-probe)). ADR 0007 gets one annotation line pointing here.
+
+| Item | Extends | Adds | Stays unchanged |
+|---|---|---|---|
+| Settings operation | "Operations"; decision 12; J.5 question 2 | One operation, a number found by probe; needs **control**, refuses **self** | Every existing operation's number, arguments, results and errors; the rights table |
+| Settings generation | J.5 question 2 | A counter in the settings field in the domain object | The counter setting's meaning and default; no guest-visible layout |
+| Sink binding | C.1, C.3, G.3 | A binding kind in a frame slot's record, one per slot | Set event queue, map and the slot checks for slots with no sink; decision 9; the delete, revoke and destroy units' existing work |
+| Injection schedule | J.5 question 7 | A seeded per-context schedule; its format is M5's | Every error code and meaning; G.6's overflow state |
+| Trace format | new | Sink header and record kinds | The event record, queue frame and batch entry layouts |
+
+Not added: a right, an event kind, a random-number call or page, a hiding setting, a total-order number, a settings-read operation.
+
+## Evidence
+
+- Placement and costs: [B.2 to B.6](../research/interposition/b-placement.md), from the manuals by section, NOVA, Fluke and rr. All costs are other systems' figures; none was measured here.
+- Inputs that bypass the point, per architecture: [A.2, A.3](../research/interposition/a-what-crosses.md), checked against OpenSBI at a pinned commit.
+- Candidates and the QEMU baseline (record and replay, tracing, GDB stub): [C.2, C.4](../research/interposition/c-candidates.md). In-core interposition sees capability operations and settings the emulator cannot, and stays inside one domain; QEMU sees the core itself and stays the harness for the core's own bugs.
+- Random numbers, settings, cores: [E.2 to E.4](../research/interposition/e-completeness.md).
+
+## Alternatives rejected
+
+- **Leaving the hook to M5:** a hook added later touches the entry path of each architecture.
+- **Record and replay first:** it is S2's purpose but fails on random numbers, several cores and DMA ([D.1](../research/interposition/d-first-feature.md#d1-the-candidates-against-the-criteria), criterion 4).
+- **Capability firewall first:** the core's bind-time checks and revoke already do this work.
+- **A new right now:** not needed while injection is no stronger than **control**.
+- **A loss event for the sink:** it tells the traced domain it is traced.
+
+## Effect on ADR 0003
+
+- **S1** (kernel lab): helped. A parent can fail a guest's calls on purpose and has the trace to explain it.
+- **S2** (record and replay): helped. The trace is the record half; replay needs the inputs it cannot hold (E), which are named, owned and left open.
+- **S3** (fast server): neutral. A domain with interposition off pays the bound in decision 1.
+- **S4** (untrusted tenants): neutral, with care. Only a holder of **control** turns it on, and a sink holds the traced domain's data ([D.7](../research/interposition/d-first-feature.md#d7-what-the-sink-exposes-to-its-reader)); a reader filter for auditing is a later additive setting.
+- **Role 2** (the experiment platform): nothing is closed off. Forwarding, replay, audit and a fifth right all stay additive.
+
+## Constraints on M3 and M5
+
+**M3 reserves** ([G.2](../research/interposition/g-m5-inherits.md#g2-what-m3-reserves)), with empty hooks and no guest-visible change:
+
+- one hook module with five call sites in the trap and call path: the call as made, the call result, an event as written (and the drop to the overflow path), the return to the domain (where the generation is compared and the trap controls reloaded), and the asynchronous entry;
+- a settings field in the domain object, holding the counter setting, the generation, the recording and injection bits and the schedule;
+- per-context state beside the event-queue binding, and one more value in a slot's record kind for the sink binding.
+
+M3 also decides whether derive may produce an empty rights set (F.4 is silent); if not, the sink copy is **read**-only. The five hook places go into the entry-path check #95 carries into M3's first chunk.
+
+**M5** builds, in order, the settings write, the trace and fault injection ([G.3](../research/interposition/g-m5-inherits.md#g3-the-m5-chunks-the-decisions-imply)). The sink's reader protocol is a shared layout on guest-writable memory: write it as numbered steps per side and treat the reader's values as untrusted.
+
+## What stays open
+
+Random-number hiding or a call; a total order across cores; replay; reader filters and a wake-up for the sink reader; a fifth right; the forwarding variant's missing events; hardware trace assists; the hook's measured cost, which needs a core to measure; and whether an HS-mode or EL2 placement below the core ever matters (unverified in B).
+
+## Consequences
+
+- ADR 0007 gains one annotation line and no other change. The roadmap's M5 goal is unchanged.
+- The rename from "shim" touches 83 lines outside chunk folders, six of them in accepted ADRs ([F.5](../research/interposition/f-name.md#f5-proposed-for-adr-0009)); it is a separate chore, after which only this ADR's file name keeps the old word.
+- If M3 or M5 finds that a decision here cannot hold, a new ADR supersedes this one.

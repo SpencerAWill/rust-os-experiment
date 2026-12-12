@@ -65,7 +65,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 ### Step 7: ADR 0009 and the ADR 0007 annotation (R6, R9, R11 to R13)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0009-shim-placement-and-first-feature.md`, `docs/adr/README.md`, `docs/adr/0007-exokernel-interface.md` (one line)
 - **Test first:** `cargo xtask check-docs` before the change lists no ADR 0009; after, it passes with the ADR in the index.
 - **Change:** the content of spec §4.6 (decision, evidence, alternatives, effect on S1 to S4 and role 2, additive-items table with the ADR 0007 section each extends, the composition rule, the rights decision, what M3 reserves, constraints on M3 and M5, what stays open), Status `Accepted`; one annotation line on ADR 0007 pointing to ADR 0009.
