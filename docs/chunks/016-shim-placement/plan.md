@@ -32,7 +32,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 - [ ] **Who:** researcher
 - **Files:** `c-candidates.md`
 - **Test first:** each candidate lacks an entry for what it needs from the interface, what it costs a domain that does not use it, how it is tested and which of S1 to S4 it helps; the check is one row per candidate.
-- **Change:** the spec's list, with the five weakest at one line each; re-check the shim-layer note's costs against sources, labelling any that stay unsourced; prior art for each (rr, SMP-ReVirt, Theseus §7.2, the kernel's fault-injection documentation, seccomp, syzkaller), marked "from general knowledge, unverified" until fetched.
+- **Change:** the spec's list, with the five weakest at one line each; re-check the shim-layer note's costs against sources, labelling any that stay unsourced; QEMU's record and replay, tracing and GDB stub as the outside-the-core baseline (R14: what in-core interposition does that the emulator does not), hardware trace assists as later candidates; prior art for each (rr, SMP-ReVirt, Theseus §7.2, the kernel's fault-injection documentation, seccomp, syzkaller), marked "from general knowledge, unverified" until fetched.
 - **Verify:** as step 1.
 - **Commit:** `docs(research): candidate interposition features and what each needs (#7)`
 
@@ -45,30 +45,30 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 - **Verify:** as step 1.
 - **Commit:** `docs(research): what the trace can and cannot claim (#7)`
 
-### Step 5: part D, the first feature and the trace sink (R4, R9)
+### Step 5: part D, the first feature, the trace sink and the rules around it (R4, R9, R12, R13)
 
 - [ ] **Who:** researcher
 - **Files:** `d-first-feature.md`
 - **Test first:** criteria (1) to (5) of spec §4.3 have not been applied to the candidates; the check is a candidate-by-criterion table.
-- **Change:** apply the criteria, state the choice and what it does not do; confirm or correct spec §4.4's controls, and give the trace sink's three answers (where a record lives, who owns it, what deletion, revocation and the traced domain's destruction do; interfaces-2, interfaces-5).
+- **Change:** apply the criteria, state the choice and what it does not do; confirm or correct spec §4.4's controls, and give the trace sink's three answers (where a record lives, who owns it, what deletion, revocation and the traced domain's destruction do; interfaces-2, interfaces-5); the composition rule and that settings writes are recorded; the rights split, checking ADR 0007's rights bits (interfaces-5); the trace format's versioning; what the sink exposes to a reader; what an observed run cannot claim about timing.
 - **Verify:** as step 1; each addition is additive under F.8's probe, which the section shows by naming what stays unchanged.
 - **Commit:** `docs(research): fault injection on a crossing trace as the first feature (#7)`
 
-### Step 6: parts F and G, the name and what M5 inherits (R1, R8)
+### Step 6: parts F and G, the name, what M5 inherits and what M3 reserves (R1, R8, R11)
 
 - [ ] **Who:** researcher
 - **Files:** `f-name.md`, `g-m5-inherits.md`
 - **Test first:** no section lists the project's uses of "shim" and "interposition"; the check is `grep -rniI shim docs/ README.md` counted into the note.
-- **Change:** the names in the literature and in this repository, the collision with compatibility adapters and the shared forwarding mechanism; then the M5 chunk list the decisions imply, with what each needs.
+- **Change:** the names in the literature and in this repository, the collision with compatibility adapters and the shared forwarding mechanism; then the M5 chunk list the decisions imply, with what each needs, and what M3 reserves: the hook's place in the trap and call path and the settings field's place in the domain, each additive.
 - **Verify:** as step 1; the grep count in the note matches a re-run.
 - **Commit:** `docs(research): the name and what M5 inherits (#7)`
 
-### Step 7: ADR 0009 and the ADR 0007 annotation (R6, R9)
+### Step 7: ADR 0009 and the ADR 0007 annotation (R6, R9, R11 to R13)
 
 - [ ] **Who:** main session
 - **Files:** `docs/adr/0009-shim-placement-and-first-feature.md`, `docs/adr/README.md`, `docs/adr/0007-exokernel-interface.md` (one line)
 - **Test first:** `cargo xtask check-docs` before the change lists no ADR 0009; after, it passes with the ADR in the index.
-- **Change:** the content of spec §4.6 (decision, evidence, alternatives, effect on S1 to S4 and role 2, additive-items table with the ADR 0007 section each extends, constraints on M3 and M5, what stays open), Status `Accepted`; one annotation line on ADR 0007 pointing to ADR 0009.
+- **Change:** the content of spec §4.6 (decision, evidence, alternatives, effect on S1 to S4 and role 2, additive-items table with the ADR 0007 section each extends, the composition rule, the rights decision, what M3 reserves, constraints on M3 and M5, what stays open), Status `Accepted`; one annotation line on ADR 0007 pointing to ADR 0009.
 - **Verify:** `git diff main...HEAD -- docs/adr/0007-exokernel-interface.md` shows one added line; `cargo xtask check-docs`.
 - **Commit:** `docs(adr): ADR 0009, where the shim sits and its first feature (#7)`
 

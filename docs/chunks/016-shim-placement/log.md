@@ -23,6 +23,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-11 done plan written: 6 researcher steps (parts A to G, E before D), then ADR 0009 and the ADR 0007 annotation, then the edits to existing documents; all of R1 to R10 covered; no extra lessons dispatch (the plan's paths are those of the spec)
 
+- 2026-12-11 decision amendment approved by the maintainer after asking about other design considerations: spec §2, §4.2 (parts C, D, G), §4.4, §5 (R11 to R14), §7, §8, §9; plan steps 3, 5, 6, 7 updated. Added: M3 hook and settings-field reservation, observe versus change rights, composition rule and recorded settings writes, QEMU baseline; one-sentence items (trace format, sink exposure, observer effect, hardware trace assists) left to parts C, D and E
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
