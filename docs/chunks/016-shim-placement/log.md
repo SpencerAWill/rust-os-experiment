@@ -19,6 +19,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-11 decision maintainer: ADR 0009 may add to ADR 0007's interface, additive only (F.8's probe), with one annotation line on ADR 0007; recorded in spec §2, §4.5, R9
 - 2026-12-11 decision main session's calls (spec §4.4): injection is switched on by a holder of control through the domain's settings; faults chosen by a seeded schedule; injected faults recorded in the trace; the trace sink is a frame the controlling domain supplies, with the three interfaces-2 answers required in the ADR; random numbers decided by the note among hiding, an additive source and "not replayable"
 
+- 2026-12-11 decision maintainer approved the spec; accepted
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

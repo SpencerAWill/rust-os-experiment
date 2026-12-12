@@ -1,6 +1,6 @@
 # 016: Where the shim sits, and which feature comes first
 
-- **Status:** Draft (2026-12-11)
+- **Status:** Accepted (2026-12-11)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md) and [ADR 0007](../../adr/0007-exokernel-interface.md)) · **Decides:** ADR 0009 (where the shim sits and its first feature)
 - **Issue:** #7
 - **Estimated size:** about 700 changed lines of documents (note about 450, ADR about 120, edits to existing documents about 100); no code
