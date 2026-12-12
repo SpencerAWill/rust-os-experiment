@@ -1,6 +1,6 @@
 # C. Candidate features
 
-Status: Draft (2026-12-11). Reference: not a decision. A part of [the interposition note](README.md).
+Status: Reference: not a decision. A part of [the interposition note](README.md).
 
 The question: which features could sit at the trap boundary, and for each, what does it need from the interface, what does it cost a domain that does not use it, how is it tested, and which of [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)'s scenarios S1 to S4 does it help? Part B placed the shim inside the core at the trap boundary ([`b-placement.md`](b-placement.md) B.6), so "cost when off" below means the bound B.3 found for that placement: one test of the domain's settings per crossing and, if the settings hold trap controls, a register write per switch. This part lists and compares; part D chooses.
 
@@ -45,7 +45,7 @@ Prior art for each, and what it shows:
 - **Per-domain call filtering.** A settings mask of refused operations; mostly redundant, since a domain without a capability cannot make the call that needs it (F.4 *Needs*). Prior art: seccomp filters system calls by number and arguments, and "isn't a sandbox" (seccomp, "What it isn't"); when several filters apply, "the return value for the evaluation of a given system call will always use the highest precedent value" (seccomp, "Return values"), a composition rule part D can compare with.
 - **Quotas.** Already the interface's: kernel memory is caller-supplied (C.5) and CPU time is a time grant (C.6); nothing is left for the shim.
 - **Differential execution.** Run two guest kernels on the same recorded inputs and compare their traces; needs replay, so it comes after it. *From general knowledge, unverified* as prior art.
-- **Fuzzing the core's interface.** A fuzzing domain makes call sequences, and the trace is the reproducer. syzkaller describes system calls declaratively and generates, mutates and minimizes "programs (sequences of syscalls)" with "concrete values for arguments" (syzkaller, "Programs"). *Reasoning:* it needs the trace, not a new feature; coverage of the core would need instrumentation of the core, not interposition.
+- **Fuzzing the core's interface.** A fuzzing domain makes call sequences, and the trace is the reproducer. syzkaller describes system calls declaratively and manipulates "programs (sequences of syscalls)" (syzkaller, introduction), which it generates, mutates and minimizes, each with "concrete values for arguments" (syzkaller, "Programs"). *Reasoning:* it needs the trace, not a new feature; coverage of the core would need instrumentation of the core, not interposition.
 - **Coarse information-flow tracking.** Flow through shared frames happens without a crossing (A.2), so the core can track only grants, which C.3's tree already holds. *From general knowledge, unverified:* label-based systems (HiStar, Asbestos) track flows in the kernel.
 
 ## C.4 The outside-the-core baseline: QEMU
@@ -63,7 +63,7 @@ What QEMU, which already runs every test here, offers without any code in the co
 
 1. **It runs where the bug is.** QEMU's replay runs only under single-threaded TCG, so it cannot record a run on a real machine, under a hardware accelerator, or with cores in parallel; a race that appears only there is not caught (goals-and-hardware §5, "Repeatable runs"). The in-core trace runs on hardware and under any QEMU accelerator.
 2. **It works per domain.** QEMU records the whole machine; the in-core feature records or injects into one domain while the others run at full speed, paying B.3's bound.
-3. **It speaks the interface.** Its records are the core's call and event records, the same on three architectures (A.1); QEMU's are instructions, devices and memory regions.
+3. **It speaks the interface.** Its records are the core's call and event records, with the same header and kinds on three architectures, the register-block copies and fault syndromes being per architecture (A.1; D.6); QEMU's are instructions, devices and memory regions.
 4. **It is driven from inside the system.** A holder of **control**, say a lab parent in S1, turns injection on for its child and reads the result, with no host debugger attached.
 5. **Its faults are valid inputs.** An injected fault is a documented error or an event overflow the guest must handle (C.1); QEMU's are hardware corruption.
 

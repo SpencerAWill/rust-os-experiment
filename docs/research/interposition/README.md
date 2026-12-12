@@ -1,6 +1,6 @@
 # Interposition: where the shim sits, and which feature comes first
 
-Status: Draft (2026-12-11). Reference: not a decision; the decision will be ADR 0009, written in the same chunk ([#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7)).
+Status: Reference: not a decision (2026-12-11); the decision is [ADR 0009](../../adr/0009-shim-placement-and-first-feature.md).
 
 > **Provenance.** Written from 2026-12-11 by `researcher` agents for [#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7), from the specifications in [`reference/text/`](../../../reference/README.md), cited by document id, version and section (`intel-sdm` 325462-093; `amd-apm` 4.11; `arm-arm` DDI 0487 M.d; `riscv-isa-manual` 20261127), from the accepted ADRs and the notes they rest on, and from primary sources fetched by each part, named where they are first cited. Web searches and fetches are listed in the chunk's [log.md](../../chunks/016-shim-placement/log.md), by date and entry. Statements that follow from the sources rather than being stated by them are labelled *reasoning*; claims that could not be confirmed say *unverified* and what was tried. A claim from a manual section with no feature gate is labelled an architectural argument. The seed conversation and the notes derived from it ([shim-layer](../shim-layer.md)) are idea sources, not evidence, and none of their code or text is reused ([ADR 0001](../../adr/0001-licence-and-originality.md)). The note records options; the decision is an ADR's.
 

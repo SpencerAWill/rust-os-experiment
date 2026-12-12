@@ -12,20 +12,20 @@ Calls, faults and events cross between a domain and the core. This ADR puts the 
 
 ## Decision
 
-1. **Placement: inside the core, at the trap boundary** ([B.6](../research/interposition/b-placement.md#b6-which-the-evidence-supports)). It is the only placement that sees every crossing as one record that is the same on all three architectures, and it needs no optional hardware. A domain with interposition off pays one settings test per crossing and a register write per switch.
+1. **Placement: inside the core, at the trap boundary** ([B.6](../research/interposition/b-placement.md#b6-which-the-evidence-supports)). It is the only placement that sees every crossing, as records whose header and kinds are identical on all three architectures (the register-block copies and fault syndromes are per architecture, keyed by the run header's architecture field), and it needs no optional hardware. A domain with interposition off pays one settings test per crossing and a register write per switch.
    - **Forwarding to a less privileged domain** stays a later option. It sees fewer inputs (no interrupt, timer or slice events in version 0, [L.4](../research/exokernel-interface/l-end-to-end.md)) and costs a watched call at least two crossings. This is a recorded limit of that variant, with no default; the chunk that adds forwarding decides it. It is the mechanism a compatibility domain would use, so the two share it and differ in purpose ([F.4](../research/interposition/f-name.md#f4-forwarding-and-compatibility-share-a-mechanism)).
    - **Below the core** is out: it needs virtualization features ADR 0004 made optional, cannot be tested on x86_64 here, costs every domain, and does not see domain calls on x86_64 or aarch64.
 2. **First feature: a trace of crossings, with fault injection recorded in it** ([D.1](../research/interposition/d-first-feature.md#d1-the-candidates-against-the-criteria)). The trace is built first; injection adds a seeded schedule and one record kind. Record and replay is the target the trace is built toward. The capability firewall adds nothing to the core's bind-time checks; audit, message tap, checkpoint and the rest come later, each reading or extending the trace. What the feature does not do is in [D.2](../research/interposition/d-first-feature.md#d2-what-the-first-feature-does-not-do).
 3. **The three deferrals** ([E.5](../research/interposition/e-completeness.md#e5-the-three-items-in-one-table)). The trace claims crossing-completeness, in per-context order, and states per run which inputs were withdrawn.
 
-   | Item | Decision | Owner of the rest |
-   |---|---|---|
-   | Random numbers | Not withdrawable on x86_64 and aarch64; the trace never claims what a guest drew. On riscv64 under OpenSBI a `seed` access is a crossing. No random-number call or hiding setting in version 0 | M5's record-and-replay chunk |
-   | Settings changed while running | Written at any time by a holder of **control**; a settings generation; each core applies a write at the domain's next crossing there | M3 reserves the generation; M5 gives the write its form |
-   | Several cores | Core index and per-context sequence number on each record; no cross-core order; a schedule counts per context | M5's record-and-replay chunk |
+   | Item | Decision | Owner of the rest | Default |
+   |---|---|---|---|
+   | Random numbers | Not withdrawable on x86_64 and aarch64; the trace never claims what a guest drew. On riscv64 under OpenSBI a `seed` access is a fault event | M5's record-and-replay chunk | Version 0: no random-number operation, no hiding; on riscv64 under OpenSBI a `seed` access is a fault event |
+   | Settings changed while running | Written at any time by a holder of **control**; a settings generation; each core applies a write at the domain's next crossing there | M3 reserves the generation; M5 gives the write its form | Creation defaults until written: counter readable, recording and injection off |
+   | Several cores | Core index and per-context sequence number on each record; no cross-core order; a schedule counts per context | M5's record-and-replay chunk | Per-context order; multicore domains traced |
 
 4. **The controls** ([D.3](../research/interposition/d-first-feature.md#d3-the-controls-spec-44-checked)). A holder of **control** writes a domain's interposition settings; the operation refuses **self**. Faults come from a seeded schedule held in the settings, counted per context; a call fails only with an error [F.4](../research/exokernel-interface/f2-operations.md) documents for it, decided before it acts, and an event is dropped only into the overflow path. Injected faults are recorded beside the crossing they changed.
-5. **The trace sink** ([D.4](../research/interposition/d-first-feature.md#d4-the-trace-sink-where-a-record-lives-who-owns-it-what-ends-it)). The controller derives a frame range it holds into the traced domain's table with no rights and binds it per context through the settings operation, as an event queue is bound. Binding it in the controller's slot would break ADR 0007 decision 9.
+5. **The trace sink** ([D.4](../research/interposition/d-first-feature.md#d4-the-trace-sink-where-a-record-lives-who-owns-it-what-ends-it)). The controller passes a frame range in its own table with **read** and **write**; the traced domain's slot holds a copy derived from it, with no rights (the no-rights lean applies to that copy only), and the settings operation binds that slot per context, as an event queue is bound, after checking that the slot is a child of the controller's frame range. So the core writes records only into memory the controller holds **write** on. Binding it in the controller's slot would break ADR 0007 decision 9.
 
    | Question | Answer |
    |---|---|
@@ -45,9 +45,9 @@ Each is additive under F.8's probe: no existing operation, event, field or numbe
 
 | Item | Extends | Adds | Stays unchanged |
 |---|---|---|---|
-| Settings operation | "Operations"; decision 12; J.5 question 2 | One operation, a number found by probe; needs **control**, refuses **self** | Every existing operation's number, arguments, results and errors; the rights table |
+| Settings operation | "Operations"; decision 12; J.5 question 2 | One operation, a number found by probe; needs **control**, refuses **self**; to bind a sink, the caller's own frame range with **read** and **write** and a slot derived from it; errors *no grant on that core*, *outside source*, *wrong kind*, *invalid argument*, *already bound*, *being destroyed* ([D.10](../research/interposition/d-first-feature.md#d10-the-interface-items-each-checked-against-f8s-probe)); a binding is an add under the domain's table serialisation, so decision 7's list of adds and the calls failing with *being destroyed* each gain it | Every existing operation's number, arguments, results and errors; the rights table |
 | Settings generation | J.5 question 2 | A counter in the settings field in the domain object | The counter setting's meaning and default; no guest-visible layout |
-| Sink binding | C.1, C.3, G.3 | A binding kind in a frame slot's record, one per slot | Set event queue, map and the slot checks for slots with no sink; decision 9; the delete, revoke and destroy units' existing work |
+| Sink binding | C.1, C.3, G.3 | A binding kind in a frame slot's record, one per slot, only for a copy derived from a frame range the binder holds with **read** and **write** | Set event queue, map and the slot checks for slots with no sink; decision 9; the delete, revoke and destroy units' existing work for slots with no sink; a sink slot adds one *end* record write under the per-sink serialisation |
 | Injection schedule | J.5 question 7 | A seeded per-context schedule; its format is M5's | Every error code and meaning; G.6's overflow state |
 | Trace format | new | Sink header and record kinds | The event record, queue frame and batch entry layouts |
 
@@ -57,7 +57,7 @@ Not added: a right, an event kind, a random-number call or page, a hiding settin
 
 - Placement and costs: [B.2 to B.6](../research/interposition/b-placement.md), from the manuals by section, NOVA, Fluke and rr. All costs are other systems' figures; none was measured here.
 - Inputs that bypass the point, per architecture: [A.2, A.3](../research/interposition/a-what-crosses.md), checked against OpenSBI at a pinned commit.
-- Candidates and the QEMU baseline (record and replay, tracing, GDB stub): [C.2, C.4](../research/interposition/c-candidates.md). In-core interposition sees capability operations and settings the emulator cannot, and stays inside one domain; QEMU sees the core itself and stays the harness for the core's own bugs.
+- Candidates and the QEMU baseline (record and replay, tracing, GDB stub): [C.2, C.4](../research/interposition/c-candidates.md). In-core interposition runs on hardware and under any accelerator, per domain, in the interface's own records (C.4 items 1 to 3); QEMU sees the core itself and stays the harness for the core's own bugs.
 - Random numbers, settings, cores: [E.2 to E.4](../research/interposition/e-completeness.md).
 
 ## Alternatives rejected
@@ -84,7 +84,7 @@ Not added: a right, an event kind, a random-number call or page, a hiding settin
 - a settings field in the domain object, holding the counter setting, the generation, the recording and injection bits and the schedule;
 - per-context state beside the event-queue binding, and one more value in a slot's record kind for the sink binding.
 
-M3 also decides whether derive may produce an empty rights set (F.4 is silent); if not, the sink copy is **read**-only. The five hook places go into the entry-path check #95 carries into M3's first chunk.
+M3 also decides whether derive may produce an empty rights set (F.4 is silent); if not, the sink copy is **read**-only. Its parent links must let the bind read a slot's parent, and its fixed bound on delete includes a sink slot's *end* record write ([G.4](../research/interposition/g-m5-inherits.md#g4-what-m3-must-answer-for-m5)). The five hook places go into the entry-path check #95 carries into M3's first chunk.
 
 **M5** builds, in order, the settings write, the trace and fault injection ([G.3](../research/interposition/g-m5-inherits.md#g3-the-m5-chunks-the-decisions-imply)). The sink's reader protocol is a shared layout on guest-writable memory: write it as numbered steps per side and treat the reader's values as untrusted.
 
@@ -95,5 +95,5 @@ Random-number hiding or a call; a total order across cores; replay; reader filte
 ## Consequences
 
 - ADR 0007 gains one annotation line and no other change. The roadmap's M5 goal is unchanged.
-- The rename from "shim" touches 83 lines outside chunk folders, six of them in accepted ADRs ([F.5](../research/interposition/f-name.md#f5-proposed-for-adr-0009)); it is a separate chore, after which only this ADR's file name keeps the old word.
+- The rename from "shim" touches 44 lines outside the note, chunk folders and the transcript at commit `50d987c`, plus the note's own uses, six of them in accepted ADRs ([F.5](../research/interposition/f-name.md#f5-proposed-for-adr-0009)); it is a separate chore, after which only this ADR's file name keeps the old word.
 - If M3 or M5 finds that a decision here cannot hold, a new ADR supersedes this one.

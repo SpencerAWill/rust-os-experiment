@@ -1,6 +1,6 @@
 # G. What M5 inherits, and what M3 reserves
 
-Status: Draft (2026-12-11). Reference: not a decision. A part of [the interposition note](README.md).
+Status: Reference: not a decision. A part of [the interposition note](README.md).
 
 The question: given parts A to F, what does M5 start from, which chunks does it need and what does each need, and what must M3 leave in place so that M5 changes no entry code? The [roadmap](../../roadmap.md) gives M5 the goal "The first interposition features at the trap boundary, enabled per domain"; no issue exists yet in milestone M3 or M5 (measured here, log "part F GitHub state"). No source is new to this part; everything not cited is *reasoning* from the parts named. "Hook" below means a call site in the core's code that does nothing until a feature is built; "shim" is used as the rest of this note uses it, pending part F's proposal.
 
@@ -14,7 +14,7 @@ The question: given parts A to F, what does M5 start from, which chunks does it 
 | **What the trace claims** | Crossing-complete, in per-context order, each record tagged with core index, per-context sequence number and settings generation; input-complete only for a run that withdrew every withdrawable input, and it says which were | E.1, E.5 |
 | **First feature** | A crossing trace, with fault injection recorded in it; the trace is built first | D.1 |
 | **Per domain** | The interposition settings: the counter setting (version 0), the settings generation, recording on or off per context, the injection schedule; written by a holder of **control**, never through **self**; applied on each core at the domain's next crossing there | D.3, D.10; E.3 |
-| **Rules** | The sink is bound through a copy in the traced domain's table, one per context, never blocking, ended by an *end* record; composition is record as made, inject, act, record the result; settings writes are recorded where they take effect; no new right | D.4, D.5, D.8 |
+| **Rules** | The sink is a frame range the controller holds with **read** and **write**, bound through a copy derived from it into the traced domain's table, one per context, never blocking, ended by an *end* record; composition is record as made, inject, act, record the result; settings writes are recorded where they take effect; no new right | D.4, D.5, D.8 |
 | **Interface items** | Five, each additive under F.8's probe: the settings operation, the generation, recording and the sink binding, the schedule, the trace format | D.10 |
 | **Name** | Proposed: interposition | [`f-name.md`](f-name.md) F.5 |
 
@@ -67,6 +67,8 @@ In order, each a build chunk; none needs M4, since the first feature uses only d
 ## G.4 What M3 must answer for M5
 
 - **Derive with an empty rights set** (D.4 step 1): F.4 states only *rights exceed source*, so M3 decides; if it refuses, chunk 2 uses a **read**-only copy.
+- **The bind's parent check** (D.4 step 2): binding a sink reads the slot's parent link, so M3's parent links (C.3) must let one slot name its parent in fixed work.
+- **The delete bound's inputs:** a delete, revoke or destroy unit that reaches a sink slot writes one *end* record under the per-sink serialisation before unbinding (D.4; D.10 item 3), so that write is one of the inputs of the fixed bound on delete that ADR 0007 leaves to M3 ("Values and designs left to M3").
 - **The hook's cost on this core**, which B.6 left until a core exists to measure; with ADR 0007's other accepted costs it is #94's.
 - **The entry-path check on all three architectures** that #95 carries into M3's first chunk ("Give ADR 0007's open items to chunks, and carry the entry-path check into M3", log "part F GitHub state"): the five hook places of G.2 belong in that check, so that M3's first entry code is written with them.
 
@@ -76,4 +78,4 @@ In order, each a build chunk; none needs M4, since the first feature uses only d
 - **Compiles out:** recording, the sink and injection; the settings field, generation, operation and trap-control reload stay in every build for the counter setting (G.1).
 - **M3 reserves:** empty hooks at the call as made, the call result, the event write, the return to the domain and the asynchronous entry, and the settings field in the domain object, per-context state beside the queue binding and a slot kind for the sink, all core-internal and so additive (G.2).
 - **M5 chunks:** settings write, then the trace, then fault injection; record and replay and the rest come later, each with an owner (G.3).
-- **M3 answers first:** derive with no rights, the hook's measured cost, and the hook places in the entry-path check (G.4).
+- **M3 answers first:** derive with no rights, a parent link the bind can read, the *end* record write in the delete bound, the hook's measured cost, and the hook places in the entry-path check (G.4).

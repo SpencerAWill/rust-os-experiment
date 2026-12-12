@@ -1,6 +1,6 @@
 # B. Placement
 
-Status: Draft (2026-12-11). Reference: not a decision. A part of [the interposition note](README.md).
+Status: Reference: not a decision. A part of [the interposition note](README.md).
 
 The question: where does the shim sit? [ADR 0004](../../adr/0004-privilege-model.md) (decision 5) leaves two places, "inside the core at the trap boundary, or as a less privileged component the core forwards events to", and says a layer below the core "would need virtualization features and, on aarch64, EL2". This part compares the three on what each sees, what each costs per crossing, what each must be trusted with and what each makes testable, and says which the evidence supports.
 
