@@ -15,7 +15,7 @@ The question: where does the shim sit, and which feature comes first? The note s
 
 **Goals**
 
-- Decide the shim's **placement** among the options [ADR 0004](../../adr/0004-privilege-model.md) decision 5 left: inside the core at the trap boundary, or a less privileged domain the core forwards to. A layer below the core is assessed and recorded as out unless the evidence says otherwise.
+- Decide the shim's **placement** among the options [ADR 0004](../../adr/0004-privilege-model.md) decision 5 left: inside the core at the trap boundary, or a less privileged domain the core forwards to. The recommended hypothesis, accepted by the maintainer (2026-12-11), is the first. A layer below the core is assessed and recorded as out, as ADR 0004 implies. *(main session's call)* If the evidence favours another placement, or contradicts ADR 0004, the researcher stops and asks; it does not write that into ADR 0009.
 - Decide the **first feature**. Recommended hypothesis, to be tested by the note: fault injection built on a trace of crossings.
 - Settle the three deferrals that decide whether a trace is complete: **random numbers** (ADR 0007 J.5 question 1), **when interposition settings may change** (question 2) and **recording a guest with several cores** (question 6). Give each a decision, or a named owner and a stated default.
 - Decide the **name**: whether "shim" stays. Recommended hypothesis: "interposition".
@@ -23,6 +23,7 @@ The question: where does the shim sit, and which feature comes first? The note s
 
 **Non-goals**
 
+- The crate layout (where the shim's crate lives, how features are wired): [#8](https://github.com/SpencerAWill/rust-os-experiment/issues/8)'s. The ADR says what compiles out, not where.
 - No code and no spike. M5 builds; this chunk's evidence is documents and the manuals in `reference/text/`.
 - The other deferrals (counter readability by default and coarsened timestamps, time and random-number calls, performance counters, which calls and events an injector may fail) stay with M5, each with a default stated in the ADR, unless the note finds one changes the first feature.
 - No renaming of existing documents. If the name changes, ADR 0009 records it and a separate chore applies it, because accepted ADRs are touched.
@@ -40,7 +41,7 @@ Placement is constrained by ADR 0004 (core in kernel mode, guests in user mode, 
 | Part | Question | Evidence that would settle it |
 |---|---|---|
 | A. What crosses | What does the shim see at the trap boundary, per architecture, and what can it not see? | ADR 0007 F.2, G.3, G.8, L.4; goals-and-hardware §4 *Interposition* table; the manuals in `reference/text/` for each trap or withdrawal control claimed |
-| B. Placement | Inside the core, forwarded to a less privileged domain, or below the core: cost, trust, what each sees, what each makes testable | ADR 0004 §7.3 and decision 5; ADR 0007 F.8 and L.4 (crossings per forwarded call); NOVA's cost of forwarding; Fluke's recursive virtual machines; the core's trusted-computing-base size |
+| B. Placement | Inside the core, forwarded to a less privileged domain, or below the core: cost, trust, what each sees, what each makes testable | [privilege-model §7.3](../../research/privilege-model/7-fit-against-the-goals.md#73-decision-criteria-applied) and ADR 0004 decision 5; ADR 0007 F.8 and L.4 (crossings per forwarded call); NOVA's cost of forwarding; Fluke's recursive virtual machines; the core's trusted-computing-base size |
 | C. Candidate features | For each of fault injection (including resource-exhaustion and revocation injection), trace, record and replay, the capability firewall, capability audit and provenance, domain checkpoint and fork, schedule and time perturbation, message tap and mutation, per-domain call filtering, quotas, differential execution, fuzzing the core's interface and coarse information-flow tracking (the last five assessed in one line each): what it needs from the interface, what it costs a domain that does not use it, how it is tested, which of S1 to S4 it helps | [shim-layer](../../research/shim-layer.md) table, re-checked; rr and SMP-ReVirt (checked in M1.7); Linux fault injection and Theseus (§7.2) as prior art for injection; ADR 0007 F.4 and G.2 |
 | D. The first feature | Which one, and why before the others, including what it leaves M5 free to add | Parts A to C, judged by §4.4 |
 | E. Completeness of the trace | Random numbers, settings that change at run time, several cores: for each, a decision or a default and an owner | goals-and-hardware §4 *Interposition* questions 1, 2, 6; ADR 0007 J.3, J.5; the manuals for CPUID faulting, RNDR and `seed` |
@@ -51,7 +52,7 @@ Claims follow [reference/README](../../../reference/README.md#citing-a-specifica
 
 ### 4.3 Decision criteria
 
-The ADR chooses by these, in order: (1) fits ADR 0003's goals and S1 to S4, losing none; (2) no cost to a domain that does not enable the feature, beyond a register write per switch; (3) testable under QEMU or on the host with ADR 0006's tools; (4) does not depend on an unsolved item (random numbers, multicore) for its first useful result; (5) keeps later features additive.
+The ADR chooses by these, in order: (1) fits ADR 0003's goals and S1 to S4, losing none; (2) a domain that does not enable the feature pays no more than a register write per switch and one test of its settings per crossing, and a feature not built compiles to nothing *(main session's call: the per-crossing test is accepted, since a hook at the trap boundary costs at least a branch; part B measures it by cited figures, not here)*; (3) testable under QEMU or on the host with ADR 0006's tools; (4) does not depend on an unsolved item (random numbers, multicore) for its first useful result; (5) keeps later features additive.
 
 ### 4.4 ADR 0009
 
@@ -85,6 +86,7 @@ Contains: decision (placement, first feature, the three deferrals, the name), th
 
 ## 7. Alternatives considered
 
+- **The forwarding variant's missing events** (ADR 0007 L.4: interrupts, timer and slice events do not reach a forwarded shim domain in version 0). *(main session's call)* ADR 0009 records this as a limit of the forwarding variant and gives it no default; the chunk that adds a forwarding shim decides it.
 - **First feature record and replay.** The goal that motivated the shim (S2), but blocked on random numbers (untrappable at user level on x86_64 and aarch64), device writes and several cores. Retained as the target the trace is built toward.
 - **First feature the capability firewall.** The core's checks at bind time already do this work (ADR 0007 J.5 question 8); little is left for a separate feature.
 - **Placement below the core.** Needs virtualization features, optional by ADR 0004, and EL2 on aarch64.

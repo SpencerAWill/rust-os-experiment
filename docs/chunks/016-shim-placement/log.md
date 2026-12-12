@@ -15,6 +15,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-11 done lessons: docs/chunks/**, docs/research/**, docs/adr/**, docs/roadmap.md, reference/** -> docs-1, docs-3, docs-4, docs-5, docs-6, docs-7, interfaces-2, interfaces-5, specs-2, specs-4, specs-6, specs-7 (dispatched as the registered lessons-researcher agent)
 - 2026-12-11 decision candidate features widened (maintainer asked for more): capability audit, resource-exhaustion and revocation injection, domain checkpoint and fork, schedule and time perturbation, message tap, call filtering, quotas, differential execution, fuzzing the core, information-flow tracking; added to spec §4.2 part C and §7. These come from general knowledge, unsourced until the note cites prior art
 - 2026-12-11 decision the forwarding variant is the same mechanism a compatibility domain would use; ADR 0009 should say interposition and compatibility share it and differ in what they do (supports the rename)
+- 2026-12-11 decision grill cold read (7 questions); main session's calls: fix the privilege-model citation (§7.3 is the note's, not ADR 0004's); criterion 2 accepts a per-crossing settings test; crate layout is #8's; placement is a hypothesis and a contradicting result stops and asks; the forwarding variant's missing events are a recorded limit, owner the chunk that adds forwarding. Open for the maintainer: may ADR 0009 add to ADR 0007's interface; then the first feature's scope (injection controls, trace sink); random numbers
 
 ## Metrics
 
