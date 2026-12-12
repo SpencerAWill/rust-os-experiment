@@ -20,7 +20,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 ### Step 2: part B, placement (R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `b-placement.md`
 - **Test first:** the three placements (inside the core, forwarded domain, below the core) have no comparison on cost per crossing, what each sees and trust; the check is the table's three rows and three columns.
 - **Change:** compare them using ADR 0004 decision 5 and the privilege-model note §7.3, ADR 0007 F.8 and L.4 (crossings per forwarded call), NOVA's cost of forwarding, Fluke's recursive virtual machines, and the core's trusted-computing-base. State which the evidence supports; if it is not the inside-the-core hypothesis, stop and report (spec §2).

@@ -18,7 +18,7 @@ Status: Draft (2026-12-11). Reference: not a decision; the decision will be ADR 
 | File | Sections | What it covers |
 |---|---|---|
 | [`a-what-crosses.md`](a-what-crosses.md) | A.1 to A.6 | What the shim sees at the trap boundary; what enters a domain without a crossing on x86_64, aarch64 and riscv64, which control withdraws each, and which the per-domain counter setting withdraws |
-| `b-placement.md` (not yet written) | B | Inside the core, forwarded to a less privileged domain, or below the core: cost per crossing, what each sees, trust |
+| [`b-placement.md`](b-placement.md) | B.1 to B.6 | Inside the core, forwarded to a less privileged domain, or below the core: what each sees, cost per crossing, trust, what each makes testable, and which the evidence supports |
 | `c-candidates.md` (not yet written) | C | The candidate features, what each needs from the interface and costs a domain that does not use it, and the outside-the-core baseline (QEMU) |
 | `e-completeness.md` (not yet written) | E | Random numbers, settings that change at run time, several cores: what the trace can and cannot claim |
 | `d-first-feature.md` (not yet written) | D | The first feature, the trace sink, the composition rule and the rights |
