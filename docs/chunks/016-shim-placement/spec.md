@@ -18,6 +18,7 @@ The question: where does the shim sit, and which feature comes first? The note s
 - Decide the shim's **placement** among the options [ADR 0004](../../adr/0004-privilege-model.md) decision 5 left: inside the core at the trap boundary, or a less privileged domain the core forwards to. The recommended hypothesis, accepted by the maintainer (2026-12-11), is the first. A layer below the core is assessed and recorded as out, as ADR 0004 implies. *(main session's call)* If the evidence favours another placement, or contradicts ADR 0004, the researcher stops and asks; it does not write that into ADR 0009.
 - Decide the **first feature**. Recommended hypothesis, to be tested by the note: fault injection built on a trace of crossings.
 - Settle the three deferrals that decide whether a trace is complete: **random numbers** (ADR 0007 J.5 question 1), **when interposition settings may change** (question 2) and **recording a guest with several cores** (question 6). Give each a decision, or a named owner and a stated default.
+- Decide the **additive interface items** the first feature needs, within §4.5's limit: the layout of the interposition settings in a domain, the trace sink and the random-number answer. Approved by the maintainer (2026-12-11): additive only, ADR 0007 gets a one-line annotation pointing to ADR 0009 and is otherwise unchanged.
 - Decide the **name**: whether "shim" stays. Recommended hypothesis: "interposition".
 - State what M5 inherits: what the shim sees per crossing, what it cannot see, what is per domain, and what compiles out.
 
@@ -54,9 +55,23 @@ Claims follow [reference/README](../../../reference/README.md#citing-a-specifica
 
 The ADR chooses by these, in order: (1) fits ADR 0003's goals and S1 to S4, losing none; (2) a domain that does not enable the feature pays no more than a register write per switch and one test of its settings per crossing, and a feature not built compiles to nothing *(main session's call: the per-crossing test is accepted, since a hook at the trap boundary costs at least a branch; part B measures it by cited figures, not here)*; (3) testable under QEMU or on the host with ADR 0006's tools; (4) does not depend on an unsolved item (random numbers, multicore) for its first useful result; (5) keeps later features additive.
 
-### 4.4 ADR 0009
+### 4.4 The first feature's controls and the trace sink
 
-Contains: decision (placement, first feature, the three deferrals, the name), the evidence it rests on with links into the note, alternatives rejected with reasons, the effect on S1 to S4 and role 2 (ADR 0003's rule), the constraints it puts on M3 and M5, and what stays open. Status `Accepted` in the same pull request; listed in `docs/adr/README.md`.
+*(main session's calls, to be confirmed or corrected by the note; the interface rule is §4.5)*
+
+- **Who turns injection on:** a holder of **control** over the domain, through its interposition settings (ADR 0007 J.5 question 2); the domain itself cannot.
+- **How faults are chosen:** by a seeded schedule held in the settings, so a rerun repeats; the schedule's format is M5's. Which calls and events may be failed is M5's, within the documented errors of ADR 0007 F.4 and the overflow path of G.6.
+- **Injected faults are recorded** in the trace, as entries beside the crossings they changed.
+- **The trace sink** is a frame the controlling domain supplies and holds a capability to; the core writes records into it. ADR 0009 MUST state, as interfaces-2 requires, where a record lives, who owns it, and what each of the sink's deletion, revocation and the traced domain's destruction does to it. Hypothesis: when the sink is revoked or full, the core stops recording, counts the dropped records and reports the loss as an event, and never blocks the traced domain.
+- **Random numbers:** the note decides among hiding the instructions where a manual allows it (x86_64 CPUID faulting, aarch64 ID registers), a core-supplied source as an additive call or page, and declaring a domain not replayable without them. Replay is not this chunk's feature, so the decision is how far the trace can claim completeness.
+
+### 4.5 The interface limit
+
+ADR 0009 MAY add settings fields, a setting, an operation or a page, only if each is additive under ADR 0007 F.8's probe: no existing operation, event, field or number changes. ADR 0007 gets one annotation line pointing to ADR 0009. Anything that is not additive stops the chunk and asks.
+
+### 4.6 ADR 0009
+
+Contains: decision (placement, first feature, the three deferrals, the interface additions of §4.5, the name), the evidence it rests on with links into the note, alternatives rejected with reasons, the effect on S1 to S4 and role 2 (ADR 0003's rule), the constraints it puts on M3 and M5, and what stays open. Status `Accepted` in the same pull request; listed in `docs/adr/README.md`.
 
 ## 5. Requirements
 
@@ -68,7 +83,8 @@ Contains: decision (placement, first feature, the three deferrals, the name), th
 - **016-R6** ADR 0009 MUST contain §4.4's content, be `Accepted` in the same pull request and be listed in `docs/adr/README.md`; it MUST assess S1 to S4 and role 2.
 - **016-R7** `open-questions.md` row 5 and the assignment rows naming #7 MUST say what was settled; `shim-layer.md` MUST be corrected where the note finds it wrong and point to the note; `docs/research/README.md` MUST list the note. The roadmap MUST change only if M5's goal changes.
 - **016-R8** If the name changes, ADR 0009 MUST say so and no other document is renamed in this chunk; a follow-up chore issue MUST be opened at close-out.
-- **016-R9** No file under `xtask/` or any source code changes, and no code is copied from other projects or the transcript (ADR 0001).
+- **016-R9** Every interface item ADR 0009 adds MUST be additive under F.8's probe, be listed in one table with the ADR 0007 section it extends, and, for the trace sink, answer the three questions of §4.4. ADR 0007 MUST change only by one annotation line.
+- **016-R10** No file under `xtask/` or any source code changes, and no code is copied from other projects or the transcript (ADR 0001).
 
 ## 6. Cross-cutting concerns
 
@@ -76,7 +92,7 @@ Contains: decision (placement, first feature, the three deferrals, the name), th
 - **Privilege and trust boundaries:** the central question of part B: what the shim is trusted with, and what a forwarded shim domain would have to be trusted with.
 - **Architecture portability:** parts A and E are per architecture; the decision must hold on all three.
 - **Concurrency and memory ordering:** part E, several cores; the ordering of events recorded on different cores.
-- **Interfaces and ABI:** the chunk MUST NOT change ADR 0007's interface. If a decision needs an addition, the ADR says it is additive under F.8's probe, or stops and asks.
+- **Interfaces and ABI:** additive items only (§4.5, R9); `review-conditional` checks them for interfaces and ABI.
 - **Goals and scenarios (ADR 0003):** assessed in ADR 0009 for S1 to S4 and role 2; the first feature is expected to help S1 and S2 and be neutral for S3 and S4.
 - **Hardware and specification assumptions:** every trap or withdrawal mechanism is cited per architecture and checked against ADR 0003's minimum CPU.
 - **Testing level:** documents only; the ADR says how each decided feature will be tested in M5.
@@ -100,12 +116,13 @@ Contains: decision (placement, first feature, the three deferrals, the name), th
 | 016-R1 to R5 | Review (`review-sources`, `review-spec`) of the note against its sources |
 | 016-R6, R7 | ADR and index diffs; `cargo xtask check-docs` |
 | 016-R8 | The ADR text; the follow-up issue number in the pull request |
-| 016-R9 | `git diff --stat main...HEAD -- xtask/` and any `*.rs` files print nothing |
+| 016-R10 | `git diff --stat main...HEAD -- xtask/` and any `*.rs` files print nothing |
+| 016-R9 | `git diff main...HEAD -- docs/adr/0007-exokernel-interface.md` shows one added line; `review-spec` and `review-conditional` (interfaces and ABI) on the additions |
 
 ## 9. Done when
 
 - [ ] The note, parts A to G, is in `docs/research/interposition/`.
-- [ ] ADR 0009 is `Accepted` and listed.
+- [ ] ADR 0009 is `Accepted` and listed, and ADR 0007 has its one annotation line.
 - [ ] The existing documents of R7 say what was settled.
 - [ ] `cargo xtask ci` passes; `review-sources`, `review-spec` and `review-docs` have no open blocker.
 
