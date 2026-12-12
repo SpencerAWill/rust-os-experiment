@@ -21,7 +21,7 @@ Status: Draft (2026-12-11). Reference: not a decision; the decision will be ADR 
 | [`b-placement.md`](b-placement.md) | B.1 to B.6 | Inside the core, forwarded to a less privileged domain, or below the core: what each sees, cost per crossing, trust, what each makes testable, and which the evidence supports |
 | [`c-candidates.md`](c-candidates.md) | C.1 to C.7 | The candidate features, what each needs from the interface, costs a domain that does not use it, how it is tested and which scenarios it helps; the outside-the-core baseline (QEMU); hardware trace assists; the shim-layer table re-checked |
 | [`e-completeness.md`](e-completeness.md) | E.1 to E.7 | Random numbers, settings that change at run time, several cores: what the trace can and cannot claim, a proposed decision, owner and default for each, and the interface items they need |
-| `d-first-feature.md` (not yet written) | D | The first feature, the trace sink, the composition rule and the rights |
+| [`d-first-feature.md`](d-first-feature.md) | D.1 to D.12 | The first feature (a crossing trace with fault injection recorded in it) against the criteria, what it does not do, its controls, the trace sink and its lifetime, the composition rule, the record format, what the sink exposes, the rights, timing, and the interface items with F.8's probe |
 | `f-name.md` (not yet written) | F | Whether "shim" stays |
 | `g-m5-inherits.md` (not yet written) | G | What M5 inherits and what M3 reserves |
 

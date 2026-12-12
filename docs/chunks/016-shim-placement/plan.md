@@ -47,7 +47,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 ### Step 5: part D, the first feature, the trace sink and the rules around it (R4, R9, R12, R13)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `d-first-feature.md`
 - **Test first:** criteria (1) to (5) of spec §4.3 have not been applied to the candidates; the check is a candidate-by-criterion table.
 - **Change:** apply the criteria, state the choice and what it does not do; confirm or correct spec §4.4's controls, and give the trace sink's three answers (where a record lives, who owns it, what deletion, revocation and the traced domain's destruction do; interfaces-2, interfaces-5); the composition rule and that settings writes are recorded; the rights split, checking ADR 0007's rights bits (interfaces-5); the trace format's versioning; what the sink exposes to a reader; what an observed run cannot claim about timing.
@@ -100,3 +100,4 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 ## 5. Deviations
 
 - Step 1 also adds the `interposition/` entry to `docs/research/README.md` (planned for step 8), because `check-docs` fails on a new research folder without it. Step 8 keeps the row updates only.
+- Step 5 corrects three hypotheses of spec §4.4 (sink binding, settings operation refuses self, loss reported in the sink); §4.4 was marked as to be confirmed or corrected by the note, so the spec is not amended and ADR 0009 states the corrected rules.
