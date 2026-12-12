@@ -80,7 +80,7 @@ Contains: decision (placement, first feature, the three deferrals, the interface
 - **016-R3** Part B MUST compare the three placements on cost per crossing, what each sees, and trust, and MUST state which the evidence supports and why.
 - **016-R4** Part D MUST compare at least fault injection, trace, record and replay and the capability firewall by §4.3's criteria, and MUST state what the chosen feature does not do.
 - **016-R5** Part E MUST give, for random numbers, run-time changes of settings and several cores, a decision or a named owner and default, and MUST say what each leaves the trace unable to claim.
-- **016-R6** ADR 0009 MUST contain §4.4's content, be `Accepted` in the same pull request and be listed in `docs/adr/README.md`; it MUST assess S1 to S4 and role 2.
+- **016-R6** ADR 0009 MUST contain §4.6's content, be `Accepted` in the same pull request and be listed in `docs/adr/README.md`; it MUST assess S1 to S4 and role 2.
 - **016-R7** `open-questions.md` row 5 and the assignment rows naming #7 MUST say what was settled; `shim-layer.md` MUST be corrected where the note finds it wrong and point to the note; `docs/research/README.md` MUST list the note. The roadmap MUST change only if M5's goal changes.
 - **016-R8** If the name changes, ADR 0009 MUST say so and no other document is renamed in this chunk; a follow-up chore issue MUST be opened at close-out.
 - **016-R9** Every interface item ADR 0009 adds MUST be additive under F.8's probe, be listed in one table with the ADR 0007 section it extends, and, for the trace sink, answer the three questions of §4.4. ADR 0007 MUST change only by one annotation line.
@@ -116,8 +116,8 @@ Contains: decision (placement, first feature, the three deferrals, the interface
 | 016-R1 to R5 | Review (`review-sources`, `review-spec`) of the note against its sources |
 | 016-R6, R7 | ADR and index diffs; `cargo xtask check-docs` |
 | 016-R8 | The ADR text; the follow-up issue number in the pull request |
-| 016-R10 | `git diff --stat main...HEAD -- xtask/` and any `*.rs` files print nothing |
 | 016-R9 | `git diff main...HEAD -- docs/adr/0007-exokernel-interface.md` shows one added line; `review-spec` and `review-conditional` (interfaces and ABI) on the additions |
+| 016-R10 | `git diff --stat main...HEAD -- xtask/` and any `*.rs` files print nothing |
 
 ## 9. Done when
 
