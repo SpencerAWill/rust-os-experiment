@@ -20,7 +20,7 @@ Status: Draft (2026-12-11). Reference: not a decision; the decision will be ADR 
 | [`a-what-crosses.md`](a-what-crosses.md) | A.1 to A.6 | What the shim sees at the trap boundary; what enters a domain without a crossing on x86_64, aarch64 and riscv64, which control withdraws each, and which the per-domain counter setting withdraws |
 | [`b-placement.md`](b-placement.md) | B.1 to B.6 | Inside the core, forwarded to a less privileged domain, or below the core: what each sees, cost per crossing, trust, what each makes testable, and which the evidence supports |
 | [`c-candidates.md`](c-candidates.md) | C.1 to C.7 | The candidate features, what each needs from the interface, costs a domain that does not use it, how it is tested and which scenarios it helps; the outside-the-core baseline (QEMU); hardware trace assists; the shim-layer table re-checked |
-| `e-completeness.md` (not yet written) | E | Random numbers, settings that change at run time, several cores: what the trace can and cannot claim |
+| [`e-completeness.md`](e-completeness.md) | E.1 to E.7 | Random numbers, settings that change at run time, several cores: what the trace can and cannot claim, a proposed decision, owner and default for each, and the interface items they need |
 | `d-first-feature.md` (not yet written) | D | The first feature, the trace sink, the composition rule and the rights |
 | `f-name.md` (not yet written) | F | Whether "shim" stays |
 | `g-m5-inherits.md` (not yet written) | G | What M5 inherits and what M3 reserves |

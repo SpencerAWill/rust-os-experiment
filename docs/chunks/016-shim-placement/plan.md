@@ -38,7 +38,7 @@ A research chunk: one `researcher` step per part of the note, then the ADR and t
 
 ### Step 4: part E, completeness of the trace (R5)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `e-completeness.md`
 - **Test first:** random numbers, run-time changes of settings and several cores each have no decision or owner; the check is a three-row table with decision, owner, default and what the trace cannot claim.
 - **Change:** per spec §4.4's last bullet and goals-and-hardware §4 *Interposition* questions 1, 2 and 6; manuals for CPUID faulting, RNDR and `seed`; any additive item is flagged for the table of step 7.
