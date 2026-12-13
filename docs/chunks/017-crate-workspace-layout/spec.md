@@ -136,7 +136,7 @@ Scope, from [interposition F.5](../../research/interposition/f-name.md#f5-propos
 
 - [x] The note covers Parts A to G, with every claim cited. (review-sources, 2 rounds, claims checked)
 - [x] The spike's five measurements are in `log.md`, each with its command, output and commit. (log `RESULT` entries)
-- [ ] ADR 0010 is Accepted with the maintainer's approval. (Pending: the maintainer's approval at the merge go-ahead; the ADR's status line says Accepted.)
+- [x] ADR 0010 is Accepted with the maintainer's approval. (Maintainer approved in the close-out session, 2026-12-13, after the crate split, the rejected alternatives and the unverified parts were explained.)
 - [x] Open-questions row 6, the roadmap, the ADR index and the annotations of R11 are updated. (log step 10)
 - [x] The rename of §4.5 is applied, and #107 is closed by the pull request. (log step 11 and the R12 grep; the PR says `Closes #107`)
 - [x] A follow-up issue for kernel crates' external dependencies is open (at close-out). (#109)
