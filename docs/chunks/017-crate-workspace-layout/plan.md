@@ -20,7 +20,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 2: the spike's scaffold (R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/crate-layout/` (root `Cargo.toml` with `[package]`, `[workspace]` and one `[[package.metadata.spike.run]]`; `rust-toolchain.toml`; `Cargo.lock`; `README.md` from `spikes/entry-state/README.md`'s shape; member crates `iface` (`no_std`, `forbid(unsafe_code)`), `logic` (`no_std`, `forbid`), `hw` (`no_std`, `deny` with one named `allow` module), `loader` (a `x86_64-unknown-uefi`-shaped slot), `host` (host build of the libraries); the root bin), and the `spikes/README.md` Contents line.
 - **Test first:** `cargo xtask spike check` fails before the scaffold exists only if the directory is empty, so the failing check is each measurement of step 3 (they have no crate to run on); the builder writes the scaffold to the point where `cargo xtask spike check` passes and `cargo test --lib` in the spike directory runs the libraries' tests (spikes-7), then stops.
 - **Change:** as spec §4.3. No `xtask` change. If `spike check` cannot be satisfied this way, stop and report.
