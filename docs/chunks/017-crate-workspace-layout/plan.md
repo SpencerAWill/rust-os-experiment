@@ -56,7 +56,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 6: Part E, workspace mechanics (R1, R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/crate-layout/e-workspace.md`
 - **Test first:** `per-package-target`, resolver 3 and feature unification, profiles and `default-members` have no cited answer at Rust 1.100.0; the check is a row for each with the Cargo reference section and, where measured, the step 3 log entry.
 - **Change:** one workspace or several; target selection without `per-package-target`; where the target list is declared (and the difference between `rust-toolchain.toml`'s list and ADR 0005 decision 6's, spec §4.1); what `cargo xtask test`, `clippy`, `doc` and `deny` do with a `no_main` member; `rust-analyzer` with several targets.
@@ -123,4 +123,5 @@ A research chunk with a spike. Order puts paths and measurements before the text
 ## 5. Deviations
 
 - **Step 5 (2026-12-13):** `docs/research/README.md` also got a Contents bullet for the new folder (`check-docs` requires it); the plan's file list omitted it. `a-practice.md` is about 26 KB, slightly over the README's split guide; not split.
+- **Step 6 (2026-12-13):** the researcher ran new measurements on scratch copies (xtask's exact commands on the spike, `test = false`, `RUSTFLAGS`, installed targets); their entries are in `log.md`. `e-workspace.md` is about 27 KB, over the README's split guide; not split.
 - **Step 3 (2026-12-13):** the variants ran on scratch copies under `$TMPDIR`, so no test-only variant is committed. Item 1 contradicted step 2's scaffold: its `default-members` includes the `no_main` bin, so a bare `cargo test` fails with E0152 (only `--lib` passes); the log entry names the settings that avoid it. The committed scaffold is left as measured; part E reports it.

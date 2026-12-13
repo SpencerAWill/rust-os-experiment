@@ -9,7 +9,7 @@ Status: Draft (2026-12-13). Reference: not a decision; the evidence for ADR 0010
 | File | Part | What it covers |
 |---|---|---|
 | [`a-practice.md`](a-practice.md) | A (A.1 to A.4) | How Asterinas, Tock, Theseus, Redox, Hubris and the `bootloader` crate divide into crates: workspace members, targets, where `unsafe` is confined, how host tests run, and what each division costs or buys |
-| `e-workspace.md` (to be written) | E | Workspace mechanics: one workspace or several, `default-members`, a target per crate without `per-package-target`, profiles, feature unification, what `cargo xtask` commands do with a bare-metal member, `rust-analyzer` |
+| [`e-workspace.md`](e-workspace.md) | E (E.1 to E.9) | Workspace mechanics: one workspace or several, `default-members`, a target per crate without `per-package-target`, profiles, feature unification, what `cargo xtask` commands do with a bare-metal member, `rust-analyzer` |
 | `b-units.md` (to be written) | B | The crates this project needs: target, what each owns, dependencies, whether it may contain `unsafe` |
 | `f-guests.md` (to be written) | F | How the guest library OSes are built: target, one crate per guest or not, what they share with the core through the interface crate only |
 | `c-seam.md` (to be written) | C | The seam between host-testable logic and hardware access, per architecture, and what a host test can reach |
