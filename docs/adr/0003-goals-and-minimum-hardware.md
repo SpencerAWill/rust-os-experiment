@@ -4,13 +4,13 @@ Status: Amended (2026-12-08) by [ADR 0008](0008-riscv64-atomics.md), which adds 
 
 ## Context
 
-The project builds an exokernel, library OSes or other kernels on it, and a shim. Before the privilege model ([#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3)), the boot stack ([#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4)), the testing and `unsafe` policy ([#5](https://github.com/SpencerAWill/rust-os-experiment/issues/5)) and the interface ([#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6)) are chosen, they need fixed goals to be judged against, a stated minimum CPU per architecture, and a statement of what any design has to trust.
+The project builds an exokernel, library OSes or other kernels on it, and an interposition point. Before the privilege model ([#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3)), the boot stack ([#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4)), the testing and `unsafe` policy ([#5](https://github.com/SpencerAWill/rust-os-experiment/issues/5)) and the interface ([#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6)) are chosen, they need fixed goals to be judged against, a stated minimum CPU per architecture, and a statement of what any design has to trust.
 
 ## Decision
 
 **Goal roles.**
 
-1. **Optimized for now:** experimenting with the exokernel, library OSes, other kernels and the shim; learning. The maintainer can explain how the code works.
+1. **Optimized for now:** experimenting with the exokernel, library OSes, other kernels and the interposition point; learning. The maintainer can explain how the code works.
 2. **Not to be ruled out:** production use, hostile guests, performance on real multicore hardware, where hardware is heading.
 3. **Tie-break:** experimentation wins, but closes off nothing in role 2 without an ADR saying what is given up and why.
 

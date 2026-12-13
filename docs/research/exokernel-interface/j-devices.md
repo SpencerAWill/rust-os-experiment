@@ -2,7 +2,7 @@
 
 Status: Reference: not a decision (2026-12-07). A part of [the exokernel interface note](README.md); the decision is [ADR 0007](../../adr/0007-exokernel-interface.md).
 
-This part says, for each item, what the interface fixes now because it is costly to add later, and who decides the rest. The full mechanisms are not this chunk's. No chunk is yet scheduled in M3, M4 or M5 (log, "no M3, M4 or M5 chunk issue"), so deferrals name a milestone, or #7 (the shim) and #8 (the crate layout). The options and their sources are in [goals-and-hardware](../goals-and-hardware/README.md) and are not repeated; the design may not assume an IOMMU ([ADR 0003](../../adr/0003-goals-and-minimum-hardware.md), as in B.2).
+This part says, for each item, what the interface fixes now because it is costly to add later, and who decides the rest. The full mechanisms are not this chunk's. No chunk is yet scheduled in M3, M4 or M5 (log, "no M3, M4 or M5 chunk issue"), so deferrals name a milestone, or #7 (the interposition point) and #8 (the crate layout). The options and their sources are in [goals-and-hardware](../goals-and-hardware/README.md) and are not repeated; the design may not assume an IOMMU ([ADR 0003](../../adr/0003-goals-and-minimum-hardware.md), as in B.2).
 
 ## J.1 Device sharing: the unit and its name
 
@@ -46,7 +46,7 @@ C.4 left whether the initial domain may ask the core to make firmware calls for 
 
 ## J.5 The nine interposition questions
 
-The questions are those of *Interposition* in [goals-and-hardware](../goals-and-hardware/4c-failure-to-conflicts.md#interposition); the per-architecture trap table is there. Placement of the shim and its first feature are **#7**'s; **M5** builds them (roadmap). For each question, what the interface fixes now (*reasoning* unless cited):
+The questions are those of *Interposition* in [goals-and-hardware](../goals-and-hardware/4c-failure-to-conflicts.md#interposition); the per-architecture trap table is there. Placement of the interposition point and its first feature are **#7**'s; **M5** builds them (roadmap). For each question, what the interface fixes now (*reasoning* unless cited):
 
 1. **Inputs reached without a core entry, and withdrawal per guest.** Device registers, DMA and shared frames are reached only through capabilities, so revoke withdraws them for one guest. Counters are a per-domain setting (J.3). Random-number instructions cannot be withdrawn this way: RDRAND runs at all privilege levels and can only be hidden by CPUID faulting on x86_64, and RNDR traps only to EL3 on aarch64 (same entry's table). **Fixed now:** every withdrawable input is withdrawable per domain. **Deferred:** what to do about random numbers, to **#7**.
 2. **A domain property, fixed at creation or changeable.** **Fixed now:** interposition settings live in the domain (as J.3's counter setting), written by a holder of **control**; whether they may change while the domain runs, or only while it is stopped, is **#7**'s.

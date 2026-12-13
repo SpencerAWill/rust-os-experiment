@@ -36,7 +36,7 @@ The note is one file per part, A to L (parts F and G are three files each, becau
 | [`i-cores.md`](i-cores.md) | I.1 to I.9 | Per-core names and state, what the interface must not assume about one core, TLB invalidation, tables across cores |
 | [`j-devices.md`](j-devices.md) | J.1 to J.8 | Device sharing, DMA and the IOMMU, leakage, firmware, the nine interposition questions, and J.8, what is left open for ADR 0007 |
 | [`k-fit.md`](k-fit.md) | K.1 to K.3 | Fit against S1 to S4, role 2 and trusted roles; the verification costs; the cost of changing each decision later |
-| [`l-end-to-end.md`](l-end-to-end.md) | L.1 to L.6 | End to end: boot, a microkernel guest, M4's typed message, the shim, a later compatibility domain, and the findings |
+| [`l-end-to-end.md`](l-end-to-end.md) | L.1 to L.6 | End to end: boot, a microkernel guest, M4's typed message, the interposition point, a later compatibility domain, and the findings |
 | [`items-and-verdicts.md`](items-and-verdicts.md) | items 1 to 32, verdicts | Every item assigned to #6 with its sections and outcome, and the verdicts on H1, H2 and H3 |
 
 ## Conventions

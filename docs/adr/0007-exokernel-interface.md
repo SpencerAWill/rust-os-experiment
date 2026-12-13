@@ -2,7 +2,7 @@
 
 Status: Accepted (2026-12-07), in [chunk 014](../chunks/014-exokernel-interface/spec.md) ([#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6)). Evidence: [exokernel-interface/](../research/exokernel-interface/README.md) ("the note" below, with part letters A to L, one file per part) and the spike [`spikes/capability-model/`](../../spikes/capability-model/README.md).
 
-Annotation (2026-12-11): [ADR 0009](0009-shim-placement-and-first-feature.md) adds interposition items to this interface, additively, among them a sink bind that joins decision 7's list of adds and the calls failing with *being destroyed*; this ADR's decisions are unchanged.
+Annotation (2026-12-11): [ADR 0009](0009-interposition-placement-and-first-feature.md) adds interposition items to this interface, additively, among them a sink bind that joins decision 7's list of adds and the calls failing with *being destroyed*; this ADR's decisions are unchanged.
 
 ## In plain words
 
@@ -12,7 +12,7 @@ This ADR says what a guest can ask the core for, and how. A guest is a microkern
 
 ## Context
 
-[ADR 0003](0003-goals-and-minimum-hardware.md) fixed the goals and four scenarios (S1 to S4); [ADR 0004](0004-privilege-model.md) fixed guests in user mode that call the core by system call, with faults and interrupts reaching them as upcalls or events; [ADR 0005](0005-boot-path-and-toolchain.md) fixed what boot hands the core; [ADR 0006](0006-test-strategy-and-unsafe-policy.md) fixed the `unsafe` and test policy. M3 builds the interface, M4 shows it, and #7 (the shim) and #8 (the crate layout) depend on it. The note weighs the options against the sources (seL4 17.0.0, Aegis, Xok, Barrelfish, Nemesis, Fluke, scheduler activations, Xen) and the architecture manuals, with the spike as test-first evidence for parts C, D and E.
+[ADR 0003](0003-goals-and-minimum-hardware.md) fixed the goals and four scenarios (S1 to S4); [ADR 0004](0004-privilege-model.md) fixed guests in user mode that call the core by system call, with faults and interrupts reaching them as upcalls or events; [ADR 0005](0005-boot-path-and-toolchain.md) fixed what boot hands the core; [ADR 0006](0006-test-strategy-and-unsafe-policy.md) fixed the `unsafe` and test policy. M3 builds the interface, M4 shows it, and #7 (the interposition point) and #8 (the crate layout) depend on it. The note weighs the options against the sources (seL4 17.0.0, Aegis, Xok, Barrelfish, Nemesis, Fluke, scheduler activations, Xen) and the architecture manuals, with the spike as test-first evidence for parts C, D and E.
 
 ## Decision
 

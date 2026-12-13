@@ -8,7 +8,7 @@ Status: Draft (2026-11-29). Reference: not a decision. A part of [the goals and 
 
 Decided for this project:
 
-1. **Optimized for now:** experimenting with the exokernel, library OSes, other kernels and the shim; learning. The maintainer can explain how the code works.
+1. **Optimized for now:** experimenting with the exokernel, library OSes, other kernels and the interposition point; learning. The maintainer can explain how the code works.
 2. **Not to be ruled out:** production use, hostile guests, performance on real multicore hardware, where hardware is heading.
 3. **Tie-break:** experimentation wins, but closes off nothing in role 2 without an ADR saying what is given up and why.
 
@@ -18,7 +18,7 @@ Decided for this project:
 
 | Role | Asks of a design |
 |---|---|
-| 1, experimenting | Policy lives in guests (library OSes, other kernels, the shim's features), so trying an idea means changing a guest, not the core. The core exposes resources rather than abstractions, so two very different guest designs can sit on it ([S1](#11-reference-scenarios)). |
+| 1, experimenting | Policy lives in guests (library OSes, other kernels, the interposition point's features), so trying an idea means changing a guest, not the core. The core exposes resources rather than abstractions, so two very different guest designs can sit on it ([S1](#11-reference-scenarios)). |
 | 1, learning and explaining | A core small enough to read end to end; hardware rules written next to the code that relies on them; as much logic as possible testable on the host rather than only under QEMU. |
 | 2, production use | Failure is designed for: a guest's crash, a full memory pool and a stuck device have defined outcomes; kernel memory and CPU time are accounted to someone. |
 | 2, hostile guests | Every path by which a guest reaches memory, devices, interrupts, time or another guest goes through a check the core controls, including device DMA; resources can be taken back from a guest that does not cooperate; leakage through shared caches, timers and scheduling is at least named. The trust statement below bounds what any core can promise. |
