@@ -1,0 +1,43 @@
+[package]
+name = "crate-layout"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Spike: workspace mechanics, target selection, lint inheritance and feature unification for the crate layout"
+
+# The members mirror a candidate layout: `iface` and `logic` are safe `no_std` libraries, `hw`
+# holds one confined `unsafe` module, `loader` is the slot for the x86_64 UEFI fallback loader,
+# `host` is a std crate that depends on the libraries. The root package is the `no_main` binary
+# `cargo xtask spike check` builds for the two triples it knows. `default-members` lists the
+# libraries, so `cargo test --lib` here runs their tests and a plain `cargo build --target`
+# still produces exactly one binary (the check refuses more).
+[workspace]
+members = ["iface", "logic", "hw", "loader", "host"]
+default-members = [".", "iface", "logic", "hw"]
+resolver = "3"
+
+# ADR 0006 rule 2 as a trial: every member inherits these; `iface` and `logic` also `forbid`
+# `unsafe_code` in their source, and `hw` denies it at its root with one named `allow`.
+[workspace.lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+missing_safety_doc = "deny"
+
+[lints]
+workspace = true
+
+[dependencies]
+iface = { path = "iface" }
+logic = { path = "logic" }
+hw = { path = "hw" }
+
+[[package.metadata.spike.run]]
+name = "aarch64-declared"
+arch = "aarch64"
+qemu = ["-M", "virt", "-cpu", "max", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 10

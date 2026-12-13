@@ -15,6 +15,7 @@ Status: Living (2026-12-06). Throwaway code that answers a research question by 
 - [`boot-path/`](boot-path/README.md): the points ADR 0004 deferred to the boot path: the aarch64 EL2 handover and timer, and the riscv64 SBI timer, Sstc and a second hart; five runs (chunk 012, #4).
 - [`testing/`](testing/README.md): which of the `unsafe` policy's host checks run on this Mac (tests, clippy lint, Miri, Kani) and how a QEMU guest exits with pass or fail (chunk 013, #5).
 - [`capability-model/`](capability-model/README.md): a host model of capability derivation, stepped revocation, supplied kernel memory and fault routing, with exhaustive checks and a broken variant per property (chunk 014, #6; evidence for [ADR 0007](../docs/adr/0007-exokernel-interface.md)).
+- [`crate-layout/`](crate-layout/README.md): a scratch workspace of the candidate crate layouts' shape, measuring `cargo test`, target selection, lint inheritance and feature unification with a `no_main` member (chunk 017, #8).
 
 ## Layout
 
