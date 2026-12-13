@@ -16,7 +16,7 @@ Status: Reference: not a decision (2026-12-13); the decision is [ADR 0010](../..
 | [`d-confinement.md`](d-confinement.md) | D (D.1 to D.7) | Which crates are `forbid`, which `deny` with named `allow` modules, and how a later `allow` shows in review |
 | [`g-fit-and-m2.md`](g-fit-and-m2.md) | G (G.1 to G.9) | The layout against the goals and scenarios, how each check runs on it, the rules for adding a crate, and what M2's first chunk creates |
 
-Part F is written with Part B and sits beside it.
+The rows follow reading order, not label order: Part E's workspace mechanics come second because Part B's crates rely on them, and Part F is written with Part B and sits beside it.
 
 ## Conventions
 
