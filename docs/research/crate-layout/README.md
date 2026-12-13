@@ -14,9 +14,9 @@ Status: Draft (2026-12-13). Reference: not a decision; the evidence for ADR 0010
 | [`f-guests.md`](f-guests.md) | F | How the guest library OSes are built: target, one crate per guest or not, what they share with the core through the interface crate only |
 | [`c-seam.md`](c-seam.md) | C (C.1 to C.8) | The seam between host-testable logic and hardware access, per architecture, and what a host test can reach |
 | [`d-confinement.md`](d-confinement.md) | D (D.1 to D.7) | Which crates are `forbid`, which `deny` with named `allow` modules, and how a later `allow` shows in review |
-| `g-fit-and-m2.md` (to be written) | G | The layout against the goals and scenarios, how each check runs on it, the rules for adding a crate, and what M2's first chunk creates |
+| [`g-fit-and-m2.md`](g-fit-and-m2.md) | G (G.1 to G.9) | The layout against the goals and scenarios, how each check runs on it, the rules for adding a crate, and what M2's first chunk creates |
 
-Part F is written with Part B and sits beside it. Files marked "to be written" are added by later steps of this chunk; each row becomes a link when its file exists.
+Part F is written with Part B and sits beside it.
 
 ## Conventions
 

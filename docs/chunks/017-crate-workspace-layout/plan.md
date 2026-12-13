@@ -83,7 +83,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 9: Part G, fit and what M2 creates (R4, R6, R9, R10)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/crate-layout/g-fit-and-m2.md`
 - **Test first:** no table says how each ADR 0006 check (host tests, lint shape, Miri, QEMU boot tests) runs on the layout and which need an `xtask` change; the check is that table, the S1 to S4 and role 2 effects, the rules for adding a crate, and the list M2's first chunk creates.
 - **Change:** as spec §4.2 G and §4.4; external dependencies stated only as the layout's assumption and where one would land (R10).
