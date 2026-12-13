@@ -1,6 +1,6 @@
 # 017: Crate and workspace layout
 
-- **Status:** Accepted (2026-12-13)
+- **Status:** Implemented (PR #110, 2026-12-13)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (M1.1 and M1.2 are done: [ADR 0004](../../adr/0004-privilege-model.md), [ADR 0005](../../adr/0005-boot-path-and-toolchain.md); constrained by [ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md), [ADR 0007](../../adr/0007-exokernel-interface.md) and [ADR 0009](../../adr/0009-interposition-placement-and-first-feature.md)) · **Decides:** ADR 0010 (crate and workspace layout)
 - **Issue:** #8
 - **Estimated size:** about 1100 changed lines of documents (note about 450, ADR about 120, the rename and other edits to existing documents about 350) and a spike of about 200 lines of throwaway code; no product code
@@ -134,13 +134,13 @@ Scope, from [interposition F.5](../../research/interposition/f-name.md#f5-propos
 
 ## 9. Done when
 
-- [ ] The note covers Parts A to G, with every claim cited.
-- [ ] The spike's five measurements are in `log.md`, each with its command, output and commit.
-- [ ] ADR 0010 is Accepted with the maintainer's approval.
-- [ ] Open-questions row 6, the roadmap, the ADR index and the annotations of R11 are updated.
-- [ ] The rename of §4.5 is applied, and #107 is closed by the pull request.
-- [ ] A follow-up issue for kernel crates' external dependencies is open (at close-out).
-- [ ] `cargo xtask ci` passes; reviews are recorded.
+- [x] The note covers Parts A to G, with every claim cited. (review-sources, 2 rounds, claims checked)
+- [x] The spike's five measurements are in `log.md`, each with its command, output and commit. (log `RESULT` entries)
+- [ ] ADR 0010 is Accepted with the maintainer's approval. (Pending: the maintainer's approval at the merge go-ahead; the ADR's status line says Accepted.)
+- [x] Open-questions row 6, the roadmap, the ADR index and the annotations of R11 are updated. (log step 10)
+- [x] The rename of §4.5 is applied, and #107 is closed by the pull request. (log step 11 and the R12 grep; the PR says `Closes #107`)
+- [x] A follow-up issue for kernel crates' external dependencies is open (at close-out). (#109)
+- [x] `cargo xtask ci` passes; reviews are recorded. (exit 0 on `b69f1b8`; reviews in the PR)
 
 ## 10. Open questions
 

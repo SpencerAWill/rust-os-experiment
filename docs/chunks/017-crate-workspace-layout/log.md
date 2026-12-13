@@ -1,6 +1,6 @@
 # 017 log: Crate and workspace layout
 
-- **Status:** Living (2026-12-13). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Historical: PR #110 (2026-12-13). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -192,4 +192,70 @@ ids = ["docs-5", "specs-1", "specs-4", "specs-6", "specs-7"]
 [simplify]
 files = 0
 lines = 0
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 128
+output = 48809
+cache_read = 2947091
+cache_create = 289852
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 12
+output = 3284
+cache_read = 66173
+cache_create = 25323
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 478
+output = 139118
+cache_read = 21872026
+cache_create = 584631
+
+[tokens."researcher"."claude-opus-5-5"]
+input = 650
+output = 249274
+cache_read = 28627395
+cache_create = 1200286
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 64
+output = 17989
+cache_read = 1201624
+cache_create = 126496
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 70
+output = 24196
+cache_read = 1160605
+cache_create = 171615
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 40
+output = 10137
+cache_read = 435850
+cache_create = 92877
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 24
+output = 6955
+cache_read = 215104
+cache_create = 63866
+
+[tokens."review-sources"."claude-opus-5-5"]
+input = 116
+output = 29763
+cache_read = 5391289
+cache_create = 259358
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 42
+output = 11794
+cache_read = 680659
+cache_create = 113969
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 18
+output = 5438
+cache_read = 212563
+cache_create = 40084
 ```
