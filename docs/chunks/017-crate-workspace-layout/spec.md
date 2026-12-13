@@ -144,7 +144,7 @@ Scope, from [interposition F.5](../../research/interposition/f-name.md#f5-propos
 
 ## 10. Open questions
 
-None yet; the grill fills this in.
+None. Everything the grill raised is decided above or marked as the main session's call.
 
 ## 11. Prior art and sources
 
