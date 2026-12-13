@@ -2,6 +2,8 @@
 
 Status: Accepted (2026-12-06), in [chunk 013](../chunks/013-test-strategy-unsafe-policy/spec.md) ([#5](https://github.com/SpencerAWill/rust-os-experiment/issues/5)). Supersedes [ADR 0002](0002-unsafe-policy-undecided.md). Evidence: [`testing-and-unsafe/`](../research/testing-and-unsafe/README.md) ("the note" below) and the spike [`spikes/testing/`](../../spikes/testing/README.md).
 
+Annotation (2026-12-13): the crate layout, the seam between logic and hardware and the lint shape per crate (decisions 1, 2 and 6) are decided in [ADR 0010](0010-crate-and-workspace-layout.md); no decision here changes.
+
 ## In plain words
 
 Kernel code needs `unsafe`. This ADR says where it may live (a few named modules, every other module forbids it), what each use must say (a `SAFETY` comment), and what checks it. It also says how kernel code is tested: logic on the host, whole boots under QEMU in CI on all three architectures, judged by a line on the serial port, with a timeout. With it, kernel code may be written.

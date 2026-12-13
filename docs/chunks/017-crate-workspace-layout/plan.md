@@ -92,7 +92,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 10: ADR 0010 and the edits to existing documents (R8, R9, R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0010-crate-and-workspace-layout.md`, `docs/adr/README.md`, the one-line annotations in ADRs 0005, 0006, 0007 and 0009 (the set `git grep -n '#8' -- docs/adr` lists), `docs/research/open-questions.md` row 6, `docs/roadmap.md`, `spikes/README.md` if step 2 did not complete it
 - **Test first:** `git grep -n '#8' -- docs/adr` lists the four ADRs and none yet points to ADR 0010; the check fails until each does.
 - **Change:** the ADR per R8 and R9 (decision, consequences, alternatives rejected, cost of changing later, open items with named places, the interface crate's name, the M2 list), Accepted with the spec's approval; annotations are one line each.

@@ -9,7 +9,7 @@ Work is organized as **milestones** (a goal with exit criteria) broken into **ch
 | Milestone | Goal | Exit criteria |
 |---|---|---|
 | M0 | Repository foundations | The workflow, CI, settings and research seed are merged; the development environment is checked by `cargo xtask doctor`; the process matches `rust-engine-experiment`'s (M0.2); the host-safety guardrails are in (M0.3); `cargo xtask spike` runs a spike (M0.4); `/chunk next` starts [#3](https://github.com/SpencerAWill/rust-os-experiment/issues/3) |
-| M1 | Research and architecture decisions | ADRs accepted for the privilege model, the boot path and toolchain, the test strategy and `unsafe` policy, the exokernel interface, the interposition point's placement and the crate layout, each backed by a research note in `research/` |
+| M1 | Research and architecture decisions | ADRs accepted for the privilege model, the boot path and toolchain, the test strategy and `unsafe` policy, the exokernel interface, the interposition point's placement and the crate layout ([ADR 0010](adr/0010-crate-and-workspace-layout.md)), each backed by a research note in `research/` |
 | M2 | Boot skeleton | One binary boots under QEMU on x86_64, aarch64 and riscv64, prints over serial, and is tested headless in CI |
 | M3 | Exokernel core | Physical memory, capabilities and domains, tested on all three architectures |
 | M4 | Two microkernels side by side | Two different microkernels or library OSes run at once on the exokernel and exchange a typed message (the first target milestone); in detail, [ADR 0003](adr/0003-goals-and-minimum-hardware.md#decision), "What M4 must show" |
