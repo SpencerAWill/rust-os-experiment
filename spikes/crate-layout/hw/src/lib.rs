@@ -12,13 +12,14 @@ pub mod mmio {
     ///
     /// # Safety
     ///
-    /// If `addr` is not zero it must be the address of a `u32` that is valid for a volatile read.
+    /// If `addr` is not zero it must be non-null, aligned to 4 and valid for a volatile read of a
+    /// `u32`.
     pub unsafe fn read_reg_or(addr: usize, default: u32) -> u32 {
         if addr == 0 {
             return default;
         }
-        // SAFETY: `addr` is not zero, and the caller guarantees a non-zero `addr` is valid for a
-        // volatile read of a `u32`, per the contract above.
+        // SAFETY: `addr` is not zero, and the caller guarantees a non-zero `addr` is aligned to 4
+        // and valid for a volatile read of a `u32`, per the contract above.
         unsafe { core::ptr::read_volatile(addr as *const u32) }
     }
 
@@ -26,9 +27,10 @@ pub mod mmio {
     ///
     /// # Safety
     ///
-    /// `p` must be valid for a volatile read of a `u32`.
+    /// `p` must be non-null, aligned to 4 and valid for a volatile read of a `u32`.
     pub unsafe fn read_ptr(p: *const u32) -> u32 {
-        // SAFETY: the caller guarantees `p` is valid, per the contract above.
+        // SAFETY: the caller guarantees `p` is non-null, aligned and valid for the read, per the
+        // contract above.
         unsafe { core::ptr::read_volatile(p) }
     }
 

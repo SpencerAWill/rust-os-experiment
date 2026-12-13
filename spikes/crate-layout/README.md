@@ -12,7 +12,7 @@ Status: Living (2026-12-13). A scratch workspace with the shape of the candidate
 - `Cargo.toml`: the root package `crate-layout` (a `no_main` binary), the `[workspace]` of the members below with `default-members`, `[workspace.lints]` (ADR 0006 rule 2 as a trial), and one declared run (it only satisfies `cargo xtask spike check`; nothing is booted).
 - `rust-toolchain.toml`: the pinned toolchain with the bare-metal targets installed here.
 - `Cargo.lock`: committed; path dependencies only.
-- `src/main.rs`: the `no_main` binary; its one `unsafe` attribute sits in a module with the one `allow`.
+- `src/main.rs`: the `no_main` binary; its `unsafe` attribute and its `unsafe` call to `hw::mmio::read_reg_or` sit in a module with the one `allow`.
 - `iface/`: the shared interface types; `no_std`, `forbid(unsafe_code)`.
 - `logic/`: safe core logic; `no_std`, `forbid(unsafe_code)`; the `interpose` feature stands for an interposition setting.
 - `hw/`: `no_std`, `deny(unsafe_code)` with one named `allow` module (`mmio`).

@@ -6,7 +6,8 @@
 
 use core::panic::PanicInfo;
 
-/// The entry symbol. The attribute is `unsafe`, so the module holding it is the one `allow`.
+/// The entry symbol. The `unsafe(no_mangle)` attribute and the `unsafe` call to
+/// `hw::mmio::read_reg_or` are why this module is the one `allow`.
 #[allow(unsafe_code)]
 mod entry {
     #[unsafe(no_mangle)]
