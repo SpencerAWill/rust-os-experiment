@@ -1,10 +1,18 @@
-# <NNN> log: <title>
+# 017 log: Crate and workspace layout
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-13). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-13 done claimed chunk 017 for #8 (branch `chunk/8-crate-workspace-layout`, pushed); sole Scheduled item of M1, order 60, size M, `research`, no blockers (M1.1 and M1.2 are ADR 0004 and 0005).
+- 2026-12-13 decision maintainer: the chunk decides the layout only; no crate skeleton, no product code (M2's first chunk creates the crates).
+- 2026-12-13 decision maintainer: a small scratch spike under `spikes/` measures Cargo's behaviour on a mixed workspace (host-testable `no_std` libraries plus `no_main` binaries for three targets).
+- 2026-12-13 decision maintainer: whether kernel crates may use external crates is out of scope; the layout assumes none (ADR 0006), and a follow-up issue is opened at close-out.
+
+- 2026-12-13 done lessons: docs/chunks/**, docs/research/**, docs/adr/**, spikes/**, Cargo.toml, reference/** -> docs-1, docs-3, docs-4, docs-5, specs-1, specs-2, specs-4, specs-6, specs-7, spikes-5, spikes-7
+- 2026-12-13 decision main session: the criteria order of spec §4.4 and the candidate layouts of §7 are my call, for the grill to test.
 
 ## Metrics
 
