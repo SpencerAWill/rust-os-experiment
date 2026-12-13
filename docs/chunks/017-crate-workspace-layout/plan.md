@@ -11,7 +11,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 1: apply the rename (R12)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `git mv` of `docs/research/shim-layer.md` and `docs/adr/0009-shim-placement-and-first-feature.md` to the names in §1; every file `git grep -il shim` lists outside `docs/chunks/`, `docs/research/sources/` and `docs/research/interposition/f-name.md` (README.md, `docs/roadmap.md`, `docs/adr/README.md`, ADRs 0003, 0004, 0006, 0007, 0009, `docs/research/**`, `infra/github/index.ts`); one annotation line in ADR 0009; `docs/research/open-questions.md` row 5 wording.
 - **Test first:** `git grep -i -w 'shim' -- . ':!docs/chunks' ':!docs/research/sources' ':!docs/research/interposition/f-name.md'` prints the 44-odd lines of the spec's §4.5 now; the check fails until it prints only lines that name the old word on purpose.
 - **Change:** term changes only, chosen per sentence ("interposition", "interposition point", "interposition features", "interposition settings"); compatibility adapters keep their names; links to the two moved files updated; the M5 title in the roadmap and the milestone description in `infra/github/index.ts` edited (rolled out by `pulumi up`, the maintainer's). Read every changed line of an accepted ADR (`git diff -U0 -- docs/adr`) for a changed decision.
