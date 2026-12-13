@@ -1,6 +1,6 @@
 # 016 plan: Where the shim sits, and which feature comes first
 
-- **Status:** Accepted (2026-12-11)
+- **Status:** Historical: executed in PR #108 (2026-12-13); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach

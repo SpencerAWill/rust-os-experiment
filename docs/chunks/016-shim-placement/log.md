@@ -1,6 +1,6 @@
 # 016 log: Where the shim sits, and which feature comes first
 
-- **Status:** Living (2026-12-11)
+- **Status:** Historical (2026-12-13)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -142,4 +142,52 @@ trial_replay = 0
 [simplify]
 files = 0
 lines = 0
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 12
+output = 3396
+cache_read = 68756
+cache_create = 26610
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 376
+output = 103254
+cache_read = 14357076
+cache_create = 505901
+
+[tokens."researcher"."claude-opus-5-5"]
+input = 946
+output = 319763
+cache_read = 39463649
+cache_create = 1585447
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 110
+output = 71962
+cache_read = 1764003
+cache_create = 627345
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 126
+output = 33140
+cache_read = 2161768
+cache_create = 311650
+
+[tokens."review-sources"."claude-opus-5-5"]
+input = 366
+output = 79744
+cache_read = 17346487
+cache_create = 520195
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 50
+output = 20225
+cache_read = 876461
+cache_create = 196537
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 18
+output = 6425
+cache_read = 218689
+cache_create = 50234
 ```

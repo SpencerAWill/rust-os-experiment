@@ -1,6 +1,6 @@
 # 016: Where the shim sits, and which feature comes first
 
-- **Status:** Accepted (2026-12-11). Amended (2026-12-11): §2, §4.2, §4.4, §4.5, §5 (R11 to R14), §7, §8, §9 (approved by the maintainer). Wording corrected at review (2026-12-11): §2, R11, §4.4 (a pointer to ADR 0009), §8 and §10, to match the note; for the maintainer to confirm at the merge go-ahead
+- **Status:** Implemented (PR #108, 2026-12-13). Accepted 2026-12-11 and amended (§2, §4.2, §4.4, §4.5, §5 R11 to R14, §7, §8, §9) with the maintainer's approval; wording corrected at review (§2, R11, §4.4, §8, §10) to match the note, and recorded in plan.md Deviations.
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (judged against [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md); constrained by [ADR 0004](../../adr/0004-privilege-model.md) and [ADR 0007](../../adr/0007-exokernel-interface.md)) · **Decides:** ADR 0009 (where the shim sits and its first feature)
 - **Issue:** #7
 - **Estimated size:** about 700 changed lines of documents (note about 450, ADR about 120, edits to existing documents about 100); actual about 1200, the note and ADR ran longer; no code
