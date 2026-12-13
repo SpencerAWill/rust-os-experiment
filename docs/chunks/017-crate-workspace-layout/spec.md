@@ -1,6 +1,6 @@
 # 017: Crate and workspace layout
 
-- **Status:** Draft (2026-12-13)
+- **Status:** Accepted (2026-12-13)
 - **Kind:** research · **Milestone:** M1 (research and architecture decisions) · **Depends on:** none (M1.1 and M1.2 are done: [ADR 0004](../../adr/0004-privilege-model.md), [ADR 0005](../../adr/0005-boot-path-and-toolchain.md); constrained by [ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md), [ADR 0007](../../adr/0007-exokernel-interface.md) and [ADR 0009](../../adr/0009-shim-placement-and-first-feature.md)) · **Decides:** ADR 0010 (crate and workspace layout)
 - **Issue:** #8
 - **Estimated size:** about 1100 changed lines of documents (note about 450, ADR about 120, the rename and other edits to existing documents about 350) and a spike of about 200 lines of throwaway code; no product code

@@ -17,6 +17,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-13 surprise cold read (spec-reader): `cargo xtask spike check` (run by `ci`) accepts only a `[package]` with a run for aarch64 or riscv64, built for `aarch64-unknown-none` and `riscv64gc-unknown-none-elf` (`xtask/src/spike/metadata.rs`), so a spike of ADR 0005's triples cannot pass it as drafted.
 - 2026-12-13 decision main session (calls, spec §4.3): the spike's root is a runnable-shaped package with a `[workspace]` of members, so `spike check` passes without changing `xtask`; ADR 0005's triples are built by logged commands; the spike is kept. The UEFI fallback loader gets a slot in the layout, no more. R11 annotates every ADR that defers to #8 (0005, 0006, 0007, 0009), found by `git grep '#8'`.
 - 2026-12-13 decision maintainer: fold the rename of "shim" to "interposition" (#107) into this chunk, against ADR 0009 decision 9's separate chore; chunk folders and the transcript stay as written; the M5 milestone description in `infra/github/index.ts` is edited and rolled out by the maintainer with `pulumi up`. Spec §4.5, R12 added.
+- 2026-12-13 decision maintainer approved the spec; status Accepted (2026-12-13).
 
 ## Metrics
 
