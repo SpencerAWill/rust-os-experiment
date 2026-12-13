@@ -101,7 +101,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 11: evidence at the final commit (R2, R12)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md`
 - **Test first:** the `git grep -i -w 'shim'` of step 1, re-run after steps 5 to 10, may now print lines the new documents added; the check is that it prints none outside the kept paths.
 - **Change:** log the grep's output and the commit it ran on (specs-1, specs-2, specs-4); log the `grep -c 'measured here'` of the note against the log entries it cites (docs-3).
