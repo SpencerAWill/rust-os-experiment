@@ -8,6 +8,3 @@ description = "Spike: a crate with one confined unsafe module"
 
 [lints]
 workspace = true
-
-[dependencies]
-iface = { path = "../iface" }

@@ -16,18 +16,20 @@ Status: Living (2026-12-13). A scratch workspace with the shape of the candidate
 - `iface/`: the shared interface types; `no_std`, `forbid(unsafe_code)`.
 - `logic/`: safe core logic; `no_std`, `forbid(unsafe_code)`; the `interpose` feature stands for an interposition setting.
 - `hw/`: `no_std`, `deny(unsafe_code)` with one named `allow` module (`mmio`).
-- `loader/`: the slot for the x86_64 UEFI fallback loader; a `no_std` library here (the prebuilt `x86_64-unknown-uefi` library is not installed).
-- `host/`: a `std` crate that depends on the three libraries, as a host test crate would.
+- `loader/`: the slot for the x86_64 UEFI fallback loader; a `no_std` library stand-in here; a `no_main` UEFI binary was built on a scratch copy (log "RESULT item 2").
+- `host/`: a `std` crate that depends on `iface` and `logic`, as a host test crate would.
 
 ## How to run
 
 ```sh
-cargo xtask spike check                          # builds the binary for both triples, runs cargo deny
+cargo xtask spike check                          # builds the binary for the aarch64 run's triple only, runs cargo deny
 cd spikes/crate-layout
 cargo test --lib                                 # the libraries' tests (default-members)
 cargo clippy --lib --profile test                # lint them; --tests would also build the no_std bin
 cargo test -p host                               # the host crate
 ```
+
+A bare `cargo test` at the spike root fails with E0152 (duplicate lang item `panic_impl`), because the default members include the `no_main` binary; `--lib` (or `--exclude crate-layout`) avoids it (log "surprise item 1").
 
 `cargo xtask ci` does not run the libraries' tests ([lesson spikes-7](../../docs/lessons/spikes.md)). The ADR 0005 triples that `spike check` does not build are built by commands recorded in the chunk's `log.md`.
 

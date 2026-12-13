@@ -9,11 +9,16 @@ pub mod mmio {
     /// Reads a 32-bit register, or returns `default` for a null address.
     ///
     /// Not a real MMIO read: the spike only needs a confined `unsafe` block to lint.
-    pub fn read_reg_or(addr: usize, default: u32) -> u32 {
+    ///
+    /// # Safety
+    ///
+    /// If `addr` is not zero it must be the address of a `u32` that is valid for a volatile read.
+    pub unsafe fn read_reg_or(addr: usize, default: u32) -> u32 {
         if addr == 0 {
             return default;
         }
-        // SAFETY: the caller of this spike function passes an address of a live `u32`.
+        // SAFETY: `addr` is not zero, and the caller guarantees a non-zero `addr` is valid for a
+        // volatile read of a `u32`, per the contract above.
         unsafe { core::ptr::read_volatile(addr as *const u32) }
     }
 
@@ -33,7 +38,8 @@ pub mod mmio {
 
         #[test]
         fn null_gives_default() {
-            assert_eq!(read_reg_or(0, 7), 7);
+            // SAFETY: a zero address is never dereferenced; the function returns `default`.
+            assert_eq!(unsafe { read_reg_or(0, 7) }, 7);
         }
 
         #[test]

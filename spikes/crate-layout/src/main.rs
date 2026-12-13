@@ -12,7 +12,8 @@ mod entry {
     #[unsafe(no_mangle)]
     pub extern "C" fn _start() -> ! {
         let sum = logic::add_saturating(iface::VERSION, 1);
-        let _ = hw::mmio::read_reg_or(0, sum);
+        // SAFETY: the address is zero, which `read_reg_or` never dereferences.
+        let _ = unsafe { hw::mmio::read_reg_or(0, sum) };
         loop {}
     }
 }

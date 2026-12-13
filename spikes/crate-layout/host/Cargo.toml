@@ -12,4 +12,3 @@ workspace = true
 [dependencies]
 iface = { path = "../iface" }
 logic = { path = "../logic" }
-hw = { path = "../hw" }

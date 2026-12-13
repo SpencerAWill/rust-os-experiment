@@ -15,7 +15,6 @@ dependencies = [
 name = "host"
 version = "0.1.0"
 dependencies = [
- "hw",
  "iface",
  "logic",
 ]
@@ -23,9 +22,6 @@ dependencies = [
 [[package]]
 name = "hw"
 version = "0.1.0"
-dependencies = [
- "iface",
-]
 
 [[package]]
 name = "iface"

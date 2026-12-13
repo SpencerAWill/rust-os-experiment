@@ -9,7 +9,7 @@ description = "Spike: workspace mechanics, target selection, lint inheritance an
 # The members mirror a candidate layout: `iface` and `logic` are safe `no_std` libraries, `hw`
 # holds one confined `unsafe` module, `loader` is the slot for the x86_64 UEFI fallback loader,
 # `host` is a std crate that depends on the libraries. The root package is the `no_main` binary
-# `cargo xtask spike check` builds for the two triples it knows. `default-members` lists the
+# `cargo xtask spike check` builds for the one triple of the aarch64 run declared below. `default-members` lists the
 # libraries, so `cargo test --lib` here runs their tests and a plain `cargo build --target`
 # still produces exactly one binary (the check refuses more).
 [workspace]
