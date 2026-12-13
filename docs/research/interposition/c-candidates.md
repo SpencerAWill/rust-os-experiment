@@ -2,7 +2,7 @@
 
 Status: Reference: not a decision. A part of [the interposition note](README.md).
 
-The question: which features could sit at the trap boundary, and for each, what does it need from the interface, what does it cost a domain that does not use it, how is it tested, and which of [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)'s scenarios S1 to S4 does it help? Part B placed the shim inside the core at the trap boundary ([`b-placement.md`](b-placement.md) B.6), so "cost when off" below means the bound B.3 found for that placement: one test of the domain's settings per crossing and, if the settings hold trap controls, a register write per switch. This part lists and compares; part D chooses.
+The question: which features could sit at the trap boundary, and for each, what does it need from the interface, what does it cost a domain that does not use it, how is it tested, and which of [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)'s scenarios S1 to S4 does it help? Part B placed the interposition point inside the core at the trap boundary ([`b-placement.md`](b-placement.md) B.6), so "cost when off" below means the bound B.3 found for that placement: one test of the domain's settings per crossing and, if the settings hold trap controls, a register write per switch. This part lists and compares; part D chooses.
 
 Sources new to this part, each read on 2026-12-11 (log "part C sources"): QEMU's [`docs/system/replay.rst`](https://gitlab.com/qemu-project/qemu/-/blob/v11.1.3/docs/system/replay.rst), [`docs/system/gdb.rst`](https://gitlab.com/qemu-project/qemu/-/blob/v11.1.3/docs/system/gdb.rst), [`docs/devel/tracing.rst`](https://gitlab.com/qemu-project/qemu/-/blob/v11.1.3/docs/devel/tracing.rst) and [`docs/devel/tcg-icount.rst`](https://gitlab.com/qemu-project/qemu/-/blob/v11.1.3/docs/devel/tcg-icount.rst) at tag v11.1.3, cited as "replay.rst", "gdb.rst", "tracing.rst" and "tcg-icount.rst"; the Linux kernel's [`Documentation/fault-injection/fault-injection.rst`](https://github.com/torvalds/linux/blob/fa79e55d467366a2c52c68a261a0d6ea5f8a6534/Documentation/fault-injection/fault-injection.rst) at commit `fa79e55d4673` and [`Documentation/userspace-api/seccomp_filter.rst`](https://github.com/torvalds/linux/blob/9e9bd8f8ac02012176f9da75823c030e2c5f4bbc/Documentation/userspace-api/seccomp_filter.rst) at commit `9e9bd8f8ac02`, cited as "fault-injection" and "seccomp"; syzkaller's [`docs/syscall_descriptions.md`](https://github.com/google/syzkaller/blob/f550e092f20bedb5ac8afe072f6ec275d5136517/docs/syscall_descriptions.md) at commit `f550e092f20b`, cited as "syzkaller"; Boos et al., ["Theseus: an Experiment in Operating System Structure and State Management"](https://www.usenix.org/system/files/osdi20-boos.pdf), OSDI 2020, cited as "Theseus"; and rr (arXiv 1705.05937v1, as in part B), whose §8 is new here. SMP-ReVirt and XenTT figures are cited through [goals-and-hardware](../goals-and-hardware/README.md), which read them. Prior art that was not fetched is marked *from general knowledge, unverified*. No cost below was measured here; every figure is another system's, on its hardware.
 
@@ -37,13 +37,13 @@ Prior art for each, and what it shows:
 
 - **Fault injection.** Linux injects allocation failures (`failslab`, `fail_page_alloc`), user-copy failures and an error return from marked functions (fault-injection, "Available fault injection capabilities"). Its controls are a "likelihood of failure injection, in percent", an interval, a maximum count, and a task filter that limits failures "to only processes indicated by /proc/<pid>/make-it-fail==1" (fault-injection, "debugfs entries"). For a rerun, `fail-nth` "makes N-th call in the task fail" and is "intended for systematic testing of faults in a single system call" (fault-injection, "proc entries"). *Reasoning:* the task filter is the per-domain setting's analogue, and `fail-nth` is the deterministic schedule a probability is not. Theseus injected 800,000 faults, running "atop the QEMU emulator [11] to enable us to automate arbitrary changes to hardware state" (Theseus §7.2): hardware-level faults, which the core boundary cannot make (C.4).
 - **Schedule perturbation.** rr's "chaos mode" "intelligently adds randomness to scheduling decisions", because rr "can fail to reproduce bugs that manifest outside RR" by forcing threads onto one core (rr §8); the paper leaves its design out of scope.
-- **Record and replay.** rr, SMP-ReVirt and XenTT, as compared in goals-and-hardware *Interposition* and [shim-layer](../shim-layer.md) "Corrections". rr's authors note that "Putting record-and-replay support in the kernel would have performance benefits" (rr §8).
+- **Record and replay.** rr, SMP-ReVirt and XenTT, as compared in goals-and-hardware *Interposition* and [interposition-seed](../interposition-seed.md) "Corrections". rr's authors note that "Putting record-and-replay support in the kernel would have performance benefits" (rr §8).
 - **Capability audit, checkpoint and fork, message tap.** *From general knowledge, unverified:* persistent-checkpoint capability systems (KeyKOS, EROS) and process fork; no source was fetched for an audit log of capability derivations. QEMU checkpoints a whole machine (replay.rst, "Snapshotting"; C.4).
 
 ## C.3 Five weaker candidates, one line each
 
 - **Per-domain call filtering.** A settings mask of refused operations; mostly redundant, since a domain without a capability cannot make the call that needs it (F.4 *Needs*). Prior art: seccomp filters system calls by number and arguments, and "isn't a sandbox" (seccomp, "What it isn't"); when several filters apply, "the return value for the evaluation of a given system call will always use the highest precedent value" (seccomp, "Return values"), a composition rule part D can compare with.
-- **Quotas.** Already the interface's: kernel memory is caller-supplied (C.5) and CPU time is a time grant (C.6); nothing is left for the shim.
+- **Quotas.** Already the interface's: kernel memory is caller-supplied (C.5) and CPU time is a time grant (C.6); nothing is left for the interposition point.
 - **Differential execution.** Run two guest kernels on the same recorded inputs and compare their traces; needs replay, so it comes after it. *From general knowledge, unverified* as prior art.
 - **Fuzzing the core's interface.** A fuzzing domain makes call sequences, and the trace is the reproducer. syzkaller describes system calls declaratively and manipulates "programs (sequences of syscalls)" (syzkaller, introduction), which it generates, mutates and minimizes, each with "concrete values for arguments" (syzkaller, "Programs"). *Reasoning:* it needs the trace, not a new feature; coverage of the core would need instrumentation of the core, not interposition.
 - **Coarse information-flow tracking.** Flow through shared frames happens without a crossing (A.2), so the core can track only grants, which C.3's tree already holds. *From general knowledge, unverified:* label-based systems (HiStar, Asbestos) track flows in the kernel.
@@ -79,16 +79,16 @@ Each records control flow between crossings, which the trap boundary cannot see 
 
 *Reasoning:* none is testable under QEMU here on x86_64 (criterion 3), and none is on every minimum CPU, so each is a later, optional addition to a trace, not a first feature.
 
-## C.6 The shim-layer table, re-checked
+## C.6 The interposition-seed table, re-checked
 
-The [shim-layer](../shim-layer.md) note's costs were unsourced. Each row, as it stands after this part:
+The [interposition-seed](../interposition-seed.md) note's costs were unsourced. Each row, as it stands after this part:
 
-| Feature (shim-layer) | Claimed cost | Re-checked |
+| Feature (interposition-seed) | Claimed cost | Re-checked |
 |---|---|---|
-| Record and replay | 10-30% | Depends on the workload, not a fixed range (shim-layer "Corrections", from SMP-ReVirt and XenTT); this core's bound for domains not recorded is B.3's |
+| Record and replay | 10-30% | Depends on the workload, not a fixed range (interposition-seed "Corrections", from SMP-ReVirt and XenTT); this core's bound for domains not recorded is B.3's |
 | Chaos and fault injection | not stated | Linux's fault-injection document states no overhead, and Theseus §7.2 reports none for its injection, which ran under QEMU (log "part C sources"); for a domain that does not use it, B.3's bound |
 | Capability firewall | not stated | Already done at bind time (J.5 question 8); no added cost |
-| Confidential-compute veil | 1-5% | Not re-checked. *Reasoning:* it isolates the core from a guest, which a hook inside the core cannot do; it needs hardware (TDX, SEV-SNP, CCA) not found on the client parts examined (shim-layer "Corrections") |
+| Confidential-compute veil | 1-5% | Not re-checked. *Reasoning:* it isolates the core from a guest, which a hook inside the core cannot do; it needs hardware (TDX, SEV-SNP, CCA) not found on the client parts examined (interposition-seed "Corrections") |
 | Disaggregation | 2-15% | Not re-checked; *reasoning:* a device and memory path, not a trap hook |
 | Live mirroring | 20-50% | Not re-checked; *reasoning:* needs the dirty-page tracking or replay that record and replay needs |
 | ISA translation | 15-40% | Not re-checked; *reasoning:* an emulator, not interposition |

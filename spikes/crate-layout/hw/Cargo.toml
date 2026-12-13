@@ -1,0 +1,10 @@
+[package]
+name = "hw"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Spike: a crate with one confined unsafe module"
+
+[lints]
+workspace = true

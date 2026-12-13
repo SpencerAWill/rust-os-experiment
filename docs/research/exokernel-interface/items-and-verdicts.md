@@ -4,7 +4,7 @@ Status: Reference: not a decision (2026-12-07). A part of [the exokernel interfa
 
 ## Items assigned to #6
 
-Every item assigned to this issue, with the section that treats it and its outcome. *Answered* means the note gives a lean for ADR 0007; *shaped* means the note fixes what is costly to add later and defers the rest to the chunk or milestone named. No M3, M4 or M5 chunk issue exists yet (log, 2026-12-07, "no M3, M4 or M5 chunk issue"), so deferrals name a milestone of the [roadmap](../../roadmap.md), #7 (the shim) or #8 (the crate layout). Items with no milestone to fit go to **a follow-up issue opened at the chunk's close-out**.
+Every item assigned to this issue, with the section that treats it and its outcome. *Answered* means the note gives a lean for ADR 0007; *shaped* means the note fixes what is costly to add later and defers the rest to the chunk or milestone named. No M3, M4 or M5 chunk issue exists yet (log, 2026-12-07, "no M3, M4 or M5 chunk issue"), so deferrals name a milestone of the [roadmap](../../roadmap.md), #7 (the interposition point) or #8 (the crate layout). Items with no milestone to fit go to **a follow-up issue opened at the chunk's close-out**.
 
 | # | Item | Source of the item | Sections | Outcome |
 |---|---|---|---|---|

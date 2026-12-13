@@ -2,6 +2,8 @@
 
 Status: Accepted (2026-12-06), in [chunk 012](../chunks/012-boot-path-toolchain/spec.md) ([#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4)). Evidence: [`boot-path/`](../research/boot-path/README.md) ("the note" below) and the spike [`spikes/boot-path/`](../../spikes/boot-path/README.md).
 
+Annotation (2026-12-13): where the boot-information structure lives and the crate of the fallback loader (decisions 1 and 4) are decided in [ADR 0010](0010-crate-and-workspace-layout.md); no decision here changes.
+
 ## In plain words
 
 Before the core runs, firmware and sometimes a bootloader run. This ADR says how the core gets control on each architecture, and which compiler targets build it. On aarch64 and riscv64 the core is a plain executable started by QEMU, which is what runs here today. On x86_64 the choice is the Limine bootloader. Limine has not been booted in this project yet, so that choice is unverified, and a fallback is named. The core never depends on one bootloader: it defines its own boot-information structure, and a small adapter per boot path fills it. Everything is built with stable Rust.

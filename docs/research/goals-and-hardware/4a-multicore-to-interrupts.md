@@ -92,7 +92,7 @@ One source is new to this section: Ge, Yarom, Chothia and Heiser, ["Time Protect
 
 **The riscv64 timer and IPI path**, carried from §3.5. A timer is armed with `stimecmp` (Sstc) or `sbi_set_timer`; an IPI goes through SBI IPI, ACLINT SSWI or IMSIC; which of these a vendor's firmware implements is open, and `sbi_probe_extension` at boot tells (§3.4). *Reasoning:* if the interface names "arm a timer" and "interrupt core N" (§3.5's shared-design table) rather than a mechanism, the path can differ per platform. Through SBI, each arm and IPI enters firmware (role C, §1): a cost on S3's path and time S2 cannot see.
 
-**What is costly to add later.** *Reasoning:* the call ABI and the layout of the event page or ring are what every guest and the shim are built against; changing them breaks all of them. Whether interrupts reach guests through the core decides whether the core sees, and can record, every interrupt (S2).
+**What is costly to add later.** *Reasoning:* the call ABI and the layout of the event page or ring are what every guest and the interposition point are built against; changing them breaks all of them. Whether interrupts reach guests through the core decides whether the core sees, and can record, every interrupt (S2).
 
 **Who decides.** #6 (the call ABI, the event page or ring); #3 (whether b exists under the chosen privilege model); #4 (the SBI firmware); M4 takes the first timer interrupt. *Reasoning, where the evidence leans:* c is the one option its own authors reported against (Xok §9.3).
 

@@ -2,6 +2,8 @@
 
 Status: Accepted (2026-12-11), in [chunk 016](../chunks/016-shim-placement/spec.md) ([#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7)). Evidence: [interposition/](../research/interposition/README.md) ("the note" below, parts A to G, one file per part). Adds to [ADR 0007](0007-exokernel-interface.md)'s interface, additively only; changes no other ADR.
 
+Annotation (2026-12-13): decision 9's rename was applied in [chunk 017](../chunks/017-crate-workspace-layout/spec.md) (#107), the term only, and [ADR 0010](0010-crate-and-workspace-layout.md) places the hook module and the interposition features in `kernel`; no decision here changes. Consequences' "only this ADR's file name keeps the old word" is stale: the file name is clean, and only the chunk folder `016-shim-placement` keeps it.
+
 ## In plain words
 
 Calls, faults and events cross between a domain and the core. This ADR puts the code that can watch, change or refuse them inside the core, at the point where they cross. The first thing built on it is a trace of crossings, with fault injection recorded in it. The project calls this **interposition**, not "shim".

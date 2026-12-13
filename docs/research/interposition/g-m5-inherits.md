@@ -9,7 +9,7 @@ The question: given parts A to F, what does M5 start from, which chunks does it 
 | | What | Where argued |
 |---|---|---|
 | **Placement** | Inside the core at the trap boundary; forwarding kept as a later option, below the core out | [`b-placement.md`](b-placement.md) B.6 |
-| **What the shim sees per crossing** | Every call as F.2's record with the core's copies (a register block, a batch list), each batch entry as a call; the call's status and value on return; every event as one G.3 record; every withdrawn read as a fault | [`a-what-crosses.md`](a-what-crosses.md) A.1 |
+| **What the interposition point sees per crossing** | Every call as F.2's record with the core's copies (a register block, a batch list), each batch entry as a call; the call's status and value on return; every event as one G.3 record; every withdrawn read as a fault | [`a-what-crosses.md`](a-what-crosses.md) A.1 |
 | **What it cannot see** | Memory accesses between crossings (shared frames, polled rings, DMA), random-number instructions on x86_64 and aarch64, counter reads unless withdrawn, cross-core order, exclusive-pair and LR/SC outcomes, control flow | A.2; [`e-completeness.md`](e-completeness.md) E.2, E.4; [`d-first-feature.md`](d-first-feature.md) D.2 |
 | **What the trace claims** | Crossing-complete, in per-context order, each record tagged with core index, per-context sequence number and settings generation; input-complete only for a run that withdrew every withdrawable input, and it says which were | E.1, E.5 |
 | **First feature** | A crossing trace, with fault injection recorded in it; the trace is built first | D.1 |
@@ -61,7 +61,7 @@ In order, each a build chunk; none needs M4, since the first feature uses only d
 | Injection on events beyond drops, schedule perturbation | M5 | Delay or reorder at hook 3 (C.2) |
 | Reader wake-up | M5 | Polling, or a **notify** named in the settings, or a new event kind (D.4) |
 | A fifth domain right | M5, before the first release with a compatibility promise | A right to turn recording on without injection (D.8) |
-| The forwarding variant's missing events | The chunk that adds a forwarding shim | Interrupt, timer and slice events for a forwarded handler (L.4) |
+| The forwarding variant's missing events | The chunk that adds a forwarding interposition point | Interrupt, timer and slice events for a forwarded handler (L.4) |
 | Hardware trace assists | Later, optional | A record kind; per-domain switching of the unit (C.5) |
 
 ## G.4 What M3 must answer for M5

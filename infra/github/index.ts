@@ -26,7 +26,7 @@ const repo = new github.Repository(
     "repo",
     {
         name: repoName,
-        description: "Experimenting with an exokernel, an interposition shim and microkernels in Rust (x86_64, aarch64, riscv64)",
+        description: "Experimenting with an exokernel, an interposition point and microkernels in Rust (x86_64, aarch64, riscv64)",
         visibility: "public",
 
         hasIssues: true,
@@ -203,7 +203,7 @@ const milestones: { title: string; goal: string }[] = [
     { title: "M2", goal: "Boot skeleton" },
     { title: "M3", goal: "Exokernel core" },
     { title: "M4", goal: "Two microkernels side by side" },
-    { title: "M5", goal: "Shim" },
+    { title: "M5", goal: "Interposition" },
 ];
 
 for (const { title, goal } of milestones) {

@@ -10,7 +10,7 @@ This ADR chooses **A on x86_64, aarch64 and riscv64**: the core runs in ring 0, 
 
 ## Context
 
-The choice shapes the call ABI ([#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6)), the shim's placement ([#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7)), the boot stack ([#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4)) and all M2 and M3 code. [ADR 0003](0003-goals-and-minimum-hardware.md) fixed the goals it is judged against (role 1, learning; role 2, not ruling out production use, hostile guests, multicore performance and where hardware is heading; scenarios S1 to S4) and made virtualization features optional on every architecture. The note assesses A and B (and variants of B) on each architecture; the spike ran both on aarch64 and riscv64 under QEMU 11.1.3.
+The choice shapes the call ABI ([#6](https://github.com/SpencerAWill/rust-os-experiment/issues/6)), the interposition point's placement ([#7](https://github.com/SpencerAWill/rust-os-experiment/issues/7)), the boot stack ([#4](https://github.com/SpencerAWill/rust-os-experiment/issues/4)) and all M2 and M3 code. [ADR 0003](0003-goals-and-minimum-hardware.md) fixed the goals it is judged against (role 1, learning; role 2, not ruling out production use, hostile guests, multicore performance and where hardware is heading; scenarios S1 to S4) and made virtualization features optional on every architecture. The note assesses A and B (and variants of B) on each architecture; the spike ran both on aarch64 and riscv64 under QEMU 11.1.3.
 
 ## Decision
 
@@ -20,7 +20,7 @@ The choice shapes the call ABI ([#6](https://github.com/SpencerAWill/rust-os-exp
 4. **Option B is not given up.** A core in ring 0, EL1 or S-mode can later run guests in VMX non-root operation, at EL1 under its own EL2 or in VS-mode, with one move on aarch64 (the core has to relocate to EL2 first), and none on x86_64 and riscv64 (note §7.1). A later chunk that adds B decides it with its own ADR and tests it first: x86_64 B is untestable here (QEMU's TCG has no VMX, and an SVM guest under TCG is unverified).
 5. **Constraints on later chunks** (reasoning, note §7.3):
    - #6: guests call the core by system call (SYSCALL, `SVC`, `ecall` from U-mode), not hypercall; faults and interrupts reach a guest only by an upcall or event, so the ABI defines them from the first version; call numbers and the register convention should not depend on the entry instruction, so a later B guest kind can share the ABI.
-   - #7: the shim sits inside the core at the trap boundary, or as a less privileged component the core forwards events to. A layer below the core would need virtualization features and, on aarch64, EL2.
+   - #7: the interposition point sits inside the core at the trap boundary, or as a less privileged component the core forwards events to. A layer below the core would need virtualization features and, on aarch64, EL2.
    - #4: on aarch64 boards that start at EL2, the boot path leaves EL2 to a stub or firmware, which the core then trusts; on riscv64 the same core can run unchanged in HS-mode on harts with the H extension ("Regular S-mode operating systems can execute without modification either in HS-mode or as VS-mode guests", `riscv-isa-manual` 20261127 Vol. II Chapter 5, introduction); the spike's run on QEMU's default CPU entered HS-mode, but the core's checks were not run there.
 
 ## Consequences

@@ -1,0 +1,17 @@
+[package]
+name = "logic"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Spike: safe core logic, with an interposition-style feature"
+
+[features]
+# An interposition-style feature: changes behaviour when on (measured in log.md).
+interpose = []
+
+[lints]
+workspace = true
+
+[dependencies]
+iface = { path = "../iface" }
