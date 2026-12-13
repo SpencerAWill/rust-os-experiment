@@ -74,7 +74,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 8: Parts C and D, seam and confinement (R5, R7)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/crate-layout/c-seam.md`, `d-confinement.md`
 - **Test first:** the seam has no per-architecture statement of what a host test can reach; the check is a row per architecture, and a list of the mechanisms and manual sections relied on or the sentence that none is (R7, docs-7).
 - **Change:** traits, a crate per architecture, or `cfg` in one crate, measured against step 3 and step 4; which crates are `forbid` and which `deny` plus named `allow`; how a later `allow` shows in review.
@@ -125,4 +125,5 @@ A research chunk with a spike. Order puts paths and measurements before the text
 - **Step 5 (2026-12-13):** `docs/research/README.md` also got a Contents bullet for the new folder (`check-docs` requires it); the plan's file list omitted it. `a-practice.md` is about 26 KB, slightly over the README's split guide; not split.
 - **Step 6 (2026-12-13):** the researcher ran new measurements on scratch copies (xtask's exact commands on the spike, `test = false`, `RUSTFLAGS`, installed targets); their entries are in `log.md`. `e-workspace.md` is about 27 KB, over the README's split guide; not split.
 - **Step 7 (2026-12-13):** the spec is not amended; three wording points are recorded here and in `log.md`. §4.1 credits "features compile to nothing" to ADRs 0007 and 0009, but it is interposition G.1's reasoning (no such text in those ADRs, by grep); §6 says "S2's two kernels" where the two kernels are S1's (ADR 0003); `exokernel-interface/a-names.md` gives the shared crate's name to M3, ADR 0007 to #8 (ADR 0010 settles it).
+- **Step 8 (2026-12-13):** the spike's `hw` has no assembly and no `cfg(target_arch)`, so steps 3 and 4 did not measure the seam; the researcher ran a scratch workspace instead ("RESULT step 8 seam", "RESULT step 8 `allow` spellings" in `log.md`).
 - **Step 3 (2026-12-13):** the variants ran on scratch copies under `$TMPDIR`, so no test-only variant is committed. Item 1 contradicted step 2's scaffold: its `default-members` includes the `no_main` bin, so a bare `cargo test` fails with E0152 (only `--lib` passes); the log entry names the settings that avoid it. The committed scaffold is left as measured; part E reports it.
