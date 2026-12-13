@@ -65,7 +65,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 7: Parts B and F, units and guests (R1, R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/crate-layout/b-units.md`, `f-guests.md`
 - **Test first:** no per-crate table exists; the check is a table with a row per crate and columns name, target, owns, dependencies, `unsafe`, lint shape (R4), covering the units of spec §2's first goal and the fallback loader's slot.
 - **Change:** from Part A, ADRs 0004 to 0009 and their notes; guests' target triple, one crate per guest or not, what they share through the interface crate only; the dependency direction (a guest never depends on the core's internals); candidate layouts of spec §7 compared by §4.4's criteria.
@@ -124,4 +124,5 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 - **Step 5 (2026-12-13):** `docs/research/README.md` also got a Contents bullet for the new folder (`check-docs` requires it); the plan's file list omitted it. `a-practice.md` is about 26 KB, slightly over the README's split guide; not split.
 - **Step 6 (2026-12-13):** the researcher ran new measurements on scratch copies (xtask's exact commands on the spike, `test = false`, `RUSTFLAGS`, installed targets); their entries are in `log.md`. `e-workspace.md` is about 27 KB, over the README's split guide; not split.
+- **Step 7 (2026-12-13):** the spec is not amended; three wording points are recorded here and in `log.md`. §4.1 credits "features compile to nothing" to ADRs 0007 and 0009, but it is interposition G.1's reasoning (no such text in those ADRs, by grep); §6 says "S2's two kernels" where the two kernels are S1's (ADR 0003); `exokernel-interface/a-names.md` gives the shared crate's name to M3, ADR 0007 to #8 (ADR 0010 settles it).
 - **Step 3 (2026-12-13):** the variants ran on scratch copies under `$TMPDIR`, so no test-only variant is committed. Item 1 contradicted step 2's scaffold: its `default-members` includes the `no_main` bin, so a bare `cargo test` fails with E0152 (only `--lib` passes); the log entry names the settings that avoid it. The committed scaffold is left as measured; part E reports it.
