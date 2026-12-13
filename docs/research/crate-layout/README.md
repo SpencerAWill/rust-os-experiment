@@ -10,8 +10,8 @@ Status: Draft (2026-12-13). Reference: not a decision; the evidence for ADR 0010
 |---|---|---|
 | [`a-practice.md`](a-practice.md) | A (A.1 to A.4) | How Asterinas, Tock, Theseus, Redox, Hubris and the `bootloader` crate divide into crates: workspace members, targets, where `unsafe` is confined, how host tests run, and what each division costs or buys |
 | [`e-workspace.md`](e-workspace.md) | E (E.1 to E.9) | Workspace mechanics: one workspace or several, `default-members`, a target per crate without `per-package-target`, profiles, feature unification, what `cargo xtask` commands do with a bare-metal member, `rust-analyzer` |
-| `b-units.md` (to be written) | B | The crates this project needs: target, what each owns, dependencies, whether it may contain `unsafe` |
-| `f-guests.md` (to be written) | F | How the guest library OSes are built: target, one crate per guest or not, what they share with the core through the interface crate only |
+| [`b-units.md`](b-units.md) | B | The crates this project needs: target, what each owns, dependencies, whether it may contain `unsafe` |
+| [`f-guests.md`](f-guests.md) | F | How the guest library OSes are built: target, one crate per guest or not, what they share with the core through the interface crate only |
 | `c-seam.md` (to be written) | C | The seam between host-testable logic and hardware access, per architecture, and what a host test can reach |
 | `d-confinement.md` (to be written) | D | Which crates are `forbid`, which `deny` with named `allow` modules, and how a later `allow` shows in review |
 | `g-fit-and-m2.md` (to be written) | G | The layout against the goals and scenarios, how each check runs on it, the rules for adding a crate, and what M2's first chunk creates |
