@@ -128,49 +128,54 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-13 decision stage 5 round 2: fields one side reads from memory the other writes are integers decoded with `TryFrom` (F.4, ADR 0010 decision 2); the `target_os = "none"` gate is limited to the core's and the guests' triples, with `loader` as the exception (G.5 rule 6, ADR 0010 decision 4); a `loader` gate on `target_os = "uefi"` was not built.
 - 2026-12-13 lesson? Size and offset assertions on a shared `repr(C)` layout cover layout, not validity; review a shared-memory ABI for validity separately. A `# Safety` section lists every precondition of the callee (non-null, aligned, valid for `read_volatile`). (conditional, security, builder)
 
+- 2026-12-13 done stage 5 round 3 (fresh conditional reviewer, at ba9442801195bc1c07e5c869a071d9217bf6a995): 0 blocker, 0 should-fix, 3 nit (the event-record direction, the access rule for concurrently changed fields, C.6's gate scope); all fixed in caf8605a7c90d7b43e9411adede931ff3ff7e84e. Round 3 fetches: https://doc.rust-lang.org/1.100.0/reference/behavior-considered-undefined.html lists `undefined.race`; `AtomicU64` docs at three doc.rust-lang.org URLs returned HTTP 404 (dead-end), so `from_ptr` was checked in the 1.100.0 sysroot `library/core/src/sync/atomic.rs:2943` (the integer-atomics macro; not checked that `AtomicU64` comes from it).
+- 2026-12-13 decision stage 5 round 3: F.4 and ADR 0010 decision 2 name `guest-rt`'s confined module beside `hw`'s for queue-frame access, since guests access the frame too (reasoning).
+- 2026-12-13 done stage 5 R12 grep on the final code-and-note commit caf8605a7c90d7b43e9411adede931ff3ff7e84ea7c90d7b43e9411adede931ff3ff7e84e: `git grep -c -i -w 'shim' -- . ':!docs/chunks' ':!docs/research/sources' ':!docs/research/interposition/f-name.md'` prints 6 files, 13 lines: `docs/adr/0009-interposition-placement-and-first-feature.md` 5 (4 plus the annotation's clause that only the chunk folder `016-shim-placement` keeps the old word), `docs/research/crate-layout/b-units.md` 1 (the quote of ADR 0009 decision 9), `docs/research/interposition-seed.md` 2, `docs/research/interposition/README.md` 3, `docs/research/interposition/g-m5-inherits.md` 1, `docs/research/realities-checklist.md` 1; same on-purpose uses as step 11's entry. No crate, module, file, feature or heading is named shim.
+- 2026-12-13 done stage 5 re-verify: the full `cargo xtask ci` is re-run on the final commit after this log edit and its result recorded in the pull request; the last code commit is `d9af0b0` (comments, `# Safety` text, the `read_reg_or` signature and two unused dependencies changed in the spike since its measurements; `cargo xtask spike check` and the lib tests were re-run after those changes by the builder and the reviewers: exit 0), so the spike's measurements are not re-run.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
-sources = 0
+code = 2
+security = 2
+docs = 2
+spec = 2
+conditional = 3
+sources = 2
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 5
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 2
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 4
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 4
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 9
 
 [findings.sources]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 7
 
 [findings.trial_replay]
 blocker = 0
@@ -178,8 +183,8 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 9
+ids = ["docs-5", "specs-1", "specs-4", "specs-6", "specs-7"]
 
 [simplify]
 files = 0
