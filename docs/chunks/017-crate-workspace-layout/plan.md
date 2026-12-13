@@ -38,7 +38,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 4: the spike's lint negative cases, item 3 (R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/crate-layout/` (scratch copies, not committed), `log.md`
 - **Test first:** per spikes-5, one negative case for each lint the policy denies (`unsafe_code`, `unsafe_op_in_unsafe_fn`, `missing_safety_doc`, `undocumented_unsafe_blocks`), run on a scratch copy and expected to fail with the error text logged, then the scope check for each (private items, a `bin` crate's modules).
 - **Change:** run; log. Add the `README.md` section "What it showed" with pointers to log entries.

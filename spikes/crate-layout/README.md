@@ -1,6 +1,6 @@
 # spikes/crate-layout/
 
-Status: Living (2026-12-13). A scratch workspace with the shape of the candidate crate layouts, used to measure how Cargo, `cargo test`, clippy and lint inheritance behave on it. Serves [chunk 017](../../docs/chunks/017-crate-workspace-layout/spec.md) (spec §4.3, #8). The scaffold is here; the measurements are added by later steps of the plan and logged in the chunk's `log.md`.
+Status: Living (2026-12-13). A scratch workspace with the shape of the candidate crate layouts, used to measure how Cargo, `cargo test`, clippy and lint inheritance behave on it. Serves [chunk 017](../../docs/chunks/017-crate-workspace-layout/spec.md) (spec §4.3, #8). The scaffold is here; the measurements are logged in the chunk's `log.md`.
 
 ## When this applies
 
@@ -31,6 +31,12 @@ cargo test -p host                               # the host crate
 
 `cargo xtask ci` does not run the libraries' tests ([lesson spikes-7](../../docs/lessons/spikes.md)). The ADR 0005 triples that `spike check` does not build are built by commands recorded in the chunk's `log.md`.
 
-## Not measured yet
+## What it showed
 
-The five items of the spec (`cargo test --workspace` with a `no_main` member, one binary per target, lint negative cases and their scope, feature unification, library tests and lint) are added in later steps.
+Each line points to an entry in the chunk's [log.md](../../docs/chunks/017-crate-workspace-layout/log.md) (all dated 2026-12-13); the commands and output are there, not here.
+
+- Item 1, a `no_main` member in the workspace: entries "RESULT item 1" and "surprise item 1".
+- Item 2, one binary per target, `--target` and crate-local config: "RESULT item 2" and "surprise item 2".
+- Item 3, lint shape and its scope: "step 4 expectations", "RESULT `unsafe_code`", "RESULT `#[allow(unsafe_code)]` added later", "RESULT `unsafe_op_in_unsafe_fn`", "RESULT `missing_safety_doc`", "RESULT `undocumented_unsafe_blocks`", "RESULT inheritance".
+- Item 4, feature unification: "RESULT item 4", "surprise item 4", "dead-end item 4".
+- Item 5, library tests and lint: "RESULT item 5".
