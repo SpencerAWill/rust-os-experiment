@@ -1,6 +1,6 @@
 # spikes/crate-layout/
 
-Status: Living (2026-12-13). A scratch workspace with the shape of the candidate crate layouts, used to measure how Cargo, `cargo test`, clippy and lint inheritance behave on it. Serves [chunk 017](../../docs/chunks/017-crate-workspace-layout/spec.md) (spec §4.3, #8). The scaffold is here; the measurements are logged in the chunk's `log.md`.
+Status: Living (2026-12-13). A scratch workspace with the shape of the candidate crate layouts, used to measure how Cargo, `cargo test`, clippy and lint inheritance behave on it. Serves [chunk 017](../../docs/chunks/017-crate-workspace-layout/spec.md) (spec §4.3, #8). The scaffold is here and the measurements are done; their results are only in the chunk's `log.md` (the `RESULT item 1` to `RESULT item 5` and `RESULT step 6` to `RESULT step 9` entries), cited by the note and ADR 0010.
 
 ## When this applies
 
