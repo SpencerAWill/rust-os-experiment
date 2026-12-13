@@ -29,7 +29,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 3: the spike's measurements, items 1, 2, 4 and 5 (R2, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/crate-layout/` (test-only variants), `log.md` (the commands, outputs and the full commit hash each ran on)
 - **Test first:** each item is a command with an expected outcome written in the log before it runs: item 1 `cargo test --workspace` and nextest with the `no_main` binary a member (expected E0152, then the flag or `default-members` setting that avoids it); item 2 one binary per ADR 0005 triple with `--target` and with a crate-local `.cargo/config.toml`, each next to `--workspace`; item 4 an interposition-style feature on for one binary, then the host build of the same library under resolver 3; item 5 as spikes-7.
 - **Change:** run them; record each result, including the ones that contradict the plan. Missing targets or toolchain components are listed and the maintainer runs `! rustup target add <triple>`; an item that cannot run is logged as unverified.
@@ -122,4 +122,4 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ## 5. Deviations
 
-None.
+- **Step 3 (2026-12-13):** the variants ran on scratch copies under `$TMPDIR`, so no test-only variant is committed. Item 1 contradicted step 2's scaffold: its `default-members` includes the `no_main` bin, so a bare `cargo test` fails with E0152 (only `--lib` passes); the log entry names the settings that avoid it. The committed scaffold is left as measured; part E reports it.
