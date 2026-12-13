@@ -47,7 +47,7 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ### Step 5: index and Part A, practice (R1, R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/crate-layout/README.md` (status line, provenance, table from part to file, conventions as `docs/research/boot-path/README.md`), `a-practice.md`
 - **Test first:** no cited answer exists for how Asterinas, Tock, Theseus, Redox, Hubris and the `bootloader` crate divide into crates; the check is one row per project with a tag, paths and manifest facts.
 - **Change:** structure only, no code copied (ADR 0001); each project at a named tag from its public repository; the Asterinas paper only as [testing-and-unsafe §1.2](../../research/testing-and-unsafe/1-unsafe-practice.md) already cites it; web searches logged with terms (docs-3).
@@ -122,4 +122,5 @@ A research chunk with a spike. Order puts paths and measurements before the text
 
 ## 5. Deviations
 
+- **Step 5 (2026-12-13):** `docs/research/README.md` also got a Contents bullet for the new folder (`check-docs` requires it); the plan's file list omitted it. `a-practice.md` is about 26 KB, slightly over the README's split guide; not split.
 - **Step 3 (2026-12-13):** the variants ran on scratch copies under `$TMPDIR`, so no test-only variant is committed. Item 1 contradicted step 2's scaffold: its `default-members` includes the `no_main` bin, so a bare `cargo test` fails with E0152 (only `--lib` passes); the log entry names the settings that avoid it. The committed scaffold is left as measured; part E reports it.
