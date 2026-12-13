@@ -1,6 +1,6 @@
 # Crate and workspace layout: G. Fit and what M2 creates
 
-Status: Draft (2026-12-13). Reference: not a decision. A part of [the crate and workspace layout note](README.md).
+Status: Reference: not a decision (2026-12-13). A part of [the crate and workspace layout note](README.md); the decision is [ADR 0010](../../adr/0010-crate-and-workspace-layout.md).
 
 The layout recommended in Parts B, C and D, judged as a whole: how each check of [ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md) runs on it and which need a change to `xtask`; what it does to [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)'s goal roles and scenarios S1 to S4; the rules for adding a crate; what M2's first chunk creates, in order; and what is left for ADR 0010. Crate names are [Part B](b-units.md)'s working names (`abi`, `kernel`, `hw`, `kernel-image`, `xtask`; later `guest-rt` and one crate per guest; `loader` and `boot-handover` only under ADR 0005 decision 4). Measurements are cited by the first words of their entry in [this chunk's log](../../chunks/017-crate-workspace-layout/log.md). The options are recorded here; ADR 0010 chooses.
 
@@ -85,8 +85,9 @@ Proposed for ADR 0010 (*reasoning*, from B to F as cited), so that a later chunk
 | The crate names | B.3's working names, `abi` for the shared crate (ADR 0007, "What is left open", gives the name to #8) | the maintainer only |
 | Where the crates sit on disk | one directory per crate at the root, or grouped (core crates together, guests together), as Tock and Hubris group theirs ([A.2](a-practice.md#a2-how-each-divides-into-crates)) | nothing measured; a new directory that `check-docs` should require a README for is an `xtask` change |
 | Where the crate-to-triple table lives | `[package.metadata]` read by `xtask` (E.4 leans to it), or a table inside `xtask` | the design of M2's tooling chunk, which reads it |
-| Per-architecture modules of `hw`, or a crate per architecture | modules (C.6's lean) or crates; both reach the same in host tests (C.4) | criterion (5) of G.2 |
+| When `hw`'s modules for one architecture become a crate | modules now (C.6's lean); a crate when one architecture's code grows large (G.5 rule 1); both reach the same in host tests (C.4) | criterion (5) of G.2; the chunk whose architecture's code grows |
 | `kernel-image`'s entry: per-architecture modules of one crate, or split | one crate (assumed in C and D) or one per architecture | the link layout per architecture (ADR 0005 decision 7), which M2's boot chunks write ([C.7](c-seam.md#c7-what-this-part-leaves-open)) |
+| Where the walk of Limine's responses lives | `kernel-image`'s `entry`, or a named allowed module of `hw`: each Limine response is a graph of pointers that needs `unsafe` to follow outside `kernel` ([B.3](b-units.md#b3-the-crates-one-row-each), `kernel-image` row) | M2's boot chunk for x86_64, which writes the Limine adapter |
 | Whether ADR 0006's rules bind guest crates | applied by this note (B.3, D.2); ADR 0006 decision 1 says "every kernel crate" and is silent on guests | the maintainer: stating it in ADR 0010 extends a rule ADR 0006 is silent on, without changing a decision of it |
 | Host tests and `--all-features` | `cargo xtask test` keeps `--all-features` and no host test depends on a feature being off, or it adds a run without features | M2's tooling chunk; matters from M5's first interposition feature |
 | Which chunk is "M2's first" | the tooling chunk, or a crate chunk that carries ADR 0006 decision 15's first item | M2's planning: M2 has no issues yet (G.1) |

@@ -1,6 +1,6 @@
 # Crate and workspace layout
 
-Status: Draft (2026-12-13). Reference: not a decision; the evidence for ADR 0010 (crate and workspace layout, to be written in this chunk), which decides.
+Status: Reference: not a decision (2026-12-13); the decision is [ADR 0010](../../adr/0010-crate-and-workspace-layout.md).
 
 > **Provenance.** Written on 2026-12-13 by `researcher` agents for [#8](https://github.com/SpencerAWill/rust-os-experiment/issues/8) from primary sources: the public repositories of the projects compared, each read at a named tag or commit and cited by repository path at that commit (structure and manifests only; no code is reproduced, [ADR 0001](../../adr/0001-licence-and-originality.md)); and the Cargo reference at the version shipped with Rust 1.100.0 (`doc.rust-lang.org/1.100.0/cargo/`), cited by page and section. "Measured here" points to a command and its output in [this chunk's log](../../chunks/017-crate-workspace-layout/log.md), named by the date and the entry's first words; the spike it measured is [`spikes/crate-layout/`](../../../spikes/crate-layout/README.md). Statements that follow from the sources rather than being stated by them are labelled *reasoning*; claims that could not be confirmed say *unverified* and what was tried. Nothing is taken from the seed conversation. The note records options; the decision is an ADR's.
 

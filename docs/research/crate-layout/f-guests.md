@@ -1,6 +1,6 @@
 # Crate and workspace layout: F. Guests
 
-Status: Draft (2026-12-13). Reference: not a decision. A part of [the crate and workspace layout note](README.md).
+Status: Reference: not a decision (2026-12-13). A part of [the crate and workspace layout note](README.md); the decision is [ADR 0010](../../adr/0010-crate-and-workspace-layout.md).
 
 How the two guest library OSes of M4 and their shared pieces are built: the target triple, one crate per guest or not, what they share with the core only through the interface crate, and how a guest image reaches the core. The guests' internals are out of scope (spec §3). Crate names are [Part B](b-units.md)'s working names. The measurements are a scratch crate and scratch copies of the spike, each in [this chunk's log](../../chunks/017-crate-workspace-layout/log.md), cited by the entry's first words.
 
@@ -12,6 +12,7 @@ How the two guest library OSes of M4 and their shared pieces are built: the targ
 - `x86-64-psabi` Version 1.0 §3.5.1, and for the FP row of F.2 `arm-arm` (DDI 0487 M.d) §D24.2.35 and `riscv-isa-manual` (20261127) §3.1.6.7 and §4.1.1, from `reference/text/`.
 - [exokernel-interface L.1](../exokernel-interface/l-end-to-end.md#l1-boot-the-initial-domain-divides-authority-between-two-guests) and [boot-path §7.1](../boot-path/7-fit-and-open-items.md#71-the-options-against-the-scenarios-role-2-and-the-trusted-roles) for how guest images arrive; [Part A](a-practice.md) for Hubris's tasks and `userlib`.
 - One link probe per triple on a scratch crate (log "RESULT step 7 guest link").
+- The Rust Reference at 1.100.0, [Type layout][rust-layout], fetched 2026-12-13 (HTTP 200), for F.4's representation rule (log "stage 5 fetches").
 
 ## F.2 The target triple
 
@@ -19,7 +20,7 @@ How the two guest library OSes of M4 and their shared pieces are built: the targ
 
 | Triple | Guest-specific setting | Evidence |
 |---|---|---|
-| `x86_64-unknown-none` | `-C code-model=small` and a base below 2 GiB, or the target's default relocation model | The target uses "the `kernel` code model by default. You can change this using the `-C code-model=` option to rustc" ([rustc book][rustc-x86]); the psABI defines the kernel code model's symbols as lying from 0xffffffff80000000 to 0xffffffffff000000 and the small model's from 0x00000000 to 0x7effffff (`x86-64-psabi` 1.0 §3.5.1, restated). Measured here (log "RESULT step 7 guest link"): with `-C relocation-model=static`, a link at `0x400000` succeeded under both the default and the small model; at `0x100000000` both failed (`relocation R_X86_64_32S out of range`); the default relocation model linked at both |
+| `x86_64-unknown-none` | With `-C relocation-model=static`, a base whose absolute addresses fit in a sign-extended 32 bits (below 2 GiB in the lower half); or the target's default relocation model, which also linked at 4 GiB. `-C code-model=small` changed nothing measured | The target uses "the `kernel` code model by default. You can change this using the `-C code-model=` option to rustc" ([rustc book][rustc-x86]); the psABI defines the kernel code model's symbols as lying from 0xffffffff80000000 to 0xffffffffff000000 and the small model's from 0x00000000 to 0x7effffff (`x86-64-psabi` 1.0 §3.5.1, restated). Measured here (log "RESULT step 7 guest link"): with `-C relocation-model=static`, a link at `0x400000` succeeded under both the default and the small model; at `0x100000000` both failed (`relocation R_X86_64_32S out of range`); the default relocation model linked at both. The small model gave code identical to the default (`kernel`) model at `0x400000` and failed the same way at `0x100000000`, so the relocation model and the address decided, not the code model (log "surprise step 7 guest link"). *Reasoning:* the psABI's small-model range (0 to `0x7effffff`) is the one a lower-half static guest fits, but rustc did not need the model set to link there |
 | `aarch64-unknown-none-softfloat` | none | default flags linked at `0x400000` and `0x100000000` (same entry) |
 | `riscv64imac-unknown-none-elf` | none | default flags linked at `0x400000` and `0x100000000` (same entry) |
 
@@ -38,7 +39,7 @@ Nothing was run in user mode: the probe shows only that a lower-half guest links
 
 ## F.4 What the guests share with the core
 
-Only `abi` (B.4). The guest side of every ADR 0007 layout, the operation numbers and register roles, the event record, the queue frame and the batch entry, is read from `abi`, the same crate the core uses, so the two sides cannot disagree on an offset without one of them failing to build. `abi` holds types and constants, no behaviour (B.3), so a guest links none of the core's code. The guests never depend on `kernel`, `hw` or `kernel-image`; a `deny.toml` ban with `wrappers` can make that edge fail CI ([B.4](b-units.md#b4-dependency-direction), measured on the spike, log "RESULT step 7 dependency ban").
+Only `abi` (B.4). The guest side of every ADR 0007 layout, the operation numbers and register roles, the event record, the queue frame and the batch entry, is read from `abi`, the same crate the core uses. That alone does not make the two sides agree: the core and each guest build `abi` in separate invocations, possibly for different triples, and Rust's default representation "can be changed with each compilation" with no layout guarantee beyond soundness ([Rust Reference 1.100.0, Type layout][rust-layout], `[layout.guarantees]`, `[layout.repr.rust.unspecified]`). So every shared layout is `#[repr(C)]` (a `repr(u*)` for an enum, `#[repr(transparent)]` for a newtype) with `const` assertions of its size and field offsets, which fail the build of whichever side's layout moved (*reasoning*). On x86_64 a guest is a separate Limine module (F.5), so a stale guest image can still be booted with a newer core; that pairing no build catches, and `abi` holding ADR 0007 decision 8's interface version is what a guest can check it against at run time (*reasoning*; while the major version is 0, ADR 0007 promises "no compatibility between its layouts"). `abi` holds types and constants, no behaviour (B.3), so a guest links none of the core's code. The guests never depend on `kernel`, `hw` or `kernel-image`; a `deny.toml` ban with `wrappers` made such an edge fail under `cargo deny --workspace` on the spike ([B.4](b-units.md#b4-dependency-direction), log "RESULT step 7 dependency ban"); that it fails `cargo xtask deny` on this repository's root is unverified ([G.8](g-fit-and-m2.md#g8-conflicts-checked-and-what-is-unverified)).
 
 What `guest-rt` holds that the core does not is user-mode code: the stubs that issue `SYSCALL`, `SVC #0` or `ECALL` (ADR 0007, "Entry per architecture") and the guest's side of the event protocol. ADR 0008 requires the A extension for that protocol on riscv64, which `riscv64imac` includes (decision text; the triple's name).
 
@@ -60,7 +61,7 @@ Either way the guest is a separate crate and a separate invocation. *Reasoning:*
 
 | Architecture | Mechanism or document | Section | Used for |
 |---|---|---|---|
-| x86_64 | Code models, `x86-64-psabi` Version 1.0 | §3.5.1 | Why a lower-half static guest needs the small model and a base below 2 GiB (F.2) |
+| x86_64 | Code models, `x86-64-psabi` Version 1.0 | §3.5.1 | The small model's symbol range (0 to `0x7effffff`) and the kernel model's, against which F.2's measured links are read; the measurement, not the model, is what F.2 relies on |
 | aarch64 | `CPACR_EL1.FPEN`, `arm-arm` DDI 0487 M.d | §D24.2.35 | A guest built for an FP triple needs the core to enable EL0 FP (F.2) |
 | riscv64 | `mstatus.FS` and `sstatus`, `riscv-isa-manual` 20261127 | §3.1.6.7, §4.1.1 | The same for U-mode (F.2) |
 
@@ -68,3 +69,4 @@ The entry instructions in F.4 are quoted from ADR 0007's table, not read in the 
 
 [rustc-x86]: https://github.com/rust-lang/rust/blob/1.100.0/src/doc/rustc/src/platform-support/x86_64-unknown-none.md
 [rustc-a64]: https://github.com/rust-lang/rust/blob/1.100.0/src/doc/rustc/src/platform-support/aarch64-unknown-none.md
+[rust-layout]: https://doc.rust-lang.org/1.100.0/reference/type-layout.html

@@ -1,6 +1,6 @@
 # Crate and workspace layout: C. The seam
 
-Status: Draft (2026-12-13). Reference: not a decision. A part of [the crate and workspace layout note](README.md).
+Status: Reference: not a decision (2026-12-13). A part of [the crate and workspace layout note](README.md); the decision is [ADR 0010](../../adr/0010-crate-and-workspace-layout.md).
 
 Where host-testable logic ends and hardware access begins, per architecture: traits, a crate per architecture, or `cfg` inside one crate, compared by what a host test can reach through each. Crate names are [Part B](b-units.md)'s working names (`abi`, `kernel`, `hw`, `kernel-image`). The measurements are the spike [`spikes/crate-layout/`](../../../spikes/crate-layout/README.md), scratch copies of it and one scratch workspace, each in [this chunk's log](../../chunks/017-crate-workspace-layout/log.md), cited by the entry's first words. The options are recorded here; ADR 0010 chooses.
 

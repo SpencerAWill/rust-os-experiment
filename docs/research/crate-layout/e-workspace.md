@@ -1,6 +1,6 @@
 # Crate and workspace layout: E. Workspace mechanics
 
-Status: Draft (2026-12-13). Reference: not a decision. A part of [the crate and workspace layout note](README.md).
+Status: Reference: not a decision (2026-12-13). A part of [the crate and workspace layout note](README.md); the decision is [ADR 0010](../../adr/0010-crate-and-workspace-layout.md).
 
 How one Cargo workspace builds and checks `no_std` libraries, `no_main` binaries for three bare-metal targets and a host crate, on stable Rust 1.100.0 without the unstable `per-package-target`; what the existing `cargo xtask` commands do with such a workspace; and what `rust-analyzer` offers for several targets. The Cargo reference is read at the version shipped with Rust 1.100.0; the measurements are the spike [`spikes/crate-layout/`](../../../spikes/crate-layout/README.md) and scratch copies of it, each in [this chunk's log](../../chunks/017-crate-workspace-layout/log.md), cited by the entry's first words. The options are recorded here; ADR 0010 chooses.
 
