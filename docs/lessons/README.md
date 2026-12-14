@@ -1,6 +1,6 @@
 # docs/lessons/
 
-- **Status:** Living (2026-12-05). The workflow that writes and reads these is in [docs/workflow.md](../workflow.md).
+- **Status:** Living (2026-12-14). The workflow that writes and reads these is in [docs/workflow.md](../workflow.md).
 
 A lesson is guidance an agent or contributor follows by default and may deviate from, saying why. Lessons are written when a chunk learns something non-obvious, and read when a later chunk's spec or plan touches the same paths. Nothing loads all of them.
 
@@ -16,7 +16,7 @@ A lesson is guidance an agent or contributor follows by default and may deviate 
 - [`interfaces.md`](interfaces.md): writing interface, concurrency and lifetime design in research notes and ADRs: shared-memory protocols, what a destroy leaves behind, added states, layouts and cross-part consistency.
 - [`spikes.md`](spikes.md): bounding hand-started QEMU, reading what QEMU supports from the realised machine, what template entry code must state about FP, harts, trap vectors and its stack, running a spike library's tests, and checking a spike against the note it serves.
 - [`specs.md`](specs.md): writing specs and plans whose checks can pass, and claims about causes and existing code.
-- [`tooling.md`](tooling.md): hooks, permission rules, the Claude Code sandbox and its exclusions, skills and container scripts for agents, rules that read GitHub data, skill lanes that reuse chunk roles, hand-offs between stages, and zsh word splitting.
+- [`tooling.md`](tooling.md): hooks, permission rules, the Claude Code sandbox and its exclusions, skills for agents, rules that read GitHub data, skill lanes that reuse chunk roles, hand-offs between stages, and zsh word splitting.
 - [`xtask.md`](xtask.md): writing `cargo xtask` commands that read the repository, checks that dependencies stay inside `Cargo.lock`, checks of third-party config, builds started for another crate, and untrusted text in `!` hints.
 
 ## Format
