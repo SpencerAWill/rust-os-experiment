@@ -49,7 +49,7 @@ A research chunk: one `researcher` step per part of the note, then the table doc
 
 ### Step 5: part D, the rule (R1, R6)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `d-rule.md`
 - **Test first:** spec §4.3's criteria (1) to (5) have not been applied; the check is a candidate-by-criterion table, one row per candidate of steps 3 and 4.
 - **Change:** apply the criteria; propose the admission criteria, the columns of `docs/dependencies.md`, the `deny.toml` shape that step 2 measured (and who applies it), how a dependency's `unsafe` is counted against ADR 0006 and role 2's audit, how build scripts, proc-macros and dev-dependencies are treated, pinning (`Cargo.lock`, `--locked`), how a version bump is reviewed, and that no dependency's types appear in `abi`. State what the rule does not do.
