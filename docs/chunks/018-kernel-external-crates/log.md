@@ -1,6 +1,6 @@
 # 018 log: Whether kernel crates may depend on external crates
 
-- **Status:** Living (2026-12-14)
+- **Status:** Historical: PR #119 (2026-12-14)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -180,4 +180,46 @@ ids = ["docs-3", "docs-5", "docs-8", "specs-6", "specs-7"]
 [simplify]
 files = 0
 lines = 0
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 14
+output = 5007
+cache_read = 97403
+cache_create = 31271
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 394
+output = 102338
+cache_read = 16207904
+cache_create = 424761
+
+[tokens."researcher"."claude-opus-5-5"]
+input = 698
+output = 265160
+cache_read = 31535224
+cache_create = 1004357
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 58
+output = 15930
+cache_read = 844946
+cache_create = 121319
+
+[tokens."review-sources"."claude-opus-5-5"]
+input = 76
+output = 23352
+cache_read = 2604907
+cache_create = 178046
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 26
+output = 9012
+cache_read = 393267
+cache_create = 107553
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 14
+output = 6455
+cache_read = 146053
+cache_create = 40202
 ```

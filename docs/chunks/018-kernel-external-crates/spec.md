@@ -1,6 +1,6 @@
 # 018: Whether kernel crates may depend on external crates
 
-- **Status:** Accepted (2026-12-14)
+- **Status:** Implemented (PR #119, 2026-12-14)
 - **Kind:** research · **Milestone:** M2 (boot skeleton) · **Depends on:** chunk 017 (#8, merged) · **Decides:** ADR 0011 (dependencies from outside the workspace)
 - **Issue:** #109
 - **Estimated size:** about 700 changed lines of documents (note about 500, ADR about 120, edits to existing documents about 80); no code
@@ -111,12 +111,12 @@ Contains: the rule; the admission criteria; the table's columns and where it liv
 
 ## 9. Done when
 
-- [ ] The note, parts A to E, is in `docs/research/external-crates/`.
-- [ ] `docs/dependencies.md` exists with its columns and M2's rows (or none).
-- [ ] ADR 0011 is `Accepted` and listed; ADRs 0001, 0006 and 0010 have their one annotation line.
-- [ ] The layout note's G.7 row and `docs/research/README.md` say what was settled.
-- [ ] #111 has the follow-up or link R9 names.
-- [ ] `cargo xtask ci` passes; `review-sources`, `review-spec` and `review-docs` have no open blocker.
+- [x] The note, parts A to E, is in `docs/research/external-crates/`.
+- [x] `docs/dependencies.md` exists with its columns and M2's rows (or none): ten columns, no rows, with the reason.
+- [x] ADR 0011 is `Accepted` and listed; ADRs 0001, 0006 and 0010 have their one annotation line (`cargo xtask check-docs`: 0 problems; `git diff --numstat` shows +2/-0 each).
+- [x] The layout note's G.7 row and `docs/research/README.md` say what was settled.
+- [ ] #111 has the follow-up or link R9 names. Pending: the PR records it; the maintainer decides on the blocked-by link on #111.
+- [ ] `cargo xtask ci` passes; `review-sources`, `review-spec` and `review-docs` have no open blocker. Local `cargo xtask ci` passed on `04ee352` and no blocker is open; CI on the PR is pending.
 
 ## 10. Open questions
 
