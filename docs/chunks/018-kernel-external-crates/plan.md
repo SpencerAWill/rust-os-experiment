@@ -40,7 +40,7 @@ A research chunk: one `researcher` step per part of the note, then the table doc
 
 ### Step 4: part B, the serial crates (R2, R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `b-candidates.md`; `log.md`
 - **Test first:** no row for a 16550 UART crate (riscv64 `virt`, x86_64 COM1 by port I/O) or a PL011 crate (aarch64); the check is the same row shape as step 3, plus the web-search terms and results logged for how the candidates were found.
 - **Change:** find the candidates by search (logged), choose by the spec's criteria which to examine (at most two per device, with the reason), then examine as step 3; include the writing-it-ourselves cost (a PL011 or 16550 driver is a few register writes; the note prices it, labelled *reasoning*) and which ADR 0006 named module would hold the `unsafe` either way.

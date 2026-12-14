@@ -2,7 +2,7 @@
 
 Status: Draft (2026-12-14). A part of [the external-crates note](README.md).
 
-Each crate the boot path and M2's first chunks (#111 to #115) might use, read at a pinned version from crates.io and measured here: licence, `unsafe` surface, architectures, MSRV, transitive dependencies, build-time code, maintenance, a verdict, and what writing the equivalent ourselves would involve. This file covers `limine`, `bitflags` and `spin`. Crate text was read as data; no code from the crates is reproduced ([ADR 0001](../../adr/0001-licence-and-originality.md)). "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14.
+Each crate the boot path and M2's first chunks (#111 to #115) might use, read at a pinned version from crates.io and measured here: licence, `unsafe` surface, architectures, MSRV, transitive dependencies, build-time code, maintenance, a verdict, and what writing the equivalent ourselves would involve. This file covers `limine`, `bitflags` and `spin` (B.1 to B.5) and the serial-port crates (B.6 to B.11). Crate text was read as data; no code from the crates is reproduced ([ADR 0001](../../adr/0001-licence-and-originality.md)). "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14.
 
 ## B.1 What was examined
 
@@ -86,3 +86,171 @@ ADR 0008 requires the A extension (Zaamo and Zalrsc) on riscv64, so both shapes 
 **Writing it ourselves** (*reasoning*). A spin mutex is an atomic flag, an `UnsafeCell`, an `unsafe impl Sync` and a guard whose `Drop` releases with `Release` ordering; `Once` is a small state machine on one atomic byte. The `unsafe` is a handful of lines in whichever ADR 0006 named module holds the core's synchronisation, and the same atomics are emitted. The hard part is not the size but the edge cases `spin`'s own fixes show: panics during initialisation, guard lifetimes, and the orderings. Our version would also mask interrupts, which `spin` does not.
 
 **Verdict.** Left to the first chunk that shares state between harts or with an interrupt handler. #111 to #115 boot one hart, write to the serial port and print a panic, per their issue text; *reasoning:* none of these needs a lock. If a later chunk admits `spin`, the row names version 0.12.3 or later (0.9.8 is yanked), `default-features = false` with only the features used (no `lock_api`, so no dependency), and the interrupt-masking wrapper; the riscv64 code it emits is within ADR 0008's minimum.
+
+## B.6 The serial candidates and how they were chosen
+
+#112 (riscv64), #113 (aarch64) and #114 (x86_64) each write to a serial port. Measured with QEMU 11.1.3, the devices are an NS16550A by MMIO at 0x1000_0000 on riscv64 `virt`, a PL011 by MMIO at 0x0900_0000 on aarch64 `virt`, and a 16550-compatible ISA serial port at I/O port 0x3F8 on x86_64 `q35` ([chunk 014 log](../../chunks/014-exokernel-interface/log.md), "console devices measured here"). So a 16550 crate must offer **both** MMIO (riscv64) and port I/O (x86_64), or two crates are needed. The riscv64 node has no `reg-shift` and a `clock-frequency` of 3686400 (log "RESULT Part B serial riscv64 devicetree"). For an `ns16550` node, `reg-shift` "Specifies in bytes how far the discrete device registers are separated from each other" and "If unspecified, the default value is 0." (`devicetree` 0.4, §4.2.2, Table 4.6). So the registers are one byte apart.
+
+**Finding them.** Three web searches, with their result URLs, and the sparse index entry of each name found (log "Part B serial web searches"). At most two per device were chosen (log "decision step 4"):
+
+- **16550.** `uart_16550` 0.10.0 is the only one found with both port I/O and MMIO. `ns16550a` 1.0.1 has no dependency at all. `uart8250` was not examined: MMIO only, with a dependency more than `ns16550a`.
+- **PL011.** `arm-pl011-uart` 0.6.0 is published by Arm. `pl011-uart` 0.2.0 turned out deprecated and empty once fetched, so `arm_pl011` 0.1.1 was examined in its place.
+
+Use in Hermit or Asterinas ([A.3](a-practice.md#a3-what-the-practice-shows)) was not a reason for the choice.
+
+**Method.** As B.1, on repository commit `8fbd6660da94c6f033c7b61ec24da7ec1190b398` with the same tools, in a new scratch workspace (log "decision step 4", "RESULT Part B serial fetch"). Two additions:
+
+- **Probes.** A probe per access kind calls the constructor a kernel would call, so a build shows whether that path exists on each target. The emitted loads and stores were then read with `llvm-objdump` (log "RESULT Part B serial port I/O and MMIO").
+- **Datasheets.** `reference/text/` has no 16550 or PL011 document. Register facts are checked against the publishers' datasheets (log "RESULT Part B serial datasheets"):
+  - **16550.** TI's TL16C550C datasheet, SLLS177I (March 2021), [ti.com/lit/ds/symlink/tl16c550c.pdf](https://www.ti.com/lit/ds/symlink/tl16c550c.pdf). This is TI's 16550-compatible part: TI's PC16550D datasheet could not be downloaded (404).
+  - **PL011.** Arm's *PrimeCell UART (PL011) Technical Reference Manual*, ARM DDI 0183G, r1p5, [documentation-service.arm.com](https://documentation-service.arm.com/static/5e8e36c2fd977155116a90b5).
+
+## B.7 The serial candidates in a table
+
+| | `uart_16550` | `ns16550a` | `arm-pl011-uart` | `arm_pl011` |
+|---|---|---|---|---|
+| **Device, access** | 16550; port I/O and MMIO | 16550; MMIO only | PL011; MMIO | PL011; MMIO |
+| **Version examined** | 0.10.0 (2026-12-07) | 1.0.1 (2026-04-12) | 0.6.0 (2026-11-13) | 0.1.1 (2026-09-14) |
+| **Licence** (manifest; log "RESULT Part B serial manifests") | `MIT OR Apache-2.0`; both on `deny.toml`'s list | `MIT`; on the list | `MIT OR Apache-2.0`; both on the list | `GPL-3.0-or-later OR Apache-2.0 OR MulanPSL-2.0`; passes through `Apache-2.0` |
+| **`cargo deny`**, the repository's `deny.toml`, one run over all four and their trees: `advisories ok, licenses ok, sources ok` (log "RESULT Part B serial cargo deny") | no advisory | no advisory | one `zerocopy` advisory (RUSTSEC-2023-0074), patched from 0.7.31, so not 0.8.66 | no advisory |
+| **`unsafe`** (blocks / functions / impls; log "RESULT Part B serial unsafe count") | 55 / 19 / 1, of which 10 blocks are in test modules | 6 / 0 / 0 | 0 / 0 / 1. With `default-features = false`, its tree adds `safe-mmio` 0.4.2 at 105 / 62 / 1 and `zerocopy` 0.8.66 at 325 / 68 / 112, with 30 `unsafe` traits | 1 / 0 / 2. `tock-registers` 0.8.1 adds 8 / 0 / 0 |
+| **Architectures** (log "RESULT Part B serial builds", "RESULT Part B serial port I/O and MMIO") | Builds on all five. Port I/O exists only on x86 by `cfg`: the probe fails on aarch64 and riscv64 with E0599. MMIO is byte-wide with a stride, so it is usable for riscv64 | Builds on all five. MMIO only, so no use for x86_64's COM1. Stride fixed at 1 | Builds on all five; used on aarch64 only | Fails on all five on stable (E0554) |
+| **MSRV** against 1.100 | 1.91.0 | none declared; builds on 1.100.0 | 1.88 | needs nightly |
+| **Transitive dependencies** (`cargo tree -e normal,build`, the same on every target; log "RESULT Part B serial cargo tree") | `bitflags` | none | Default: 15 packages. `default-features = false`: `bitflags`, `safe-mmio`, `zerocopy`, `zerocopy-derive`, `thiserror`, `thiserror-impl`, `proc-macro2`, `quote`, `syn` 2 and 3, `unicode-ident` | `tock-registers` |
+| **Build script, proc-macro** (log "RESULT Part B serial build-time code") | none | none | none in the crate. Its tree runs four build scripts (`proc-macro2`, `quote`, `thiserror`, `zerocopy`) and two proc-macros (`thiserror-impl`, `zerocopy-derive`), also without default features | none |
+| **Maintenance** (log "RESULT Part B serial maintenance") | Seven releases since 2026-03-20, six of them new 0.x minor versions. Repository not archived, pushed 2026-12-08 | 1.0.1 2026-04-12. Repository not archived, last push that day | Releases from 0.2.0 (2025-02-25) to 0.6.0, three of them in 2026. The repository's state could not be read: *unverified* | 0.1.1 2026-09-14, after a yanked 0.3.0 |
+| **Verdict** | **Rejected for M2** (#112, #114) in favour of our own transmit path; a candidate again for a chunk that needs receive or interrupts (B.8) | **Rejected** (B.9) | **Rejected for M2** (#113) (B.10) | **Rejected** (B.11) |
+
+`pl011-uart` 0.2.0 (`MIT OR Apache-2.0`) is not in the table: it has no code (B.11).
+
+## B.8 `uart_16550`
+
+**What it is.** A 16550 driver over a `Backend` that reads and writes one register by offset: `PioBackend` for port I/O and `MmioBackend` for MMIO, plus a `Uart16550Tty` wrapper (`uart_16550` 0.10.0 `src/backend/`, `src/lib.rs`, `src/tty.rs`). Manifest: `license = "MIT OR Apache-2.0"`, `rust-version = "1.91.0"`, `edition = "2024"`, `build = false`, no default features (log "RESULT Part B serial manifests").
+
+**Port I/O against MMIO.**
+
+- **Port I/O.** `PioBackend` uses `asm!` with `inb` and `outb` (`src/backend/pio.rs` lines 38 and 53). It and `Uart16550::new_port` are compiled only under `cfg(any(target_arch = "x86", target_arch = "x86_64", doc))` (`src/backend/mod.rs` lines 48 and 52, `src/lib.rs` line 339).
+- **MMIO.** `MmioBackend` takes a base address and a stride (`new_mmio`, `new_mmio_from_address`, `src/lib.rs` lines 404 and 448). Each access is one byte: `read_volatile` and `write_volatile` on riscv64, and `asm!` with `ldrb` and `strb` on aarch64 (`src/backend/mmio.rs` lines 13 to 56).
+- **Measured.** On x86_64 the port-I/O probe has 44 `inb` and 13 `outb`. On riscv64gc and aarch64 it fails, "error[E0599]: no associated function or constant named `new_port` found". The MMIO probe on `riscv64gc` and `riscv64imac` has only `lbu` and `sb` (log "RESULT Part B serial port I/O and MMIO").
+
+So one crate covers #112's riscv64 device, with stride 1 (`reg-shift` 0, B.6), and #114's COM1. The constructors are `unsafe fn` (`src/lib.rs` lines 377, 404, 448), so the caller states that the address is the device's.
+
+**Against the datasheet.** The register map is the 16550's. The LSR is at A2..A0 = HLH, and the divisor latch LSB and MSB are at LLL and LLH with DLAB set (SLLS177I, §7.7, Table 7-1). "Bit 7 must be set to access the divisor latches" (§7.7.7). LSR bit 5 is set when the transmitter holding register is empty (§7.7.8).
+
+`init` (`src/lib.rs` line 566) does the following in order:
+
+1. checks the device is present;
+2. clears LCR and IER;
+3. sets DLAB and writes the two divisor bytes one byte each;
+4. writes LCR without DLAB, then FCR;
+5. drains the receiver;
+6. writes MCR;
+7. waits for the transmitter.
+
+That follows the datasheet's register selection; whether each step suits a given board was not checked.
+
+**`unsafe`.** 55 blocks, 19 functions and one `unsafe impl Send for MmioBackend` (`src/backend/mmio.rs` line 80). 10 of the blocks are in `#[cfg(test)]` modules, which leaves 45 blocks outside them (log "RESULT Part B serial unsafe count"). The crate denies `clippy::undocumented_unsafe_blocks` and `clippy::missing_safety_doc` (`src/lib.rs` lines 165 to 173). That is its own rule: a dependency is built with `--cap-lints allow`, so the workspace's lints do not reach it ([C.5](c-mechanism.md#c5-what-forbid-and-deny-reach-in-a-dependency)).
+
+**Maintenance.**
+
+- **Releases.** Seven releases from 0.5.0 (2026-03-20) to 0.10.0 (2026-12-07) by one publisher; 0.4.0 (2025-07-24) by another.
+- **Changes.** The CHANGELOG lists breaking changes in 0.9.0 and 0.10.0. 0.9.0 raised the MSRV to 1.91.0 and says tests "found 12 bugs, all fixed now".
+- **Repository.** Not archived, pushed 2026-12-08 (log "RESULT Part B serial maintenance").
+
+*Reasoning:* a 0.x crate that breaks about every two months makes each update a reviewed diff in `hw`.
+
+**Verdict.** **Rejected for M2** (#112, #114). It meets the licence, build-time and architecture criteria, and has one dependency, `bitflags`. Against it, *reasoning* by the spec's criteria (1) and (5):
+
+- **Audit.** M2's three chunks only transmit bytes. For that, the crate adds 45 non-test `unsafe` blocks and assembly to role 2's audit, where our own transmit path has a handful (B.12).
+- **Updates.** Its frequent breaking releases add update work.
+- **Reversibility.** Replacing it later would touch only `hw` either way.
+
+It is the first candidate to re-examine when a chunk needs receive, interrupts, modem lines or real 16550 hardware. That is where its `init`, the loopback self-test its `Uart16550Tty` runs and its bug fixes (CHANGELOG 0.9.0) are worth more than their audit cost.
+
+## B.9 `ns16550a`
+
+**What it is.** A 16550 driver over a base address, with transmit, receive and configuration (`ns16550a` 1.0.1 `src/lib.rs`). Manifest: `license = "MIT"`, `edition = "2024"`, no `rust-version`, `build = false`, no dependencies (log "RESULT Part B serial manifests").
+
+**Port I/O against MMIO.** MMIO only, with the registers one byte apart: every access is `base_address` plus a fixed offset (`src/lib.rs` lines 255 to 440). It cannot drive x86_64's COM1, and it would not fit a board whose `reg-shift` is not 0.
+
+**Soundness** (*reasoning*). `Uart::new(base_address: usize)` is a safe `const fn` (`src/lib.rs` line 255), and the safe methods write through that address. Safe code can therefore write to any address, which is unsound by Rust's rules. ADR 0006 rule 3 asks every `unsafe` to carry a `SAFETY` comment; the crate's six blocks have none, and it sets only `#![warn(missing_docs)]` (line 44).
+
+**Against the datasheet.**
+
+- **The divisor store.** `init` stores the divisor with one 16-bit write (line 303). The emitted code is `sh` at offset 0 (log "RESULT Part B serial port I/O and MMIO"). The datasheet gives the divisor latch LSB and MSB as two separate register addresses (SLLS177I, Table 7-1).
+- **What is left unwritten.** `init` never writes IER or MCR (lines 290 to 314).
+- **The clock.** Its divisors assume a fixed input clock (`BAUD115200 = 0x00_01`, line 154), while QEMU's node gives 3686400 Hz (B.6).
+
+Whether QEMU's or a real 16550 accepts the 16-bit store is *unverified*: not run.
+
+**Maintenance.** 1.0.1 (2026-04-12) after 1.0.0 five days earlier; first release 2021-08-29. Repository not archived (log "RESULT Part B serial maintenance").
+
+**Verdict.** **Rejected.**
+
+- **Soundness.** It offers a safe constructor over a raw address.
+- **Coverage.** It has no port I/O, so x86_64 would need a second crate anyway.
+- **Hardware.** Its divisor write is not byte-wide.
+
+## B.10 `arm-pl011-uart`
+
+**What it is.** A PL011 driver over a `safe-mmio` pointer to the register block. Manifest: `license = "MIT OR Apache-2.0"`, `rust-version = "1.88"`, `edition = "2024"`, `build = false`; dependencies `bitflags`, `safe-mmio`, `thiserror`, `zerocopy` with `derive`, and optionally `embedded-hal-nb` and `embedded-io`, both on by default (log "RESULT Part B serial manifests"). `Uart::new` is a safe `const fn` taking a `UniqueMmioPointer` (`src/lib.rs` line 352), so the `unsafe` claim that the address is the device's is made by whoever creates that pointer. The register offsets in its comments match the TRM: UARTFR at 0x018 and UARTCR at 0x030 (`src/lib.rs` lines 214 and 226; ARM DDI 0183G, §3.2, Table 3-1). Its TXFF bit is `1 << 5` (`src/lib.rs` line 118), as the TRM gives it: "the TXFF bit is set when the transmit FIFO is full" (§3.3.3).
+
+**`unsafe` and build-time code.**
+
+- **The crate itself.** Its own code has no `unsafe` block and one `unsafe impl Sync for Uart` (`src/lib.rs` line 539). It denies `clippy::undocumented_unsafe_blocks` and `unsafe_op_in_unsafe_fn` (lines 6 and 7).
+- **Its `unsafe` dependencies.** The `unsafe` is in its dependencies. `safe-mmio` 0.4.2 has 105 blocks, 62 functions and 8 `#[unsafe(...)]` attributes, with an aarch64 assembly backend. `zerocopy` 0.8.66 has 325 blocks, 68 functions, 112 impls and 30 `unsafe` traits (log "RESULT Part B serial unsafe count").
+- **Without default features.** With `default-features = false` the tree is still eleven packages. It runs four build scripts and compiles two proc-macros, `thiserror-impl` and `zerocopy-derive`, with `syn` 2 and `syn` 3 (log "RESULT Part B serial cargo tree", "RESULT Part B serial build-time code").
+
+**Maintenance.** Releases from 0.2.0 (2025-02-25) to 0.6.0 (2026-11-13), three of them in 2026. The repository is on git.trustedfirmware.org, whose log could not be read here, so whether it is active is *unverified* (log "RESULT Part B serial maintenance").
+
+**Verdict.** **Rejected for M2** (#113).
+
+- **Criterion (3).** Its tree runs four build scripts and two proc-macros at build time. Each would have to be named and admitted for a PL011 transmit path.
+- **Criterion (1).** The audit surface is `safe-mmio` and `zerocopy`, several hundred `unsafe` blocks, against a few lines of our own (B.12).
+
+*Reasoning:* the crate's own code is careful, and the cost is its tree, not the crate.
+
+## B.11 `arm_pl011` and `pl011-uart`
+
+**`arm_pl011` 0.1.1.** A PL011 driver over `tock-registers` (`src/pl011.rs`), with the licence `GPL-3.0-or-later OR Apache-2.0 OR MulanPSL-2.0`, which `cargo deny` passes through `Apache-2.0` (log "RESULT Part B serial cargo deny").
+
+- **Stable Rust.** `src/lib.rs` lines 2 and 3 are `#![feature(const_option)]` and `#![feature(const_nonnull_new)]`. Every build on rustc 1.100.0 fails with E0554, on all five targets (log "RESULT Part B serial builds"). ADR 0005 decision 6 excludes it.
+- **Soundness** (*reasoning*). `Pl011Uart::new(base: *mut u8)` is a safe `const fn` (`src/pl011.rs` line 51), which is unsound like `ns16550a`'s constructor.
+- **Its `init`.** It unmasks the receive interrupt (`src/pl011.rs` line 72).
+
+Maintenance: 0.1.1 published 2026-09-14, after a 0.3.0 that is yanked. **Rejected.**
+
+**`pl011-uart` 0.2.0.** Its `src/lib.rs` is only a licence header. Its README says "This crate is deprecated. Please use" `arm-pl011-uart`, and its CHANGELOG for 0.2.0 says "Deprecated in favour of `arm-pl011-uart` crate." (log "RESULT Part B serial unsafe count", surprise entry). **Rejected:** there is nothing to use.
+
+## B.12 Writing the serial drivers ourselves
+
+*Reasoning*, priced from the datasheets.
+
+**16550, transmit only** (#112, #114):
+
+- **Sending a byte.** Wait until LSR (offset 5) bit 5 is set (transmitter holding register empty), then write the byte to the transmitter holding register (offset 0) (SLLS177I, Table 7-1, §7.7.8).
+- **Optional initialisation.** About six byte writes, from a constant table:
+  1. IER = 0;
+  2. LCR with DLAB set, then the two divisor bytes (§7.7.7);
+  3. LCR for 8N1;
+  4. FCR.
+- **Register access.** One trait method with two implementations:
+  - **x86_64.** `in` and `out` by inline assembly on port 0x3F8 plus the offset (`intel-sdm` 325462-093, Vol. 2A "IN—Input From Port", Vol. 2B "OUT—Output to Port").
+  - **riscv64.** A volatile byte read and write at the base plus the offset shifted by `reg-shift`.
+
+About 40 to 80 lines with the trait. Receive and interrupts are left for later.
+
+**PL011, transmit only** (#113):
+
+- **Sending a byte.** Wait while UARTFR (0x018) bit 5, TXFF, is set, then write UARTDR (0x000) (ARM DDI 0183G, Table 3-1, §3.3.3).
+- **Initialisation.** UARTCR resets to 0x0300 with UARTEN clear, and "0 = UART is disabled" (Table 3-1, §3.3.8). So outside QEMU the driver writes UARTIBRD, UARTFBRD and UARTLCR_H, then sets UARTEN and TXE in UARTCR.
+
+About 30 to 60 lines. The spikes already write one byte with a single volatile store and no initialisation on both `virt` machines, and printed their markers under QEMU 11.1.3 (`spikes/entry-state/src/main.rs` lines 15 to 29; [spikes/entry-state/README.md](../../../spikes/entry-state/README.md), "What it showed"). *Reasoning:* QEMU's model is more forgiving than hardware there.
+
+**Where the `unsafe` lives, either way.** In `hw`'s module for the architecture, gated `cfg(all(target_os = "none", target_arch = …))` and allowed by name ([ADR 0010](../../adr/0010-crate-and-workspace-layout.md) decisions 1, 4 and 5; [ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md) rules 1 and 2).
+
+- **With a crate.** The module still holds the `unsafe` calls that name the device's address (`new_port` or `new_mmio` for `uart_16550`, `UniqueMmioPointer::new` for `arm-pl011-uart`). The crate's own `unsafe` sits outside the workspace's lints (C.5).
+- **Without one.** The module holds a few volatile accesses or two `asm!` statements, each with a `SAFETY` comment under ADR 0006 rule 3. The rest of the driver (the polling loop, the init sequence) is safe code above a register-access trait. That code can be host-tested against a stand-in, as ADR 0006 rule 6 and ADR 0010 decision 4 provide.
+- **What Miri and QEMU cover.** Miri does not run assembly (ADR 0006 rule 7). So the x86_64 port I/O is tested under QEMU only, with or without the crate.
+
+**Summary.** For M2's transmit-only serial, our own code is two small modules: about 100 to 140 lines in all, under a dozen `unsafe` blocks, no dependency and no build-time code. The crates bring 45 (`uart_16550`) or several hundred (`arm-pl011-uart`'s tree) `unsafe` blocks into role 2's audit. They also bring receive, interrupt and error handling that M2 does not use.
