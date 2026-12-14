@@ -75,3 +75,5 @@ Cheap now, since no crate exists and nothing depends on a name: any name here, t
 ## Effect on ADR 0003
 
 Role 1 (experimenting and learning) is helped: five crates at M2, each with one job, and every line of `kernel` host-testable through fakes. The cost is that each binary is built by its own invocation and `xtask` must know the crate-to-triple table ([G.4](../research/crate-layout/g-fit-and-m2.md#g4-effect-on-adr-0003s-goals-and-scenarios)). S1 (two very different guest kernels side by side) is what separate guest crates serve: each guest is built by its own invocation, so neither's features reach the other or the core. S2 (record and replay) is served by building interposition features into the core per configuration. S3 and S4 are unchanged. No goal or scenario is lost ([G.4](../research/crate-layout/g-fit-and-m2.md#g4-effect-on-adr-0003s-goals-and-scenarios)).
+
+*(Annotation, 2026-12-14: the assumption of no crate from outside the workspace is now default no with an allowlist, and the open item on such crates is settled, by [ADR 0011](0011-external-crate-dependencies.md).)*

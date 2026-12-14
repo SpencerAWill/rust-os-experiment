@@ -18,3 +18,5 @@ The repository is public from its first commit and is developed with AI assistan
 
 - Provenance is clean for anyone reusing the code.
 - Copyleft dependencies are rejected by CI. A bootloader or firmware used as a separate binary (not linked in) is a tool choice, decided in M1 with its licence named.
+
+*(Annotation, 2026-12-14: [ADR 0011](0011-external-crate-dependencies.md) decides whether kernel and guest code may depend on external crates; a licence on `deny.toml`'s list is necessary but no longer enough there.)*
