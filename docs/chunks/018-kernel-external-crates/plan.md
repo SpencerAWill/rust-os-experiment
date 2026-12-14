@@ -13,7 +13,7 @@ A research chunk: one `researcher` step per part of the note, then the table doc
 
 ### Step 1: the note's index and part A, practice (R1)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/external-crates/README.md` (status line, provenance, a table from part label to file), `a-practice.md`; `docs/research/README.md` (list the folder; `check-docs` fails on a research folder without it)
 - **Test first:** no section says how Redox, Theseus, Asterinas, Hermit, Tock and Hubris treat external crates; the check is one row per project with a cited manifest or document at a named commit.
 - **Change:** per project: none, a short list or open, how a dependency is admitted or pinned, and what its authors report as the cost; design only, no code (ADR 0001).

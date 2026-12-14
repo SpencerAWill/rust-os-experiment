@@ -1,0 +1,19 @@
+# Dependencies from outside the workspace
+
+Status: Draft (2026-12-14); the decision will be ADR 0011, written in the same chunk.
+
+> **Provenance.** Written on 2026-12-14 by `researcher` agents for [#109](https://github.com/SpencerAWill/rust-os-experiment/issues/109) from primary sources: the public repositories of the projects compared, each read at a named tag or commit and cited by repository path and line at that commit (manifests and documents only; no code is reproduced, [ADR 0001](../../adr/0001-licence-and-originality.md)); the crates examined, at pinned versions; and the documentation of the tools measured. "Measured here" and "(log ...)" point to a command and its output in [this chunk's log](../../chunks/018-kernel-external-crates/log.md), named by the date and the entry's first words. Statements that follow from the sources rather than being stated by them are labelled *reasoning*; claims that could not be confirmed say *unverified* and what was tried. Nothing is taken from the seed conversation. The note records options; the decision is an ADR's.
+
+## Contents
+
+| File | Part | What it covers |
+|---|---|---|
+| [`a-practice.md`](a-practice.md) | A (A.1 to A.4) | How Tock, Hubris, Asterinas, Theseus, Redox and Hermit treat crates from outside their repository: none, a short list or open; how one is admitted and pinned; what their authors report as the cost |
+
+Parts B (candidates), C (what `cargo deny` enforces), D (the rule) and E (fit) are added to this table as they are written.
+
+## Conventions
+
+- Part labels (A to E) and section labels (A.1, A.2, ...) are stable: other documents cite them, so a label is never renumbered and always lives in the file the table gives.
+- Each part has its own status line and links back here; relative links are written from this folder.
+- A repository is cited by its URL at the full commit read, plus the path and line; the tag, where there is one, is named in [A.1](a-practice.md#a1-what-was-read).
