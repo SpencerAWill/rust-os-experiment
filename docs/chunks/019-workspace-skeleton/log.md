@@ -16,7 +16,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-14 decision maintainer: set `check-private-items = true` in `clippy.toml` here (ADR 0006 decision 3 left it to rule 15's chunk); spec R10 with a negative case on a scratch copy.
 
-- 2026-12-14 decision maintainer approved the spec; accepted (ba4114e).
+- 2026-12-14 decision maintainer approved the spec; accepted (ba4114e48f52cded0db52d9a28c8ef81ba9958ff).
 - 2026-12-14 done lessons added in stage 3 for plan-only paths (clippy.toml, deny-core.toml, ci.yml, xtask/Cargo.toml, crates/**): xtask-9 (new); the rest already known.
 - 2026-12-14 done plan written: 10 steps (table; crates; per-triple clippy; check-private-items; check-unsafe checks; its command and CI step; deny files; deny scratch tests with ADR 0011's four unverified items; READMEs; documents). Self-check: R1 step 2; R2 steps 2, 5; R3 step 2; R4 steps 1, 3; R5 steps 5, 6; R6, R7 steps 7, 8; R8 step 8; R9 steps 9, 10; R10 step 4.
 - 2026-12-14 decision main session: the `test` CI job gets `cargo-deny` installed (step 8), since its `--include-ignored` run needs it for the scratch-copy deny tests; this edits `ci.yml`, named in the plan, and `check-workflows` must pass.
