@@ -1,0 +1,129 @@
+# 019 plan: Workspace skeleton: the four crates and their checks
+
+- **Status:** Accepted (2026-12-14)
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+
+Keep it short: a plan records the decisions a builder cannot make alone (files, names, signatures, the tests that prove each step). It does not restate the spec.
+
+## 1. Approach
+
+The order keeps `cargo xtask ci --quick` green at every commit. A host `clippy` and `test` that build `kernel-image` would fail, so the table and the exclusion come before the crates (step 1); the per-triple clippy needs the crates (step 3). `check-unsafe` is two commits: the checks as a library of functions with tests, then the command, the `ci` step and the workflow. The `deny` work is two commits: files and arguments, then the scratch-copy tests that make a mistake and expect the failure. Documents come last, once the behaviour is final (docs-5, docs-8).
+
+Choices the spec leaves to implementation:
+
+- **Table:** `xtask/src/targets.rs` holds `const CORE_CRATES: &[CoreCrate]` with `{ name, no_main, triples }` and `const TRIPLES: [&str; 3]`; functions take the table as an argument so a test passes a fake one.
+- **Approved list:** a `const APPROVED: &[Approved]` in `xtask/src/check_unsafe.rs`: `{ package, level: Forbid | Deny, modules: &[&str] }` for `xtask`, `abi`, `kernel` (Forbid, none), `hw` (Deny, `x86_64`, `aarch64`, `riscv64`), `kernel-image` (Deny, `entry`).
+- **Scratch copies** for the `deny` tests copy only what `cargo deny` reads (`Cargo.toml`, `Cargo.lock`, `deny.toml`, `deny-core.toml`, `rust-toolchain.toml`, `crates/`), not `target/` or `.git`; they run in `$TMPDIR` and use `cargo generate-lockfile --offline` after adding the mistake. Tests are `#[ignore]`, run by `cargo xtask test --include-ignored`.
+- **Root:** every command finds the repository root with `git rev-parse --show-toplevel` (xtask-1), as `check-docs` does today; reuse its helper.
+
+## 2. Steps
+
+### Step 1: crate-to-triple table; host clippy, test and doc exclusion (R4)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/targets.rs` (new), `xtask/src/main.rs`
+- **Test first:** unit tests in `targets.rs`: with a fake table holding one `no_main` and one library crate, `host_excludes(&table)` returns exactly `["--exclude", "<the no_main one>"]`; a table with no `no_main` crate returns none. Run with `cargo nextest run -p xtask --no-fail-fast targets` and see them fail (the module does not exist), then fail for the right reason with a stub returning `[]` (xtask-6: the mutation is dropping the `no_main` flag).
+- **Change:** the table with the four crates (`kernel-image` is the only `no_main`; triples `x86_64-unknown-none`, `aarch64-unknown-none-softfloat`, `riscv64imac-unknown-none-elf`); `Clippy` and `run_tests` add the exclusion arguments from it. Cargo only warns for an `--exclude` that matches nothing, so this lands before the crates; confirm the warning is not an error and say so in the report.
+- **Verify:** `cargo xtask ci --quick` passes; `cargo nextest run -p xtask targets` passes.
+- **Commit:** `feat(xtask): crate-to-triple table; host clippy and test skip no_main packages (#111)`
+
+### Step 2: toolchain triples, the four crates, workspace members (R1, R2, R3)
+
+- [ ] **Who:** builder
+- **Files:** `rust-toolchain.toml`, `Cargo.toml`, `Cargo.lock`, `crates/abi/{Cargo.toml,src/lib.rs}`, `crates/kernel/{Cargo.toml,src/lib.rs}`, `crates/hw/{Cargo.toml,src/lib.rs,src/{x86_64,aarch64,riscv64,host}.rs}`, `crates/kernel-image/{Cargo.toml,src/main.rs,src/entry.rs,src/panic.rs}`
+- **Test first:** `cargo build -p abi` prints "package ID specification `abi` did not match any packages"; same for the other three (the failure to expect).
+- **Change:** exactly §4.1 and §4.2 of the spec. Each manifest: `[package]` with the `workspace = true` fields, `[lints] workspace = true`, and its path dependencies (`abi = { path = "../abi" }`). Doc comments on every module and crate (`missing_docs` is a warning, clippy runs `-D warnings`). The `entry` stub: `#[unsafe(no_mangle)] pub extern "C" fn _start() -> !` looping, with the `SAFETY`-style comment explaining the only-`_start` invariant. Measure, and record in the report: whether `cargo doc --workspace` accepts `kernel-image` on the host (if not, add the exclusion to `doc` through the table and a unit test as in step 1); whether a no_main `kernel-image` links on each triple under `cargo build`; the size of the `Cargo.lock` change.
+- **Verify:** `cargo build -p <crate> --target <triple>` for the twelve pairs, each exit 0 (paste the exit codes in the report); `cargo xtask ci --quick`; `cargo xtask doc`.
+- **Commit:** `feat: the abi, kernel, hw and kernel-image crates, and the core's triples (#111)`
+
+### Step 3: bare-metal clippy per crate and triple (R4)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/targets.rs`, `xtask/src/main.rs`
+- **Test first:** a unit test that `triple_clippy_args(&table)` yields, for each triple in order, `["clippy", "-p", <each table crate>…, "--target", <triple>, "--all-features", "--", "-D", "warnings"]` and never contains `--all-targets`; run it before the function exists. Then a mutation check by hand: add `#[allow(unsafe_code)]`-free `unsafe {}` to `hw/src/x86_64.rs` in the working tree, see `cargo xtask clippy` fail on the x86_64 run only, revert (log the failing line).
+- **Change:** `Command::Clippy` runs the host run, then one invocation per triple. Print the triple before each run.
+- **Verify:** `cargo xtask clippy` exit 0; the hand mutation fails as above.
+- **Commit:** `feat(xtask): clippy each core crate for each bare-metal triple (#111)`
+
+### Step 4: `check-private-items` (R10)
+
+- [ ] **Who:** builder
+- **Files:** `clippy.toml`
+- **Test first:** on a scratch copy in `$TMPDIR`, add to `crates/hw/src/x86_64.rs` a private `unsafe fn f() {}` with no `# Safety` section; with the current `clippy.toml`, `cargo clippy -p hw --target x86_64-unknown-none` passes (the gap, to be reported); then set the option and see `missing_safety_doc` fail; add the section and see it pass. Paste the error text in the report (spikes-5).
+- **Change:** `check-private-items = true` in `clippy.toml`.
+- **Verify:** `cargo xtask clippy` exit 0 in the real tree; the scratch results above.
+- **Commit:** `feat: require # Safety on private unsafe functions too (#111)`
+
+### Step 5: the `unsafe` checks (R2, R5)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/Cargo.toml` (`syn = { version = "2", default-features = false, features = ["full", "parsing", "printing"] }`, with `proc-macro2` if needed: use `syn::parse_file` and walk items and attributes; the builder picks the smallest feature set that compiles), `Cargo.lock`, `xtask/src/check_unsafe.rs` (new)
+- **Test first:** one unit test per finding, each a fixture tree built in `$TMPDIR`-free in-memory form (a `Vec<(path, contents)>` passed to `check(&Tree) -> Vec<Problem>`), run before the function exists, then against a stub returning no problems (xtask-6, each test must catch its mutation): (1) member manifest without `[lints] workspace = true`; (2) member absent from the list; root missing `forbid`; root with `deny` where the list says `forbid`; a root `cfg_attr(…, forbid(unsafe_code))`; `deny` crate missing `unsafe_op_in_unsafe_fn` or `missing_safety_doc`; (3) `#[allow(dead_code, unsafe_code)]`, `#[expect(unsafe_code)]`, `cfg_attr(…, allow(unsafe_code))`, an inner `#![allow(unsafe_code)]`, an approved `mod` with `#[path]`, an `allow` on a module the list does not name, one in `tests/`; (4) a stale approved module. Controls that must pass: `forbid(unsafe_code)` on a module, `unsafe_code` in a string, a comment and a raw string, the approved `allow` as inline `mod` and as `mod x;`. A CRLF variant of the passing tree must pass. An input where a naive grep for `unsafe_code` and the attribute parse disagree is the string case.
+- **Change:** the module with `pub(crate) fn check(&Tree) -> Vec<Problem>` and `fn load(root: &Path) -> Tree` reading members from `cargo metadata --no-deps` (member manifest paths) and every `.rs` under each member directory; the `APPROVED` list; no command wiring yet.
+- **Verify:** `cargo nextest run -p xtask --no-fail-fast check_unsafe` all pass; `cargo xtask clippy`. Run the loader against a CRLF copy of the real tree in `$TMPDIR` (convert every tracked text file) and from `xtask/` as the working directory; both give the same result as from the root (xtask-1, xtask-2); paste the results.
+- **Commit:** `feat(xtask): check the unsafe policy of ADR 0006 over the workspace (#111)`
+
+### Step 6: `check-unsafe` command, `ci` step, workflow (R5)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/main.rs`, `.github/workflows/ci.yml`
+- **Test first:** `parse(&["check-unsafe"])` is `Ok(Command::CheckUnsafe)` and `parse(&["check-unsafe", "--x"])` is an error, both fail before the variant exists; `ci_steps(false)` contains `CheckUnsafe` immediately after `CheckDocs` and `ci_steps(true)` does not, tested by running `ci_steps`, not by labels (xtask-6).
+- **Change:** the variant, parser arm, `execute` arm, the `ci` step; in `ci.yml`, one `- run: cargo xtask check-unsafe` after `cargo xtask check-docs` in the `check-docs` job, no other change (pinned actions and permissions stay; `check-workflows` must pass).
+- **Verify:** `cargo xtask check-unsafe` prints "0 problems" on this tree; with `#[allow(unsafe_code)]` added to the `host` module of the working tree it exits non-zero naming `crates/hw/src/host.rs` (revert); `cargo xtask check-workflows`.
+- **Commit:** `feat(xtask): run the unsafe check in ci (#111)`
+
+### Step 7: `deny` files, `--locked`, second file (R6, R7)
+
+- [ ] **Who:** builder
+- **Files:** `deny.toml`, `deny-core.toml` (new), `xtask/src/main.rs`
+- **Test first:** a unit test that `deny_invocations()` returns exactly two argument vectors, `["deny", "--locked", "check"]` and `["deny", "--locked", "--config", "deny-core.toml", "check", "bans"]`, with the second path resolved from the repository root; fails before the change (today one vector, no `--locked`).
+- **Change:** the root `[bans] deny` entries with `wrappers` for `kernel` (`hw`, `kernel-image`) and `hw` (`kernel-image`), and `deny-core.toml` as spec §4.5, each allow entry with a `reason`. Run `cargo xtask deny` and `cargo xtask spike check` on the real tree; report both. If `wrappers` does not fail in step 8's tests, or the second file does not pass on this tree, stop and report: it is the spec's stop-and-ask.
+- **Verify:** `cargo xtask deny` and `cargo xtask spike check` exit 0.
+- **Commit:** `feat: wrappers bans, the core allowlist file and --locked for cargo deny (#111)`
+
+### Step 8: scratch-copy `deny` tests and ADR 0011's unverified items (R6, R7, R8)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/deny_tests.rs` (`#[cfg(test)]`, new), `xtask/src/main.rs` (mod line), `.github/workflows/ci.yml` (`tool: cargo-nextest,cargo-deny` in the `test` job only, so the ignored tests have the tool; `check-workflows` must pass)
+- **Test first:** each test is written against a copy that makes the mistake and fails the check; it must fail (as a test) first against the unmodified `deny.toml`/`deny-core.toml` with the relevant entry removed, to show the diagnostic is the one under test (xtask-6). Tests: (a) a new member `crates/guest-x` depending on `kernel`, then on `hw`: root file, `check bans`, exit non-zero and stderr names the ban for that crate; (b) a new member not in `deny-core.toml`: second file fails with `not-allowed`; (c) a core crate with a path dependency outside the workspace: `not-allowed`; (d) the control: the unmodified copy passes both invocations. Each regenerates the lock offline in the copy and asserts that `cargo deny` did not fail on the lockfile.
+- **Change:** the tests, `#[ignore = "needs cargo-deny; run by `cargo xtask test --include-ignored`"]`, using `require_tool`. Every cargo command a test starts runs in the copy's directory with `RUSTUP_TOOLCHAIN`, `CARGO`, `RUSTC`, the `RUSTFLAGS` family and `CARGO_BUILD_*`/`CARGO_TARGET_*` removed and `RUSTUP_AUTO_INSTALL=0` set, since nextest runs the test under cargo (xtask-9). Then run ADR 0011's four unverified items on the real tree or a copy and report each result and the commit: (i) a member with a `build.rs` under `allow-build-scripts = []`; (ii) a member depending on another under `allow-workspace = false` (already true: `kernel` → `abi`; report it passes); (iii) `wrappers` on this virtual root (test a); (iv) `xtask` excluded while it holds a dev-dependency (add one in a copy).
+- **Verify:** `cargo xtask test --include-ignored` passes; `cargo xtask check-workflows`.
+- **Commit:** `test(xtask): a wrong dependency edge and an unlisted crate fail cargo deny (#111)`
+
+### Step 9: READMEs and `check-docs` for `crates/` (R9)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/check_docs.rs`, `crates/README.md`, `crates/{abi,kernel,hw,kernel-image}/README.md`
+- **Test first:** `REQUIRED_READMES` gains `crates`, `crates/abi`, `crates/kernel`, `crates/hw`, `crates/kernel-image`; run `cargo xtask check-docs` before the READMEs exist: "5 problems", one per README.
+- **Change:** each README has a status line, says what the crate owns, its lint shape and dependencies, links ADR 0010 decision 1, and (hw, kernel-image) lists its allowed modules, pointing to the approved list in `check_unsafe.rs`. Update the array length constant.
+- **Verify:** `cargo xtask check-docs` prints "0 problems".
+- **Commit:** `docs: READMEs for the crates and the check that requires them (#111)`
+
+### Step 10: documents and annotations (R9)
+
+- [ ] **Who:** main session
+- **Files:** `xtask/README.md`, `docs/README.md`, `CONTRIBUTING.md` (the "What CI enforces" list), `CHANGELOG.md`, `docs/adr/0006-test-strategy-and-unsafe-policy.md` (annotations on decisions 2, 3 and 15), `docs/adr/0010-crate-and-workspace-layout.md` (annotation on the open table: disk layout and table place), `docs/chunks/019-workspace-skeleton/spec.md` (status and any amendment)
+- **Test first:** `git grep -n -i 'undecided\|not yet decided\|left to the chunk\|M2.s first chunk' -- docs CONTRIBUTING.md xtask/README.md` run after staging, listing each sentence the chunk settles; the commit leaves none that says it is still open (specs-1: the paths are named; docs-5, docs-8).
+- **Change:** the rows and annotations; `xtask/README.md` lists `check-unsafe`, the table, `deny`'s two runs and `--locked`.
+- **Verify:** the grep result recorded in `log.md`; `cargo xtask check-docs`; `typos` over the changed files (docs-4).
+- **Commit:** `docs: the workspace skeleton in the xtask, contributing and ADR documents (#111)`
+
+## 3. Final verification
+
+`cargo xtask ci` (full), then the spec's Done-when checklist: each requirement's evidence from §8 in `log.md` with the commit it ran on, re-run after any later code change (specs-4); the pull request's CI run installs the three triples and passes.
+
+## 4. Lessons
+
+- **xtask-1** followed: `check-unsafe` and `deny` find the root with `git rev-parse --show-toplevel` (§1, step 5 verifies from `xtask/`).
+- **xtask-2** followed: step 5 runs the loader and its tests on a CRLF copy of the tree.
+- **xtask-6** followed: every step's test names the mutation it must catch; step 6 runs `ci_steps` instead of comparing labels.
+- **xtask-7** followed in spirit: step 8 regenerates the lock offline in the copy and asserts that `cargo deny` did not fail on it; no `cargo tree` check is built.
+- **xtask-8** not applicable: no third-party config schema is checked.
+- **xtask-9** followed: step 8's scratch-copy commands run in the copy with the environment cleared.
+- **specs-1** followed: step 10's grep names its paths. **specs-4** followed: §3 re-runs evidence after later code changes. **specs-7** followed: a review fix that changes a rule gets a Deviation or amendment. **specs-8** followed: step 10 greps after staging.
+- **docs-1, docs-5, docs-8** followed: step 10 greps all tracked text for each rule it settles. **docs-2** not applicable: no stage adds a header field. **docs-4** followed: step 10 runs `typos`.
+- **interfaces-6** not applicable until M3: `abi` has no layout; the `cfg` gate rule is followed by `hw`'s modules (step 2).
+
+## 5. Deviations
+
+None yet.
