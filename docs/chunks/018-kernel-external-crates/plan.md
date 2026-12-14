@@ -67,8 +67,8 @@ A research chunk: one `researcher` step per part of the note, then the table doc
 
 ### Step 7: `docs/dependencies.md`, ADR 0011 and the annotations (R5 to R8)
 
-- [ ] **Who:** main session
-- **Files:** `docs/dependencies.md` (status line, the columns, one row per crate admitted for M2 or "none"), `docs/adr/0011-external-crate-dependencies.md`, `docs/adr/README.md`, one annotation line each in `docs/adr/0001-licence-and-originality.md`, `0006-test-strategy-and-unsafe-policy.md`, `0010-crate-and-workspace-layout.md`
+- [x] **Who:** main session
+- **Files:** `docs/README.md` (one row, added here since check-docs requires it), `docs/dependencies.md` (status line, the columns, one row per crate admitted for M2 or "none"), `docs/adr/0011-external-crate-dependencies.md`, `docs/adr/README.md`, one annotation line each in `docs/adr/0001-licence-and-originality.md`, `0006-test-strategy-and-unsafe-policy.md`, `0010-crate-and-workspace-layout.md`
 - **Test first:** `cargo xtask check-docs` before the change lists no ADR 0011; after, it passes with the ADR indexed.
 - **Change:** the content of spec §4.4; the ADR links into the note and names `docs/dependencies.md` as the table; the annotations point to ADR 0011 and change nothing else; `Accepted` in this pull request.
 - **Verify:** `git diff --numstat main...HEAD -- docs/adr/0001-*.md docs/adr/0006-*.md docs/adr/0010-*.md` shows 1 or 2 added lines each and 0 deleted (a blank separator may accompany it, as in chunk 016); `cargo xtask check-docs`; `git add` first, then grep (specs-8).
