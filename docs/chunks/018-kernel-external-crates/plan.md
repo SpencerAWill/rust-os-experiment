@@ -22,7 +22,7 @@ A research chunk: one `researcher` step per part of the note, then the table doc
 
 ### Step 2: part C, what `cargo deny` can enforce (R1, R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `c-mechanism.md`; `log.md` (one `RESULT` entry per run)
 - **Test first:** the questions "does an allowlist of crates work on a virtual root with `xtask`-like members", "do `wrappers` and an `allow` list combine", "can dev-dependencies be excluded from it", "can an entry link to a row (`reason`)", "can the host tools be exempted" have no logged answer; the check is a five-row table, each row a `RESULT` entry or marked unverified. First command: `cargo search`-free reachability check of crates.io; stop and report if it fails.
 - **Change:** a scratch workspace with a virtual root, a bare-metal-like member, an `xtask`-like member with its own dependencies, and `deny.toml` variants; if one `deny.toml` cannot scope the list, test the two fallbacks of spec R4 (second `deny.toml` per package set, an `xtask` check over `cargo metadata`) and say which keeps ADR 0010's layout; stop and ask if only moving `xtask` out of the workspace works. Also what `forbid` and `deny` lints cover in a dependency, what `--locked` gives, and what a build script or proc-macro in a dependency runs.
