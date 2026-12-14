@@ -76,7 +76,7 @@ A research chunk: one `researcher` step per part of the note, then the table doc
 
 ### Step 8: edits to existing documents (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/research/crate-layout/g-fit-and-m2.md` (the G.7 dependencies row), `docs/research/crate-layout/b-units.md` (B.3's assumption sentence, a pointer), `docs/research/README.md` (the folder's line, if step 1's is short), `docs/README.md` (list `dependencies.md` if its contents table lists top-level files)
 - **Test first:** `git grep -n -i "outside the workspace\|external crate" -- '*.md'` shows the rows still open (docs-5: grep the claim across all tracked text files); after, they say what was settled.
 - **Change:** as listed; nothing renamed.

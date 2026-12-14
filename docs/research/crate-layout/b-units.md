@@ -54,7 +54,7 @@ The recommended layout (B.5) is a handful of crates split by target and trust. *
 
 Five workspace crates exist when M2 starts (`abi`, `kernel`, `hw`, `kernel-image`, `xtask`; the spikes stay outside), and eight with `guest-rt` and two guests by M4. A package named `core` is avoided: the name is the built-in crate every `no_std` crate uses (*reasoning*; a package called `core` was not built).
 
-The layout assumes no external crate in any kernel or guest crate (ADR 0006, "Not decided here"); if one is ever allowed, it would land as a `[workspace.dependencies]` entry used by the one crate that needs it, under `cargo xtask deny`.
+The layout assumes no external crate in any kernel or guest crate (ADR 0006, "Not decided here"); if one is ever allowed, it would land as a `[workspace.dependencies]` entry used by the one crate that needs it, under `cargo xtask deny`. *(Settled 2026-12-14: [ADR 0011](../../adr/0011-external-crate-dependencies.md) replaces this assumption with default no and an allowlist.)*
 
 ## B.4 Dependency direction
 
