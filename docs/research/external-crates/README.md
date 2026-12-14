@@ -12,8 +12,7 @@ Status: Draft (2026-12-14); the decision will be ADR 0011, written in the same c
 | [`b-candidates.md`](b-candidates.md) | B (B.1 to B.12) | `limine`, `bitflags`, `spin` and the serial-port crates (16550 and PL011) at pinned versions: licence against `deny.toml`, `unsafe` counted, builds on each target, MSRV, transitive dependencies, build-time code, maintenance, `spin`'s riscv64 atomics, what writing each ourselves involves, and a verdict |
 | [`c-mechanism.md`](c-mechanism.md) | C (C.1 to C.7) | What `cargo deny` 0.20.2 enforces, measured on a scratch workspace: a crate allowlist, `wrappers`, dev-dependencies, `reason` links, exempting `xtask` and the spikes, three ways to scope the list that keep ADR 0010's layout; what lints reach in a dependency, `--locked`, build scripts and procedural macros |
 | [`d-rule.md`](d-rule.md) | D (D.1 to D.11) | The decision criteria applied to each candidate; the proposed admission criteria, the columns of `docs/dependencies.md`, the `deny.toml` shape (a second file for the allowlist) and who applies it, how a dependency's `unsafe` is counted, build-time code and dev-dependencies, pinning and bumps, `abi`, what the rule does not do, and the points left to the maintainer |
-
-Part E (fit) is added to this table when it is written.
+| [`e-fit.md`](e-fit.md) | E (E.1 to E.7) | The rule against ADR 0003's goals, S1 to S4 and role 2's audit; the sentences of ADRs 0001, 0006 and 0010 and of the crate-layout note that change or need an annotation, each quoted; what #111 must do, the link to record, and which of D.11's open points come before ADR 0011 |
 
 ## Conventions
 

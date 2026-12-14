@@ -58,7 +58,7 @@ A research chunk: one `researcher` step per part of the note, then the table doc
 
 ### Step 6: part E, fit (R1, R7)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `e-fit.md`
 - **Test first:** no section assesses S1 to S4 and role 2 or lists the sentences of ADRs 0001, 0006 and 0010 and the layout note's G.7 row that change; the check is a row per scenario and a row per sentence, the sentence quoted and found by `grep` (specs-6).
 - **Change:** the assessment, and what #111 must do (the `deny.toml` bans with the allowlist shape, `--locked`), and the blocker link to record (R9).
