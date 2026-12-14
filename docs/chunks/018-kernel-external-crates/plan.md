@@ -31,7 +31,7 @@ A research chunk: one `researcher` step per part of the note, then the table doc
 
 ### Step 3: part B, the three named crates (R1, R2, R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `b-candidates.md` (a table with one row per crate and a section per crate); `log.md`
 - **Test first:** `limine`, `bitflags` and `spin` have no row with the version examined, licence, `unsafe` count, per-architecture support, MSRV, transitive dependencies, build script and proc-macro, maintenance state and a verdict; the check is the row's empty cells.
 - **Change:** pin one version of each from crates.io and read its manifest and source; count `unsafe` blocks and functions with a logged command (`grep` with its pattern stated, plus what the pattern misses); `cargo tree` for the transitive set; check each architecture it is used on (per crate, not by analogy, docs-6, docs-7); for `limine`, compare what it replaces against the Limine protocol text (reference id `limine`, fetched with the reference tooling); for `spin`, the riscv64 atomics question of ADR 0008; what writing the equivalent ourselves involves, labelled *reasoning* (R3); a verdict with the reason.
