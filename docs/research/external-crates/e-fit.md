@@ -2,7 +2,7 @@
 
 Status: Reference: not a decision (2026-12-14). A part of [the external-crates note](README.md); the decision is [ADR 0011](../../adr/0011-external-crate-dependencies.md).
 
-This part judges part D's proposed rule against ADR 0003's goals and scenarios, lists the sentences of ADRs 0001, 0006 and 0010 and of the crate-layout note that the rule makes stale or incomplete, and says what the chunk that creates the crates, [#111](https://github.com/SpencerAWill/rust-os-experiment/issues/111), must do. "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14. Every quoted sentence was found verbatim with `grep -n -F` at the line given (log "RESULT Part E quotes"). The assessment is *reasoning* throughout unless a sentence cites a measurement or a source; points the maintainer had to choose are marked open; [D.11](d-rule.md#d11-points-the-maintainer-settled) and ADR 0011 record how they were settled.
+This part judges part D's proposed rule against ADR 0003's goals and scenarios, lists the sentences of ADRs 0001, 0006 and 0010 and of the crate-layout note that the rule makes stale or incomplete, and says what the chunk that creates the crates, [#111](https://github.com/SpencerAWill/rust-os-experiment/issues/111), must do. "(log ...)" names an entry in [the log of chunk 018 (#109)](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14. Every quoted sentence was found verbatim with `grep -n -F` at the line given (log "RESULT Part E quotes"). The assessment is *reasoning* throughout unless a sentence cites a measurement or a source; points the maintainer had to choose are marked open; [D.11](d-rule.md#d11-points-the-maintainer-settled) and ADR 0011 record how they were settled.
 
 ## E.1 The test applied
 
@@ -36,7 +36,7 @@ The rule assessed is part D's: no external crate in a core or guest crate by def
 
 ## E.3 Sentences that change
 
-ADR 0011 will decide what these sentences left open. A row is **changes** when the sentence becomes untrue or stale once ADR 0011 is accepted, **annotate** when it stays true but is incomplete without a pointer to ADR 0011, and **stands** when it holds as written (listed so a reviewer can see it was checked). Each ADR may change only by one annotation line, so one line per ADR has to cover every row of that ADR marked changes or annotate.
+ADR 0011 decided what these sentences left open. A row is **changes** when the sentence becomes untrue or stale once ADR 0011 is accepted, **annotate** when it stays true but is incomplete without a pointer to ADR 0011, and **stands** when it holds as written (listed so a reviewer can see it was checked). Each ADR may change only by one annotation line, so one line per ADR has to cover every row of that ADR marked changes or annotate.
 
 **[ADR 0001](../../adr/0001-licence-and-originality.md)**
 
@@ -113,7 +113,7 @@ What #111 may choose itself: the second file's name; whether `clippy`, `test` an
 | 2. The version pin in allow entries | **Maintainer**: it is part of pinning and updates, which ADR 0011 must state, and sets what every bump touches | Nothing |
 | 3. The row check (allow entries, rows and `Cargo.lock` agree) | **Maintainer**: whether it is built at all, and its named place | The chunk that builds it, at the latest the first that admits a crate; not #111, which admits none |
 | 4. `unsafe`-bearing crates limited to the `deny` crates, by a root-file `wrappers` ban | **Maintainer**: whether the limit is part of the rule, since ADR 0010's audit sentence (E.3) depends on it | The `wrappers` enforcement and its effect on `xtask spike check`, unmeasured, to the first chunk that admits a crate with `unsafe`; until then review enforces it |
-| 5. `review-security` and rows | **Maintainer**: whether a new or bumped row's `unsafe` is reviewed by `review-security` | The change to that agent's instructions, by a chore or the first chunk that admits a crate; not this chunk's files |
+| 5. `review-security` and rows | **Maintainer**: whether a new or bumped row's `unsafe` is reviewed by `review-security` | The change to that agent's instructions, by a chore or the first chunk that admits a crate; not #109's files |
 | 6. Vendoring and `cargo vet` | Nothing; the ADR can name a trigger (for example a number of rows) as open | When the trigger is met |
 
 ## E.7 Unverified in this part

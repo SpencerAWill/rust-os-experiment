@@ -2,7 +2,7 @@
 
 Status: Reference: not a decision (2026-12-14). A part of [the external-crates note](README.md); the decision is [ADR 0011](../../adr/0011-external-crate-dependencies.md).
 
-This part applies the decision criteria to each crate of part B, then proposes the rule: the admission criteria, the columns of `docs/dependencies.md`, the `deny.toml` shape and who applies it, how a dependency's `unsafe` is counted, how build-time code and dev-dependencies are treated, pinning and version bumps, `abi`, and what the rule leaves alone. Parts A to C are the evidence. "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14. The design is *reasoning* throughout unless a sentence cites a measurement. The points it left to the maintainer are marked open below; D.11 records how they were settled.
+This part applies the decision criteria to each crate of part B, then proposes the rule: the admission criteria, the columns of `docs/dependencies.md`, the `deny.toml` shape and who applies it, how a dependency's `unsafe` is counted, how build-time code and dev-dependencies are treated, pinning and version bumps, `abi`, and what the rule leaves alone. Parts A to C are the evidence. "(log ...)" names an entry in [the log of chunk 018 (#109)](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14. The design is *reasoning* throughout unless a sentence cites a measurement. The points it left to the maintainer are marked open below; D.11 records how they were settled.
 
 **The shape the maintainer fixed** (2026-12-14), which this part fills in rather than reopens:
 
@@ -94,7 +94,7 @@ The rule is ADR 0011's. The evidence is `docs/dependencies.md`. The enforced lis
 - **The scope is reviewed.** Both the scope and the list sit in a file that a pull request shows. In the two-run way, the scope sits in `xtask`'s command line ([C.3](c-mechanism.md#c3-limiting-the-allowlist-to-the-core-and-guest-crates)).
 - **Spikes and today's checks are untouched.** `xtask spike check` passes the root `deny.toml` to each spike. With an allowlist in that file, the check failed on a spike's dependency (log "RESULT Part C spikes"). With the allowlist in a second file, the root file keeps doing what it does today.
 - **It leaves room for ADR 0010's bans.** [ADR 0010](../../adr/0010-crate-and-workspace-layout.md) decision 3 plans `wrappers` bans on `kernel` and `hw`. `wrappers` take effect only where there is no allow list, and a crate in both `allow` and `deny` is a configuration error ([C.2](c-mechanism.md#c2-the-five-questions), runs W1 to W4). So those bans belong in the root file, and the allowlist in another. W4 measured a `wrappers` ban on an external crate on a scratch virtual root. A ban on a workspace member, beside `allow-workspace`, was not run: *unverified* (log "surprise part C's measured shape").
-- **No new code.** Way (b), an `xtask` check over `cargo metadata`, is new code with its own tests ([ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md)). It is kept for the row check of D.4, if the maintainer wants that check.
+- **No new code.** Way (b), an `xtask` check over `cargo metadata`, is new code with its own tests ([ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md)). It is kept for the row check of D.4, which D.11 point 3 settled to build.
 
 **The second file** (its name is #111's to choose). It holds:
 

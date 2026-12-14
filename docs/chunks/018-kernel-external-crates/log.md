@@ -118,6 +118,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-14 done review round 2, fresh reviewers (fix commit 9d9c545): review-spec: the four earlier findings fixed, 3 nit. review-docs: 2 should-fix (note text still pointing at the spec, `e-fit.md` and `d-rule.md` still calling D.11 open), 4 nit. review-sources: earlier findings fixed against their sources, 2 nit (B.12's range 100 to 140 against its own 70 to 140 sum; the ADR bullet's name and anchors). No blockers.
 - 2026-12-14 decision triage round 2: all fixed (B.12 and the ADR say 70 to 140; spec wording removed from b-candidates and d-rule; "open" marked "when written, settled in D.11" in d-rule and e-fit; ADR bullet renamed and anchored; comma, label and #111 wording). A fresh review-docs checks the two should-fix findings in round 3.
+- 2026-12-14 done review round 3 (fresh review-docs): the spec pointers are gone; "this chunk" in the note's own voice (5 places), two stale "open" wordings and a stray `d-rule.md-E` backup file I committed in d6c1a31 (macOS `sed -i -E` reads `-E` as the backup suffix) found and fixed; the file is removed and `git ls-files | grep -- '-E$'` prints nothing.
+- 2026-12-14 lesson? on macOS `sed -i -E ...` writes a `<file>-E` backup and edits nothing (BSD sed takes `-E` as the suffix of `-i`); use `sed -E -i ''` or a script, and check `git status` for stray files before `git add <directory>`. Tooling lesson candidate for stage 6.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
@@ -126,7 +129,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 [rounds]
 code = 0
 security = 0
-docs = 2
+docs = 3
 spec = 2
 conditional = 0
 sources = 2
@@ -143,9 +146,9 @@ should_fix = 0
 nit = 0
 
 [findings.docs]
-blocker = 0
-should_fix = 6
-nit = 7
+blocker = 1
+should_fix = 7
+nit = 9
 
 [findings.spec]
 blocker = 0

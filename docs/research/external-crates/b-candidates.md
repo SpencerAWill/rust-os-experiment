@@ -2,7 +2,7 @@
 
 Status: Reference: not a decision (2026-12-14). A part of [the external-crates note](README.md); the decision is [ADR 0011](../../adr/0011-external-crate-dependencies.md).
 
-Each crate the boot path and M2's first chunks (#111 to #115) might use, read at a pinned version from crates.io and measured here: licence, `unsafe` surface, architectures, MSRV, transitive dependencies, build-time code, maintenance, a verdict, and what writing the equivalent ourselves would involve. This file covers `limine`, `bitflags` and `spin` (B.1 to B.5), the serial-port crates (B.6 to B.11), and writing the serial drivers ourselves (B.12). Crate text was read as data; no code from the crates is reproduced ([ADR 0001](../../adr/0001-licence-and-originality.md)). "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14.
+Each crate the boot path and M2's first chunks (#111 to #115) might use, read at a pinned version from crates.io and measured here: licence, `unsafe` surface, architectures, MSRV, transitive dependencies, build-time code, maintenance, a verdict, and what writing the equivalent ourselves would involve. This file covers `limine`, `bitflags` and `spin` (B.1 to B.5), the serial-port crates (B.6 to B.11), and writing the serial drivers ourselves (B.12). Crate text was read as data; no code from the crates is reproduced ([ADR 0001](../../adr/0001-licence-and-originality.md)). "(log ...)" names an entry in [the log of chunk 018 (#109)](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14.
 
 ## B.1 What was examined
 
