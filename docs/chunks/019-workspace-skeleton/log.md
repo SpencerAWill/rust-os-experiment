@@ -1,10 +1,16 @@
-# <NNN> log: <title>
+# 019 log: Workspace skeleton: the four crates and their checks
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-14). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-14 done claimed chunk 019 for #111; branch chunk/111-workspace-skeleton pushed. #109 (chunk 018) is merged (PR #119) but its issue is still open and Scheduled: not a candidate, to be reported to the maintainer.
+- 2026-12-14 decision maintainer: build both ADR 0006 decision 15 checks here (inheritance and root attribute, and the approved list of `allow(unsafe_code)` modules), since this chunk creates the first kernel crate (G.6 item 7). Not in the issue text; the spec names it as a CI-enforced policy.
+- 2026-12-14 decision maintainer: crates sit under `crates/` (`crates/abi`, `crates/kernel`, `crates/hw`, `crates/kernel-image`); `apps/` and `libs/` rejected because the layout splits by target and trust, not by library or binary.
+
+- 2026-12-14 done lessons: Cargo.toml rust-toolchain.toml deny.toml crates/** xtask/src/** xtask/README.md docs/chunks/** docs/adr/** CONTRIBUTING.md CHANGELOG.md -> xtask-1, xtask-2, xtask-6, xtask-7, xtask-8, specs-1, specs-4, specs-7, specs-8, docs-1, docs-2, docs-4, docs-5, docs-8, interfaces-6 (spikes-5 read by choice: lint-scope negative cases).
 
 ## Metrics
 

@@ -1,75 +1,125 @@
-# <NNN>: <title>
+# 019: Workspace skeleton: the four crates and their checks
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+- **Status:** Draft (2026-12-14)
+- **Kind:** build · **Milestone:** M2 (boot skeleton) · **Depends on:** [ADR 0010](../../adr/0010-crate-and-workspace-layout.md) (#110, merged) and [ADR 0011](../../adr/0011-external-crate-dependencies.md) (chunk 018, #109, merged) · **Decides:** no ADR (annotates ADR 0006 decisions 2 and 15, ADR 0010's open items)
+- **Issue:** #111
+- **Estimated size:** about 800 changed lines excluding tests: crates about 150, `xtask` about 500, manifests and `deny` files about 80, documents about 100
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
+Choices the maintainer made are marked *(maintainer)* and are in `log.md`; choices I made myself are marked *(my call)*.
+
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+This chunk creates the four crates of ADR 0010 (`abi`, `kernel`, `hw`, `kernel-image`) under `crates/`, as empty roots with their lint shape, and the checks that keep them in that shape: the `unsafe` policy check of ADR 0006 decision 15, bare-metal clippy per crate and triple, the `wrappers` bans on a wrong dependency edge, and the allowlist file of ADR 0011. It comes first in M2 because every later chunk adds code to a crate that exists and is checked. At the end `cargo xtask ci` passes with the crates in the workspace, and each of the three triples builds `kernel-image`.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals: ADR 0010's "What M2's first chunk creates", in G.6's order, plus ADR 0011 decisions 4 and 5 (the allowlist file, `--locked`, and the four items ADR 0011 left unverified).
 
-## 3. Guide-level explanation (optional for a small chunk)
+Non-goals, each owned elsewhere:
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+- Miri ([ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md) decision 15: the first chunk with a host-tested confined module).
+- `cargo xtask build` and `run --arch`, QEMU, Limine, the runner flags (#112).
+- Serial output and a real panic handler (#113 to #115); the boot jobs (#115).
+- `guest-rt`, the guests, `loader`, `boot-handover` (M4, or never).
+- Any traits in `kernel` for reaching hardware, and any layout in `abi` (ADR 0010: added with the code that needs them).
+- Any crate from outside the workspace: none is admitted, so `docs/dependencies.md` gets no row (ADR 0011).
+- The check that allow entries, rows and `Cargo.lock` agree (ADR 0011 "Consequences": the first chunk that admits a crate).
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Toolchain and workspace
+
+- `rust-toolchain.toml` `targets` gains `aarch64-unknown-none-softfloat` and `riscv64imac-unknown-none-elf` (ADR 0005 decision 6), keeping the three already listed, which `spike check` builds for.
+- The root `Cargo.toml` `members` becomes `xtask` and the four crates; `exclude = ["spikes"]`, resolver 3 and `[workspace.lints]` stay. No `default-members`. Each member has `[lints] workspace = true` and the `[workspace.package]` fields, as `xtask` has.
+- The crates sit in `crates/abi`, `crates/kernel`, `crates/hw`, `crates/kernel-image` *(maintainer)*. `crates/README.md` and one README per crate say what the crate owns and its lint shape; `check-docs` requires each.
+
+### 4.2 The crates
+
+| Crate | Root | Dependencies | Contents now |
+|---|---|---|---|
+| `abi` | `lib.rs`: `#![no_std]`, `#![forbid(unsafe_code)]` | none | a crate doc comment |
+| `kernel` | `lib.rs`: `#![no_std]`, `#![forbid(unsafe_code)]` | `abi` | a crate doc comment |
+| `hw` | `lib.rs`: `#![no_std]`, `#![deny(unsafe_code)]`, `#![deny(unsafe_op_in_unsafe_fn)]`, `#![deny(clippy::missing_safety_doc)]` | `abi`, `kernel` | modules `x86_64`, `aarch64`, `riscv64`, each `#[allow(unsafe_code)]` and gated `cfg(all(target_os = "none", target_arch = "…"))`, each empty but for a doc comment; module `host`, gated `cfg(not(target_os = "none"))`, safe (`#![forbid(unsafe_code)]` in the module) |
+| `kernel-image` | `main.rs`: `#![no_std]`, `#![no_main]`, the same three `deny` attributes | `abi`, `kernel`, `hw` | module `entry`, `#[allow(unsafe_code)]`, holding `#[unsafe(no_mangle)] pub extern "C" fn _start() -> !` that loops; a safe module `panic` with a `#[panic_handler]` that loops. Both stubs are replaced by #113 to #115 *(my call)* |
+
+`hw` and `kernel-image` use the `deny` attributes of ADR 0006 decision 2. The `entry` stub makes the allowed module hold something the lint would otherwise reject (`no_mangle`), so the policy check has a real `allow` to find *(my call)*. `kernel-image`'s per-architecture entry code is gated as ADR 0010 decision 4 says when it arrives; the stub is architecture-independent.
+
+### 4.3 The crate-to-triple table
+
+A `const` table in `xtask` gives, for each core crate, whether it is a `no_main` binary and the triples it is built for: `abi`, `kernel`, `hw`, `kernel-image` for `x86_64-unknown-none`, `aarch64-unknown-none-softfloat` and `riscv64imac-unknown-none-elf`. ADR 0010 leaves the table's place to M2's tooling chunk (#112), which reads it; here it lives in `xtask` so #112 can move it to `[package.metadata]` if it wants *(my call)*.
+
+### 4.4 `xtask` commands
+
+- **`clippy`** runs the host run over the workspace without each `no_main` package, then for each triple `cargo clippy -p <crate>… --target <triple> --all-features -- -D warnings` over the table's crates.
+- **`test`** (nextest and doctests) excludes each `no_main` package, derived from the table. `doc` runs over the whole workspace unless measurement shows rustdoc rejects `kernel-image` on the host, in which case it takes the same exclusion and the log says so.
+- **`check-unsafe`**, new, in `ci` after `check-docs` and in the same CI job as it *(maintainer: both checks here)*. It reads the tree from the repository root (xtask-1) and reports sorted problems, each with path and line. It finds:
+  1. a workspace member whose manifest lacks `[lints] workspace = true`;
+  2. a member that is not in the approved list, or whose root file lacks the attributes its list entry gives (`forbid` or the three `deny`), whether the attribute is missing, a different level, or in a `cfg_attr`;
+  3. any use of the identifier `unsafe_code` outside those root attributes that is not `#[allow(unsafe_code)]` as an outer attribute on a `mod` that the approved list names for that file (so `#[allow(dead_code, unsafe_code)]`, `#[expect(unsafe_code)]`, `cfg_attr` and an inner `#![allow(…)]` are all findings);
+  4. an approved module that is not found (a stale entry).
+
+  The approved list is a `const` in `xtask`: `hw`: `x86_64`, `aarch64`, `riscv64`; `kernel-image`: `entry`; `xtask`, `abi`, `kernel`: `forbid`. A change to it is a diff to `xtask` and shows in review *(my call)*. The inheritance check, not an `unsafe_code` entry in `[workspace.lints]`, is the choice ADR 0006 decision 2 left to this chunk *(my call; it keeps `forbid` possible in the source of a crate that inherits the table)*.
+- **`deny`** runs `cargo deny --locked check` with the root `deny.toml`, then `cargo deny --locked --config deny-core.toml check bans`. `spike check` is unchanged.
+
+### 4.5 The `deny` files
+
+- The root `deny.toml` keeps no allow list and gains `[bans] deny` entries with `wrappers`: `kernel` allowed only from `hw` and `kernel-image`; `hw` only from `kernel-image`; `kernel-image` from none *(ADR 0010 decision 3)*.
+- The second file `deny-core.toml` *(my call: name)* has the shape of ADR 0011 decision 4: `[graph] exclude = ["xtask"]`, `exclude-dev = true`, no `targets`; `[bans] allow` listing the four crates by name, each with a `reason`; `allow-workspace = false`; `[bans.build] allow-build-scripts = []`, executables and interpreted denied; `[bans.workspace-dependencies] duplicates = "deny"`.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **019-R1** `rust-toolchain.toml` MUST list the three triples of ADR 0005 decision 6 and keep the triples it lists today.
+- **019-R2** The four crates MUST exist at the paths of §4.1 with the roots, lint shape, dependencies and modules of §4.2, and every workspace member MUST inherit `[workspace.lints]`.
+- **019-R3** Each of `abi`, `kernel`, `hw` and `kernel-image` MUST build for each of the three triples (`cargo build -p … --target …`).
+- **019-R4** `cargo xtask clippy` MUST pass with warnings denied on the host workspace without the `no_main` package and, for each triple, on each table crate. The host `clippy` and `test` MUST NOT build `kernel-image`, and the exclusion MUST come from the table.
+- **019-R5** `cargo xtask check-unsafe` MUST report each finding of §4.4 and MUST pass on this tree. It MUST give the same result on a CRLF copy of the tree (xtask-2) and when run from a subdirectory (xtask-1).
+- **019-R6** `cargo xtask deny` MUST run both invocations of §4.4 with `--locked` and MUST fail when `kernel` is a dependency of a crate other than `hw` and `kernel-image`, or `hw` of one other than `kernel-image`.
+- **019-R7** `cargo xtask deny` MUST fail when a workspace member is not listed in `deny-core.toml`, and when a core crate depends on an external crate not listed there, and MUST pass with the four crates listed.
+- **019-R8** The chunk MUST run the four items of ADR 0011's unverified list ([E.4](../../research/external-crates/e-fit.md#e4-what-111-must-do) item 4, [E.7](../../research/external-crates/e-fit.md#e7-unverified-in-this-part)) and record each result in `log.md` with the commit it ran on. If the second file's shape fails on this tree, the chunk MUST stop and ask (ADR 0011 decision 5).
+- **019-R9** `check-docs` MUST require a README in `crates` and in each crate directory. The documents of §6 "Documentation" MUST be updated, and no document may still describe the layout as undecided.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** one use, `#[unsafe(no_mangle)] extern "C" fn _start` in `kernel-image`'s `entry`, which only loops. The invariant is that the symbol is the image's only `_start`. Nothing else is `unsafe`; the per-architecture modules of `hw` are empty.
+- **Privilege and trust boundaries:** no data crosses a boundary yet. `check-unsafe` reads the repository's own files only and runs no code from them.
+- **Architecture portability:** `hw`'s three modules are the per-architecture seam of ADR 0010 decision 4, gated as it says; `abi`, `kernel` and `kernel-image`'s stubs are shared. All three triples build.
+- **Concurrency and memory ordering:** n/a, because no code runs.
+- **Interfaces and ABI:** none yet. Crate names and the dependency direction are frozen by ADR 0010; `abi` has no layout, so interfaces-6 applies when M3 writes the first.
+- **Goals and scenarios (ADR 0003):** no effect: the chunk applies ADR 0010 and ADR 0011, which record their effects.
+- **Hardware and specification assumptions:** none beyond the three bare-metal targets, which ship with Rust 1.100.0. That CI's `rustup show` installs the new triples from the toolchain file is unverified until the pull request's CI run (note G.8).
+- **Testing level:** host unit tests for `xtask` (each check has a test where the mistake is made and the check fails, xtask-6); `deny` tests on scratch copies; builds for the three triples. No QEMU.
+- **Performance:** n/a. One extra clippy run per triple adds CI time; the log records it.
+- **Documentation:** `crates/README.md` and four crate READMEs; `xtask/README.md` (the `check-unsafe` row, the table, the `deny` change); `docs/README.md` and `CONTRIBUTING.md` for the new check; `CHANGELOG.md`; an annotation on ADR 0006 decisions 2 and 15 (the inheritance check chosen; the first item built) and on ADR 0010's open table (disk layout and table place settled), found by `git grep` over all text files (docs-5, docs-8).
+- **Policy changes:** a new CI-enforced check, `check-unsafe`; `check-docs` requires READMEs for `crates/**`; `cargo xtask deny` runs `--locked` and a second file. Both are named here, so they are not a stop-and-ask.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **`unsafe_code` in `[workspace.lints]`** instead of an inheritance check: a crate cannot both inherit the table and set its own level, and a crate that does not inherit gets no level at all, so the check would still be needed (ADR 0006 decision 2).
+- **Approved list as a data file** (TOML) rather than a `const`: easier to edit, but a change would not touch a file whose diff CI and `review-security` already treat as policy.
+- **One `deny` run with the scope on the command line:** rejected by ADR 0011.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 019-R1 | `git diff main -- rust-toolchain.toml`; `rustup show` lists the triples |
+| 019-R2 | `cargo xtask check-unsafe` and `cargo xtask ci`; a test in which a member without `workspace = true` is a finding |
+| 019-R3 | `cargo build -p <crate> --target <triple>` for the twelve pairs, output in `log.md` |
+| 019-R4 | `cargo xtask clippy`; a unit test that a `no_main` entry in a fake table is excluded from both host commands |
+| 019-R5 | unit tests, one per finding of §4.4 and one for each form of item 3; a run in a CRLF copy and in `xtask/` |
+| 019-R6 | an ignored test (run by `ci`'s `--include-ignored` run) that copies the workspace to `$TMPDIR`, adds a crate depending on `kernel`, and expects `cargo xtask deny` to fail; and one for `hw` |
+| 019-R7 | the same test shape: an unlisted member; an unlisted external crate from a local registry or vendored source with no network; the listed four pass |
+| 019-R8 | log entries with commit hashes: build script in a member, an edge between members under `allow-workspace = false`, `wrappers` on this virtual root, `xtask` excluded with a dev-dependency present |
+| 019-R9 | `cargo xtask check-docs`; `git grep -n` of the phrases the layout ADRs use for "undecided", over `docs/` and `CONTRIBUTING.md` after the new files are staged (specs-8) |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] Every requirement above has the evidence its row names, recorded with a commit in `log.md` (specs-4).
+- [ ] `cargo xtask ci` passes, and the pull request's CI run installs the three triples and passes.
+- [ ] Review has found no `allow(unsafe_code)` outside the approved list.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
-
-## 11. Prior art and sources (optional for a small chunk)
-
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+None.
