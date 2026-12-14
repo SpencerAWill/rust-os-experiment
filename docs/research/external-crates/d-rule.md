@@ -44,7 +44,7 @@ One row per crate examined in part B, at the version examined there. A cell name
 
 ## D.2 Admission criteria
 
-A crate is admitted when its row shows all of the following, measured at the exact version admitted, with the features it is built with. Each criterion either comes from the spec's list or is a check that part B found necessary.
+A crate is admitted when its row shows all of the following, measured at the exact version admitted, with the features it is built with. Each criterion is either an admission test this part proposes or a check that part B found necessary.
 
 1. **Licence.** Every crate in its tree is on `deny.toml`'s licence list ([ADR 0001](../../adr/0001-licence-and-originality.md)). Checked by `cargo deny check licenses`, as in log "RESULT Part B cargo deny".
 2. **Stable.** It builds on the workspace's toolchain (`rust-toolchain.toml`) for every target it is used on. Its declared MSRV is at or below the workspace's `rust-version`. The build is what counts, because neither `limine` 0.6.5's manifest nor `arm_pl011`'s said they need nightly ([B.3](b-candidates.md#b3-limine), [B.11](b-candidates.md#b11-arm_pl011-and-pl011-uart)).
@@ -74,7 +74,7 @@ One row per crate, transitive crates included. The columns:
 *Reasoning:*
 
 - **Linking an entry to its row.** A Markdown table row has no anchor of its own, so the `reason` of a `deny.toml` entry names the file and the crate ("docs/dependencies.md, row `bitflags`"). `reason` is free text that `cargo deny` does not check ([C.2](c-mechanism.md#c2-the-five-questions)).
-- **Drift.** A written version or tree that nothing regenerates goes stale, as Tock's README tree did ([A.4](a-practice.md#a4-observations)). Unless a check compares the version column with `Cargo.lock`, the column is a claim. Who builds that check is open (D.11).
+- **Drift.** A written version or tree that nothing regenerates goes stale, as Tock's README tree did ([A.4](a-practice.md#a4-observations)). Unless a check compares the version column with `Cargo.lock`, the column is a claim. Who builds that check is open when written, settled in D.11.
 
 ## D.4 Where the list lives, and keeping it in step
 
@@ -85,7 +85,7 @@ The rule is ADR 0011's. The evidence is `docs/dependencies.md`. The enforced lis
 - the allow entry;
 - the row.
 
-`cargo deny` fails the pull request if the allow entry is missing ([C.2](c-mechanism.md#c2-the-five-questions)). Nothing fails it if the row is missing or stale ([C.7](c-mechanism.md#c7-not-settled-here)). Review catches that until a check exists, either fallback (b)'s `cargo metadata` walk or a `check-docs` rule ([C.3](c-mechanism.md#c3-limiting-the-allowlist-to-the-core-and-guest-crates)). Whether to build one is open (D.11).
+`cargo deny` fails the pull request if the allow entry is missing ([C.2](c-mechanism.md#c2-the-five-questions)). Nothing fails it if the row is missing or stale ([C.7](c-mechanism.md#c7-not-settled-here)). Review catches that until a check exists, either fallback (b)'s `cargo metadata` walk or a `check-docs` rule ([C.3](c-mechanism.md#c3-limiting-the-allowlist-to-the-core-and-guest-crates)). Whether to build one is open when written, settled in D.11.
 
 ## D.5 The `deny.toml` shape and who applies it
 
@@ -104,9 +104,9 @@ The rule is ADR 0011's. The evidence is `docs/dependencies.md`. The enforced lis
 - `[bans.build] allow-build-scripts = []`, with `executables` and `interpreted` set to `"deny"`, as in log "RESULT Part C build-time code". An empty list passed on the core-only graph.
 - `[bans.workspace-dependencies] duplicates = "deny"`. It failed when two members each declared `spin` without a shared entry (log "RESULT Part C workspace-dependencies"). This enforces ADR 0010 decision 9's landing place only for a crate that two members use (*reasoning*).
 
-**An empty list allows everything.** The documentation says: "If the `allow` list has one or more entries, then any crate not in that list will be denied" (log "Part C WebFetch"). So with `allow-workspace = true` and no admitted crate, which is M2's state per D.1, the check would deny nothing. A run confirms it: with `allow-workspace = true` and `allow = []`, a member's dependency passed (log "RESULT Part D empty allow list", t1). The way to close the gap is `allow-workspace = false`, with the core and guest members listed by name in `allow`, so the list is never empty. Measured: the members pass, and an external crate not listed fails with `not-allowed` (t2); listing it as `"<crate>@=<version>"` makes it pass (t3). A new member would fail until it is listed, which fails closed (*reasoning*, from t2). Without the flag and without the names, the members were reported `not-allowed` (log "RESULT Part C allowlist"). The scratch graph had no `xtask`-like member, no `[graph] exclude` and no dev-dependency; the combination with D.5's other settings is *unverified*, and #111 runs it. Whether to use this shape is open (D.11).
+**An empty list allows everything.** The documentation says: "If the `allow` list has one or more entries, then any crate not in that list will be denied" (log "Part C WebFetch"). So with `allow-workspace = true` and no admitted crate, which is M2's state per D.1, the check would deny nothing. A run confirms it: with `allow-workspace = true` and `allow = []`, a member's dependency passed (log "RESULT Part D empty allow list", t1). The way to close the gap is `allow-workspace = false`, with the core and guest members listed by name in `allow`, so the list is never empty. Measured: the members pass, and an external crate not listed fails with `not-allowed` (t2); listing it as `"<crate>@=<version>"` makes it pass (t3). A new member would fail until it is listed, which fails closed (*reasoning*, from t2). Without the flag and without the names, the members were reported `not-allowed` (log "RESULT Part C allowlist"). The scratch graph had no `xtask`-like member, no `[graph] exclude` and no dev-dependency; the combination with D.5's other settings is *unverified*, and #111 runs it. Whether to use this shape is open when written, settled in D.11.
 
-**Who applies it.** Chunk #111, which per ADR 0010 adds the `deny.toml` bans with the crates.
+**Who applies it.** The chunk that creates the crates (#111), which per ADR 0010 adds the `deny.toml` bans with the crates.
 
 - **`cargo xtask deny`** runs two invocations, each with `--locked`:
   1. `cargo deny --locked check` over the whole workspace with the root file: advisories, ADR 0010's bans, licences and sources, for `xtask` and dev-dependencies too.
@@ -132,8 +132,8 @@ The rule is ADR 0011's. The evidence is `docs/dependencies.md`. The enforced lis
 2. **The dependency's own `unsafe` is a number in its row.** Count blocks, functions, impls and traits with B.1's stated `grep` script ([B.1](b-candidates.md#b1-what-was-examined)), at the admitted version. Count both the whole crate and the files the enabled features compile, where those can be told apart, as for `spin` ([B.5](b-candidates.md#b5-spin)). The script's known misses are stated with it. No automated `unsafe` counter was run in this note, so whether one would do better is not known.
 3. **Role 2's audit** counts our named modules plus every row's number. The table is the list of `unsafe` the core trusts from outside, and a bump re-counts (D.8).
 4. **A crate's own `forbid(unsafe_code)`** is recorded as its author's statement, checked by grep, not as a guarantee ([C.5](c-mechanism.md#c5-what-forbid-and-deny-reach-in-a-dependency)).
-5. **Option: who may depend on an `unsafe`-bearing crate.** A crate with `unsafe` in its compiled code could be a dependency only of crates already allowed `unsafe` (`hw`, `kernel-image`, `guest-rt`, `loader`; [ADR 0010](../../adr/0010-crate-and-workspace-layout.md) decision 5). The `forbid` crates (`abi`, `kernel`, the guests) would take only crates with none. This mirrors Asterinas's grouping by trust level ([A.2](a-practice.md#a2-each-projects-rule)). It could be enforced by a `wrappers` ban in the root file, which has no allow list. That works for an external crate on a scratch virtual root (log "RESULT Part C wrappers", W4). Its effect on `xtask spike check`, which reads the same file, was not run. Open (D.11).
-6. **Review.** `review-security` reviews `unsafe` that appears in our diffs (ADR 0006 rule 4). A new or bumped row adds `unsafe` that is not in the diff, so the row's `unsafe` cell needs the same reviewer. Changing the agent's instructions is outside this chunk. Open (D.11).
+5. **Option: who may depend on an `unsafe`-bearing crate.** A crate with `unsafe` in its compiled code could be a dependency only of crates already allowed `unsafe` (`hw`, `kernel-image`, `guest-rt`, `loader`; [ADR 0010](../../adr/0010-crate-and-workspace-layout.md) decision 5). The `forbid` crates (`abi`, `kernel`, the guests) would take only crates with none. This mirrors Asterinas's grouping by trust level ([A.2](a-practice.md#a2-each-projects-rule)). It could be enforced by a `wrappers` ban in the root file, which has no allow list. That works for an external crate on a scratch virtual root (log "RESULT Part C wrappers", W4). Its effect on `xtask spike check`, which reads the same file, was not run. Open when written, settled in D.11.
+6. **Review.** `review-security` reviews `unsafe` that appears in our diffs (ADR 0006 rule 4). A new or bumped row adds `unsafe` that is not in the diff, so the row's `unsafe` cell needs the same reviewer. Changing the agent's instructions is outside the chunk that writes this note. Open when written; settled, D.11.
 
 ## D.7 Build scripts, proc-macros and dev-dependencies
 
@@ -164,7 +164,7 @@ The rule is ADR 0011's. The evidence is `docs/dependencies.md`. The enforced lis
 **Version pin in the allow entry** (proposed). The entry names the exact version (`"<crate>@=<version>"`, measured in log "RESULT Part C reason").
 
 - **Why.** A `cargo update` inside the manifest's semver range, which changes only `Cargo.lock`, then fails CI until the entry and the row are updated too. Tock records exactly this: a version requirement admits later compatible releases unseen ([A.2](a-practice.md#a2-each-projects-rule)).
-- **The cost.** Every bump touches the second `deny.toml` as well. Open (D.11).
+- **The cost.** Every bump touches the second `deny.toml` as well. Open when written, settled in D.11.
 
 **Manifest.** The requirement sits in `[workspace.dependencies]` with `default-features = false` and the features listed ([ADR 0010](../../adr/0010-crate-and-workspace-layout.md) decision 9; D.2 criterion 5).
 
@@ -178,7 +178,7 @@ The rule is ADR 0011's. The evidence is `docs/dependencies.md`. The enforced lis
 
 **Advisories.** A new advisory keeps failing the root run, as it does today. Hermit chose the opposite: its advisory job may fail without failing CI ([A.2](a-practice.md#a2-each-projects-rule)). *Reasoning:* for crates in the core, a failing build is the signal the rule wants.
 
-**Vendoring and `cargo vet`.** Neither is needed for the rule as proposed. No crate is admitted for M2. The lockfile's checksums tie each download to what was locked, and the row records the review. Tock vendors external code for its core instead ([A.2](a-practice.md#a2-each-projects-rule)). Revisiting this when the list grows is open (D.11).
+**Vendoring and `cargo vet`.** Neither is needed for the rule as proposed. No crate is admitted for M2. The lockfile's checksums tie each download to what was locked, and the row records the review. Tock vendors external code for its core instead ([A.2](a-practice.md#a2-each-projects-rule)). Revisiting this when the list grows is open when written, settled in D.11.
 
 ## D.9 No dependency's types in `abi`
 

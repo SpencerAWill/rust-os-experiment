@@ -2,7 +2,7 @@
 
 Status: Reference: not a decision (2026-12-14). A part of [the external-crates note](README.md); the decision is [ADR 0011](../../adr/0011-external-crate-dependencies.md).
 
-Each crate the boot path and M2's first chunks (#111 to #115) might use, read at a pinned version from crates.io and measured here: licence, `unsafe` surface, architectures, MSRV, transitive dependencies, build-time code, maintenance, a verdict, and what writing the equivalent ourselves would involve. This file covers `limine`, `bitflags` and `spin` (B.1 to B.5) the serial-port crates (B.6 to B.11), and writing the serial drivers ourselves (B.12). Crate text was read as data; no code from the crates is reproduced ([ADR 0001](../../adr/0001-licence-and-originality.md)). "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14.
+Each crate the boot path and M2's first chunks (#111 to #115) might use, read at a pinned version from crates.io and measured here: licence, `unsafe` surface, architectures, MSRV, transitive dependencies, build-time code, maintenance, a verdict, and what writing the equivalent ourselves would involve. This file covers `limine`, `bitflags` and `spin` (B.1 to B.5), the serial-port crates (B.6 to B.11), and writing the serial drivers ourselves (B.12). Crate text was read as data; no code from the crates is reproduced ([ADR 0001](../../adr/0001-licence-and-originality.md)). "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14.
 
 ## B.1 What was examined
 
@@ -159,7 +159,7 @@ That follows the datasheet's register selection; whether each step suits a given
 
 *Reasoning:* a 0.x crate that breaks about every two months makes each update a reviewed diff in `hw`.
 
-**Verdict.** **Rejected for M2** (#112, #114). It meets the licence, build-time and architecture criteria, and has one dependency, `bitflags`. Against it, *reasoning* by the spec's criteria (1) and (5):
+**Verdict.** **Rejected for M2** (#112, #114). It meets the licence, build-time and architecture criteria, and has one dependency, `bitflags`. Against it, *reasoning* by two admission criteria, that the audit stays tractable and that the choice stays reversible:
 
 - **Audit.** M2's three chunks only transmit bytes. For that, the crate adds 45 non-test `unsafe` blocks and assembly to role 2's audit, where our own transmit path has a handful (B.12).
 - **Updates.** Its frequent breaking releases add update work.
@@ -253,4 +253,4 @@ About 30 to 60 lines. The spikes already write one byte with a single volatile s
 - **Without one.** The module holds a few volatile accesses or two `asm!` statements, each with a `SAFETY` comment under ADR 0006 rule 3. The rest of the driver (the polling loop, the init sequence) is safe code above a register-access trait. That code can be host-tested against a stand-in, as ADR 0006 rule 6 and ADR 0010 decision 4 provide.
 - **What Miri and QEMU cover.** Miri does not run assembly (ADR 0006 rule 7). So the x86_64 port I/O is tested under QEMU only, with or without the crate.
 
-**Summary.** For M2's transmit-only serial, our own code is two small modules: about 100 to 140 lines in all, under a dozen `unsafe` blocks, no dependency and no build-time code. The crates bring 45 (`uart_16550`) or several hundred (`arm-pl011-uart`'s tree) `unsafe` blocks into role 2's audit. They also bring receive, interrupt and error handling that M2 does not use.
+**Summary.** For M2's transmit-only serial, our own code is two small modules: about 70 to 140 lines in all, under a dozen `unsafe` blocks, no dependency and no build-time code. The crates bring 45 (`uart_16550`) or several hundred (`arm-pl011-uart`'s tree) `unsafe` blocks into role 2's audit. They also bring receive, interrupt and error handling that M2 does not use.

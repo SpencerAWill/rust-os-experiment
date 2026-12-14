@@ -116,6 +116,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 decision triage round 1: every should-fix and nit fixed, none left open. Note fixes by a researcher (stale Draft statuses, D.11 recorded as settled, B.12 in the intro, Hermit bans, the PAUSE quote, spec links); ADR 0011 (status line, the six-byte-writes figure, Tock and Hermit/Redox attributions, the two-run alternative), `docs/dependencies.md`, `docs/README.md`, CONTRIBUTING.md and the spec §4.1 amendment and plan Deviations by the main session. Not changed: the review-security entry in CONTRIBUTING.md and `.claude/agents/review-security.md` (ADR 0011 leaves the row check to a follow-up issue, opened at close-out); e-fit's "open" wording stays as written before the decision, with a note at E.6.
 - 2026-12-14 lesson? three reviewers independently found the note's Draft status and open D.11 left stale after the ADR was accepted: docs-8 names the README status but a part's own status line and an "open points" section also go stale; the ADR's "Alternatives rejected" bullets also drifted from the note (a figure shortened, a drawback moved to the wrong option). Candidate for stage 6: widen docs-8 and add an ADR-versus-note check.
 
+- 2026-12-14 done review round 2, fresh reviewers (fix commit 9d9c545): review-spec: the four earlier findings fixed, 3 nit. review-docs: 2 should-fix (note text still pointing at the spec, `e-fit.md` and `d-rule.md` still calling D.11 open), 4 nit. review-sources: earlier findings fixed against their sources, 2 nit (B.12's range 100 to 140 against its own 70 to 140 sum; the ADR bullet's name and anchors). No blockers.
+- 2026-12-14 decision triage round 2: all fixed (B.12 and the ADR say 70 to 140; spec wording removed from b-candidates and d-rule; "open" marked "when written, settled in D.11" in d-rule and e-fit; ADR bullet renamed and anchored; comma, label and #111 wording). A fresh review-docs checks the two should-fix findings in round 3.
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
@@ -124,10 +126,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 [rounds]
 code = 0
 security = 0
-docs = 1
-spec = 1
+docs = 2
+spec = 2
 conditional = 0
-sources = 1
+sources = 2
 trial_replay = 0
 
 [findings.code]
@@ -142,13 +144,13 @@ nit = 0
 
 [findings.docs]
 blocker = 0
-should_fix = 4
-nit = 3
+should_fix = 6
+nit = 7
 
 [findings.spec]
 blocker = 0
 should_fix = 4
-nit = 2
+nit = 5
 
 [findings.conditional]
 blocker = 0
@@ -158,7 +160,7 @@ nit = 0
 [findings.sources]
 blocker = 0
 should_fix = 4
-nit = 3
+nit = 5
 
 [findings.trial_replay]
 blocker = 0
