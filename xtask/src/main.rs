@@ -14,6 +14,7 @@ mod metrics;
 mod qemu;
 mod refs;
 mod spike;
+mod targets;
 mod tokens;
 
 use std::process::ExitCode;
@@ -195,6 +196,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
 
 fn run_tests(release: bool, include_ignored: bool) -> Result<(), String> {
     require_tool("cargo-nextest", "cargo install --locked cargo-nextest")?;
+    let excludes = targets::host_excludes(targets::CORE_CRATES);
     let mut args = vec!["nextest", "run", "--workspace", "--all-features"];
     if release {
         args.push("--release");
@@ -202,13 +204,12 @@ fn run_tests(release: bool, include_ignored: bool) -> Result<(), String> {
     if include_ignored {
         args.extend(["--run-ignored", "all"]);
     }
+    args.extend(excludes.iter().map(String::as_str));
     run("cargo", &args, &[])?;
     if workspace_has_library()? {
-        run(
-            "cargo",
-            &["test", "--doc", "--workspace", "--all-features"],
-            &[],
-        )
+        let mut doc_args = vec!["test", "--doc", "--workspace", "--all-features"];
+        doc_args.extend(excludes.iter().map(String::as_str));
+        run("cargo", &doc_args, &[])
     } else {
         // `cargo test --doc` fails outright on a workspace with no library target.
         println!("no library targets yet: skipping doctests");
@@ -282,19 +283,13 @@ fn execute(command: &Command) -> Result<(), String> {
             }
             run("cargo", &args, &[])
         }
-        Command::Clippy => run(
-            "cargo",
-            &[
-                "clippy",
-                "--workspace",
-                "--all-targets",
-                "--all-features",
-                "--",
-                "-D",
-                "warnings",
-            ],
-            &[],
-        ),
+        Command::Clippy => {
+            let excludes = targets::host_excludes(targets::CORE_CRATES);
+            let mut args = vec!["clippy", "--workspace", "--all-targets", "--all-features"];
+            args.extend(excludes.iter().map(String::as_str));
+            args.extend(["--", "-D", "warnings"]);
+            run("cargo", &args, &[])
+        }
         Command::Test {
             release,
             include_ignored,

@@ -20,7 +20,7 @@ Choices the spec leaves to implementation:
 
 ### Step 1: crate-to-triple table; host clippy, test and doc exclusion (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/targets.rs` (new), `xtask/src/main.rs`
 - **Test first:** unit tests in `targets.rs`: with a fake table holding one `no_main` and one library crate, `host_excludes(&table)` returns exactly `["--exclude", "<the no_main one>"]`; a table with no `no_main` crate returns none. Run with `cargo nextest run -p xtask --no-fail-fast targets` and see them fail (the module does not exist), then fail for the right reason with a stub returning `[]` (xtask-6: the mutation is dropping the `no_main` flag).
 - **Change:** the table with the four crates (`kernel-image` is the only `no_main`; triples `x86_64-unknown-none`, `aarch64-unknown-none-softfloat`, `riscv64imac-unknown-none-elf`); `Clippy` and `run_tests` add the exclusion arguments from it. Cargo only warns for an `--exclude` that matches nothing, so this lands before the crates; confirm the warning is not an error and say so in the report.
