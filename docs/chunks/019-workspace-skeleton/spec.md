@@ -80,6 +80,7 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 - **019-R6** `cargo xtask deny` MUST run both invocations of §4.4 with `--locked` and MUST fail when `kernel` is a dependency of a crate other than `hw` and `kernel-image`, or `hw` of one other than `kernel-image`.
 - **019-R7** `cargo xtask deny` MUST fail when a workspace member is not listed in `deny-core.toml`, and when a core crate depends on an external crate not listed there, and MUST pass with the four crates listed.
 - **019-R8** The chunk MUST run the four items of ADR 0011's unverified list ([E.4](../../research/external-crates/e-fit.md#e4-what-111-must-do) item 4, [E.7](../../research/external-crates/e-fit.md#e7-unverified-in-this-part)) and record each result in `log.md` with the commit it ran on. If the second file's shape fails on this tree, or a `wrappers` ban does not fail a wrong edge on this virtual root (ADR 0010 decision 3's unverified point), the chunk MUST stop and ask: a fallback is a check the spec does not name.
+- **019-R10** `clippy.toml` MUST set `check-private-items = true` *(maintainer)*, so that a private `unsafe fn` without a `# Safety` section fails `cargo xtask clippy` in `hw` and `kernel-image`.
 - **019-R9** `check-docs` MUST require a README in `crates` and in each crate directory. The documents of §6 "Documentation" MUST be updated, and no document may still describe the layout as undecided.
 
 ## 6. Cross-cutting concerns
@@ -93,8 +94,8 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 - **Hardware and specification assumptions:** none beyond the three bare-metal targets, which ship with Rust 1.100.0. That CI's `rustup show` installs the new triples from the toolchain file is unverified until the pull request's CI run (note G.8).
 - **Testing level:** host unit tests for `xtask` (each check has a test where the mistake is made and the check fails, xtask-6); `deny` tests on scratch copies; builds for the three triples. No QEMU.
 - **Performance:** n/a. One extra clippy run per triple adds CI time; the log records it.
-- **Documentation:** `crates/README.md` and four crate READMEs; `xtask/README.md` (the `check-unsafe` row, the table, the `deny` change); `docs/README.md` and `CONTRIBUTING.md` for the new check; `CHANGELOG.md`; an annotation on ADR 0006 decisions 2 and 15 (the inheritance check chosen; the first item built) and on ADR 0010's open table (disk layout and table place settled), found by `git grep` over all text files (docs-5, docs-8).
-- **Policy changes:** a new CI-enforced check, `check-unsafe`; `check-docs` requires READMEs for `crates/**`; `cargo xtask deny` runs `--locked` and a second file. Both are named here, so they are not a stop-and-ask.
+- **Documentation:** `crates/README.md` and four crate READMEs; `xtask/README.md` (the `check-unsafe` row, the table, the `deny` change); `docs/README.md` and `CONTRIBUTING.md` for the new check; `CHANGELOG.md`; an annotation on ADR 0006 decisions 2, 3 and 15 (the inheritance check chosen; `check-private-items` set; the first item built) and on ADR 0010's open table (disk layout and table place settled), found by `git grep` over all text files (docs-5, docs-8).
+- **Policy changes:** a new CI-enforced check, `check-unsafe`; `check-docs` requires READMEs for `crates/**`; `cargo xtask deny` runs `--locked` and a second file; `clippy.toml` sets `check-private-items`, which settles ADR 0006 decision 3's open point. Each is named here, so they are not a stop-and-ask.
 
 ## 7. Alternatives considered
 
@@ -114,6 +115,7 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 | 019-R6 | ignored tests (run by `ci`'s `--include-ignored` run), each on a copy of the workspace in `$TMPDIR`: add a crate that depends on `kernel` (and one on `hw`), regenerate `Cargo.lock` in the copy offline, run `cargo deny --locked check bans` with the root file, and assert a non-zero exit and the `banned` diagnostic naming the ban, so that a stale lock or a licence finding cannot satisfy it; the same copy without the added crate passes. A unit test checks the arguments `cargo xtask deny` builds: both invocations, each with `--locked` |
 | 019-R7 | the same shape with the second file and `check bans`: an unlisted member, and an unlisted external crate (a path dependency outside the workspace, so no network and no registry), each asserting the `not-allowed` diagnostic; the listed four pass |
 | 019-R8 | log entries with commit hashes: build script in a member, an edge between members under `allow-workspace = false`, `wrappers` on this virtual root, `xtask` excluded with a dev-dependency present |
+| 019-R10 | a negative case on a scratch copy: a private `unsafe fn` with no `# Safety` section inside an allowed module of `hw`, `cargo clippy -p hw` fails with `missing_safety_doc`; the same function with the section passes. The error text goes in `log.md` (spikes-5) |
 | 019-R9 | `cargo xtask check-docs`; `git grep -n` of the phrases the layout ADRs use for "undecided", over `docs/` and `CONTRIBUTING.md` after the new files are staged (specs-8) |
 
 ## 9. Done when
