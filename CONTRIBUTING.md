@@ -30,7 +30,7 @@ The project is dual-licensed `MIT OR Apache-2.0`. Unless you state otherwise, a 
 
 - **Do not copy code from other projects**, including other kernels and OS crates. Study designs, papers, manuals and talks, and cite them. Reading another project's source to understand its behaviour is fine; transcribing it is not.
 - **AI conversations are sources of ideas, never of code.** Code an AI model produced in a research conversation is not pasted in.
-- A new dependency must pass `cargo xtask deny` (allowed licences, no unknown registries or git sources).
+- A new dependency must pass `cargo xtask deny` (allowed licences, no unknown registries or git sources); in a core or guest crate it also needs a row in [docs/dependencies.md](docs/dependencies.md) ([ADR 0011](docs/adr/0011-external-crate-dependencies.md)).
 - If you used an AI assistant, say so in the pull request.
 
 ## Setting up

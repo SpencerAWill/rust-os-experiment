@@ -1,8 +1,8 @@
 # Dependencies from outside the workspace: D. The rule
 
-Status: Draft (2026-12-14). A part of [the external-crates note](README.md).
+Status: Reference: not a decision (2026-12-14). A part of [the external-crates note](README.md); the decision is [ADR 0011](../../adr/0011-external-crate-dependencies.md).
 
-This part applies the decision criteria to each crate of part B, then proposes the rule: the admission criteria, the columns of `docs/dependencies.md`, the `deny.toml` shape and who applies it, how a dependency's `unsafe` is counted, how build-time code and dev-dependencies are treated, pinning and version bumps, `abi`, and what the rule leaves alone. Parts A to C are the evidence. "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14. The design is *reasoning* throughout unless a sentence cites a measurement. What the maintainer has to choose is listed as open in D.11.
+This part applies the decision criteria to each crate of part B, then proposes the rule: the admission criteria, the columns of `docs/dependencies.md`, the `deny.toml` shape and who applies it, how a dependency's `unsafe` is counted, how build-time code and dev-dependencies are treated, pinning and version bumps, `abi`, and what the rule leaves alone. Parts A to C are the evidence. "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14. The design is *reasoning* throughout unless a sentence cites a measurement. The points it left to the maintainer are marked open below; D.11 records how they were settled.
 
 **The shape the maintainer fixed** (2026-12-14), which this part fills in rather than reopens:
 
@@ -199,11 +199,13 @@ The rule is ADR 0011's. The evidence is `docs/dependencies.md`. The enforced lis
 - **It does not vendor code or adopt `cargo vet`** (D.8).
 - **It does not verify a published `.crate` against its repository.** Part B compared each download with the index checksum only ([B.1](b-candidates.md#b1-what-was-examined)).
 
-## D.11 Open points for the maintainer
+## D.11 Points the maintainer settled
 
-1. **The empty allow list.** Use `allow-workspace = false` with the members listed by name, so the list is never empty (measured, D.5), or accept that the check is inactive until the first admission (measured, D.5). #111 runs the chosen shape together with D.5's other settings first.
-2. **The version pin.** Whether allow entries pin the exact version (D.8).
-3. **The row check.** Whether a check that the allow entries, the rows and `Cargo.lock` agree is built, and by which chunk: way (b) or a `check-docs` rule (D.3, D.4).
-4. **`unsafe`-bearing crates and `wrappers`.** Whether such crates are limited to crates already allowed `unsafe`, and whether a root-file `wrappers` ban enforces that and D.9. Its effect on `xtask spike check` is unmeasured (D.6, D.9).
-5. **`review-security` and rows.** Whether `review-security` reviews new and bumped rows (D.6).
-6. **Vendoring and `cargo vet`.** When to revisit them, for example at a set number of rows (D.8).
+The proposal left six points to the maintainer. All six were settled on 2026-12-14 (log "D.11 settled by the maintainer"), and [ADR 0011](../../adr/0011-external-crate-dependencies.md) records the answers. The sentences above that say "open (D.11)" are what was asked; this section and the ADR are what was decided.
+
+1. **The empty allow list** (D.5): the core and guest members are listed by name in `allow`, with `allow-workspace = false`, so the list is never empty and a new member fails until it is listed (ADR 0011 decision 4). #111 runs this shape with D.5's other settings first, and stops and asks if it fails (decision 5).
+2. **The version pin** (D.8): allow entries pin the exact version, `"<crate>@=<version>"` (decision 8).
+3. **The row check** (D.3, D.4): a check that the allow entries, the rows and `Cargo.lock` agree is to be built; ADR 0011's Consequences make it a follow-up issue, built at the latest by the first chunk that admits a crate. Until then review catches a missing or stale row.
+4. **`unsafe`-bearing crates and `wrappers`** (D.6, D.9): a crate whose compiled code has `unsafe` may be a dependency only of crates already allowed `unsafe` (decision 6(e)). Review enforces it until the first chunk that admits such a crate adds a `wrappers` ban in the root file and measures its effect on `xtask spike check`.
+5. **`review-security` and rows** (D.6): new and bumped rows are to be reviewed by `review-security`; the change to that agent is a follow-up issue, like point 3 (Consequences).
+6. **Vendoring and `cargo vet`** (D.8): left open, to be revisited when the list grows to a size the maintainer names (Alternatives rejected; Consequences).

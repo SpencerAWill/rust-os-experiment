@@ -104,4 +104,6 @@ A research chunk: one `researcher` step per part of the note, then the table doc
 
 ## 5. Deviations
 
-None yet.
+- Spec §4.1 attributed the audit constraint to ADR 0003; it is ADR 0010's. Amended in the spec (review round 1).
+- The maintainer's D.11 choices (log, 2026-12-14) go beyond spec §2 and §5: allowlist members listed by name with `allow-workspace = false`, exact-version pins, and crates with `unsafe` only as dependencies of `hw`, `kernel-image`, `guest-rt` and `loader`. They are ADR 0011 decisions 4, 6(e) and 8.
+- The allowlist is a second `deny.toml`, not an entry in the root one as spec §2 wording suggests; ADR 0011 decision 4 is the authority. The diff is about 1240 lines against the spec's estimate of about 700.

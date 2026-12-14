@@ -1,6 +1,6 @@
 # Dependencies from outside the workspace: C. Mechanism
 
-Status: Draft (2026-12-14). A part of [the external-crates note](README.md).
+Status: Reference: not a decision (2026-12-14). A part of [the external-crates note](README.md); the decision is [ADR 0011](../../adr/0011-external-crate-dependencies.md).
 
 What `cargo deny` can enforce for a crate allowlist on a workspace shaped like this one, what rustc's lints reach in a dependency, what `--locked` gives, and what runs at build time. Every measured claim was run on a scratch workspace outside the repository and names its `log.md` entry; documentation is quoted as served on 2026-12-14 and, where behaviour matters, measured as well.
 
@@ -22,7 +22,7 @@ What `cargo deny` can enforce for a crate allowlist on a workspace shaped like t
 
 ## C.3 Limiting the allowlist to the core and guest crates
 
-One invocation with one `deny.toml` cannot do both things the rule needs ([spec §2](../../chunks/018-kernel-external-crates/spec.md#2-goals-and-non-goals)): allowlist the core and guest crates, and keep `xtask`'s dependencies under the licence, source and advisory checks. Excluding `xtask` in the file removes its tree from all four checks; not excluding it puts its tree under the allowlist (log "RESULT Part C scope"). Three ways were measured; all keep `xtask` a workspace member, so all keep ADR 0010's layout. Moving `xtask` out of the workspace was not needed.
+One invocation with one `deny.toml` cannot do both things the rule needs: allowlist the core and guest crates, and keep `xtask`'s dependencies under the licence, source and advisory checks. Excluding `xtask` in the file removes its tree from all four checks; not excluding it puts its tree under the allowlist (log "RESULT Part C scope"). Three ways were measured; all keep `xtask` a workspace member, so all keep ADR 0010's layout. Moving `xtask` out of the workspace was not needed.
 
 | Way | How | Measured | Effect on the rest |
 |---|---|---|---|

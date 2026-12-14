@@ -1,6 +1,6 @@
 # ADR 0011: Crates from outside the workspace in core and guest code
 
-Status: Accepted (2026-12-14), in [chunk 018](../chunks/018-kernel-external-crates/spec.md) ([#109](https://github.com/SpencerAWill/rust-os-experiment/issues/109)). Evidence: [external-crates/](../research/external-crates/README.md) ("the note" below, parts A to E). The table it creates is [`docs/dependencies.md`](../dependencies.md). It settles what [ADR 0001](0001-licence-and-originality.md), [ADR 0006](0006-test-strategy-and-unsafe-policy.md) and [ADR 0010](0010-crate-and-workspace-layout.md) left open and changes no decision of ADRs 0003 to 0010.
+Status: Accepted (2026-12-14), in [chunk 018](../chunks/018-kernel-external-crates/spec.md) ([#109](https://github.com/SpencerAWill/rust-os-experiment/issues/109)). Evidence: [external-crates/](../research/external-crates/README.md) ("the note" below, parts A to E). The table it creates is [`docs/dependencies.md`](../dependencies.md). It settles what [ADR 0001](0001-licence-and-originality.md), [ADR 0006](0006-test-strategy-and-unsafe-policy.md) and [ADR 0010](0010-crate-and-workspace-layout.md) left open; it changes no other decision of ADRs 0003 to 0010, and replaces ADR 0006's interim ban on new dependencies and ADR 0010's assumption 9.
 
 ## In plain words
 
@@ -35,10 +35,11 @@ The rule rules out no reference scenario and no role-2 goal ([E.2](../research/e
 
 ## Alternatives rejected
 
-- **No external crate, ever** (Tock's core): keeps the audit smallest but forces a hand-written driver for every device; the note prices the serial drivers at about six byte writes each, so the default already gives this where it is cheap ([B.12](../research/external-crates/b-candidates.md#b12-writing-the-serial-drivers-ourselves)).
-- **Open, reviewed at the pull request** (Hermit, Redox): nothing lists what the core trusts, so the audit cannot be bounded ([A.2](../research/external-crates/a-practice.md#a2-each-projects-rule)).
+- **No external crate, ever** (Tock's core allows only named Tock-maintained crates and vendored code, so this goes further): keeps the audit smallest but forces a hand-written driver for every device; the note prices the two serial drivers at about 100 to 140 lines in all, under a dozen `unsafe` blocks, so the default already gives this where it is cheap ([B.12](../research/external-crates/b-candidates.md#b12-writing-the-serial-drivers-ourselves)).
+- **Open, reviewed at the pull request** (Hermit, Redox: no written rule): nothing lists what the core trusts, so such a rule would cost the audit more ([A.2](../research/external-crates/a-practice.md#a2-each-projects-rule)).
 - **Allowlist in the root `deny.toml`**: disables the `wrappers` bans and fails the spike check on a spike's dependency (measured, [C.2](../research/external-crates/c-mechanism.md#c2-the-five-questions)).
-- **An `xtask` check over `cargo metadata` instead of a second file**: new code with its own tests, and the scope hides in a command line; kept for the row check below.
+- **Two `cargo deny` runs with the scope on `xtask`'s command line** (measured, [C.3](../research/external-crates/c-mechanism.md), [D.5](../research/external-crates/d-rule.md)): the scope hides in a command line, and the spike check must drop `bans`.
+- **An `xtask` check over `cargo metadata` instead of a second file**: does the same in code but is new code with its own tests; kept for the row check (Consequences).
 - **Moving `xtask` out of the workspace**: would change ADR 0010; not needed.
 - **Vendoring or `cargo vet`**: not needed with no crate admitted; revisit when the list reaches a size the maintainer names.
 

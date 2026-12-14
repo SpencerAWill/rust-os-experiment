@@ -42,7 +42,7 @@ The question: may the core's and the guests' crates depend on crates from outsid
 
 ### 4.1 Inherited constraints
 
-ADR 0001: dependencies are allowed when their licence is on `deny.toml`'s list; copyleft is rejected; no code is copied from other projects, and using a crate as a dependency is not copying. ADR 0005: stable Rust, the prebuilt `core`, no `build-std`, no nightly feature; Limine on x86_64. ADR 0006: `unsafe` only in named modules; `forbid` or `deny` per crate. ADR 0010: the layout assumes no external crate and says one would land as a `[workspace.dependencies]` entry used by the one crate that needs it, under `cargo xtask deny` ([B.3](../../research/crate-layout/b-units.md#b3-the-crates-one-row-each)). ADR 0003: S1 to S4 and role 2 (an auditable core).
+ADR 0001: dependencies are allowed when their licence is on `deny.toml`'s list; copyleft is rejected; no code is copied from other projects, and using a crate as a dependency is not copying. ADR 0005: stable Rust, the prebuilt `core`, no `build-std`, no nightly feature; Limine on x86_64. ADR 0006: `unsafe` only in named modules; `forbid` or `deny` per crate. ADR 0010: the layout assumes no external crate and says one would land as a `[workspace.dependencies]` entry used by the one crate that needs it, under `cargo xtask deny` ([B.3](../../research/crate-layout/b-units.md#b3-the-crates-one-row-each)). ADR 0003: S1 to S4 and role 2. *Amended in review:* ADR 0003's role 2 has no audit wording; the auditable-core constraint is ADR 0010's ([e-fit.md](../../research/external-crates/e-fit.md), log entry of 2026-12-14 on role 2).
 
 ### 4.2 The note: `docs/research/external-crates/` (README index, one file per part)
 

@@ -1,8 +1,8 @@
 # Dependencies from outside the workspace: B. Candidates
 
-Status: Draft (2026-12-14). A part of [the external-crates note](README.md).
+Status: Reference: not a decision (2026-12-14). A part of [the external-crates note](README.md); the decision is [ADR 0011](../../adr/0011-external-crate-dependencies.md).
 
-Each crate the boot path and M2's first chunks (#111 to #115) might use, read at a pinned version from crates.io and measured here: licence, `unsafe` surface, architectures, MSRV, transitive dependencies, build-time code, maintenance, a verdict, and what writing the equivalent ourselves would involve. This file covers `limine`, `bitflags` and `spin` (B.1 to B.5) and the serial-port crates (B.6 to B.11). Crate text was read as data; no code from the crates is reproduced ([ADR 0001](../../adr/0001-licence-and-originality.md)). "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14.
+Each crate the boot path and M2's first chunks (#111 to #115) might use, read at a pinned version from crates.io and measured here: licence, `unsafe` surface, architectures, MSRV, transitive dependencies, build-time code, maintenance, a verdict, and what writing the equivalent ourselves would involve. This file covers `limine`, `bitflags` and `spin` (B.1 to B.5) the serial-port crates (B.6 to B.11), and writing the serial drivers ourselves (B.12). Crate text was read as data; no code from the crates is reproduced ([ADR 0001](../../adr/0001-licence-and-originality.md)). "(log ...)" names an entry in [this chunk's log](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14.
 
 ## B.1 What was examined
 
@@ -77,7 +77,7 @@ Sources for each row are in the crate's section below.
 
 - **`Mutex::lock`** on `riscv64gc` and `riscv64imac`: an `amoor.w.aq` (Zaamo) and a `pause` while waiting. An AMO needs no loop (ADR 0008, Context).
 - **`Once`'s `compare_exchange`** on a byte: an LR/SC loop on the containing word, `lr.w.aq`, `and`, a forward branch out, `xor`, `and`, `xor`, `sc.w`, a backward branch. The manual's constrained loop allows at most 16 instructions, only base-ISA instructions between LR and SC excluding "loads, stores, backward jumps, taken backward branches, JALR, FENCE, and SYSTEM instructions", and needs "a memory region with the LR/SC eventuality property" (`riscv-isa-manual` 20261127, Vol. I §5.2.1). *Reasoning:* the emitted loop meets the instruction rules; whether the memory region has the eventuality property is the platform's to state, as ADR 0008 leaves the PMA question open, and it applies equally to our own code.
-- **`pause`** is "a HINT"; it "is encoded as a FENCE instruction with pred=W, succ=0" (`riscv-isa-manual` 20261127, Vol. I §4.19), so a hart without Zihintpause executes it as a fence. It lies outside the LR/SC sequences above.
+- **`pause`** is "a HINT"; it "is encoded as a FENCE instruction with pred=W, succ=0" (`riscv-isa-manual` 20261127, Vol. I §4.19); "Because the successor set is null, however, PAUSE does not mandate any particular memory ordering—hence, it truly is a HINT" (same section). It lies outside the LR/SC sequences above.
 
 ADR 0008 requires the A extension (Zaamo and Zalrsc) on riscv64, so both shapes are within the minimum. On aarch64 the same calls emit `ldaxrb` / `stxrb` loops, and on x86_64 `lock cmpxchgb` (log "RESULT Part B spin on riscv64").
 

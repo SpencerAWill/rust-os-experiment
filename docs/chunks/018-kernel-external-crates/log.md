@@ -110,6 +110,12 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 lesson? a member's own build script (for example one passing a linker script) meets an empty `allow-build-scripts` in the allowlist file; whether `cargo deny` applies that list to workspace members was not run, so check the members' own build-time code when an allowlist setting is meant for dependencies.
 - 2026-12-14 decision D.11 settled by the maintainer (recommended options): (1) members listed by name, `allow-workspace = false`; (2) allow entries pin the exact version; (4) `unsafe`-bearing crates only for crates already allowed `unsafe`, enforced by a `wrappers` ban in the first chunk that admits one; (3) and (5) ADR 0011 commits to a row check and to `review-security` reviewing rows, as follow-up issues; (6) vendoring and `cargo vet` stay an open note with a trigger
 
+- 2026-12-14 done review fixes in `docs/research/external-crates/`: status lines of the README and parts A to E set to "Reference: not a decision (2026-12-14) ... the decision is ADR 0011" (the format of the crate-layout and other decided notes; "Complete" is not in docs/README.md's status list); D.11 rewritten as "Points the maintainer settled" with the answers and ADR 0011 decisions, d-rule.md intro and e-fit.md E.1 link updated to the new anchor; b-candidates.md intro names B.12; `pause` sentence now quotes §4.19 ("does not mandate any particular memory ordering"); a-practice.md A.3 Tools row says Hermit CI checks bans, licences and sources at defaults, advisories allowed to fail; c-mechanism.md C.3 spec §2 link dropped (the two needs were already stated inline); e-fit.md and README link #111 to its issue; e-fit.md line 78 already in backticks. `cargo xtask check-docs` 0 problems; `typos docs/research/external-crates` clean; no "Draft" left.
+
+- 2026-12-14 done review round 1 (research chunk: simplify skipped; review-code, review-security, review-conditional n/a: no spike code, no interface or concurrency design; no trial replay: the diff touches no skill and no trial's `**Reads:**` path). review-spec (.claude/agents/review-spec.md): R1 to R8 and R10 met, R9's PR half waits for the PR, 4 should-fix, 2 nit. review-docs (.claude/agents/review-docs.md): 4 should-fix, 3 nit. review-sources (.claude/agents/review-sources.md): 4 should-fix, 3 nit; quotes, `unsafe` counts and licences re-checked against sources and matched. No blockers.
+- 2026-12-14 decision triage round 1: every should-fix and nit fixed, none left open. Note fixes by a researcher (stale Draft statuses, D.11 recorded as settled, B.12 in the intro, Hermit bans, the PAUSE quote, spec links); ADR 0011 (status line, the six-byte-writes figure, Tock and Hermit/Redox attributions, the two-run alternative), `docs/dependencies.md`, `docs/README.md`, CONTRIBUTING.md and the spec §4.1 amendment and plan Deviations by the main session. Not changed: the review-security entry in CONTRIBUTING.md and `.claude/agents/review-security.md` (ADR 0011 leaves the row check to a follow-up issue, opened at close-out); e-fit's "open" wording stays as written before the decision, with a note at E.6.
+- 2026-12-14 lesson? three reviewers independently found the note's Draft status and open D.11 left stale after the ADR was accepted: docs-8 names the README status but a part's own status line and an "open points" section also go stale; the ADR's "Alternatives rejected" bullets also drifted from the note (a figure shortened, a drawback moved to the wrong option). Candidate for stage 6: widen docs-8 and add an ADR-versus-note check.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
@@ -118,10 +124,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 [rounds]
 code = 0
 security = 0
-docs = 0
-spec = 0
+docs = 1
+spec = 1
 conditional = 0
-sources = 0
+sources = 1
 trial_replay = 0
 
 [findings.code]
@@ -136,13 +142,13 @@ nit = 0
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 3
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 2
 
 [findings.conditional]
 blocker = 0
@@ -151,8 +157,8 @@ nit = 0
 
 [findings.sources]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 3
 
 [findings.trial_replay]
 blocker = 0
@@ -160,8 +166,8 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 5
+ids = ["docs-3", "docs-5", "docs-8", "specs-6", "specs-7"]
 
 [simplify]
 files = 0
