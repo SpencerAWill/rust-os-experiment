@@ -19,7 +19,7 @@ The question: may the core's and the guests' crates depend on crates from outsid
 
 **Goals**
 
-- Decide the **rule**: default no external crate in a core or guest crate; a standing allowlist where each admitted crate is one row of ADR 0011's table (evidence) plus a `deny.toml` entry, added by the chunk that needs it, with no ADR amendment. Maintainer's decision (2026-12-14).
+- Decide the **rule**: default no external crate in a core or guest crate; a standing allowlist where each admitted crate is one row of a living document, `docs/dependencies.md` (the evidence), plus a `deny.toml` entry that links to its row, added by the chunk that needs it, with no ADR amendment. ADR 0011 holds the rule and the criteria and stays unchanged once accepted, as [docs/adr/README.md](../../adr/README.md) requires. Maintainer's decisions (2026-12-14).
 - Decide the **admission criteria** a row must meet: licence, `unsafe` surface, `no_std` support on all three architectures, maintenance state, transitive dependencies, build scripts and procedural macros, and the cost of writing it ourselves.
 - Survey a **narrow candidate set** (maintainer's decision, 2026-12-14): `limine`, `bitflags`, `spin`, and the serial-port crates #112 to #114 would need: a 16550 UART (riscv64 `virt`, and x86_64's COM1 by port I/O) and a PL011 (aarch64). Issues #112 and #114 name the UART crate and the Limine crate as the questions this chunk answers. The panic handler, the boot tests and `xtask`'s work (#111, #115) need no external crate in a core crate. For each candidate: admitted for M2, rejected, or left to the chunk that needs it. *(Main session's reading of the issues; a crate the note finds the same chunks would need is added.)*
 - Decide the **`deny.toml` shape**, measured: how an allowlist of crates and per-crate `wrappers` behave on this workspace's virtual root, and what `cargo xtask deny` must do for the host tools (`xtask`, spikes) that keep their own dependencies.
@@ -62,7 +62,7 @@ The ADR chooses by these, in order: (1) fits ADR 0003's goals and S1 to S4, losi
 
 ### 4.4 ADR 0011
 
-Contains: the rule; the admission criteria; the table of admitted crates (empty or with M2's rows, as the note finds); the `deny.toml` shape and who applies it; the treatment of a dependency's `unsafe`; pinning and updates; the effect on S1 to S4 and role 2; alternatives rejected with reasons; and what stays open. Status `Accepted` in the same pull request; listed in `docs/adr/README.md`. ADRs 0001, 0006 and 0010 each get one annotation line.
+Contains: the rule; the admission criteria; the table's columns and where it lives (`docs/dependencies.md`), and who adds a row and how it is checked against `deny.toml`; the `deny.toml` shape and who applies it; the treatment of a dependency's `unsafe`; pinning and updates; the effect on S1 to S4 and role 2; alternatives rejected with reasons; and what stays open. Status `Accepted` in the same pull request; listed in `docs/adr/README.md`. ADRs 0001, 0006 and 0010 each get one annotation line.
 
 ## 5. Requirements
 
@@ -70,7 +70,7 @@ Contains: the rule; the admission criteria; the table of admitted crates (empty 
 - **018-R2** Part B MUST list `limine`, `bitflags` and `spin` and each crate #111 to #115 would need, naming for each the version examined, its licence against `deny.toml`'s allowed list, the number of `unsafe` blocks and functions counted by a logged command, support for each of the three architectures, and a verdict (admitted for M2, rejected, left to a named chunk) with the reason.
 - **018-R3** Part B MUST give, for each admitted or rejected candidate, what writing the equivalent ourselves would involve, as reasoning labelled as such, never as copied code.
 - **018-R4** Part C MUST report, from runs on a scratch workspace with a virtual root, whether `cargo deny` enforces a crate allowlist and `wrappers` there, and whether `xtask`'s and the spikes' dependencies can be exempted; a claim not run is marked unverified. If `cargo deny` alone cannot limit the allowlist to the core and guest crates while `xtask` stays a workspace member, the note picks a fallback that leaves ADR 0010's layout as it is (a second `deny.toml` for the package sets, or an `xtask` check over `cargo metadata`) and the ADR assigns it to #111; moving `xtask` out of the workspace changes ADR 0010, so the researcher stops and asks.
-- **018-R5** ADR 0011 MUST state the rule, the admission criteria, the table's columns and its first rows (or that it has none), the `deny.toml` shape, and which crates the rule covers and which it does not.
+- **018-R5** ADR 0011 MUST state the rule, the admission criteria, the table's columns and its place, the `deny.toml` shape, and which crates the rule covers and which it does not. `docs/dependencies.md` MUST exist with a status line, the columns, and a row for each crate the note admits for M2 (or say it has none).
 - **018-R6** ADR 0011 MUST say how a dependency's `unsafe` is counted against ADR 0006 and role 2's audit, and how build scripts and procedural macros are treated.
 - **018-R7** ADR 0011 MUST assess S1 to S4 and role 2, be `Accepted` in the same pull request and be listed in `docs/adr/README.md`.
 - **018-R8** ADRs 0001, 0006 and 0010 MUST each change only by one annotation line; the layout note's G.7 row and `docs/research/README.md` MUST say what was settled.
@@ -88,13 +88,14 @@ Contains: the rule; the admission criteria; the table of admitted crates (empty 
 - **Hardware and specification assumptions:** the Limine protocol version at the commit ADR 0005's note read; each crate's architecture support is checked against its source at the pinned version, not by analogy.
 - **Testing level:** documents only; part C's runs are on a scratch workspace and logged.
 - **Performance:** n/a.
-- **Documentation:** the note, ADR 0011, the index and annotation edits above.
+- **Documentation:** the note, ADR 0011, `docs/dependencies.md`, the index and annotation edits above.
 - **Policy changes:** none to CI-enforced policy; ADR 0011 describes a `deny.toml` shape a later chunk applies.
 
 ## 7. Alternatives considered
 
 - **No external crate, ever.** Smallest trusted base, but M2 would hand-write the Limine request structures, bitflags and a lock; the note prices each. Not chosen as the default's absolute form; the default is no, with a cheap exit.
 - **Open, with criteria and review at the pull request.** No list to maintain, but a new dependency is invisible to CI and the list of what the core trusts is not in one place. Rejected (maintainer's decision, 2026-12-14).
+- **The table inside ADR 0011.** One document, but every row edits an accepted ADR, against the ADR convention. Rejected (maintainer's decision, 2026-12-14), as was keeping evidence only in `deny.toml` comments.
 - **Default no, each crate by ADR amendment.** The strongest record, but the process outweighs a `bitflags`-sized crate. Rejected (same).
 - **Wider survey, through M3.** More evidence now, much of it for chunks not yet specified. Rejected (maintainer's decision).
 
@@ -111,6 +112,7 @@ Contains: the rule; the admission criteria; the table of admitted crates (empty 
 ## 9. Done when
 
 - [ ] The note, parts A to E, is in `docs/research/external-crates/`.
+- [ ] `docs/dependencies.md` exists with its columns and M2's rows (or none).
 - [ ] ADR 0011 is `Accepted` and listed; ADRs 0001, 0006 and 0010 have their one annotation line.
 - [ ] The layout note's G.7 row and `docs/research/README.md` say what was settled.
 - [ ] #111 has the follow-up or link R9 names.
