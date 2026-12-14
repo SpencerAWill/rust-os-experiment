@@ -3,7 +3,7 @@
 - **Status:** Draft (2026-12-14)
 - **Kind:** research · **Milestone:** M2 (boot skeleton) · **Depends on:** chunk 017 (#8, merged) · **Decides:** ADR 0011 (dependencies from outside the workspace)
 - **Issue:** #109
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
+- **Estimated size:** about 700 changed lines of documents (note about 500, ADR about 120, edits to existing documents about 80); no code
 
 Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
 
@@ -21,16 +21,20 @@ The question: may the core's and the guests' crates depend on crates from outsid
 
 - Decide the **rule**: default no external crate in a core or guest crate; a standing allowlist where each admitted crate is one row of ADR 0011's table (evidence) plus a `deny.toml` entry, added by the chunk that needs it, with no ADR amendment. Maintainer's decision (2026-12-14).
 - Decide the **admission criteria** a row must meet: licence, `unsafe` surface, `no_std` support on all three architectures, maintenance state, transitive dependencies, build scripts and procedural macros, and the cost of writing it ourselves.
-- Survey a **narrow candidate set** (maintainer's decision, 2026-12-14): `limine`, `bitflags`, `spin`, and what #111 to #115 need for boot, serial output, the panic handler and headless boot tests. For each: admitted for M2, rejected, or left to the chunk that needs it.
+- Survey a **narrow candidate set** (maintainer's decision, 2026-12-14): `limine`, `bitflags`, `spin`, and the serial-port crates #112 to #114 would need: a 16550 UART (riscv64 `virt`, and x86_64's COM1 by port I/O) and a PL011 (aarch64). Issues #112 and #114 name the UART crate and the Limine crate as the questions this chunk answers. The panic handler, the boot tests and `xtask`'s work (#111, #115) need no external crate in a core crate. For each candidate: admitted for M2, rejected, or left to the chunk that needs it. *(Main session's reading of the issues; a crate the note finds the same chunks would need is added.)*
 - Decide the **`deny.toml` shape**, measured: how an allowlist of crates and per-crate `wrappers` behave on this workspace's virtual root, and what `cargo xtask deny` must do for the host tools (`xtask`, spikes) that keep their own dependencies.
 - Decide how a **dependency's `unsafe`** relates to [ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md)'s rule that `unsafe` lives only in named modules (a dependency is outside the crate's lints), and what role 2's audit counts.
+- Decide **which dependencies the rule covers**: normal and build dependencies of the core, `guest-rt`, the guests and the fallback loader are covered. *(Main session's call)* Dev-dependencies, which only host tests build (ADR 0006's `loom` and Shuttle), are outside the allowlist and stay under today's licence, source and advisory checks; the ADR says how they are kept out of bare-metal builds, and part C checks whether `cargo deny` can exclude them from the allowlist.
+- Decide **architecture support**: a crate that is architecture-specific by design (`limine` on x86_64, a PL011) is checked on every architecture it is used on, not on all three; a crate meant for more than one is checked on each. *(Main session's call)* A target-specific dependency table gates it, as ADR 0010's architecture gate does ([interfaces-6](../../lessons/interfaces.md)).
 - Decide **pinning and updates**: `Cargo.lock` committed, `--locked` in CI, how a version bump is reviewed.
 
 **Non-goals**
 
+- Per-architecture register crates (`x86_64`, `aarch64-cpu`, `riscv`) and a devicetree parser: M2's entry stubs are `global_asm!` and the devicetree parser is `kernel`'s own code ([B.3](../../research/crate-layout/b-units.md#b3-the-crates-one-row-each)); they are checked against the rule when a chunk asks for one.
 - Candidates for M3 and later (allocators, `virtio-drivers`, page-table or capability crates): checked against the rule when their chunk arises. *(Maintainer's decision, 2026-12-14.)*
 - Host tools: `xtask` and `spikes/` keep their own dependencies under today's `deny.toml` licence, source and advisory checks. The rule covers the core, `guest-rt`, the guests and the fallback loader.
 - No code, no change to `deny.toml`, `Cargo.toml` or `xtask/`. *(Main session's call)* ADR 0011 gives the shape; the first chunk that admits a crate (#111 or later) applies it, since no external crate is in the workspace yet and a list with nothing on it cannot be tested on the real tree.
+- Guests that are third-party microkernels or library OSes: M4's chunk decides, with its own ADR, since ADR 0001 forbids copied code and a guest brought in whole is not a crate dependency. *(Main session's call)* Guest crates written here share the core's rule.
 - No vendoring or `cargo vet` adoption beyond saying whether the note finds either necessary for the rule.
 - No change to ADRs 0001, 0006 and 0010 beyond one annotation line each pointing to ADR 0011.
 
@@ -65,12 +69,12 @@ Contains: the rule; the admission criteria; the table of admitted crates (empty 
 - **018-R1** The note MUST cover parts A to E of §4.2, and each factual claim MUST cite a source or a logged command, or be marked unverified or reasoning.
 - **018-R2** Part B MUST list `limine`, `bitflags` and `spin` and each crate #111 to #115 would need, naming for each the version examined, its licence against `deny.toml`'s allowed list, the number of `unsafe` blocks and functions counted by a logged command, support for each of the three architectures, and a verdict (admitted for M2, rejected, left to a named chunk) with the reason.
 - **018-R3** Part B MUST give, for each admitted or rejected candidate, what writing the equivalent ourselves would involve, as reasoning labelled as such, never as copied code.
-- **018-R4** Part C MUST report, from runs on a scratch workspace with a virtual root, whether `cargo deny` enforces a crate allowlist and `wrappers` there, and whether `xtask`'s and the spikes' dependencies can be exempted; a claim not run is marked unverified.
+- **018-R4** Part C MUST report, from runs on a scratch workspace with a virtual root, whether `cargo deny` enforces a crate allowlist and `wrappers` there, and whether `xtask`'s and the spikes' dependencies can be exempted; a claim not run is marked unverified. If `cargo deny` alone cannot limit the allowlist to the core and guest crates while `xtask` stays a workspace member, the note picks a fallback that leaves ADR 0010's layout as it is (a second `deny.toml` for the package sets, or an `xtask` check over `cargo metadata`) and the ADR assigns it to #111; moving `xtask` out of the workspace changes ADR 0010, so the researcher stops and asks.
 - **018-R5** ADR 0011 MUST state the rule, the admission criteria, the table's columns and its first rows (or that it has none), the `deny.toml` shape, and which crates the rule covers and which it does not.
 - **018-R6** ADR 0011 MUST say how a dependency's `unsafe` is counted against ADR 0006 and role 2's audit, and how build scripts and procedural macros are treated.
 - **018-R7** ADR 0011 MUST assess S1 to S4 and role 2, be `Accepted` in the same pull request and be listed in `docs/adr/README.md`.
 - **018-R8** ADRs 0001, 0006 and 0010 MUST each change only by one annotation line; the layout note's G.7 row and `docs/research/README.md` MUST say what was settled.
-- **018-R9** ADR 0011 MUST state what #111 applies (the `deny.toml` shape, `--locked`) and the pull request MUST record the follow-up issue or a "blocked by" link for it.
+- **018-R9** ADR 0011 MUST state what #111 applies (the `deny.toml` shape, `--locked`), and the pull request MUST record that #111 is blocked by #109 (#111 adds the `deny.toml` bans and #109 is not yet among its blockers) or the follow-up issue that carries it.
 - **018-R10** No file under `xtask/`, no `deny.toml`, no `Cargo.toml` and no source code changes, and no code is copied from other projects (ADR 0001).
 
 ## 6. Cross-cutting concerns
@@ -102,7 +106,7 @@ Contains: the rule; the admission criteria; the table of admitted crates (empty 
 | 018-R5 to R7 | ADR and index diffs; `cargo xtask check-docs` |
 | 018-R8 | `git diff main...HEAD` on ADRs 0001, 0006 and 0010 shows one added annotation line each (a blank separator may accompany it) |
 | 018-R9 | The ADR text; the issue number or link in the pull request |
-| 018-R10 | `git diff --stat main...HEAD -- xtask/ deny.toml Cargo.toml` and any `*.rs` files print nothing |
+| 018-R10 | `git diff --stat main...HEAD -- xtask/ deny.toml Cargo.toml` prints nothing, and `git diff --name-only main...HEAD -- '*.rs'` prints nothing |
 
 ## 9. Done when
 
