@@ -1,6 +1,6 @@
 # 018: Whether kernel crates may depend on external crates
 
-- **Status:** Draft (2026-12-14)
+- **Status:** Accepted (2026-12-14)
 - **Kind:** research · **Milestone:** M2 (boot skeleton) · **Depends on:** chunk 017 (#8, merged) · **Decides:** ADR 0011 (dependencies from outside the workspace)
 - **Issue:** #109
 - **Estimated size:** about 700 changed lines of documents (note about 500, ADR about 120, edits to existing documents about 80); no code

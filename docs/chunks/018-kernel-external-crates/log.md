@@ -12,6 +12,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 done lessons: docs/chunks/**, docs/research/**, docs/adr/**, deny.toml, Cargo.toml, docs/lessons/** -> docs-1, docs-3, docs-4, docs-5, docs-6, docs-7, docs-8, specs-1, specs-4, specs-6, specs-7, specs-8, interfaces-6, spikes-5, xtask-7
 - 2026-12-14 decision grill cold read, main session's calls (for the maintainer to check): (1) if `cargo deny` cannot scope the allowlist, the note picks a fallback that keeps ADR 0010's layout and stops if only moving `xtask` out works; (2) candidates read from #111 to #115: #112 and #114 name the UART and Limine crate as this chunk's question; panic handler, boot tests and xtask need none; (3) architecture-specific crates are checked on the architectures they are used on; (4) dev-dependencies are outside the allowlist; (5) third-party microkernel guests are M4's; (6) #111 adds the `deny.toml` bans and is not blocked by #109, so R9 records the link
 - 2026-12-14 decision the admitted-crates table lives in a living `docs/dependencies.md`, not in ADR 0011 (accepted ADRs are not rewritten); `deny.toml` is the enforced list and links each entry to its row; part C tests whether entries can carry the link (maintainer, my recommendation)
+- 2026-12-14 decision spec approved by the maintainer; status Accepted
 
 ## Metrics
 
