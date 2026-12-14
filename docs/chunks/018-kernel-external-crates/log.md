@@ -1,10 +1,15 @@
-# <NNN> log: <title>
+# 018 log: Whether kernel crates may depend on external crates
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-14)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-14 done claimed chunk 018 for #109; branch chunk/109-kernel-external-crates pushed
+- 2026-12-14 decision candidate survey is narrow: `limine`, `bitflags`, `spin`, plus what M2 chunks #111 to #115 (boot, serial, panic handler, boot tests) need; M3 candidates are checked against the rule when they arise (maintainer)
+- 2026-12-14 decision rule shape: default no external crate in core or guest crates; a standing allowlist where each admitted crate is one table row in ADR 0011 (evidence) plus a `deny.toml` line, added by the chunk that needs it, no ADR amendment; enforced by `cargo deny` bans (maintainer, my recommendation)
+- 2026-12-14 done lessons: docs/chunks/**, docs/research/**, docs/adr/**, deny.toml, Cargo.toml, docs/lessons/** -> docs-1, docs-3, docs-4, docs-5, docs-6, docs-7, docs-8, specs-1, specs-4, specs-6, specs-7, specs-8, interfaces-6, spikes-5, xtask-7
 
 ## Metrics
 
