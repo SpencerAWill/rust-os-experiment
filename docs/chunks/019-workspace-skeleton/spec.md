@@ -52,20 +52,22 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 
 ### 4.4 `xtask` commands
 
-- **`clippy`** runs the host run over the workspace without each `no_main` package, then for each triple `cargo clippy -p <crate>… --target <triple> --all-features -- -D warnings` over the table's crates.
+- **`clippy`** runs the host run over the workspace without each `no_main` package, then for each triple `cargo clippy -p <crate>… --target <triple> --all-features -- -D warnings` over the table's crates. The triple runs have no `--all-targets`: a bare-metal target has no test harness, and the host run lints the test code *(my call)*.
 - **`test`** (nextest and doctests) excludes each `no_main` package, derived from the table. `doc` runs over the whole workspace unless measurement shows rustdoc rejects `kernel-image` on the host, in which case it takes the same exclusion and the log says so.
 - **`check-unsafe`**, new, in `ci` after `check-docs` and in the same CI job as it *(maintainer: both checks here)*. It reads the tree from the repository root (xtask-1) and reports sorted problems, each with path and line. It finds:
   1. a workspace member whose manifest lacks `[lints] workspace = true`;
   2. a member that is not in the approved list, or whose root file lacks the attributes its list entry gives (`forbid` or the three `deny`), whether the attribute is missing, a different level, or in a `cfg_attr`;
-  3. any use of the identifier `unsafe_code` outside those root attributes that is not `#[allow(unsafe_code)]` as an outer attribute on a `mod` that the approved list names for that file (so `#[allow(dead_code, unsafe_code)]`, `#[expect(unsafe_code)]`, `cfg_attr` and an inner `#![allow(…)]` are all findings);
+  3. any attribute whose tokens contain the identifier `unsafe_code`, other than those root attributes, a `forbid(unsafe_code)` (which only tightens, so it is allowed anywhere, such as on `hw`'s `host` module and `kernel-image`'s `panic`), and `#[allow(unsafe_code)]` as the only lint of an outer attribute on a `mod` that the approved list names for that crate. So `#[allow(dead_code, unsafe_code)]`, `#[expect(unsafe_code)]`, `cfg_attr`, an inner `#![allow(…)]`, and an approved `mod` that also carries `#[path]` are findings;
   4. an approved module that is not found (a stale entry).
+
+  The check parses each file with `syn` (a new `xtask` dependency, which ADR 0011 does not cover: it covers core and guest crates) and reads attributes, so `unsafe_code` in a string, a comment or `xtask`'s own list is not a finding *(my call)*. It scans every `.rs` file under each member's directory (`src`, `tests`, `examples`, `benches`, `build.rs`), including `xtask`. A module is named by its path from the crate root (`x86_64`, `entry`); an out-of-line `mod x86_64;` and an inline one are the same module.
 
   The approved list is a `const` in `xtask`: `hw`: `x86_64`, `aarch64`, `riscv64`; `kernel-image`: `entry`; `xtask`, `abi`, `kernel`: `forbid`. A change to it is a diff to `xtask` and shows in review *(my call)*. The inheritance check, not an `unsafe_code` entry in `[workspace.lints]`, is the choice ADR 0006 decision 2 left to this chunk *(my call; it keeps `forbid` possible in the source of a crate that inherits the table)*.
 - **`deny`** runs `cargo deny --locked check` with the root `deny.toml`, then `cargo deny --locked --config deny-core.toml check bans`. `spike check` is unchanged.
 
 ### 4.5 The `deny` files
 
-- The root `deny.toml` keeps no allow list and gains `[bans] deny` entries with `wrappers`: `kernel` allowed only from `hw` and `kernel-image`; `hw` only from `kernel-image`; `kernel-image` from none *(ADR 0010 decision 3)*.
+- The root `deny.toml` keeps no allow list and gains `[bans] deny` entries with `wrappers`: `kernel` allowed only from `hw` and `kernel-image`; `hw` only from `kernel-image` *(ADR 0010 decision 3)*. No entry for `kernel-image`: a binary package cannot be a Cargo dependency, so no edge to it can be written *(my call)*.
 - The second file `deny-core.toml` *(my call: name)* has the shape of ADR 0011 decision 4: `[graph] exclude = ["xtask"]`, `exclude-dev = true`, no `targets`; `[bans] allow` listing the four crates by name, each with a `reason`; `allow-workspace = false`; `[bans.build] allow-build-scripts = []`, executables and interpreted denied; `[bans.workspace-dependencies] duplicates = "deny"`.
 
 ## 5. Requirements
@@ -77,7 +79,7 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 - **019-R5** `cargo xtask check-unsafe` MUST report each finding of §4.4 and MUST pass on this tree. It MUST give the same result on a CRLF copy of the tree (xtask-2) and when run from a subdirectory (xtask-1).
 - **019-R6** `cargo xtask deny` MUST run both invocations of §4.4 with `--locked` and MUST fail when `kernel` is a dependency of a crate other than `hw` and `kernel-image`, or `hw` of one other than `kernel-image`.
 - **019-R7** `cargo xtask deny` MUST fail when a workspace member is not listed in `deny-core.toml`, and when a core crate depends on an external crate not listed there, and MUST pass with the four crates listed.
-- **019-R8** The chunk MUST run the four items of ADR 0011's unverified list ([E.4](../../research/external-crates/e-fit.md#e4-what-111-must-do) item 4, [E.7](../../research/external-crates/e-fit.md#e7-unverified-in-this-part)) and record each result in `log.md` with the commit it ran on. If the second file's shape fails on this tree, the chunk MUST stop and ask (ADR 0011 decision 5).
+- **019-R8** The chunk MUST run the four items of ADR 0011's unverified list ([E.4](../../research/external-crates/e-fit.md#e4-what-111-must-do) item 4, [E.7](../../research/external-crates/e-fit.md#e7-unverified-in-this-part)) and record each result in `log.md` with the commit it ran on. If the second file's shape fails on this tree, or a `wrappers` ban does not fail a wrong edge on this virtual root (ADR 0010 decision 3's unverified point), the chunk MUST stop and ask: a fallback is a check the spec does not name.
 - **019-R9** `check-docs` MUST require a README in `crates` and in each crate directory. The documents of §6 "Documentation" MUST be updated, and no document may still describe the layout as undecided.
 
 ## 6. Cross-cutting concerns
@@ -109,8 +111,8 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 | 019-R3 | `cargo build -p <crate> --target <triple>` for the twelve pairs, output in `log.md` |
 | 019-R4 | `cargo xtask clippy`; a unit test that a `no_main` entry in a fake table is excluded from both host commands |
 | 019-R5 | unit tests, one per finding of §4.4 and one for each form of item 3; a run in a CRLF copy and in `xtask/` |
-| 019-R6 | an ignored test (run by `ci`'s `--include-ignored` run) that copies the workspace to `$TMPDIR`, adds a crate depending on `kernel`, and expects `cargo xtask deny` to fail; and one for `hw` |
-| 019-R7 | the same test shape: an unlisted member; an unlisted external crate from a local registry or vendored source with no network; the listed four pass |
+| 019-R6 | ignored tests (run by `ci`'s `--include-ignored` run), each on a copy of the workspace in `$TMPDIR`: add a crate that depends on `kernel` (and one on `hw`), regenerate `Cargo.lock` in the copy offline, run `cargo deny --locked check bans` with the root file, and assert a non-zero exit and the `banned` diagnostic naming the ban, so that a stale lock or a licence finding cannot satisfy it; the same copy without the added crate passes. A unit test checks the arguments `cargo xtask deny` builds: both invocations, each with `--locked` |
+| 019-R7 | the same shape with the second file and `check bans`: an unlisted member, and an unlisted external crate (a path dependency outside the workspace, so no network and no registry), each asserting the `not-allowed` diagnostic; the listed four pass |
 | 019-R8 | log entries with commit hashes: build script in a member, an edge between members under `allow-workspace = false`, `wrappers` on this virtual root, `xtask` excluded with a dev-dependency present |
 | 019-R9 | `cargo xtask check-docs`; `git grep -n` of the phrases the layout ADRs use for "undecided", over `docs/` and `CONTRIBUTING.md` after the new files are staged (specs-8) |
 
