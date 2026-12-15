@@ -44,7 +44,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
   - Conclusion for aarch64 (answers decision 7's question): QEMU `-kernel` places an ELF segment by its physical address (`p_paddr`/LMA) and starts at `e_entry` as written, with no translation of either. (a)'s silence is inferred, not traced: it jumps to the empty `0x40400000`. A VMA != LMA image also needs its absolute pointers (vtables) relocated or avoided, which this chunk does not do.
 - 2026-12-15 lesson? an ELF whose entry symbol is not `_start` needs `KEEP` on the stub's section, or `--gc-sections` removes it.
 - 2026-12-15 lesson? `llvm-readobj` is not on PATH; it is in `~/.rustup/toolchains/<toolchain>/lib/rustlib/<host>/bin/`; `-s` prints ~550 symbols, so filter. Machine fact: not a repository rule.
-- 2026-12-15 done step 7: ADR 0005 annotated (decision 6: no FP or SIMD instruction in the image, run-time still unproven; decision 7: `-kernel` places by `p_paddr`, `e_entry` as written, the `e_entry` question for Limine stays open for x86_64; the Consequences bullet), `crates/kernel-image/README.md` says aarch64 boots; `check-docs` 0 problems, `typos` clean (`FileSiz` reworded). `git grep '#113' xtask/README.md crates` prints nothing.
+- 2026-12-15 done step 7: ADR 0005 annotated (decision 6: no FP or SIMD instruction in the image, run-time still unproven; decision 7: `-kernel` places by `p_paddr`, `e_entry` as written, the `e_entry` question for Limine stays open for x86_64; the Consequences bullet), `crates/kernel-image/README.md` says aarch64 boots; `check-docs` 0 problems, `typos` clean (a readobj column name reworded). `git grep '#113' xtask/README.md crates` prints nothing.
 
 ## Metrics
 
