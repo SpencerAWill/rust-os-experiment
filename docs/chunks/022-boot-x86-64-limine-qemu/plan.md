@@ -29,7 +29,7 @@ Host-testable xtask work first (table row, staging, arguments, `fetch-limine`), 
 
 ### Step 3: the image (R5, R6, R7, R8, R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/link/x86_64.ld` (new), `crates/kernel-image/src/{entry,boot,panic}.rs`, `crates/kernel-image/Cargo.toml` (comment), `crates/hw/src/x86_64.rs`, `crates/kernel/src/report.rs` (doc comment only), crate READMEs
 - **Test first:** host tests where possible: `hw::x86_64` poll-bound logic behind a small pure function (as `aarch64` does for its bound), and the existing `report` tests with a failing writer; the build `cargo xtask build --arch x86_64` fails first (no linker script). `llvm-readobj`/`objdump` evidence is step 4.
 - **Change:** as spec §4.2: link script, `.limine_requests` tag (UnsafeCell wrapper, RW segment), stub, `rust_entry(0, 0)`, `console()/park()/ARCH/image_start()` for x86_64, COM1 driver, drop the `cfg(any(..))` guards and spin fallbacks, keep `check-unsafe` approved list unchanged, update the stale "eight digits" doc in `report.rs`, update `boot-panic` comment.
@@ -64,3 +64,4 @@ xtask-14, xtask-15, xtask-10, xtask-3, xtask-4, xtask-5, xtask-6, xtask-8, xtask
 ## 5. Deviations
 
 - Step 1: `run_facts` keeps its `Option` return (every arch has a row; a future one may not), under `#[expect(clippy::unnecessary_wraps)]`. `unbuilt_architectures_name_their_issue` became `every_architecture_is_runnable`. `limine.conf` indentation is the builder's choice, pinned by a test. `crates/kernel-image/link/x86_64.ld` is a placeholder until step 3.
+- Step 3: `xtask/src/image.rs` `build_args` gained `-C relocation-model=static` for x86_64 (rustc links `x86_64-unknown-none` as a static PIE by default; the plan allowed this flag, spec §4.1). It was done in step 3's builder session with a test, not in step 4.

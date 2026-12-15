@@ -55,6 +55,11 @@ pub(crate) fn build_args(root: &Path, arch: Arch, panic: bool, hash: &str) -> Ve
     link.push(script_path(root, arch));
     args.extend(["--", "-C"].map(OsString::from));
     args.push(link);
+    if arch == Arch::X86_64 {
+        // rustc's `x86_64-unknown-none` is a static PIE by default; Limine could slide it, so the
+        // printed address would not be the link address (spec 022 section 4.2).
+        args.extend(["-C", "relocation-model=static"].map(OsString::from));
+    }
     args.push("-C".into());
     args.push(format!("metadata={hash}").into());
     args
@@ -510,6 +515,23 @@ mod tests {
         let other = super::build_args(root, Arch::Riscv64, false, "def456");
         assert_ne!(other, plain);
         assert!(other.contains(&"metadata=def456".into()));
+    }
+
+    #[test]
+    fn only_x86_64_is_linked_static_not_pie() {
+        // Mutation: the flag on every architecture, on none, or given twice. rustc's
+        // `x86_64-unknown-none` is a static PIE by default, which Limine could slide.
+        let root = std::path::Path::new("/r");
+        let flag = "relocation-model=static";
+        let count = |arch| {
+            super::build_args(root, arch, false, "h")
+                .iter()
+                .filter(|a| a.to_str() == Some(flag))
+                .count()
+        };
+        assert_eq!(count(Arch::X86_64), 1);
+        assert_eq!(count(Arch::Aarch64), 0);
+        assert_eq!(count(Arch::Riscv64), 0);
     }
 
     #[test]
