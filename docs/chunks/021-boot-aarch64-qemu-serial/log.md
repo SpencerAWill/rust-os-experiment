@@ -1,0 +1,65 @@
+# <NNN> log: <title>
+
+- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+
+<!-- Append-only. One or two lines per entry, written when it happens, not at the end:
+- <date> <tag> <text>
+Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+## Metrics
+
+<!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
+
+```toml
+[rounds]
+code = 0
+security = 0
+docs = 0
+spec = 0
+conditional = 0
+sources = 0
+trial_replay = 0
+
+[findings.code]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.security]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.docs]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.spec]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.conditional]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.sources]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.trial_replay]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[lesson_covered]
+count = 0
+ids = []
+
+[simplify]
+files = 0
+lines = 0
+```
