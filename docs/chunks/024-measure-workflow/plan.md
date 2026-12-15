@@ -60,7 +60,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ### Step 6: context growth and the maintainer's waits (R6, R8)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `d-context-and-waits.md`
 - **Test first:** no section answers how large context gets before each pause.
 - **Change:** from step 2 and the waits of step 3: context at the plan pause and the review pause, what a fresh start would save in tokens, what the logs cannot show (quality), chunks missing; waits per wait where recorded, "not recorded" elsewhere, and a proposed field for the next chunk.

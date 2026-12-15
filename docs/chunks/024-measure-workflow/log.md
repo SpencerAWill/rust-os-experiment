@@ -490,6 +490,41 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
   Cross-check against the rounds each log numbers: `git show a0218571d59724ccb91525eaef8aa47db1b84b6c:<log> | grep -o -i -E 'rounds? ?-?[0-9]+( to [0-9]+)?' | grep -o -E '[0-9]+' | sort -n | tail -1` per chunk: 010 4, 011 2, 012 3, 013 3, 014 11, 015 3, 016 6, 017 3, 018 3, 019 3, 020 3, 021 4, 022 6, 023 3. Equal to the estimate for all 13 chunks that have one. 016's 6 comes from "no round 6 by choice"; its log records rounds 1 to 5 (rounds 2 to 4 at three heads, round 5 at 4fb30a2), so 5 batches, not estimated from its block. 022's 6 is real batches: its log says "review rounds 3 to 6 (code only ...)", batches of one kind. The highest number a log mentions is not a defined count (a prose phrase such as "no round 6" breaks it), so it is a cross-check, not a source. `runs` above leaves `trial_replay` out, so 011's 7 is `metrics`' 12 less its 5 trial replays; every other chunk's `runs` equals `metrics`' `rounds`. 016, read in its own log at HEAD (`grep -n` for its round lines): line 118 round 1 at 64fe13c (review-spec, review-docs, review-sources, review-conditional), line 123 rounds 2 to 4 at three heads, line 125 round 5 (review-docs, review-conditional), line 127 "Only the review rounds this log records are certain: round 1 (spec, docs, sources, conditional), round 4 (all four), round 5 (docs, conditional)". So 016 ran 5 batches and at least 10 reviewer runs (4 + 4 + 2), plus rounds 2 and 3 whose kinds are not recorded.
 - 2026-12-15 lesson? `metrics` labels a sum of per-kind reviewer runs "rounds" while the workflow's round is a batch (one fresh reviewer per kind), so "12 rounds" reads as twelve batches when it is about three or four; candidate follow-up: rename the column (reviewer runs) or add a batches column (the highest per-kind count, or a recorded `[batches]` key). An `xtask` change, out of scope for this chunk (spec §2 non-goals).
 - 2026-12-15 done correction (maintainer's finding): parts A, B, C and the README call `metrics`' `rounds` reviewer runs and B gains an estimated-batches column and row; 010's tokens added from `tokens 010` and every C figure that excluded it recomputed (build n = 8). Changed rows script-checked against the "RESULT fix" and step 4/5 entries: 111 checks, 0 mismatches once tokens per line are read as `head.awk` prints them (truncated: 020 1299.5 is logged as 1299). Staged; typos clean; `cargo xtask check-docs` 0 problems; privacy grep prints nothing. Spec §4.1 still says "014: 37 rounds" and §4.3 "tokens are recorded for 011 to 023" (spec not edited).
+- 2026-12-15 done RESULT step 6 context drop at the pauses: at HEAD b3b1c6f19148cdde9f5d363b8bce0db188c052f8 (`git rev-parse HEAD`). `dedup2.tsv` rebuilt with the step 2 `ctx.jq` and the same run line, exit 0: 2823 rows, 013's context sum 20978851, both as in "RESULT step 2 method", so the logs for these branches have not changed. `fresh.awk` groups rows by chunk and session (sessions in order of their first request; session key kept in the scratchpad only) and prints each session's requests, first and last context; `pause.awk` drops the side sessions (2 requests or fewer: 014's and 021's) and for each chunk prints the plan pause (end of the 1st session to the start of the 2nd) and the review pause (end of the 2nd to the start of the 3rd), with drop = end minus next start and the next session's request count. `awk -f fresh.awk dedup2.tsv | sort -k1,1n -k2,2 | awk -f pause.awk | sort`, exit 0 (the end values equal step 2's "cleared at" columns for all 28 pauses):
+    chunk pause   end     next_start drop    next_requests
+    010   plan    110035  54863      55172   21
+    010   review   92397  54858      37539   75
+    011   plan    132618  54853      77765   30
+    011   review   95189  54877      40312   68
+    012   plan    126159  54861      71298   57
+    012   review  158048  54887     103161   91
+    013   plan    129151  54880      74271   66
+    013   review  157183  54913     102270   99
+    014   plan    124500  55007      69493  107
+    014   review  141782  54826      86956  370
+    015   plan    129256  52934      76322   70
+    015   review  163070  52960     110110   63
+    016   plan    139206  50129      89077   42
+    016   review  134316  50142      84174   81
+    017   plan    143417  50130      93287   89
+    017   review  136754  50156      86598   94
+    018   plan    133136  50838      82298   68
+    018   review  105856  50859      54997   71
+    019   plan    159221  50854     108367   75
+    019   review   95908  50889      45019   98
+    020   plan    137984  50942      87042   63
+    020   review  163942  50947     112995   82
+    021   plan    149199  50919      98280   57
+    021   review  139680  50933      88747   92
+    022   plan    105816  50949      54867   51
+    022   review  152822  50959     101863   93
+    023   plan    125210  50912      74298  107
+    023   review  156606  50909     105697   56
+  Summaries (`awk | sort -n | awk` over a column): plan drop n=14 min 54867 median 77043.5 max 108367 sum 1111837; review drop n=14 min 37539 median 87851.5 max 112995 sum 1160438; next-session start n=28 min 50129 median 50948 max 55007; context at the review pause n=14 min 92397 median 140731 max 163942; at the plan pause n=14 min 105816 median 130937 max 159221. A total saving over the rest of a chunk is not computed: it needs the context an uncleared session would have carried on each later request (how it would have grown and when auto-compaction would have fired), which no log holds.
+- 2026-12-15 done RESULT step 6 wait medians from `metrics`: same HEAD. `waitsmin.tsv` = the `plan-pause` and `go-ahead` columns of "RESULT step 1 addendum" in minutes for 010 to 013, 015, 017 to 023, plus 014's and 016's from "RESULT step 3 waits for the `metrics` gaps" (014 plan-pause 867 s = 14m, go-ahead 66890 s = 1114m by `int(s/60)`; 016 plan-pause 4m, go-ahead 166 s = 2m); `cut -f<col> | sort -n | awk` (median = mean of the middle pair when n is even), exit 0: plan-pause n=14 min 0 median 4.0 max 26 sum 93; go-ahead n=14 min 1 median 5.5 max 1114 sum 1234; go-ahead without 014 n=13 min 1 median 4.0 max 41 sum 120.
+- 2026-12-15 done step 6 written: docs/research/workflow-measurement/d-context-and-waits.md (D.1 to D.7) and its README row; D.1, D.2 and D.5 rows script-checked against the step 2, step 3 and step 6 RESULT entries (42 rows, 0 mismatches; 014's and 016's by-hand waits checked against "RESULT step 3 waits for the `metrics` gaps"); the total saving of a fresh start is not computed (no counterfactual in the logs), only the drop on the first request after each pause.
+- 2026-12-15 decision part D gives no percentage of the compaction threshold at the pauses: a first draft did, and a hand count of "within 10000 tokens" in it was wrong (it missed 013's review pause and 019's plan pause); figures not printed by a logged command were removed rather than logged after the fact.
+- 2026-12-15 lesson? a figure derived while writing (a ratio, a "within N of" count) is either computed by a logged command or left out; hand counts in prose drift from the tables they summarise even when every table row checks out.
 
 ## Metrics
 
