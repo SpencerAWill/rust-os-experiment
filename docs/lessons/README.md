@@ -11,6 +11,7 @@ A lesson is guidance an agent or contributor follows by default and may deviate 
 
 ## Contents
 
+- [`ci.md`](ci.md): CI workflow jobs: cache keys in a matrix, and bounding a step that downloads from a package mirror.
 - [`docs.md`](docs.md): keeping rules in one place across the documents agents read, research-note citations and searches, applying a changed rule to every row, architectural arguments, and `typos` in chunk logs.
 - [`infra.md`](infra.md): Pulumi resources that other GitHub data points at.
 - [`interfaces.md`](interfaces.md): writing interface, concurrency and lifetime design in research notes and ADRs: shared-memory protocols, what a destroy leaves behind, added states, layouts and cross-part consistency.
