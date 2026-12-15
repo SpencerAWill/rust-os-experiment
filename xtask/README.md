@@ -37,4 +37,4 @@ Every command rejects flags it does not know, and prints an install hint when a 
 | `run --arch <arch> [--panic]` | Builds, then boots the image under QEMU `virt` with OpenSBI, under the host-safety limits (256M, no NIC, no drives, a 20 s deadline, the child killed on every path), the serial output in `target/run/<arch>.log`. Exits 0 only if the last line of the banner (`image at 0x80200000`) appears; with `--panic` the image panics on purpose (feature `boot-panic`) and the exit is 0 only if `panicked at crates/kernel-image/src/<file>.rs:<line>:` was printed |
 | `guard-push` | The push guard behind `.claude/hooks/guard-push.sh`; reads a hook's JSON on stdin; also refuses `--exec`, `--receive-pack`, `--repo`, `--recurse-submodules` (any abbreviation) and a repository other than `origin` |
 
-The `aarch64` and `x86_64` images arrive with M2's next chunks; until then `build` and `run` refuse them.
+The `aarch64` and `x86_64` images come with the next M2 chunks (#113, #114); until then `build` and `run` refuse them.

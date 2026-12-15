@@ -85,7 +85,7 @@ Choices the spec leaves to implementation:
 
 ### Step 8: documentation and the ADR 0005 annotation (R10)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md` (Contents `src/`, Commands table; replace "Commands to build, run and test the kernels under QEMU arrive with M2" with what exists), `crates/kernel-image/README.md` (link script, `boot-panic`, `boot.rs`, entry), `crates/hw/README.md` (the UART), `crates/kernel/README.md` (done in step 2: check), `crates/README.md` only if the layering text changes, `docs/adr/0005-boot-path-and-toolchain.md` (a dated annotation after decision 7: the riscv64 answer from step 7, and that the link is VMA = LMA until paging, plus the follow-up issue number for the HS-mode question), `docs/chunks/020-…/log.md`
 - **Test first:** `cargo xtask check-docs` and `typos` pass before; after writing, `git grep` for the old sentence "arrive with M2" returns nothing (run after `git add`, specs-8).
 - **Change:** as listed. Open the HS-mode follow-up issue only at close-out (stage 7), then fill its number into the annotation in the close-out commit.
@@ -113,3 +113,4 @@ Choices the spec leaves to implementation:
 - Step 5: `build_elf` gained a `panic` parameter; `qemu.rs` needed no change (`run_one_in` already creates the log directory); the binary is found on `PATH` (no `doctor` helper exists).
 - Step 6 (fix): the plan's markers were prefixes of output lines, so QEMU was killed before the rest of the line (the `image at` address, the panic location) was printed. `marker(false)` is `image at 0x80200000`, `marker(true)` is `: deliberate`, and `panic_location_ok` checks `panicked at crates/kernel-image/src/<file>.rs:<digits>:` in the log (R6).
 - Step 7 (fix): cargo does not track the link script passed through `-C link-arg`, so editing it left a stale ELF and `run` could pass against it. `build_args` takes a hash of the script's bytes and passes `-C metadata=<hash>`.
+- Step 8: `typos` (not part of `ci --quick`) flagged `LSR_THRE`, so the constant is `LSR_TX_EMPTY` (own commit), and `FileSiz`-style readelf field names are written out in `log.md`. The ADR 0005 annotation says the HS-mode follow-up issue is opened at close-out; its number is filled in then.
