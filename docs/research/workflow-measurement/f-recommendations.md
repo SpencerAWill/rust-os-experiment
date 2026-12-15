@@ -34,7 +34,7 @@ This is a **proxy**, not the test item 10 asks for: it uses findings per reviewe
 
 ## F.5 Follow-up issues
 
-Worded as issue bodies under the headings of the Definition of Ready (`docs/workflow.md`, "Definition of Ready"); none has been opened. Each changes `xtask/`, a template, a skill or `.github/`, which this chunk leaves unchanged (it changes only files under `docs/`; log, "RESULT fix 3 files changed"), and a change to a CI-enforced policy is a stop-and-ask (`AGENTS.md`, "Stop and ask").
+Worded as issue bodies under the headings of the Definition of Ready (`docs/workflow.md`, "Definition of Ready"); they are opened as #138 (1), #139 (2), #140 (3), #142 (4), #141 (5) and #143 (6). Each changes `xtask/`, a template, a skill or `.github/`, which this chunk leaves unchanged (it changes only files under `docs/`; log, "RESULT fix 3 files changed"), and a change to a CI-enforced policy is a stop-and-ask (`AGENTS.md`, "Stop and ask").
 
 **1. Record review batches, per-batch findings and per-kind overlap in the Metrics block.**
 - *Problem and cost:* `metrics`' `rounds` column sums reviewer runs, which reads as batches (B, Definitions); batches are estimated, per-batch findings and overlap between reviewer kinds are not recorded (B.5, B.6), so items 3 and 10 of #71 cannot be judged (F.1, F.3).

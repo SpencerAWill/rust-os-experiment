@@ -60,6 +60,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision recurred: tooling-15 (zsh word splitting, one entry, no enforcement field needed).
 - 2026-12-15 decision trace: should-fix E.6 -> recurred: docs-5; should-fix F.5 follow-up 2 -> recurred: docs-3; should-fix spec and plan citations -> recurred: docs-3. No template, skill or check change: docs-5 and docs-3 already cover them.
 
+- 2026-12-15 done follow-ups opened (stage 7 step 1): F.5's six as #138 to #143 (1 #138, 2 #139, 3 #140, 4 #142, 5 #141, 6 #143), each at Inbox.
+
 ## Metrics` heading
       001-dev-environment: no findings table for: spec
       002-process-sync: no findings table for: spec
