@@ -87,7 +87,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ### Step 9: the recommendations, limits and follow-ups (R9, R10, R12)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `f-recommendations.md`, `README.md` (index row)
 - **Test first:** no section gives a verdict on #71 item 3, 5 or 10.
 - **Change:** one do, defer or decline per item with its figures (item 3 from cost, findings and size by Kind; item 5 from step 6, defer if fewer than 6 chunks' logs remain; item 10 defer, marked as a proxy, the replay named as the follow-up), the limits, and each follow-up issue worded as a definition.
