@@ -8,6 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::image::escape_control as escape;
 use crate::refs::{curl_args, place, writable};
 
 /// The release asset of Limine v12.11.2.
@@ -23,20 +24,6 @@ const MEMBER: &str = "BOOTX64.EFI";
 
 const ARCHIVE: &str = "limine-binary.tar.gz";
 const EXTRACT_DIR: &str = "extract";
-
-/// `text` with control characters escaped (lesson xtask-10): archive and `tar` output are
-/// untrusted and go into messages the maintainer reads.
-fn escape(text: &str) -> String {
-    text.chars()
-        .flat_map(|c| {
-            if c.is_control() && c != '\n' && c != '\t' {
-                c.escape_debug().collect::<Vec<_>>()
-            } else {
-                vec![c]
-            }
-        })
-        .collect()
-}
 
 /// The real download: `curl` with the `refs` argument list (HTTPS only, size and time limits),
 /// never through a shell.
@@ -381,10 +368,5 @@ mod tests {
         assert!(err.contains("network down"), "{err}");
         assert_eq!(names(&dir), Vec::<String>::new());
         drop(fs::remove_dir_all(&work));
-    }
-
-    #[test]
-    fn escape_turns_control_characters_into_text() {
-        assert_eq!(escape("a\nb\u{1b}[31m\r"), "a\nb\\u{1b}[31m\\r");
     }
 }

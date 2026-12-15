@@ -81,7 +81,7 @@ pub(crate) fn build_env(parent: &[(OsString, OsString)]) -> Vec<(OsString, OsStr
 }
 
 /// `text` with control characters escaped, except newline and tab (lesson xtask-10).
-fn escape_control(text: &str) -> String {
+pub(crate) fn escape_control(text: &str) -> String {
     text.chars()
         .flat_map(|c| {
             if c.is_control() && c != '\n' && c != '\t' {
