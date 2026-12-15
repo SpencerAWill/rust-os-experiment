@@ -8,7 +8,7 @@ Definitions:
 
 - **`ci` time** is the wall-clock (`real`) time of `/usr/bin/time -p` around a command, in seconds (log, "RESULT step 3 `cargo xtask ci` time").
 - An **escape** is a defect that reached `main` in a merged chunk and was fixed later, by a fix issue or a commit after the merge. A fix made on a chunk's branch before its merge (a review finding) is not an escape.
-- An escape is **attributed** to a chunk only where the commit or issue body names that chunk or its pull request; otherwise it is **unattributed** (spec §4.7).
+- An escape is **attributed** to a chunk only where the commit or issue body names that chunk or its pull request; otherwise it is **unattributed**.
 
 ## E.1 `cargo xtask ci` in total
 
@@ -58,11 +58,11 @@ Source: the seconds from log, "RESULT step 3 `cargo xtask ci` time", at `ac19854
 
 ## E.4 Escapes found by the bounded search
 
-Count by the bounded search: **0 escapes**, none by construction of the search and none found by reading.
+Count by the bounded search: **0 escapes**, none by construction of the search; the total, with the retrospective reading, is in E.5.
 
 - **Commits.** Chunk 010's merge is `123e36b8b3ce8cea97c8ea15df68662473ea04e3`. `git log --grep '^fix' --oneline 123e36b8b3ce8cea97c8ea15df68662473ea04e3..main` prints nothing, with `main` at `60bbfb7105f21257e30f43cb8c09791e0233a2a6`: none of the 20 commits on `main` after 010, all squash merges, has a line beginning `fix` (log, "RESULT step 3 escapes, commits"). 14 of the 20 hold `* fix` lines in their bodies; those are fixes made on a chunk's branch before its merge, not escapes (same entry).
-- **Fix issues.** `gh issue list --state all --search 'fix' --limit 1000` finds 28 issues, 7 opened after 010's merge: #81, #91, #93, #107, #109, #131, #135. Read by body, none is a fix for a defect that reached `main` in a merged chunk: process changes, research questions, a rename and this chunk (log, "RESULT step 3 escapes, issues"). The plan's form, `--search 'fix in:title'`, finds 2, #81 and #68, neither an escape; #68 predates 010's merge (same entry).
-- **`escaped-from` today.** `gh issue list --state all --search 'escaped-from in:body'` finds 2, #135 and #71; both mention the term and neither is a fix issue (same entry). No issue carries the field yet. The command `docs/workflow.md` gives for the count adds a `--jq` filter for a line `escaped-from: <number>` at the start of a body line, because the search alone matches any mention of the word; run at `HEAD` of the step 8 commit it prints 0 (log, "RESULT step 8 escaped-from command"). A positive match was not tested, since that needs an issue carrying the line.
+- **Fix issues.** `gh issue list --state all --search 'fix' --limit 1000` finds 28 issues, 7 opened after 010's merge: #81, #91, #93, #107, #109, #131, #135. Read by body, none is a fix for a defect that reached `main` in a merged chunk: process changes, research questions, a rename and this chunk (log, "RESULT step 3 escapes, issues"). The narrower form `--search 'fix in:title'` finds 2, #81 and #68, neither an escape; #68 predates 010's merge (same entry).
+- **`escaped-from` today.** `gh issue list --state all --search 'escaped-from in:body'` finds 2, #135 and #71; both mention the term and neither is a fix issue (same entry). No issue carries the field yet. The command `docs/workflow.md` gives for the count adds a `--jq` filter for a line `escaped-from: <number>` at the start of a body line, because the search alone matches any mention of the word; run with `HEAD` at `079d342fd0206d165ab5aa8bbc4095afa2fd274b` it prints 0 (log, "RESULT step 8 escaped-from command"). A positive match was not tested, since that needs an issue carrying the line.
 
 Why it is 0 by construction (*reasoning*): no convention yet asks a fix to name the chunk it fixes or to use a `fix` subject, so neither search can find an escape fixed under another commit type. E.5 shows one.
 
@@ -85,7 +85,7 @@ So, over chunks 010 to 023: **0 escapes attributed to a chunk, 1 unattributed (#
 
 ## E.6 Recording escapes from now on
 
-The one escape found was a `docs(adr):` commit, which a `fix`-prefixed search misses (E.5; log, "surprise the only escape found"), so counting escapes cannot rely on the commit type. This chunk adds a convention to `docs/workflow.md` for that: a fix issue for a defect that reached `main` in a merged chunk carries `escaped-from: <chunk number>` in its body, and the count is a `gh` search on that string, of the form `gh issue list --search 'escaped-from: in:body'` (spec §4.7). The exact command is checked when the convention is written; until then, the form above is the spec's and is not yet verified. No issue-form field is added; that becomes a follow-up once escapes exist (spec §4.7 and §7), for Part F.
+The one escape found was a `docs(adr):` commit, which a `fix`-prefixed search misses (E.5; log, "surprise the only escape found"), so counting escapes cannot rely on the commit type. This chunk adds a convention to `docs/workflow.md` for that ("Escapes"): a fix issue for a defect that reached `main` in a merged chunk carries a line `escaped-from: <chunk number>` in its body, and the count is the `gh issue list ... --jq` command that paragraph gives, a search filtered to that line (E.4). The command was run and printed 0 (log, "RESULT step 8 escaped-from command"); it is verified for the zero case only, since no issue carries the line yet and a positive match is untested. No issue-form field is added; one becomes a follow-up once escapes are recorded (F.5, follow-up 5).
 
 ## E.7 What was not recorded
 
