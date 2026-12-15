@@ -1,6 +1,6 @@
 # 024: Measure the workflow over chunks 010 to 023
 
-- **Status:** Accepted (2026-12-15)
+- **Status:** Implemented (PR #144, 2026-12-15)
 - **Kind:** research · **Milestone:** M3 · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #135, the chunk issue (the pull request closes it)
 - **Estimated size:** about 500 changed lines of documents (the note about 450, `docs/workflow.md` and the research index about 50); no code
@@ -115,10 +115,10 @@ Each of #71 items 3, 5 and 10: **do**, **defer** or **decline**, one paragraph, 
 
 ## 9. Done when
 
-- [ ] The note exists with the figures of §4, each with its command and commit, and its logged output.
-- [ ] The recommendation on #71 items 3, 5 and 10 is stated.
-- [ ] `escaped-from` is defined in `docs/workflow.md`.
-- [ ] `cargo xtask ci` passes; `typos` was run over the chunk folder first (docs-4).
+- [x] The note exists with the figures of §4, each with its command and commit, and its logged output (`docs/research/workflow-measurement/`, parts A to F).
+- [x] The recommendation on #71 items 3, 5 and 10 is stated (part F.1 to F.3: defer, defer, defer as a proxy).
+- [x] `escaped-from` is defined in `docs/workflow.md` ("Escapes").
+- [ ] `cargo xtask ci` passes (exit 0 locally on the last code commit; the pull request's checks are pending); `typos` was run over the chunk folder first (docs-4).
 
 ## 10. Open questions
 

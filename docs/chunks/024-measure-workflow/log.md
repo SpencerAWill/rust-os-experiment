@@ -1,6 +1,6 @@
 # 024 log: Measure the workflow over chunks 010 to 023
 
-- **Status:** Living (2026-12-15)
+- **Status:** Historical: PR #144 (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -626,4 +626,46 @@ ids = ["docs-5", "docs-2", "docs-5", "docs-3", "docs-7", "docs-3"]
 [simplify]
 files = 0
 lines = 0
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 8
+output = 2162
+cache_read = 42663
+cache_create = 23498
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 336
+output = 82182
+cache_read = 13231504
+cache_create = 306423
+
+[tokens."researcher"."claude-opus-5-5"]
+input = 502
+output = 217714
+cache_read = 14614958
+cache_create = 858751
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 20
+output = 4324
+cache_read = 166929
+cache_create = 63037
+
+[tokens."review-sources"."claude-opus-5-5"]
+input = 82
+output = 25106
+cache_read = 2250846
+cache_create = 153712
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 28
+output = 6049
+cache_read = 322827
+cache_create = 72311
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 14
+output = 4375
+cache_read = 136513
+cache_create = 31082
 ```
