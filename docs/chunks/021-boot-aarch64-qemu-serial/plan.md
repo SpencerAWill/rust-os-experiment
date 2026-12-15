@@ -74,7 +74,7 @@ Choices the spec leaves to implementation:
 
 ### Step 7: documents and ADR annotations (R10)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0005-boot-path-and-toolchain.md`, `xtask/README.md`, `crates/kernel-image/README.md`, `crates/hw/README.md`, `crates/README.md` if layering text changed
 - **Test first:** `git grep -n 'aarch64' ` over the READMEs shows the "still spin" and "#113" statements that must change; they are the failing check (docs-5).
 - **Change:** dated aarch64 annotations on ADR 0005 decisions 6 and 7 and the Consequences bullet, citing the log entries (docs-3: grep the log for the output first); decision 7's "the aarch64 answer ... stay open" restated; READMEs say aarch64 boots.
