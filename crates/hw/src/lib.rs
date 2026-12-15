@@ -5,6 +5,10 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 #![deny(clippy::missing_safety_doc)]
 
+// The edge to `abi` and `kernel` is declared before any code uses it.
+use abi as _;
+use kernel as _;
+
 #[cfg(all(target_os = "none", target_arch = "x86_64"))]
 #[allow(unsafe_code)]
 pub mod x86_64;

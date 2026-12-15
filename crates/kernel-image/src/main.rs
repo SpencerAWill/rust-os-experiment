@@ -1,10 +1,23 @@
 //! The bootable kernel image: the entry point and the panic handler, linking the core crates.
-#![no_std]
-#![no_main]
+//!
+//! On a bare-metal target (`target_os = "none"`) it is a `no_std`, `no_main` image; on the host it
+//! is an empty program, so that `cargo check --workspace` and rust-analyzer work.
+#![cfg_attr(target_os = "none", no_std, no_main)]
 #![deny(unsafe_code)]
 #![deny(unsafe_op_in_unsafe_fn)]
 #![deny(clippy::missing_safety_doc)]
 
+// The core crates are linked into the image; nothing here calls them yet.
+use abi as _;
+use hw as _;
+use kernel as _;
+
+#[cfg(target_os = "none")]
 #[allow(unsafe_code)]
 mod entry;
+#[cfg(target_os = "none")]
 mod panic;
+
+/// The host build has nothing to run: the image is only built for the bare-metal triples.
+#[cfg(not(target_os = "none"))]
+fn main() {}
