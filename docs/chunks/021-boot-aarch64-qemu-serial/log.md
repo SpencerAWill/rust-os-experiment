@@ -1,10 +1,16 @@
-# <NNN> log: <title>
+# 021 log: boot aarch64 under QEMU with serial output and a panic handler
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-15 done claimed chunk 021 for #113 (branch chunk/113-boot-aarch64-qemu-serial); dispatched `lessons-researcher` as the registered agent type.
+- 2026-12-15 done lessons: crates/kernel-image/**, crates/hw/src/aarch64.rs, crates/kernel/src/report.rs, xtask/src/**, xtask/README.md, crates/README.md, docs/adr/0005, docs/chunks/** -> docs-3, docs-4, docs-5, docs-8, specs-4, specs-6, specs-9, xtask-3, xtask-4, xtask-6, xtask-14, xtask-15; by topic (path `spikes/**` not touched) spikes-1, spikes-2, spikes-3, spikes-10
+- 2026-12-15 decision maintainer ("go") accepted the six brainstorm recommendations: EL1 entry (no EL2 handover); `-M virt,gic-version=3 -cpu cortex-a72 -smp 1`; no console trait, per-architecture `console()` and `park()` in `entry`; link at 0x4020_0000, VMA = LMA, plus a throwaway VMA != LMA run for ADR 0005 d7; a disassembly check that the image holds no FP or SIMD instruction; marker `image at 0x40200000`.
+- 2026-12-15 decision (my call) the aarch64 "hart" in the banner is `MPIDR_EL1.Aff0`; the stub parks if `CurrentEL` is not EL1, so a wrong entry state is a missing marker, not a pass (spikes-4's lesson applied).
+- 2026-12-15 decision (my call) `entry` stays one file: splitting it into a directory would change `check-unsafe`'s approved list, a CI policy this spec does not name.
 
 ## Metrics
 
