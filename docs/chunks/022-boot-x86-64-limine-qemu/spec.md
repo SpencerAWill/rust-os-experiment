@@ -23,7 +23,7 @@ Goals:
 Non-goals:
 
 - BIOS boot, the `bootloader`-crate or own-UEFI-loader fallback (ADR 0005 decision 4), unless Limine fails (§4.6).
-- Reading any Limine response (memory map, HHDM, modules, RSDP), paging, the IDT, the GDT, APIC, secondary cores, an allocator. A fault before an IDT exists is a hang.
+- Reading any Limine response (memory map, HHDM, modules, RSDP), paging, the IDT, the GDT, APIC, secondary cores, an allocator. A fault before an IDT exists is a triple fault (Limine loads IDTR with base 0, limit 0 from base revision 5), and QEMU's `-no-reboot` then exits.
 - Initialising the 16550 (baud, line control): QEMU's model transmits without it, and EDK2 has already used the port; a real machine's state is not assumed (§6).
 - Headless tests in CI (#115). `run` stays a developer command, and its network use is one explicit command (§4.1).
 - A Limine crate (ADR 0011: none admitted for M2). The protocol is written from `PROTOCOL.md`, not copied from `limine.h` (ADR 0001).
@@ -74,7 +74,7 @@ The log is `target/run/x86_64.log`. `run` never touches the network; if the Limi
 
 ### 4.5 Documentation
 
-`xtask/README.md` (the new command, the x86_64 row, the amended §4.5 for this row), the READMEs of `kernel-image` and `hw`, `crates/README.md` only if layering text changes, the `boot-panic` comment, the `reference/README.md` line about what is fetched and where, and dated annotations on ADR 0005 decisions 6, 7, 8 and 9 and its Consequences bullet "Open, with a named place", and on ADR 0010's open row.
+`xtask/README.md` (the new command, the x86_64 row, the amended §4.5 for this row), the READMEs of `kernel-image` and `hw`, `crates/README.md` only if layering text changes, the `boot-panic` comment, and dated annotations on ADR 0005 decisions 6, 7, 8 and 9 and its Consequences bullet "Open, with a named place", and on ADR 0010's open row.
 
 ### 4.6 If Limine does not boot
 
