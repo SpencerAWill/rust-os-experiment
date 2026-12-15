@@ -10,6 +10,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision `lessons` prints every lesson of each matching file with a one-line summary, no topic filter (maintainer's choice over file names only and a `--topic` flag).
 - 2026-12-15 decision my calls, in the spec: second command named `trials`; no-argument default is `git diff --no-renames --name-only main...HEAD`; a glob argument matches both by tracked-file expansion and as text; summary is the lesson up to its first `*Why:*`, capped at 160 characters.
 - 2026-12-15 done lessons: xtask/src/**, xtask/README.md, .claude/skills/chunk/**, .claude/agents/lessons-researcher.md, docs/workflow.md, docs/lessons/README.md, docs/chunks/**, .claude/README.md -> xtask-1, xtask-6, xtask-10, xtask-11, tooling-7, tooling-8, tooling-14, tooling-20, specs-1, specs-2, specs-4, specs-6, specs-7, specs-8, docs-1, docs-2, docs-3, docs-4, docs-5 (dispatched by agent name; `xtask/README.md` matched no lesson file)
+- 2026-12-15 decision grill cold read, main session's calls written into the spec: summary cut at `*Why:*` or 160 characters; `trials` shares `lessons`' argument rules; an unsafe `from` ref fails the whole `trials` run; R7 counts only path matches (chunk 021's spikes-1, -2, -3, -10 were topic picks: the known loss); R8's grep excludes `docs/chunks`, `docs/research` and `CHANGELOG.md` as historical; the chore resume paragraph passes its paths to `trials` explicitly (it diffs `origin/main`).
 
 ## Metrics
 

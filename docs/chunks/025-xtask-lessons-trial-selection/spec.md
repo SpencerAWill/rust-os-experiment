@@ -30,18 +30,18 @@ Non-goals:
 
 - Finds the repository root itself ([xtask-1](../../lessons/xtask.md)), reads each `docs/lessons/*.md` except `README.md`, and takes its `applies_to` globs.
 - An argument is a repository-relative path or a glob in the `check-docs` subset (`*`, `?`, `**`). A file matches when any argument matches any of its globs, as a literal path (so a new, untracked file matches) or, for an argument with a glob character, when any tracked file it expands to does (`git ls-files`) or its own text matches the lesson glob (`docs/chunks/**` against `docs/**`). My call: both readings, because specs list new files and globs.
-- Output, in file-name order: a line with the lesson file's path, then one line per lesson in it, `<id>: <summary>`, where the summary is the lesson text up to its first `*Why:*`, whichever of the first sentence or 160 characters comes first (my call). With no match, the single line `no lessons apply`. Exit 0 on any run that read the lessons; a malformed lesson file or no argument is an error naming the file or the usage.
+- Output, in file-name order: a line with the lesson file's path, then one line per lesson in it, `<id>: <summary>`, where the summary is the lesson text after its ID, cut at its first `*Why:*` or at 160 characters, whichever comes first (*main session's call*; no sentence splitting, since lesson text holds `.` in code spans and file names). With no match, the single line `no lessons apply`. Exit 0 on any run that read the lessons; a malformed lesson file or no argument is an error naming the file or the usage.
 - Argument text is data: an argument is never run, and a malformed one (empty, absolute, containing `..`, or a leading `!`, `{`, `[`) is an error before anything is read.
 
 ### 4.2 `cargo xtask trials [<paths...>]`
 
-- Selects every `.claude/skills/<skill>/trials/<name>.md` such that a path is under `.claude/skills/<skill>/` or matches one of the trial's `**Reads:**` globs. Paths are the arguments; with none, the output of `git diff --no-renames --name-only main...HEAD` (my call: the range stage 5 and the chore lane use, so the default is the case in use).
-- Output: one trial path per line, sorted; when its `**Recorded:**` line has a `from <ref>` the line is `<path>\tfetch <ref>`, since stage 5 step 2 says to `git fetch origin <ref>` before the replay. The ref is escaped as the `check-docs` safe-ref rule requires ([xtask-10](../../lessons/xtask.md)). With no trial, `no trials to replay`.
+- Selects every `.claude/skills/<skill>/trials/<name>.md` such that a path is under `.claude/skills/<skill>/` or matches one of the trial's `**Reads:**` globs. Paths are the arguments, with the argument rules of 4.1 (one shared parser; *main session's call*); with none, the output of `git diff --no-renames --name-only main...HEAD` (my call: the range stage 5 and the chore lane use, so the default is the case in use).
+- Output: one trial path per line, sorted; when its `**Recorded:**` line has a `from <ref>` the line is `<path>\tfetch <ref>`, since stage 5 step 2 says to `git fetch origin <ref>` before the replay. A `from` ref that fails the `check-docs` safe-ref rule fails the whole run with a message naming the trial and prints no list, so no unchecked text reaches a later `git fetch` ([xtask-10](../../lessons/xtask.md), [tooling-8](../../lessons/tooling.md); *main session's call*). With no trial, `no trials to replay`.
 - A change that only adds or edits a trial selects its skill's trials through the first condition, as stage 5 says.
 
 ### 4.3 Documents
 
-- `.claude/skills/chunk/SKILL.md` (chore step 3 and the chore `resume` paragraph), stages 1 and 3, and stage 5 steps 2 and 5 call `lessons` and `trials` in place of the dispatch and the prose rule. The agent file `.claude/agents/lessons-researcher.md` is deleted, its row leaves the roles table and its mentions leave `docs/workflow.md`, `docs/lessons/README.md` and `docs/chunks/_template/plan.md`.
+- `.claude/skills/chunk/SKILL.md` (chore step 3, and the chore `resume` paragraph, which passes its paths to `trials` explicitly because it diffs against `origin/main`), stages 1 and 3, and stage 5 steps 2 and 5 call `lessons` and `trials` in place of the dispatch and the prose rule. The agent file `.claude/agents/lessons-researcher.md` is deleted, its row leaves the roles table and its mentions leave `docs/workflow.md`, `docs/lessons/README.md` and `docs/chunks/_template/plan.md`.
 - `xtask/README.md` documents both commands. Historical chunk logs keep their `lessons-researcher` mentions.
 
 ## 5. Requirements
@@ -51,9 +51,9 @@ Non-goals:
 - **025-R3** `lessons` MUST print `no lessons apply` and exit 0 when nothing matches, and MUST fail with a message when given no argument, a malformed argument, or a malformed lesson file.
 - **025-R4** `trials` MUST select a trial when a path is under its skill's directory or matches a `**Reads:**` glob, and MUST NOT select any other.
 - **025-R5** `trials` with no argument MUST use `git diff --no-renames --name-only main...HEAD` from the repository root, and MUST fail with a message if git fails.
-- **025-R6** `trials` MUST print `fetch <ref>` for a trial with a `from` ref and MUST refuse a ref that is not a safe ref.
-- **025-R7** On the paths of chunks 021, 022 and 023 (the `lessons:` lines in their logs), `lessons` MUST print every lesson ID that exists today among those the agent returned for the chunk.
-- **025-R8** The skill, stages, README files and workflow document MUST NOT dispatch or name `lessons-researcher`, outside historical chunk logs; the agent file MUST NOT exist.
+- **025-R6** `trials` MUST print `fetch <ref>` for a trial with a `from` ref, and MUST fail without printing a list when a selected trial's ref is not a safe ref.
+- **025-R7** On the paths of chunks 021, 022 and 023 (the `lessons:` lines in their logs), `lessons` MUST print every lesson ID that exists today among those the agent returned for the chunk whose file's `applies_to` matches a path on that line. IDs the agent picked by topic alone (chunk 021's spikes-1, -2, -3 and -10, whose files match no path of its line) are the known loss of dropping the topic filter, and `log.md` lists them.
+- **025-R8** The skill, stages, README files and workflow document MUST NOT dispatch or name `lessons-researcher`; historical records (`docs/chunks/**`, `docs/research/**` and `CHANGELOG.md`) keep their mentions; the agent file MUST NOT exist.
 - **025-R9** `cargo xtask check-docs` and `cargo xtask ci` MUST pass.
 
 ## 6. Cross-cutting concerns
@@ -84,14 +84,14 @@ Non-goals:
 | 025-R4, R6 | unit tests over a fixture tree: a changed skill file, a `**Reads:**` match, a non-match, a trial-only edit, a trial with and without `from`, an unsafe ref |
 | 025-R5 | a fixture repository in `$TMPDIR` with a `main` and a branch; and a run with `GIT_DIR` set that must leave the outer repository untouched |
 | 025-R7 | run `lessons` on the paths each `lessons:` line of chunks 021, 022 and 023 names, and compare with the IDs it lists, noted in `log.md` with the commit it ran on |
-| 025-R8 | `grep -rn lessons-researcher` over `.claude`, `docs` (except `docs/chunks/*/log.md`, `docs/chunks/*/plan.md`), `xtask`, `CONTRIBUTING.md` and `AGENTS.md` prints nothing, run after the last file is staged ([specs-8](../../lessons/specs.md)); the file does not exist |
+| 025-R8 | `grep -rn lessons-researcher` over `.claude`, `xtask`, `CONTRIBUTING.md`, `AGENTS.md` and `docs` minus `docs/chunks` and `docs/research` prints nothing, run after the last file is staged ([specs-8](../../lessons/specs.md)); the file does not exist |
 | 025-R9 | `cargo xtask ci`; the replay of the `chunk` skill's trials at stage 5 |
 
 ## 9. Done when
 
 - [ ] Both commands exist, are tested first, and are documented in `xtask/README.md`.
 - [ ] The R7 comparison is in `log.md`.
-- [ ] The skill and stages use the commands, and `lessons-researcher` is gone from everything but historical logs.
+- [ ] The skill and stages use the commands, and `lessons-researcher` is gone from everything but historical records.
 - [ ] The `chunk` skill's trials replay with no new gap, or gaps recorded.
 - [ ] `cargo xtask ci` passes.
 
