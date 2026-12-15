@@ -24,7 +24,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ### Step 2: evidence from the session logs, context growth (R6)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `log.md` only
 - **Test first:** no entry holds per-chunk context sizes; the check is the missing `RESULT` entry.
 - **Change:** select each chunk's main sessions by `gitBranch` as `xtask/src/tokens.rs` does (read it first, cite it); for each request in order, context size = input + cache read + cache create tokens; log per chunk the number of requests, first, median and maximum context, the context at each commit timestamp that marks a stage boundary or a pause (from `git log --format=%H %ct`), and the places where context drops sharply (compaction or `/clear`). Counts and sizes only; the jq program is logged; chunks whose logs are gone are listed.
