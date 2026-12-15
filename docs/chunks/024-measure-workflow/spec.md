@@ -1,6 +1,6 @@
 # 024: Measure the workflow over chunks 010 to 023
 
-- **Status:** Draft (2026-12-15)
+- **Status:** Accepted (2026-12-15)
 - **Kind:** research · **Milestone:** M3 · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #135, the chunk issue (the pull request closes it)
 - **Estimated size:** about 500 changed lines of documents (the note about 450, `docs/workflow.md` and the research index about 50); no code
