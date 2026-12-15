@@ -72,44 +72,49 @@ END { printf "instructions=%d count=%d\n", n, count+0 }
 - 2026-12-15 done the layout entry above (`llvm-readobj -lhS`) was read from the build without `boot-panic`, at `fe534b1` (file size `0x3200`, memory size `0x7200`); the step 3 numbers (`0x3288`, `0x7290`) were with `boot-panic`. The boots ran on `fe534b1` and `cd89344`; `d1de1ca` changed only `xtask` (`Arch::ALL`, `from_name`, tests), no kernel-image or hw code, and the full `cargo xtask ci` is re-run on the final code commit (step 6 of stage 5).
 - 2026-12-15 done R5's read-back and R8's host test: R5 is met by review plus the EL1 observation above; R8's host test is the failing-writer test in `crates/kernel/src/report.rs` (the "writer that always fails" helper), which the panic path's `try_for_each` relies on.
 
+- 2026-12-15 decision review round 2 (fresh code, spec and conditional reviewers at `54be1fa`; docs and security had only nits or a follow-up, checked by the main session): the blocker and the x0 should-fix are closed. New should-fixes fixed: ADR 0005 still said the `e_entry` question was settled for aarch64 (lines 23 and 33 and the annotation's last clause reworded) and the spec's own sentences were wrong (§4.2 `x0` and the byte write, §4.4 `e_entry`, §6 entry state), amended in place with "amended in review" markers (specs-6); spec S4 below. Nits: "where nothing is mapped" was wrong (RAM is 256 MiB, the address is zeroed RAM, `udf`), corrected in the ADR; a `kmain` doc line on `dtb` by a builder; the Metrics block below.
+- 2026-12-15 surprise spec S4: no log entry records that step 6 was announced before its QEMU runs (step 5's is the entry that records the maintainer's request for host protection); whether it was announced in conversation is not on disk, and a step 6 run was under the same watchdog and file cap as step 5. Not reconstructed.
+- 2026-12-15 done the boots ran on `fe534b1` and `cd89344`; since then `entry.rs` changed only comments (`45059a1`, `kmain` doc line) and `xtask` code and tests changed (`d1de1ca`). No boot is re-run on those commits; the final full `cargo xtask ci` is run on the last code commit and is recorded in the pull request.
+- 2026-12-15 lesson? an ADR annotation narrowed in a fix round has its closing "stays open for X" clause and the matching Consequences annotation re-read against the spec's non-goals (a docs-5 recurrence).
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 2
+security = 1
+docs = 1
+spec = 2
+conditional = 2
 sources = 0
 trial_replay = 0
 
 [findings.code]
-blocker = 0
-should_fix = 0
-nit = 0
+blocker = 1
+should_fix = 2
+nit = 4
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 1
 
 [findings.docs]
 blocker = 0
 should_fix = 0
-nit = 0
+nit = 3
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 6
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 5
 
 [findings.sources]
 blocker = 0
@@ -122,10 +127,10 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 5
+ids = ["docs-8", "specs-4", "specs-4", "docs-5", "specs-6"]
 
 [simplify]
-files = 0
-lines = 0
+files = 2
+lines = 59
 ```
