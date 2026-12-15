@@ -38,7 +38,7 @@ Host-testable xtask work first (table row, staging, arguments, `fetch-limine`), 
 
 ### Step 4: measured boots (R1, R2, R5, R7, R10, R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md`; any xtask amendment the runs force (a builder fix step, then logged)
 - **Test first:** the failing evidence is the boot itself; before it, ask the maintainer to run `! cargo xtask fetch-limine` and log its output and the archive's member list.
 - **Change:** announce, then run `cargo xtask run --arch x86_64`, `--panic`, record output; `llvm-readobj --elf-output-style=GNU -lhs` and the FP search (spec §4.4) on the ELF; regression: `run` and `run --panic` on riscv64 and aarch64. Failures follow spec §4.6 (stop and ask) or a measured fix.
@@ -65,3 +65,4 @@ xtask-14, xtask-15, xtask-10, xtask-3, xtask-4, xtask-5, xtask-6, xtask-8, xtask
 
 - Step 1: `run_facts` keeps its `Option` return (every arch has a row; a future one may not), under `#[expect(clippy::unnecessary_wraps)]`. `unbuilt_architectures_name_their_issue` became `every_architecture_is_runnable`. `limine.conf` indentation is the builder's choice, pinned by a test. `crates/kernel-image/link/x86_64.ld` is a placeholder until step 3.
 - Step 3: `xtask/src/image.rs` `build_args` gained `-C relocation-model=static` for x86_64 (rustc links `x86_64-unknown-none` as a static PIE by default; the plan allowed this flag, spec §4.1). It was done in step 3's builder session with a test, not in step 4.
+- Step 4: the first run showed QEMU rejects the plain `fat:` drive; a builder fix (commit c87fff9) changed it to `if=virtio,readonly=on` and spec §4.1 was amended, as spec §4.1 allowed. No stop-and-ask: EDK2 and Limine accepted the volume.
