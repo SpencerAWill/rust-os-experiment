@@ -47,7 +47,7 @@ Host-testable xtask work first (table row, staging, arguments, `fetch-limine`), 
 
 ### Step 5: documents (R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md`, `crates/kernel-image/README.md`, `crates/hw/README.md`, `reference/README.md` if needed, `docs/adr/0005-boot-path-and-toolchain.md` (decisions 6 to 9 and Consequences bullet), `docs/adr/0010-crate-and-workspace-layout.md` (open row), `docs/chunks/020-xtask-build-run-riscv64-boot/spec.md` §4.5 (amendment note for x86_64)
 - **Test first:** `cargo xtask check-docs` and `typos` stay green; `git grep` for "comes with #114" and "arrives with #114" finds the stale text before, none after.
 - **Verify:** `cargo xtask ci` exit 0; Done-when checklist of the spec ticked.
@@ -66,3 +66,4 @@ xtask-14, xtask-15, xtask-10, xtask-3, xtask-4, xtask-5, xtask-6, xtask-8, xtask
 - Step 1: `run_facts` keeps its `Option` return (every arch has a row; a future one may not), under `#[expect(clippy::unnecessary_wraps)]`. `unbuilt_architectures_name_their_issue` became `every_architecture_is_runnable`. `limine.conf` indentation is the builder's choice, pinned by a test. `crates/kernel-image/link/x86_64.ld` is a placeholder until step 3.
 - Step 3: `xtask/src/image.rs` `build_args` gained `-C relocation-model=static` for x86_64 (rustc links `x86_64-unknown-none` as a static PIE by default; the plan allowed this flag, spec §4.1). It was done in step 3's builder session with a test, not in step 4.
 - Step 4: the first run showed QEMU rejects the plain `fat:` drive; a builder fix (commit c87fff9) changed it to `if=virtio,readonly=on` and spec §4.1 was amended, as spec §4.1 allowed. No stop-and-ask: EDK2 and Limine accepted the volume.
+- Step 5: `_typos.toml` gained `THR` and `THRE` (16550 register names); `CHANGELOG.md` and `docs/chunks/020-*/spec.md` §4.5 (an amendment note) were edited too. `reference/README.md` needed no change.

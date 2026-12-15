@@ -136,11 +136,11 @@ If, after the checks in `doctor` and a reading of the serial log, the Limine boo
 
 ## 9. Done when
 
-- [ ] `cargo xtask run --arch x86_64` prints the kernel's line and exits 0; its output is in `log.md`.
-- [ ] `--panic` prints the panic location and exits 0; its output is in `log.md`.
-- [ ] riscv64 and aarch64 still boot in both modes after the refactor.
-- [ ] Layout, the FP search, the `fat:` answer and ADR 0005 decision 9 are in `log.md`; the ADRs are annotated.
-- [ ] READMEs updated; `cargo xtask ci` passes (exit 0 on the commit before the close-out one).
+- [x] `cargo xtask run --arch x86_64` prints the kernel's line and exits 0; its output is in `log.md`.
+- [x] `--panic` prints the panic location and exits 0; its output is in `log.md`.
+- [x] riscv64 and aarch64 still boot in both modes after the refactor.
+- [x] Layout, the FP search, the `fat:` answer and ADR 0005 decision 9 are in `log.md`; the ADRs are annotated.
+- [x] READMEs updated; `cargo xtask ci` passes (exit 0 on the commit before the close-out one).
 
 ## 10. Open questions
 
