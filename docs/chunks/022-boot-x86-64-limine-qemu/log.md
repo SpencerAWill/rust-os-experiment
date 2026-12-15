@@ -18,6 +18,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - **decision** (main session's calls, grill cold read): `fat:<dir>` without `rw:` is already read-only (vvfat parses only `:rw:`), so no `rw=off`; `.limine_requests` sits in the RW segment as an `UnsafeCell` wrapper; the stale `report.rs` banner doc comment ("eight" digits) is updated in the plan.
 - **surprise**: sandbox allows only `github.com`; the release asset redirects to `release-assets.githubusercontent.com`, denied. `fetch-limine` cannot run sandboxed; asked the maintainer.
 
+- **decision** (maintainer): `fetch-limine` is run by the maintainer outside the sandbox (`! cargo xtask fetch-limine`); no settings change; maintainer supplies the SHA-256 before the plan.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
