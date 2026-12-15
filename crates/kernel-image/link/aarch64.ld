@@ -1,5 +1,5 @@
 /* Link script for the aarch64 image on QEMU `virt`: one loadable segment 2 MiB into RAM (RAM
- * starts at 0x4000_0000, where QEMU may place the device tree), VMA = LMA (the MMU is off; the
+ * starts at 0x4000_0000, where QEMU may place the device tree), VMA = LMA (the MMU is presumed off at entry, not read back; the
  * higher-half link comes with paging). The segment is RWE for now; W^X comes with paging. */
 ENTRY(_start)
 
