@@ -1,6 +1,12 @@
 [workspace]
 resolver = "3"
-members = ["xtask"]
+members = [
+    "xtask",
+    "crates/abi",
+    "crates/kernel",
+    "crates/hw",
+    "crates/kernel-image",
+]
 exclude = ["spikes"]
 
 [workspace.package]

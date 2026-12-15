@@ -25,6 +25,12 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 surprise an unmatched `--exclude` is only a warning (exit 0, even under `clippy -D warnings`).
 - 2026-12-14 lesson? the workspace denies clippy `assert_is_empty`: test an empty `Vec` with `assert_eq!(v, Vec::<T>::new())`.
 
+- 2026-12-14 done step 2: four crates, workspace members and triples; the twelve `cargo build -p <crate> --target <triple>` pairs exit 0 (re-run by the main session); `Cargo.lock` +28 lines.
+- 2026-12-14 decision main session: `_start` is `pub(crate)` (spec says `pub`; `unreachable_pub` fires); recorded in the plan's Deviations.
+- 2026-12-14 surprise `cargo doc --workspace` accepts the no_main `kernel-image` on the host, so `doc` needs no exclusion (spec §4.4's measurement).
+- 2026-12-14 surprise `cargo build -p kernel-image` on the host fails ("unwinding panics are not supported without std"): why the table marks it `no_main`.
+- 2026-12-14 surprise cargo's `unused_dependencies` manifest warning fires for the stub crates; harmless under `-D warnings` today, gone once the crates use their dependencies.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

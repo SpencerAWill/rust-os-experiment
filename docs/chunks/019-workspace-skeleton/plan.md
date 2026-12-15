@@ -29,7 +29,7 @@ Choices the spec leaves to implementation:
 
 ### Step 2: toolchain triples, the four crates, workspace members (R1, R2, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `rust-toolchain.toml`, `Cargo.toml`, `Cargo.lock`, `crates/abi/{Cargo.toml,src/lib.rs}`, `crates/kernel/{Cargo.toml,src/lib.rs}`, `crates/hw/{Cargo.toml,src/lib.rs,src/{x86_64,aarch64,riscv64,host}.rs}`, `crates/kernel-image/{Cargo.toml,src/main.rs,src/entry.rs,src/panic.rs}`
 - **Test first:** `cargo build -p abi` prints "package ID specification `abi` did not match any packages"; same for the other three (the failure to expect).
 - **Change:** exactly §4.1 and §4.2 of the spec. Each manifest: `[package]` with the `workspace = true` fields, `[lints] workspace = true`, and its path dependencies (`abi = { path = "../abi" }`). Doc comments on every module and crate (`missing_docs` is a warning, clippy runs `-D warnings`). The `entry` stub: `#[unsafe(no_mangle)] pub extern "C" fn _start() -> !` looping, with the `SAFETY`-style comment explaining the only-`_start` invariant. Measure, and record in the report: whether `cargo doc --workspace` accepts `kernel-image` on the host (if not, add the exclusion to `doc` through the table and a unit test as in step 1); whether a no_main `kernel-image` links on each triple under `cargo build`; the size of the `Cargo.lock` change.
@@ -126,4 +126,4 @@ Choices the spec leaves to implementation:
 
 ## 5. Deviations
 
-None yet.
+- **Step 2:** `_start` is `pub(crate) extern "C"`, not `pub` as spec §4.2 says: `pub` trips `unreachable_pub` inside the private `entry` module. The symbol is `no_mangle` either way, so behaviour is the same; the spec's wording is a visibility detail, not a requirement (R1 to R3 do not name it).
