@@ -1,0 +1,18 @@
+// Project settings for Zed: the editor runs the same lints as `cargo xtask clippy`.
+{
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        // Same lints as `cargo xtask clippy`'s host run, so the editor and CI agree.
+        "check": { "command": "clippy" },
+        // Its own target directory, so the editor's checks do not block on the lock
+        // that `cargo xtask ci` holds on `target/`.
+        "rust": { "analyzerTargetDir": "target/rust-analyzer" }
+      }
+    }
+  },
+  "format_on_save": "on",
+  "languages": {
+    "Rust": { "formatter": "language_server" }
+  }
+}
