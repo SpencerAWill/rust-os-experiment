@@ -102,7 +102,7 @@ Choices the spec leaves to implementation:
 
 ### Step 10: documents and annotations (R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md`, `docs/README.md`, `CONTRIBUTING.md` (the "What CI enforces" list), `CHANGELOG.md`, `docs/adr/0006-test-strategy-and-unsafe-policy.md` (annotations on decisions 2, 3 and 15), `docs/adr/0010-crate-and-workspace-layout.md` (annotation on the open table: disk layout and table place), `docs/chunks/019-workspace-skeleton/spec.md` (status and any amendment)
 - **Test first:** `git grep -n -i 'undecided\|not yet decided\|left to the chunk\|M2.s first chunk' -- docs CONTRIBUTING.md xtask/README.md` run after staging, listing each sentence the chunk settles; the commit leaves none that says it is still open (specs-1: the paths are named; docs-5, docs-8).
 - **Change:** the rows and annotations; `xtask/README.md` lists `check-unsafe`, the table, `deny`'s two runs and `--locked`.
