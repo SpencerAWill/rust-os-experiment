@@ -128,7 +128,7 @@ Choices the spec leaves to implementation:
 
 ### Step 13: review round 2 fixes to the code (spec §4.4 amendment of round 2, R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_unsafe.rs`, `xtask/src/main.rs`, `xtask/src/check_docs.rs` (`repository_root` made `pub(crate)`), the library roots of `abi`, `kernel` and `hw`
 - **Test first:** one test per bypass of round 2, seen failing for that reason, each with a hand mutation (xtask-6): `#[r#path = "…"] mod`, `cfg_attr(all(), r#path = …)`, `r#include!`, `use core::include as inc; inc!(…)`, `#[path]` inside a macro body and `m!(path = "…")` with a `$a:meta` fragment, `#![doc = include_str!(…)]`, `[lib] path`, `[[bin]] path` and `build =` in a manifest (a scratch workspace copy), a root outside the member directory, `crates/hw/src/target/mod.rs` with an inner `allow`, a library root without the doctest level attribute.
 - **Change:** the closed sets of spec §4.4 (round 2 amendment): roots from `cargo metadata`; `unraw()` on every identifier compared by name; the include-family identifier anywhere in a core crate; `path =` in macro tokens; `target` skipped only at a member's top level; the doctest attribute required in the library roots and added to the three real ones. `Command::Deny` uses `check_docs::repository_root` instead of its own `git_toplevel` (xtask-1).
