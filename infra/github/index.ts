@@ -102,6 +102,9 @@ const requiredChecks = [
     "typos",
     "deny",
     "macos",
+    "boot (riscv64)",
+    "boot (aarch64)",
+    "boot (x86_64)",
 ];
 
 // GitHub Actions' app id: only results posted by Actions satisfy the checks.

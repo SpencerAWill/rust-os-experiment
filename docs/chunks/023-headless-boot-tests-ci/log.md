@@ -18,6 +18,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision (maintainer) spec approved 2026-12-15.
 
 - 2026-12-15 done plan written; no lessons beyond stage 1's. CI runs on pull requests only, so step 2 opens a draft PR early.
+- 2026-12-15 done step 1: `boot` job (matrix riscv64/aarch64/x86_64, matrix value via `env: ARCH`) and three `boot (...)` entries in `requiredChecks`; `check-workflows` ok, `ci --quick` ok before the change.
 
 ## Metrics
 

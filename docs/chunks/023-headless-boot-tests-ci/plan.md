@@ -13,7 +13,7 @@ The work is workflow configuration and evidence, so the main session does it; a 
 
 ### Step 1: the `boot` job and the required checks (R1, R3, R4, R5, R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/ci.yml`, `infra/github/index.ts`
 - **Test first:** none can fail before the change except R8's grep: `grep -c 'boot (' infra/github/index.ts` prints 0 today; `cargo xtask check-workflows` must keep passing after.
 - **Change:** a `boot` job with `strategy.fail-fast: false`, `matrix.arch: [riscv64, aarch64, x86_64]`, `runs-on: ubuntu-latest`, `timeout-minutes: 15`, the checkout, `rustup show` and cache steps of the other jobs (same pinned hashes), `sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-system-arm qemu-system-misc qemu-efi-aarch64 ovmf` (trimmed to what the arch needs once measured), a step printing `qemu-system-<qemu name> --version`, `cargo xtask fetch-limine` under `if: matrix.arch == 'x86_64'`, `cargo xtask run --arch ${{ matrix.arch }}`, `... --panic`, and `if: failure()` printing `tail -n 40 target/run/${{ matrix.arch }}.log`. The matrix value reaches the shell through `env`, not by interpolation into a command. `requiredChecks` gets `boot (riscv64)`, `boot (aarch64)`, `boot (x86_64)`.
