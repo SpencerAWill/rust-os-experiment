@@ -13,6 +13,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision (my call) `entry` stays one file: splitting it into a directory would change `check-unsafe`'s approved list, a CI policy this spec does not name.
 - 2026-12-15 done grill cold read: 5 questions, none for the maintainer. Main session's calls, written into the spec: (1) decision 7 is two throwaway links, `e_entry` = VMA and `e_entry` = LMA, because QEMU jumps to `e_entry` on aarch64 so one "no output" run is inconclusive; (2) no test-only static: the log records `.bss`'s size and says "unexercised" if empty, `.data` is not copied; (3) a non-zero FP count is a stop-and-ask, the pattern is on instruction text only, a logged command not a check; (4) ADR 0005's Consequences bullet gets an aarch64 annotation too, and decision 7's "stays open" is restated; (5) `boot.rs` and `panic.rs` gate on aarch64 or riscv64 and keep spin fallbacks for x86_64, `Cargo.toml`'s `boot-panic` comment names aarch64. Facts looked up: the target spec is `+v8a,+strict-align,-neon`; `arm-arm.txt` is in `reference/` (cited), the PL011 manual is not.
 - 2026-12-15 decision spec approved by the maintainer; set `Accepted (2026-12-15)`.
+- 2026-12-15 done lessons for the plan: no new paths beyond stage 1's list -> no added IDs.
+- 2026-12-15 done plan written: 7 steps; QEMU starts only in steps 5 and 6, each announced first.
 
 ## Metrics
 
