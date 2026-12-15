@@ -165,7 +165,10 @@ fn qemu_args(facts: &RunFacts, elf: &Path, uefi: &Uefi<'_>) -> Vec<String> {
                 uefi.firmware.display()
             ),
             "-drive".to_string(),
-            format!("format=raw,file=fat:{}", uefi.volume.display()),
+            format!(
+                "format=raw,if=virtio,readonly=on,file=fat:{}",
+                uefi.volume.display()
+            ),
         ]),
     }
     args
@@ -708,7 +711,7 @@ mod tests {
             "-drive",
             "if=pflash,format=raw,unit=0,readonly=on,file=/t/fw.fd",
             "-drive",
-            "format=raw,file=fat:/t/esp",
+            "format=raw,if=virtio,readonly=on,file=fat:/t/esp",
         ]);
         assert_eq!(got, want);
         for bad in [
