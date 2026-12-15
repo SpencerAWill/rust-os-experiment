@@ -32,7 +32,7 @@ Non-goals, each owned elsewhere:
 ### 4.1 Toolchain and workspace
 
 - `rust-toolchain.toml` `targets` gains `aarch64-unknown-none-softfloat` and `riscv64imac-unknown-none-elf` (ADR 0005 decision 6), keeping the three already listed, which `spike check` builds for.
-- The root `Cargo.toml` `members` becomes `xtask` and the four crates; `exclude = ["spikes"]`, resolver 3 and `[workspace.lints]` stay. No `default-members`. Each member has `[lints] workspace = true` and the `[workspace.package]` fields, as `xtask` has.
+- The root `Cargo.toml` `members` becomes `xtask` and the four crates; `exclude = ["spikes"]`, resolver 3 and `[workspace.lints]` stay. No `default-members`. Each member has `[lints] workspace = true` and the `[workspace.package]` fields, as `xtask` has. The root `Cargo.toml` has a `[workspace.dependencies]` entry for each of `abi`, `kernel` and `hw` (`{ path = "crates/<name>" }`), and a member names a core crate as `<name>.workspace = true`, so that `[bans.workspace-dependencies] duplicates = "deny"` of §4.5 passes *(maintainer; amended 2026-12-14, step 7 found `workspace-duplicate` for `abi` and `kernel` with plain path dependencies)*.
 - The crates sit in `crates/abi`, `crates/kernel`, `crates/hw`, `crates/kernel-image` *(maintainer)*. `crates/README.md` and one README per crate say what the crate owns and its lint shape; `check-docs` requires each.
 
 ### 4.2 The crates
@@ -67,7 +67,7 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 
 ### 4.5 The `deny` files
 
-- The root `deny.toml` keeps no allow list and gains `[bans] deny` entries with `wrappers`: `kernel` allowed only from `hw` and `kernel-image`; `hw` only from `kernel-image` *(ADR 0010 decision 3)*. No entry for `kernel-image`: a binary package cannot be a Cargo dependency, so no edge to it can be written *(my call)*.
+- The root `deny.toml` keeps no allow list and gains `[bans] deny` entries with `wrappers`: `kernel` allowed only from `hw` and `kernel-image`; `hw` only from `kernel-image` *(ADR 0010 decision 3)*. No entry for `kernel-image`: a binary package cannot be a Cargo dependency, so no edge to it can be written *(my call)*. The ban matches by package name over the whole graph, and `spikes/crate-layout` has its own package `hw`, so that spike's package is renamed `hw-spike` (the dependency keeps the key `hw` with `package = "hw-spike"`, so its source is unchanged) and `spike check` reads the root `deny.toml` as before *(maintainer; amended 2026-12-14, step 7 found `crate-layout` failing `spike check` with `error[banned]`)*.
 - The second file `deny-core.toml` *(my call: name)* has the shape of ADR 0011 decision 4: `[graph] exclude = ["xtask"]`, `exclude-dev = true`, no `targets`; `[bans] allow` listing the four crates by name, each with a `reason`; `allow-workspace = false`; `[bans.build] allow-build-scripts = []`, executables and interpreted denied; `[bans.workspace-dependencies] duplicates = "deny"`.
 
 ## 5. Requirements

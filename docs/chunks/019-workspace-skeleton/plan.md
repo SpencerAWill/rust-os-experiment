@@ -75,9 +75,10 @@ Choices the spec leaves to implementation:
 ### Step 7: `deny` files, `--locked`, second file (R6, R7)
 
 - [ ] **Who:** builder
-- **Files:** `deny.toml`, `deny-core.toml` (new), `xtask/src/main.rs`
+- **Files:** `deny.toml`, `deny-core.toml` (new), `xtask/src/main.rs`; by the amendment of 2026-12-14: root `Cargo.toml` (`[workspace.dependencies]`), the member manifests of `kernel`, `hw` and `kernel-image`, `spikes/crate-layout/Cargo.toml` and `spikes/crate-layout/hw/Cargo.toml`, and `Cargo.lock`
 - **Test first:** a unit test that `deny_invocations()` returns exactly two argument vectors, `["deny", "--locked", "check"]` and `["deny", "--locked", "--config", "deny-core.toml", "check", "bans"]`, with the second path resolved from the repository root; fails before the change (today one vector, no `--locked`).
 - **Change:** the root `[bans] deny` entries with `wrappers` for `kernel` (`hw`, `kernel-image`) and `hw` (`kernel-image`), and `deny-core.toml` as spec §4.5, each allow entry with a `reason`. Run `cargo xtask deny` and `cargo xtask spike check` on the real tree; report both. If `wrappers` does not fail in step 8's tests, or the second file does not pass on this tree, stop and report: it is the spec's stop-and-ask.
+- **Amendment (2026-12-14):** the first run failed two ways (log): `workspace-duplicate` for `abi` and `kernel`, fixed by `[workspace.dependencies]` entries and `.workspace = true` in the members; and `error[banned]` for `spikes/crate-layout`'s own `hw`, fixed by renaming that package `hw-spike` with `package = "hw-spike"` on the dependency. Re-run the step-2 builds (twelve pairs) after the manifest change.
 - **Verify:** `cargo xtask deny` and `cargo xtask spike check` exit 0.
 - **Commit:** `feat: wrappers bans, the core allowlist file and --locked for cargo deny (#111)`
 
@@ -131,3 +132,4 @@ Choices the spec leaves to implementation:
 - **Step 4:** the option goes in `crates/clippy.toml`, not the root file, and spec R10 is amended: in the root it fails `xtask` with 441 `missing_errors_doc` and `missing_panics_doc` errors. Maintainer's choice of the four offered options.
 - **Step 5:** `syn` 3 (not 2): the lock already holds syn 3.0.10 through `serde_derive`, so no second version enters (`deny.toml` has `multiple-versions = "warn"`). Features `full`, `parsing`, `visit`, plus `proc-macro2` with `span-locations` (without it every line is 0). `xtask/src/main.rs` gains `mod check_unsafe;` (not in the file list; the tests cannot compile without it) and the module carries `#![allow(dead_code)]` until step 6, which removes it. `load` takes the root from `cargo metadata`'s `workspace_root` instead of `git rev-parse --show-toplevel` (xtask-1's aim, the same tree from any working directory, is tested). Known limits: `unsafe_code` produced by a macro body is not seen; `#[x = <expr>]` values are not walked; an approved module counts as declared whether or not it carries the `allow`.
 - **Step 6:** the hand mutation puts `#[allow(unsafe_code)]` on the `pub mod host;` declaration in `crates/hw/src/lib.rs` (the plan said "the `host` module"; the attribute sits on the declaration), reported as `crates/hw/src/lib.rs:21`.
+- **Step 7:** the files grow by the root manifest, three member manifests and the `crate-layout` spike's two manifests (spec §4.1 and §4.5 amended, maintainer's choices).
