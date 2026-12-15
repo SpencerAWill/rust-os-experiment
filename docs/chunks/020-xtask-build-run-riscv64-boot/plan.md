@@ -1,6 +1,6 @@
 # 020 plan: xtask build and run per architecture, first boot on riscv64
 
-- **Status:** Accepted (2026-12-15)
+- **Status:** Historical: executed in PR #128 (2026-12-15); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 Keep it short: a plan records the decisions a builder cannot make alone (files, names, signatures, the tests that prove each step). It does not restate the spec.

@@ -1,6 +1,6 @@
 # 020: xtask build and run per architecture, first boot on riscv64
 
-- **Status:** Accepted (2026-12-15)
+- **Status:** Implemented (PR #128, 2026-12-15)
 - **Kind:** build · **Milestone:** M2 (one binary that boots under QEMU on three architectures and prints over serial) · **Depends on:** chunk 019 (workspace skeleton, #111), #109 (ADR 0011, done) · **Decides:** no ADR
 - **Issue:** #112, the chunk issue (the pull request closes it)
 - **Estimated size:** about 450 changed lines, excluding tests, lockfiles and generated files
@@ -120,11 +120,11 @@ The layout is read from the ELF with `llvm-readobj` (from the `llvm-tools` compo
 
 ## 9. Done when
 
-- [ ] `build` and `run` parse as R1 and R2 say, with tests.
-- [ ] `cargo xtask run --arch riscv64` prints the kernel's line and exits 0; its output is in `log.md`.
-- [ ] `cargo xtask run --arch riscv64 --panic` prints the panic location and exits 0; its output is in `log.md`.
-- [ ] The layout, load address and the physical-or-virtual answer are in `log.md`; ADR 0005 is annotated.
-- [ ] READMEs updated; `cargo xtask ci` passes.
+- [x] `build` and `run` parse as R1 and R2 say, with tests. (tests in `xtask/src/{cli,image}.rs`; `cargo xtask ci` on b4bce7e)
+- [x] `cargo xtask run --arch riscv64` prints the kernel's line and exits 0; its output is in `log.md`. (log, boots on 76c5e47)
+- [x] `cargo xtask run --arch riscv64 --panic` prints the panic location and exits 0; its output is in `log.md`. (log, boots on 76c5e47)
+- [x] The layout, load address and the physical-or-virtual answer are in `log.md`; ADR 0005 is annotated. (log (step 7 and symbols), ADR 0005 annotations)
+- [x] READMEs updated; `cargo xtask ci` passes. (`cargo xtask ci` exit 0 on b4bce7e)
 
 ## 10. Open questions
 

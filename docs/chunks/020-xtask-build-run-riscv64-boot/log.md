@@ -1,6 +1,6 @@
 # 020 log: xtask build and run per architecture, first boot on riscv64
 
-- **Status:** Living (2026-12-15)
+- **Status:** Historical: PR #128 (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -126,4 +126,58 @@ ids = ["docs-3", "specs-1", "specs-4", "specs-5", "specs-7", "specs-8", "docs-5"
 [simplify]
 files = 2
 lines = 29
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 278
+output = 82505
+cache_read = 5220550
+cache_create = 601075
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 12
+output = 4528
+cache_read = 68958
+cache_create = 28642
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 422
+output = 116896
+cache_read = 17855396
+cache_create = 457295
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 86
+output = 44747
+cache_read = 2844138
+cache_create = 207941
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 52
+output = 17012
+cache_read = 628566
+cache_create = 143440
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 40
+output = 12543
+cache_read = 418635
+cache_create = 123652
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 40
+output = 14087
+cache_read = 737112
+cache_create = 106223
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 26
+output = 12309
+cache_read = 335464
+cache_create = 103664
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 12
+output = 7314
+cache_read = 131745
+cache_create = 42366
 ```
