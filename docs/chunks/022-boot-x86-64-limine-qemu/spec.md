@@ -1,6 +1,6 @@
 # 022: boot x86_64 under QEMU through Limine with serial output and a panic handler
 
-- **Status:** Draft (2026-12-15)
+- **Status:** Accepted (2026-12-15)
 - **Kind:** build · **Milestone:** M2 (one binary that boots under QEMU on three architectures and prints over serial) · **Depends on:** chunks 020 and 021 (xtask build/run, riscv64 and aarch64 boots, merged) and ADR 0011 (no external crate) · **Decides:** no ADR
 - **Issue:** #114, the chunk issue (the pull request closes it)
 - **Estimated size:** about 500 changed lines, excluding tests, lockfiles and generated files

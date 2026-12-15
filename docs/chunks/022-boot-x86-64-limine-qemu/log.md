@@ -22,6 +22,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - **decision** (maintainer measured): sha256 of `limine-binary.tar.gz` v12.11.2 is `d799cc87cf633ee25911a6c521b57700c01046443e5bc63e7e58fd84f21f2d4f` (trust on first use).
 
+- **decision** (maintainer): spec approved 2026-12-15.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
