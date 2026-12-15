@@ -11,13 +11,10 @@ use crate::qemu::{COMMON, run_one};
 use crate::spike::compile::{elf_from_messages, is_removed};
 use crate::targets::{Arch, RunFacts};
 
-/// Fails, naming the issue that adds the image, for an architecture with no image yet.
+/// Fails, naming the issue that adds the image, for an architecture with no image yet: `Ok`
+/// exactly when the table has run facts for `arch`.
 pub(crate) fn check_runnable(arch: Arch) -> Result<(), String> {
-    match arch {
-        Arch::Riscv64 => Ok(()),
-        Arch::X86_64 => Err("no x86_64 kernel image yet: it comes with #114".to_string()),
-        Arch::Aarch64 => Err("no aarch64 kernel image yet: it comes with #113".to_string()),
-    }
+    facts(arch).map(drop)
 }
 
 /// A hex hash of the link script's bytes. Cargo does not track the script, so the hash goes into
@@ -131,28 +128,30 @@ pub(crate) fn build_elf(arch: Arch, panic: bool) -> Result<PathBuf, String> {
 /// How long a boot may take before it counts as failed (spec 020 section 4.5).
 const DEADLINE: Duration = Duration::from_secs(20);
 
-/// The run facts of `arch`, or the reason it has none yet.
+/// The run facts of `arch` from the table, or the reason it has none yet.
 fn facts(arch: Arch) -> Result<RunFacts, String> {
-    check_runnable(arch)?;
-    arch.run_facts()
-        .ok_or_else(|| format!("no run facts for {}", arch.name()))
+    arch.run_facts().ok_or_else(|| match arch {
+        Arch::X86_64 => "no x86_64 kernel image yet: it comes with #114".to_string(),
+        Arch::Aarch64 => "no aarch64 kernel image yet: it comes with #113".to_string(),
+        Arch::Riscv64 => "no run facts for riscv64".to_string(),
+    })
 }
 
 /// The QEMU arguments: `COMMON`, then the machine arguments of `arch` and the image. Nothing
 /// else is passed (spec 020 section 4.5).
-fn qemu_args(arch: Arch, elf: &Path) -> Result<Vec<String>, String> {
+fn qemu_args(facts: &RunFacts, elf: &Path) -> Vec<String> {
     let mut args: Vec<String> = COMMON.iter().map(ToString::to_string).collect();
-    args.extend(facts(arch)?.machine_args.iter().map(ToString::to_string));
+    args.extend(facts.machine_args.iter().map(ToString::to_string));
     args.extend(["-kernel".to_string(), elf.display().to_string()]);
-    Ok(args)
+    args
 }
 
 /// What the serial output must contain for the boot to count.
-fn marker(arch: Arch, panic: bool) -> Result<String, String> {
+fn marker(facts: &RunFacts, panic: bool) -> String {
     if panic {
-        Ok(": deliberate".to_string())
+        ": deliberate".to_string()
     } else {
-        Ok(format!("image at {:#010x}", facts(arch)?.load_address))
+        format!("image at {:#010x}", facts.load_address)
     }
 }
 
@@ -211,7 +210,7 @@ fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
             log_tail(log)
         )),
         Err(e) if e.contains("cannot start") => {
-            Err(format!("{e}; install with `brew install qemu`"))
+            Err(format!("{e}; install QEMU (macOS: `brew install qemu`)"))
         }
         Err(e) => Err(e),
     }
@@ -219,13 +218,15 @@ fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
 
 /// `cargo xtask run --arch <arch> [--panic]`.
 pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
+    // Looked up once, before any build: a missing entry fails here.
+    let facts = facts(arch)?;
     let elf = build_elf(arch, panic)?;
     let root = repository_root(&SystemRunner)?;
     let log = log_path(&root, arch);
-    let marker = marker(arch, panic)?;
+    let marker = marker(&facts, panic);
     let found = run_one(
-        facts(arch)?.qemu,
-        &qemu_args(arch, &elf)?,
+        facts.qemu,
+        &qemu_args(&facts, &elf),
         &marker,
         DEADLINE,
         &log,
@@ -357,6 +358,21 @@ mod tests {
     }
 
     #[test]
+    fn runnable_exactly_when_the_table_has_run_facts() {
+        // Mutation: `check_runnable` decided apart from `run_facts`, or a None arm without its issue.
+        for a in [Arch::X86_64, Arch::Aarch64, Arch::Riscv64] {
+            assert_eq!(
+                super::check_runnable(a).is_ok(),
+                a.run_facts().is_some(),
+                "{a:?}"
+            );
+            assert_eq!(super::facts(a).is_ok(), a.run_facts().is_some(), "{a:?}");
+        }
+        assert!(super::facts(Arch::X86_64).unwrap_err().contains("#114"));
+        assert!(super::facts(Arch::Aarch64).unwrap_err().contains("#113"));
+    }
+
+    #[test]
     fn arch_names_and_triples_match_the_table() {
         // Mutation: a triple not in TRIPLES, or `from_name` and `name` disagreeing.
         for arch in [Arch::X86_64, Arch::Aarch64, Arch::Riscv64] {
@@ -375,9 +391,10 @@ mod tests {
 
     #[test]
     fn build_args_are_exactly_the_cargo_rustc_line() {
-        // Mutation: `--locked` or the JSON message format dropped (the ELF path then comes from a
-        // guess, which a `build.target-dir` in a cargo config makes wrong), `--features` always on, the script path off, a flag renamed or reordered,
-        // the metadata hash omitted, or a hash that does not come from the argument.
+        // Mutation: `--locked` dropped, the JSON message format dropped (`elf_from_messages` then
+        // fails with "cargo reported no `bin` executable"), `--features` always on, the script
+        // path off, a flag renamed or reordered, the metadata hash omitted, or a hash that does
+        // not come from the argument.
         let root = std::path::Path::new("/r");
         let ld = "link-arg=-T/r/crates/kernel-image/link/riscv64.ld";
         let meta = "metadata=abc123";
@@ -487,7 +504,10 @@ mod tests {
     #[test]
     fn qemu_args_are_common_then_the_virt_flags_and_nothing_else() {
         // Mutation: a flag dropped or reordered, COMMON edited, `-smp` or `-bios` missing.
-        let got = super::qemu_args(Arch::Riscv64, std::path::Path::new("/t/k.elf")).unwrap();
+        let got = super::qemu_args(
+            &Arch::Riscv64.run_facts().unwrap(),
+            std::path::Path::new("/t/k.elf"),
+        );
         let mut want: Vec<String> = crate::qemu::COMMON
             .iter()
             .map(ToString::to_string)
@@ -504,7 +524,10 @@ mod tests {
     #[test]
     fn qemu_args_exclude_devices_and_host_access() {
         // Mutation: any excluded flag added; a second `-m`.
-        let got = super::qemu_args(Arch::Riscv64, std::path::Path::new("/t/k.elf")).unwrap();
+        let got = super::qemu_args(
+            &Arch::Riscv64.run_facts().unwrap(),
+            std::path::Path::new("/t/k.elf"),
+        );
         for bad in [
             "-drive", "-device", "-accel", "-serial", "-gdb", "-s", "-netdev", "-net", "-virtfs",
             "-fsdev", "-display",
@@ -517,14 +540,9 @@ mod tests {
     #[test]
     fn marker_depends_on_panic() {
         // Mutation: the two strings swapped, or the same for both.
-        assert_eq!(
-            super::marker(Arch::Riscv64, false).unwrap(),
-            "image at 0x80200000"
-        );
-        assert_eq!(super::marker(Arch::Riscv64, true).unwrap(), ": deliberate");
-        // Unbuilt architectures have no run facts.
-        assert!(super::marker(Arch::Aarch64, false).is_err());
-        assert!(super::qemu_args(Arch::X86_64, std::path::Path::new("/k")).is_err());
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        assert_eq!(super::marker(&facts, false), "image at 0x80200000");
+        assert_eq!(super::marker(&facts, true), ": deliberate");
     }
 
     #[test]
@@ -612,6 +630,9 @@ mod tests {
             err.contains("cannot start `qemu-system-riscv64`: x"),
             "{err}"
         );
-        assert!(err.contains("brew install qemu"), "{err}");
+        assert!(
+            err.contains("install QEMU (macOS: `brew install qemu`)"),
+            "{err}"
+        );
     }
 }
