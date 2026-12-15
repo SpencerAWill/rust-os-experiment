@@ -1,75 +1,114 @@
-# <NNN>: <title>
+# 023: headless boot tests for all three architectures in CI
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+- **Status:** Draft (2026-12-15)
+- **Kind:** build · **Milestone:** M2 (one binary that boots under QEMU on three architectures and prints over serial) · **Depends on:** chunks 020, 021 and 022 (`cargo xtask run` on riscv64, aarch64 and x86_64, merged) · **Decides:** no ADR
+- **Issue:** #115, the chunk issue (the pull request closes it)
+- **Estimated size:** about 120 changed lines, excluding tests, lockfiles and generated files
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+`cargo xtask run --arch <arch>` and `run --arch <arch> --panic` already boot the image headless under QEMU and exit non-zero unless the banner (or the panic line) appears within the deadline. This chunk runs both from CI, one job per architecture on every pull request, so a change that stops a kernel booting is caught by the pull request that makes it. It adds the QEMU and firmware install on the runner, `fetch-limine` in the x86_64 job, and the evidence that a broken image turns each job red.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- A pull request runs `run --arch X` and `run --arch X --panic` for X in riscv64, aarch64 and x86_64, each architecture its own job, each job failing when the image does not boot or print the expected line.
+- The run time of each job is measured and written in `log.md`; if the three jobs make a pull request's checks much slower, the slowest moves to a nightly run, with the reason written down (§4.4).
+- A deliberately broken image is shown to fail each job (§4.5).
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- A new xtask command. CI calls `run`; the local command is the same (decision, maintainer, 2026-12-15).
+- A pass or failure exit from the guest (`isa-debug-exit`, semihosting, PSCI): the marker stays the verdict ([note 3-qemu-boot-tests §3.2](../../research/testing-and-unsafe/3-qemu-boot-tests.md)).
+- Hardware acceleration (KVM, HVF): TCG only, as `run` does.
+- A permanent failure-path test (§7).
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Jobs
+
+`.github/workflows/ci.yml` gains one job `boot` with a matrix over `arch: [riscv64, aarch64, x86_64]`, so a pull request shows three jobs (`boot (riscv64)` and so on). Each runs on `ubuntu-latest` with `timeout-minutes` set, and its steps are: checkout (pinned, no persisted credentials, as the other jobs), `rustup show`, `Swatinem/rust-cache` (pinned as the others), the QEMU install (§4.2), for x86_64 only `cargo xtask fetch-limine` (§4.3), `cargo xtask run --arch <arch>`, `cargo xtask run --arch <arch> --panic`, and on failure a step that prints the tail of `target/run/<arch>.log`. The job's token stays read-only. (My call: a matrix rather than three copies; the steps differ only by `fetch-limine`.)
+
+### 4.2 QEMU and firmware on the runner
+
+The job installs QEMU with `apt-get` (no third-party action). `run` finds the EDK2 and OpenSBI files through `qemu-system-<arch> -L help` ([`find_firmware`](../../../xtask/src/doctor.rs)); on a runner those files may sit under other names or directories than Homebrew's. The chunk finds out what the installed packages provide and makes `run` find it, without a `brew`-only message: the hint of `find_firmware` names the platform's package. If the apt QEMU (10.2.1 on Ubuntu 26.04 per note §3.8, against 11.1.3 measured so far) or its firmware does not boot an image here, the chunk records that and stops to ask before switching tool (as chunk 022 did for EDK2).
+
+### 4.3 Limine in CI
+
+`run --arch x86_64` never uses the network and needs `target/limine/BOOTX64.EFI`. The x86_64 job runs `cargo xtask fetch-limine`, which downloads the pinned release over HTTPS and checks its SHA-256 against the pin in `xtask/src/limine.rs`. No other job and no other command of `ci` calls it.
+
+### 4.4 Timing and the nightly fallback
+
+The log records, for each job, its wall time and the install's share of it, from a pull request's run. "Much slower" means the three jobs together lengthen the slowest existing job's wall time (the `test` job) by more than half; if so, the slowest boot job moves to a scheduled workflow (`schedule`, read-only token), and the log says why. Otherwise all three stay on every pull request. (My call on the threshold; the issue leaves it open.)
+
+### 4.5 The failure proof
+
+A throwaway commit on this chunk's pull request breaks the banner text `run` waits for (one commit, so every architecture's image prints a different line). Push it, and record the run URLs where `boot (riscv64)`, `boot (aarch64)` and `boot (x86_64)` are red. The commit is then reverted in the same branch, and the final run is green. (Decision, maintainer, 2026-12-15.)
+
+### 4.6 Required checks
+
+The three job names are added to `requiredChecks` in `infra/github/index.ts`, which says to keep it in sync with `ci.yml`. The rollout (`pulumi up`) is the maintainer's, after merge, as stage 7 reminds.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **023-R1** CI MUST run `cargo xtask run --arch <arch>` and `cargo xtask run --arch <arch> --panic` for each of riscv64, aarch64 and x86_64 on every pull request, as separate jobs.
+- **023-R2** A boot job MUST fail when the image does not print the expected line within `run`'s deadline, and MUST fail when `--panic` does not print the panic line.
+- **023-R3** The workflow MUST pass `cargo xtask check-workflows`: actions pinned to commit hashes, a read-only token, persisted credentials off, no `pull_request_target`.
+- **023-R4** Only the x86_64 job MAY call `fetch-limine`; `run`, `build`, `test` and `ci` MUST NOT.
+- **023-R5** Each job MUST have `timeout-minutes`, so a hung QEMU or install cannot hold a runner for the default six hours.
+- **023-R6** `log.md` MUST record each job's measured wall time and the decision of §4.4 with its reason.
+- **023-R7** The failure proof of §4.5 MUST show all three jobs red on a broken image, with run URLs in `log.md`, and the merged branch MUST not contain the breaking change.
+- **023-R8** The three job names MUST be in `requiredChecks` of `infra/github/index.ts`.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none; no Rust product code changes beyond the `find_firmware` hint and any firmware-name table (§4.2).
+- **Privilege and trust boundaries:** the job runs repository code with a read-only token on a pull request from a branch of this repository; the one download is pinned by SHA-256. A fork's pull request runs the same jobs without secrets (none are used).
+- **Architecture portability:** the matrix covers all three; the per-architecture difference is `fetch-limine` on x86_64 and the firmware package.
+- **Concurrency and memory ordering:** n/a, because no guest or host concurrency changes.
+- **Interfaces and ABI:** the job names are an interface to the ruleset (§4.6); renaming one needs `infra/github/index.ts` in the same change.
+- **Goals and scenarios (ADR 0003):** no effect: CI tests the boot path ADRs 0005 and 0010 already chose.
+- **Hardware and specification assumptions:** QEMU as `apt` installs it on `ubuntu-latest`, and its EDK2 and OpenSBI files; both verified by the job's own run, not assumed (§4.2).
+- **Testing level:** QEMU, TCG, on a hosted Linux runner.
+- **Performance:** the job times of §4.4, from CI.
+- **Documentation:** `xtask/README.md` and `CONTRIBUTING.md` say CI boots the three architectures; ADR 0006 decision 14 gets an annotation that the boot jobs exist; `CHANGELOG`.
+- **Policy changes:** a new CI check and a change to the repository ruleset's required checks; this spec's approval is the stop-and-ask AGENTS.md requires.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **A `boot-test` xtask command running every boot:** rejected, because it duplicates `run` (maintainer, 2026-12-15).
+- **A permanent failure-path test, such as an `--expect-fail` mode:** rejected; it needs a build feature and CI time beyond what the issue asks (maintainer, 2026-12-15).
+- **x86_64 on pull requests and the others nightly:** rejected in the issue: the aarch64 and riscv64 paths would break unnoticed for a day.
+- **Building QEMU in the job or caching a build:** rejected for now; apt is the shortest path, and §4.2 stops to ask if it fails.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 023-R1, R2 | The pull request's checks list three `boot` jobs, each green; §4.5's red runs |
+| 023-R3 | `cargo xtask check-workflows` in `cargo xtask ci` |
+| 023-R4 | A test or grep that only the x86_64 step names `fetch-limine`; the existing guard test `no_other_command_reaches_fetch_limine` |
+| 023-R5 | `timeout-minutes` present in each boot job (a test of the workflow text, or review) |
+| 023-R6 | `log.md` entries with the run URLs |
+| 023-R7 | §4.5's run URLs; `git diff main...HEAD` shows no break |
+| 023-R8 | `infra/github/index.ts` diff; review |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] CI runs the three boot tests on a pull request and they are green on the final commit.
+- [ ] §4.5's broken-image runs are red on all three, recorded in `log.md`.
+- [ ] Per-job times and the §4.4 decision are in `log.md`.
+- [ ] `requiredChecks` lists the three jobs; the `pulumi up` reminder is in the pull request.
+- [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+- Does the apt QEMU and its firmware boot all three images on `ubuntu-latest`? Answered by the first CI run (§4.2); not a question for the maintainer unless it fails.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+- [Note 3-qemu-boot-tests §3.8](../../research/testing-and-unsafe/3-qemu-boot-tests.md): CI runs no QEMU today; the runner has QEMU 10.2.1 after install; times unverified.
+- [ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md) decision 14 and 15.

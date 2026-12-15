@@ -1,10 +1,17 @@
-# <NNN> log: <title>
+# 023 log: headless boot tests for all three architectures in CI
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-15 done claimed chunk 023 for #115 (branch `chunk/115-headless-boot-tests-ci`); no chores were scheduled; dispatched `lessons-researcher` through the registered agent.
+- 2026-12-15 decision (maintainer) CI reuses `cargo xtask run --arch X` and `run --arch X --panic`; no new xtask command.
+- 2026-12-15 decision (maintainer) the failure proof is a temporary breaking commit on the chunk's pull request, run URLs recorded here, then reverted; no permanent failure-path test.
+- 2026-12-15 surprise `infra/github/index.ts` `requiredChecks` lists CI job names and says to keep it in sync; the spec adds the three boot jobs (R8), rollout by `pulumi up` is the maintainer's. Not asked yet: raised in the grill.
+- 2026-12-15 surprise `find_firmware`'s hint says `brew reinstall qemu`, and firmware names on an Ubuntu runner are unverified (note 3-qemu-boot-tests §3.8: apt QEMU 10.2.1 there); the first CI run decides, and a failure is a stop-and-ask (spec §4.2).
+- 2026-12-15 done lessons: .github/workflows/**, xtask/src/**, xtask/README.md, CONTRIBUTING.md, docs/adr/**, docs/chunks/**, infra/github/** -> xtask-14, xtask-15, xtask-3, xtask-8, xtask-10, xtask-6, xtask-9, specs-9, specs-4, docs-1, docs-9
 
 ## Metrics
 
