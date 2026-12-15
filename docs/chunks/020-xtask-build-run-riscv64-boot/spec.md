@@ -24,7 +24,7 @@ Non-goals:
 
 - aarch64 and x86_64 boots (#113, #114); the headless tests in CI (#115). `run` is a developer command here, not a CI step.
 - Paging, traps, interrupts, the device tree, more than one hart, an allocator. The entry stub parks nothing beyond what OpenSBI already parks.
-- Whether the core can run in HS-mode with the H extension (ADR 0005 consequences name "M2's first riscv64 boot chunk"): see §10.
+- Whether the core can run in HS-mode with the H extension (ADR 0005 consequences name "M2's first riscv64 boot chunk"): deferred to a follow-up issue opened at close-out (§10).
 - Any crate from outside the workspace (ADR 0011: none admitted). The UART is written by hand.
 - Release builds. `build` and `run` build the dev profile only (my call; a flag can come with the first chunk that needs one).
 
@@ -64,7 +64,7 @@ The serial output of every run is also written to `target/run/<arch>.log`.
 
 ### 4.5 Host safety
 
-The guest is confined to what `COMMON` gives it, nothing more: `COMMON` (`-nographic -monitor none -no-reboot -m 256M -nic none`, unchanged, so `doctor` and `spike` boots do not change) plus `-M virt -smp 1 -bios default -kernel <elf>` and nothing else: no `-drive`, `-device`, `-accel`, `-serial` or gdb flag, no host directory shared. The deadline is 20 s, checked before each read so a guest that prints without stopping cannot outlast it (lesson xtask-3), and `ChildGuard` kills the child on every exit path including a panic in `xtask`. `run` writes only under `target/`. `run` does not run in `ci`, and no test in the default `cargo xtask test` starts QEMU; the unit tests build argument lists and parse output only. The first real boot is run by the maintainer's go-ahead, announced in the session beforehand.
+The guest is confined to what `COMMON` gives it, nothing more: `COMMON` (`-nographic -monitor none -no-reboot -m 256M -nic none`, unchanged, so `doctor` and `spike` boots do not change) plus `-M virt -smp 1 -bios default -kernel <elf>` and nothing else: no `-drive`, `-device`, `-accel`, `-serial` or gdb flag, no host directory shared. The deadline is 20 s, checked before each read so a guest that prints without stopping cannot outlast it (lesson xtask-3), and `ChildGuard` kills the child on every exit path including a panic in `xtask`. `run` writes only under `target/`. `run` does not run in `ci`, and no test in the default `cargo xtask test` starts QEMU; the unit tests build argument lists and parse output only. The builder runs each real boot (normal, `--panic`, the §4.6 experiment) only after `cargo xtask ci --quick` passes, and the main session announces it in the session before it starts; each run's output and commit go in `log.md`. This is not a wait (the maintainer decided, 2026-12-15).
 
 ### 4.6 Link layout and load address, read back
 
@@ -128,8 +128,7 @@ The layout is read from the ELF with `llvm-readelf` (from the `llvm-tools` compo
 
 ## 10. Open questions
 
-- Does this chunk also settle whether the core can run in HS-mode with the H extension (ADR 0005 names this chunk for it)? Recommended: no. The issue does not list it, it needs `-cpu rv64,h=true` and a hypervisor-extension test, and it fits better with the privilege-model work; defer it to a named follow-up issue.
-- The marker text and the 20 s deadline are my calls.
+None. Decided with the maintainer (2026-12-15): the HS-mode and H-extension question (ADR 0005 consequences) is deferred, and a follow-up issue is opened at close-out and cited in the ADR 0005 annotation; the marker text and the 20 s deadline stand as the main session's calls.
 
 ## 11. Prior art and sources
 
