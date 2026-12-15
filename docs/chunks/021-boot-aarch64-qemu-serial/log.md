@@ -80,13 +80,16 @@ END { printf "instructions=%d count=%d\n", n, count+0 }
 - 2026-12-15 decision review round 3 (fresh code reviewer at `28613fa`): the two round 2 should-fixes are closed. New should-fix fixed: ADR 0005 decision 6 and spec §4.4 stated "the CPU model has FP enabled" as fact; `CPACR_EL1` was never read back, so the ADR now says it is not known whether this boot ran with FP enabled or trapped. Nits: spec §6 "device-tree pointer is not dereferenced" now says `x0`; the stub's header says MMU presumed off; `x0` is cited as measured 0 for a bare ELF in M0.4 (`docs/chunks/004-spike-runner/log.md`, `-cpu max`), superseding "probably 0 ... from memory" of the step 54 entry above.
 - 2026-12-15 lesson? an entry-state claim about a control register ("FP enabled", "MMU off") needs the register read back or the loader's source cited, otherwise "not read back"; found again in round 3 after round 1 fixed the same kind of claim for `x0` (a second instance of the `x0` lesson above).
 
+- 2026-12-15 decision review round 4 (fresh code reviewer at `74baf9e`): no blocker or should-fix; five nits fixed: "MMU off" in `link/aarch64.ld` and `crates/kernel-image/README.md` now says presumed, the plan's two `x0` lines match the spec, spec §8 R5 says only EL1 is observed, §4.2 says "this image holds none" (§4.4).
+- 2026-12-15 done R6 on the `--panic` image: I did not scan it. Two reviewers each built `kernel-image` with `--features boot-panic` into their own scratch target and ran the same `fpsimd.awk` over it: `instructions=2530 count=0`, one LOAD at `0x40200000`, file size `0x3288`, memory size `0x7290` (the step 3 numbers). That is the reviewers' run, not the main session's; the default-build scan above is the one whose command is in this log.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
 
 ```toml
 [rounds]
-code = 3
+code = 4
 security = 1
 docs = 1
 spec = 2
@@ -97,7 +100,7 @@ trial_replay = 0
 [findings.code]
 blocker = 1
 should_fix = 3
-nit = 7
+nit = 12
 
 [findings.security]
 blocker = 0
@@ -130,8 +133,8 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 7
-ids = ["docs-8", "specs-4", "specs-4", "docs-5", "specs-6", "docs-5", "docs-5"]
+count = 10
+ids = ["docs-8", "specs-4", "specs-4", "docs-5", "specs-6", "docs-5", "docs-5", "docs-5", "docs-5", "specs-6"]
 
 [simplify]
 files = 2
