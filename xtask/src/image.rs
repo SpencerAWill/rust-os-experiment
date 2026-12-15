@@ -132,7 +132,7 @@ const DEADLINE: Duration = Duration::from_secs(20);
 fn facts(arch: Arch) -> Result<RunFacts, String> {
     arch.run_facts().ok_or_else(|| match arch {
         Arch::X86_64 => "no x86_64 kernel image yet: it comes with #114".to_string(),
-        Arch::Aarch64 => "no aarch64 kernel image yet: it comes with #113".to_string(),
+        Arch::Aarch64 => "no run facts for aarch64".to_string(),
         Arch::Riscv64 => "no run facts for riscv64".to_string(),
     })
 }
@@ -310,7 +310,7 @@ mod tests {
 
     #[test]
     fn other_architectures_parse() {
-        // Mutation: the table lists only riscv64.
+        // Mutation: the table lists only riscv64 or lacks one of the other two.
         assert_eq!(
             parse(&["build", "--arch", "x86_64"]),
             Ok(Command::Build { arch: Arch::X86_64 })
@@ -347,20 +347,18 @@ mod tests {
 
     #[test]
     fn unbuilt_architectures_name_their_issue() {
-        // Mutation: the two issue numbers swapped, or `Ok` for either.
+        // Mutation: the issue number wrong, or `Ok` for x86_64; aarch64 and riscv64 stay runnable.
         let x86 = super::check_runnable(Arch::X86_64).unwrap_err();
         assert!(x86.contains("#114"), "{x86}");
         assert!(!x86.contains("#113"), "{x86}");
-        let arm = super::check_runnable(Arch::Aarch64).unwrap_err();
-        assert!(arm.contains("#113"), "{arm}");
-        assert!(!arm.contains("#114"), "{arm}");
+        assert_eq!(super::check_runnable(Arch::Aarch64), Ok(()));
         assert_eq!(super::check_runnable(Arch::Riscv64), Ok(()));
     }
 
     #[test]
     fn runnable_exactly_when_the_table_has_run_facts() {
         // Mutation: `check_runnable` decided apart from `run_facts`, or a None arm without its issue.
-        for a in [Arch::X86_64, Arch::Aarch64, Arch::Riscv64] {
+        for a in Arch::ALL {
             assert_eq!(
                 super::check_runnable(a).is_ok(),
                 a.run_facts().is_some(),
@@ -369,13 +367,12 @@ mod tests {
             assert_eq!(super::facts(a).is_ok(), a.run_facts().is_some(), "{a:?}");
         }
         assert!(super::facts(Arch::X86_64).unwrap_err().contains("#114"));
-        assert!(super::facts(Arch::Aarch64).unwrap_err().contains("#113"));
     }
 
     #[test]
     fn arch_names_and_triples_match_the_table() {
         // Mutation: a triple not in TRIPLES, or `from_name` and `name` disagreeing.
-        for arch in [Arch::X86_64, Arch::Aarch64, Arch::Riscv64] {
+        for arch in Arch::ALL {
             assert_eq!(Arch::from_name(arch.name()), Some(arch));
             assert!(crate::targets::TRIPLES.contains(&arch.triple()));
         }
@@ -493,7 +490,7 @@ mod tests {
     #[test]
     fn build_and_run_stop_before_any_process_for_unbuilt_arches() {
         // R2: the failure comes from `build`/`run` themselves, naming the issue.
-        assert!(super::build(Arch::Aarch64).unwrap_err().contains("#113"));
+        assert!(super::build(Arch::X86_64).unwrap_err().contains("#114"));
         assert!(
             super::run(Arch::X86_64, false)
                 .unwrap_err()
@@ -508,33 +505,101 @@ mod tests {
             &Arch::Riscv64.run_facts().unwrap(),
             std::path::Path::new("/t/k.elf"),
         );
+        let want = common_then(&[
+            "-M", "virt", "-smp", "1", "-bios", "default", "-kernel", "/t/k.elf",
+        ]);
+        assert_eq!(got, want);
+    }
+
+    /// `COMMON` followed by `tail`.
+    fn common_then(tail: &[&str]) -> Vec<String> {
         let mut want: Vec<String> = crate::qemu::COMMON
             .iter()
             .map(ToString::to_string)
             .collect();
-        want.extend(
-            [
-                "-M", "virt", "-smp", "1", "-bios", "default", "-kernel", "/t/k.elf",
-            ]
-            .map(String::from),
+        want.extend(tail.iter().map(ToString::to_string));
+        want
+    }
+
+    #[test]
+    fn aarch64_qemu_args_are_common_then_virt_cortex_a72_and_nothing_else() {
+        // Mutation: `-cpu` dropped, `gic-version=3` dropped, `-bios default` copied from riscv64,
+        // a flag reordered, or COMMON edited.
+        let got = super::qemu_args(
+            &Arch::Aarch64.run_facts().unwrap(),
+            std::path::Path::new("/t/k.elf"),
         );
+        let want = common_then(&[
+            "-M",
+            "virt,gic-version=3",
+            "-cpu",
+            "cortex-a72",
+            "-smp",
+            "1",
+            "-kernel",
+            "/t/k.elf",
+        ]);
         assert_eq!(got, want);
+        assert!(!got.iter().any(|a| a == "-bios"), "{got:?}");
     }
 
     #[test]
     fn qemu_args_exclude_devices_and_host_access() {
-        // Mutation: any excluded flag added; a second `-m`.
-        let got = super::qemu_args(
-            &Arch::Riscv64.run_facts().unwrap(),
-            std::path::Path::new("/t/k.elf"),
-        );
-        for bad in [
-            "-drive", "-device", "-accel", "-serial", "-gdb", "-s", "-netdev", "-net", "-virtfs",
-            "-fsdev", "-display",
-        ] {
-            assert!(!got.iter().any(|a| a == bad), "{bad} present in {got:?}");
+        // Mutation: any excluded flag added, or a second `-m`, for any runnable architecture
+        // (a check run only for riscv64 would miss aarch64).
+        let mut checked = 0;
+        for arch in Arch::ALL {
+            let Some(facts) = arch.run_facts() else {
+                continue;
+            };
+            checked += 1;
+            let got = super::qemu_args(&facts, std::path::Path::new("/t/k.elf"));
+            for bad in [
+                "-drive", "-device", "-accel", "-serial", "-gdb", "-s", "-netdev", "-net",
+                "-virtfs", "-fsdev", "-display",
+            ] {
+                assert!(
+                    !got.iter().any(|a| a == bad),
+                    "{bad} present for {arch:?}: {got:?}"
+                );
+            }
+            assert_eq!(got.iter().filter(|a| *a == "-m").count(), 1, "{arch:?}");
         }
-        assert_eq!(got.iter().filter(|a| *a == "-m").count(), 1);
+        assert!(checked >= 2, "the table lost a runnable architecture");
+    }
+
+    #[test]
+    fn aarch64_marker_names_its_load_address() {
+        // Mutation: the riscv64 address, or the marker built from a constant.
+        let facts = Arch::Aarch64.run_facts().unwrap();
+        assert_eq!(super::marker(&facts, false), "image at 0x40200000");
+        assert_eq!(super::marker(&facts, true), ": deliberate");
+    }
+
+    #[test]
+    fn load_address_equals_the_link_script_origin() {
+        // Mutation: a wrong `load_address` in the table, or a link script moved without it. The
+        // address is the first `. = 0x...;` line of the script.
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut checked = 0;
+        for arch in Arch::ALL {
+            let Some(facts) = arch.run_facts() else {
+                continue;
+            };
+            checked += 1;
+            let path = super::script_path(&root, arch);
+            let text = std::fs::read_to_string(&path).unwrap();
+            let origin = text
+                .lines()
+                .filter_map(|l| l.trim().strip_prefix(". = 0x"))
+                .find_map(|rest| {
+                    let hex = rest.trim_end().strip_suffix(';')?;
+                    usize::from_str_radix(hex, 16).ok()
+                })
+                .unwrap_or_else(|| panic!("no `. = 0x...;` in {}", path.display()));
+            assert_eq!(origin, facts.load_address, "{arch:?}");
+        }
+        assert!(checked >= 2, "the table lost a runnable architecture");
     }
 
     #[test]

@@ -38,6 +38,9 @@ pub(crate) enum Arch {
 }
 
 impl Arch {
+    /// Every architecture, in table order.
+    pub(crate) const ALL: [Arch; 3] = [Arch::X86_64, Arch::Aarch64, Arch::Riscv64];
+
     /// The name used on the command line.
     pub(crate) fn name(self) -> &'static str {
         match self {
@@ -64,15 +67,25 @@ impl Arch {
                 machine_args: &["-M", "virt", "-smp", "1", "-bios", "default"],
                 load_address: 0x8020_0000,
             }),
-            Arch::X86_64 | Arch::Aarch64 => None,
+            Arch::Aarch64 => Some(RunFacts {
+                qemu: "qemu-system-aarch64",
+                machine_args: &[
+                    "-M",
+                    "virt,gic-version=3",
+                    "-cpu",
+                    "cortex-a72",
+                    "-smp",
+                    "1",
+                ],
+                load_address: 0x4020_0000,
+            }),
+            Arch::X86_64 => None,
         }
     }
 
     /// The architecture called `name` on the command line, matched exactly.
     pub(crate) fn from_name(name: &str) -> Option<Arch> {
-        [Arch::X86_64, Arch::Aarch64, Arch::Riscv64]
-            .into_iter()
-            .find(|a| a.name() == name)
+        Arch::ALL.into_iter().find(|a| a.name() == name)
     }
 }
 
@@ -126,6 +139,28 @@ pub(crate) fn triple_clippy_args(table: &[CoreCrate]) -> Vec<(&'static str, Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Mutation: a variant left out of `Arch::ALL` or listed twice. The wildcard-free `match`
+    /// stops compiling when a variant is added, so `ALL` and the arm count are revisited.
+    #[test]
+    fn arch_all_lists_every_variant_once() {
+        let arms = |a: Arch| match a {
+            Arch::X86_64 => 0,
+            Arch::Aarch64 => 1,
+            Arch::Riscv64 => 2,
+        };
+        let mut seen = [false; 3];
+        for a in Arch::ALL {
+            let i = arms(a);
+            assert!(!seen[i], "{a:?} listed twice in Arch::ALL");
+            seen[i] = true;
+        }
+        assert!(
+            seen.iter().all(|&s| s),
+            "Arch::ALL misses a variant: {seen:?}"
+        );
+        assert_eq!(Arch::ALL.len(), seen.len());
+    }
 
     const FAKE: &[CoreCrate] = &[
         CoreCrate {
