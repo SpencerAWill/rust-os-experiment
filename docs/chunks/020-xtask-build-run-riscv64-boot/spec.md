@@ -24,7 +24,7 @@ Non-goals:
 
 - aarch64 and x86_64 boots (#113, #114); the headless tests in CI (#115). `run` is a developer command here, not a CI step.
 - Paging, traps, interrupts, the device tree, more than one hart, an allocator. The entry stub parks nothing beyond what OpenSBI already parks.
-- Whether the core can run in HS-mode with the H extension (ADR 0005 consequences name "M2's first riscv64 boot chunk"): deferred to a follow-up issue opened at close-out (§10).
+- Whether the core can run in HS-mode with the H extension (ADR 0005 consequences name "M2's first riscv64 boot chunk"): deferred to follow-up issue #127 (§10).
 - Any crate from outside the workspace (ADR 0011: none admitted). The UART is written by hand.
 - Release builds. `build` and `run` build the dev profile only (my call; a flag can come with the first chunk that needs one).
 
@@ -128,7 +128,7 @@ The layout is read from the ELF with `llvm-readobj` (from the `llvm-tools` compo
 
 ## 10. Open questions
 
-None. Decided with the maintainer (2026-12-15): the HS-mode and H-extension question (ADR 0005 consequences) is deferred, and a follow-up issue is opened at close-out and cited in the ADR 0005 annotation; the marker text and the 20 s deadline stand as the main session's calls.
+None. Decided with the maintainer (2026-12-15): the HS-mode and H-extension question (ADR 0005 consequences) is deferred, and follow-up issue #127 was opened at close-out and is cited in the ADR 0005 annotation; the marker text and the 20 s deadline stand as the main session's calls.
 
 ## 11. Prior art and sources
 
