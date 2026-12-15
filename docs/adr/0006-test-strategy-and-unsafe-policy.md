@@ -59,7 +59,7 @@ M2 (the boot skeleton, "tested headless in CI") and every later crate depend on 
     - Miri on the host tests of confined modules: the first chunk that adds a confined `unsafe` module with host tests, at the earliest M2's serial chunk (note §5.2);
     - the headless boot jobs on three architectures, their QEMU install and timings: M2's CI chunk (note §3.8);
     - the runner changes the boots need (drives, pflash, `-device`, a wait for QEMU's exit, `-gdb`, `-icount`, `-semihosting`): M2's tooling chunk.
-   *(Annotation, 2026-12-14: the first item is done by `cargo xtask check-unsafe` ([chunk 019](../chunks/019-workspace-skeleton/spec.md), #111): it checks each member's lint attributes and lists every `allow(unsafe_code)` against the approved list in `xtask/src/check_unsafe.rs`. The boot-jobs item is done by chunk 023 (annotation under decision 14); the rest stay with the chunks named.)*
+   *(Annotation, 2026-12-14: the first item is done by `cargo xtask check-unsafe` ([chunk 019](../chunks/019-workspace-skeleton/spec.md), #111): it checks each member's lint attributes and lists every `allow(unsafe_code)` against the approved list in `xtask/src/check_unsafe.rs`. The other items stay with the chunks named.)*
 
 ## Consequences
 
