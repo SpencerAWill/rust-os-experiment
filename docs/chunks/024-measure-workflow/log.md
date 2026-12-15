@@ -355,6 +355,45 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done step 4 written: docs/research/workflow-measurement/README.md (parts C to F listed without links, their files come in later steps), a-sample-and-method.md, b-reviews-and-findings.md, and the folder's entry in docs/research/README.md; B.1 and B.2 rows checked by a script against `totals.tsv` and `kinds.tsv` (0 mismatches); staged, `git grep -n workflow-measurement -- docs/research/README.md` prints line 25; typos clean; `cargo xtask check-docs` 0 problems; privacy grep over the folder prints nothing.
 - 2026-12-15 decision 016's rounds and findings are reported as not recorded (its log names at least five rounds), not as `metrics`' 0; research summaries therefore have n = 5 for rounds and n = 4 for findings.
 - 2026-12-15 lesson? a logged search regex containing a word stem (here the stem of "duplicate") fails `typos` in both the log and the note; describe the stem in words when logging it, as docs-3 says for flagged names.
+- 2026-12-15 done RESULT step 5 headline totals: at HEAD 0571968b235c5694e1311a658190884bbf771c69 (`git rev-parse HEAD`). `head.tsv` holds per chunk Kind, tok-main and tok-agents as printed by `metrics` (log, "RESULT step 1 metrics"; 013 from "RESULT step 1 tokens 013", tok-main 556083, tok-agents 2237140; 010 `-`) and the changed lines of "RESULT step 1 size and kind". `awk -F'\t' -f head.awk head.tsv` (total = tok-main + tok-agents; main share = tok-main / total; tokens per line = total / changed lines; per Kind n, median, min, max, mean, mean without 014, sums; insertion-sort median, mean of the middle pair when n is even), exit 0:
+    010 build    total not recorded                     lines 1939
+    011 build    total 1220139  main 28%  lines 1525  tok/line 800
+    012 research total 4303039  main 18%  lines 1701  tok/line 2530
+    013 research total 2793223  main 20%  lines 1742  tok/line 1603
+    014 research total 13872304 main 18%  lines 3966  tok/line 3498
+    015 build    total 1101930  main 40%  lines 5844  tok/line 189
+    016 research total 4463832  main 14%  lines 1274  tok/line 3504
+    017 research total 3516756  main 21%  lines 1916  tok/line 1835
+    018 research total 2336043  main 23%  lines 1319  tok/line 1771
+    019 build    total 3324925  main 25%  lines 3385  tok/line 982
+    020 build    total 2127207  main 27%  lines 1637  tok/line 1299
+    021 build    total 1934484  main 37%  lines 870   tok/line 2224
+    022 build    total 2067052  main 32%  lines 2076  tok/line 996
+    023 build    total 1094373  main 49%  lines 410   tok/line 2669
+    build total n=7 median=1934484 min=1094373 max=3324925 mean=1838587.1 sum=12870110 main_sum=4092958 agents_sum=8777152
+    build tok_per_line median=995.7 min=188.6 max=2669.2
+    research total n=6 median=3909897.5 min=2336043 max=13872304 mean=5214199.5 mean_wo_014=3482578.6 sum=31285197 main_sum=5654346 agents_sum=25630851
+    research tok_per_line median=2182.6 min=1603.5 max=3503.8
+  Kernel-adjacent 019 to 023 (`awk` over the same rows, `sort -n`): 1094373, 1934484, 2067052, 2127207, 3324925; median 2067052, mean 2109608.2. All 13 chunks with tokens: sum 44155307. Changed lines (`awk | sort -n` over `head.tsv`'s lines column): build n=8 median 1788 (410 to 5844); research n=6 median 1721.5 (1274 to 3966); all 14 median 1721.5. Why 010 has no tokens: `git show 0571968b235c5694e1311a658190884bbf771c69:docs/chunks/010-xtask-metrics-table/log.md | grep -c '^\[tokens'` prints 0 (its Metrics block has no token tables; `cargo xtask tokens 010` was not run). 024: its Metrics block gets token tables at close-out (the template's comment), so `metrics` prints `-` while it runs.
+- 2026-12-15 done RESULT step 5 cache-read-inclusive ordering: same HEAD. Each chunk's `log.md` at that commit (`git show <HEAD>:docs/chunks/<NNN>-*/log.md > logs/<NNN>`), then `awk -f blk.awk logs/*`, which sums every `[tokens."<role>"."<model>"]` table's `input`, `output`, `cache_create` and `cache_read`, role `main` against the rest. Its metrics-definition sums equal `metrics`' tok-main and tok-agents for every chunk `metrics` prints (011, 012, 014 to 023); for 013 the block gives main 543190 (the close-out snapshot) where `tokens 013` today gives 556083, so the 13-chunk sum is 44142414 by the blocks against 44155307 above. `awk -F'\t' -f cr.awk blk.tsv` (total with cache reads; cache-read share of it; main with cache reads), exit 0:
+    011 build    incl_cr 19016414   cache-read share 94%  main_incl_cr 12659909
+    012 research incl_cr 89989201   95%  17519762
+    013 research incl_cr 61778962   95%  19572893
+    014 research incl_cr 250336371  94%  50525753
+    015 build    incl_cr 23764331   95%  17597869
+    016 research incl_cr 80720721   94%  14966607
+    017 research incl_cr 66327135   95%  22596253
+    018 research incl_cr 54165747   96%  16735397
+    019 build    incl_cr 49148847   93%  21862443
+    020 build    incl_cr 30367771   93%  18430009
+    021 build    incl_cr 27796131   93%  16878951
+    022 build    incl_cr 32710938   94%  19340147
+    023 build    incl_cr 21005820   95%  18459772
+    build incl_cr n=7 median 27796131; research incl_cr n=6 median 73523928
+    13 chunks: metrics-definition sum 44142414, incl cache reads 807128389, cache reads main 257411354 agents 505574621, share 94.5%
+  Ranks, largest first (`sort -k<col>nr | awk '{print NR, $1}'`, pasted side by side): metrics' definition 014, 016, 012, 017, 019, 013, 018, 020, 022, 021, 011, 015, 023; total with cache reads 014, 012, 016, 017, 013, 018, 019, 022, 020, 021, 015, 023, 011; main with cache reads 014, 017, 019, 013, 022, 023, 020, 015, 012, 021, 018, 016, 011. With 013 from `tokens 013` instead of its block (main 556083, cache read 20533794) its places are unchanged (total with cache reads 63295946, between 017 and 018; main 21089877, between 019 and 022).
+- 2026-12-15 done step 5 written: docs/research/workflow-measurement/c-tokens-and-size.md (C.1 to C.6) and its README row; C.1, C.3 and C.4 rows checked by a shell script against the step 1 and step 5 RESULT entries (0 mismatches); 010 and 024 tokens reported as not recorded, 013 from `tokens 013`; wall-clock only as `metrics`' work+review (C.5).
+- 2026-12-15 lesson? `cargo xtask tokens 010` could fill 010's tokens as `tokens 013` filled 013's (its session logs exist, step 2 found 121 requests), but it was not run; a chunk whose Metrics block lacks token tables could get them from `tokens` at measurement time when its logs remain.
 
 ## Metrics
 

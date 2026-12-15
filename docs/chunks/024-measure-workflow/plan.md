@@ -51,7 +51,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ### Step 5: tokens, size and the headline metric (R5)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `c-tokens-and-size.md`
 - **Test first:** no section names the headline metric; the check is R5's empty answer.
 - **Change:** tokens per role and chunk with `metrics`' definition; the headline (tokens per chunk, split by Kind) with reasons and the per-line column for build chunks; actual changed lines against Size; the cache-read-inclusive ordering from step 2 where it differs.
