@@ -13,6 +13,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision grill cold read, main session's calls written into the spec: summary cut at `*Why:*` or 160 characters; `trials` shares `lessons`' argument rules; an unsafe `from` ref fails the whole `trials` run; R7 counts only path matches (chunk 021's spikes-1, -2, -3, -10 were topic picks: the known loss); R8's grep excludes `docs/chunks`, `docs/research` and `CHANGELOG.md` as historical; the chore resume paragraph passes its paths to `trials` explicitly (it diffs `origin/main`).
 - 2026-12-15 decision grill: the main session selects the bearing IDs from `lessons`' candidates; only those go in the log line, plan, and briefs (maintainer's choice over carrying every ID or file names).
 - 2026-12-15 decision spec accepted by the maintainer.
+- 2026-12-15 done plan written (six steps: expose readers, `lessons`, `trials`, README, R7 comparison, skill and workflow edits); added lesson xtask-12 (git-date fixtures) from the stage 1 candidates.
 
 ## Metrics
 
