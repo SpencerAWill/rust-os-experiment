@@ -15,7 +15,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ### Step 1: evidence from `metrics`, `tokens` and merged commits (R2, R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `log.md` only
 - **Test first:** `log.md` holds no `RESULT` entry for `cargo xtask metrics --fetch`; the check is `grep -c RESULT docs/chunks/024-measure-workflow/log.md` before and after.
 - **Change:** log, each with command, `git rev-parse HEAD` and output: `cargo xtask metrics --fetch` (full table and its `notes:` block); `cargo xtask tokens 013` (or why it fails: logs gone, no Metrics block); for each of chunks 010 to 023, the merged commit's `git show --shortstat` (find the commit from the pull request number in `log.md`'s Historical status or `git log --grep`), total changed lines; each chunk's Kind and the issue's Size field read from the spec header and the Project item. Why 016 shows 0 rounds, from its `log.md`, with how that is known (specs-5).
@@ -114,4 +114,4 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ## 5. Deviations
 
-None yet.
+- Step 1: `cargo xtask metrics --fetch` could not fetch PR heads (the sandbox proxy refuses github.com), so the logged table is the offline one: stage-time and wait columns are `-` for 010 to 023. Step 3's waits fall back to session-log timestamps, as the spec allows.
