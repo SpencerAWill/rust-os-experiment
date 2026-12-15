@@ -15,6 +15,17 @@ pub(crate) const TRIPLES: [&str; 3] = [
     "riscv64imac-unknown-none-elf",
 ];
 
+/// What booting the image of one architecture under QEMU needs (spec 020 section 4.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RunFacts {
+    /// The QEMU binary.
+    pub(crate) qemu: &'static str,
+    /// The machine arguments, between `COMMON` and `-kernel`.
+    pub(crate) machine_args: &'static [&'static str],
+    /// The address the image is linked at; the banner prints it.
+    pub(crate) load_address: usize,
+}
+
 /// A CPU architecture the kernel image is built for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Arch {
@@ -42,6 +53,18 @@ impl Arch {
             Arch::X86_64 => TRIPLES[0],
             Arch::Aarch64 => TRIPLES[1],
             Arch::Riscv64 => TRIPLES[2],
+        }
+    }
+
+    /// How to boot the image of this architecture, or `None` while it has no image.
+    pub(crate) fn run_facts(self) -> Option<RunFacts> {
+        match self {
+            Arch::Riscv64 => Some(RunFacts {
+                qemu: "qemu-system-riscv64",
+                machine_args: &["-M", "virt", "-smp", "1", "-bios", "default"],
+                load_address: 0x8020_0000,
+            }),
+            Arch::X86_64 | Arch::Aarch64 => None,
         }
     }
 

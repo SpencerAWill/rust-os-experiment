@@ -50,12 +50,14 @@ mod tests {
     }
 
     #[test]
-    fn true_on_last_allowed_call() {
+    fn limit_one_true_on_the_first_call() {
+        // Mutation: an off-by-one that allows no call at the limit boundary.
         let mut calls = 0;
-        assert!(poll_until(3, || {
+        assert!(poll_until(1, || {
             calls += 1;
-            calls == 3
+            true
         }));
+        assert_eq!(calls, 1);
     }
 
     #[test]

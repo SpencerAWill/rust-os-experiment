@@ -20,16 +20,16 @@ pub fn panic_report(
     writeln!(w, "{message}")
 }
 
-/// Writes `kernel-image: riscv64 booted, hart <hart>, image at 0x<addr>\n` (the address as eight
-/// lowercase hex digits, at least).
+/// Writes `kernel-image: <arch> booted, hart <hart>, image at 0x<addr>\n` (the address as eight
+/// lowercase hex digits, at least); `arch` is the architecture's name.
 ///
 /// # Errors
 ///
 /// Returns `Err` if the writer does.
-pub fn banner(hart: usize, image_start: usize, w: &mut dyn Write) -> fmt::Result {
+pub fn banner(arch: &str, hart: usize, image_start: usize, w: &mut dyn Write) -> fmt::Result {
     writeln!(
         w,
-        "kernel-image: riscv64 booted, hart {hart}, image at {image_start:#010x}"
+        "kernel-image: {arch} booted, hart {hart}, image at {image_start:#010x}"
     )
 }
 
@@ -114,7 +114,7 @@ mod tests {
     #[test]
     fn banner_exact() {
         let mut w = Fixed::<128>::new();
-        assert_eq!(banner(7, 0x8020_0000, &mut w), Ok(()));
+        assert_eq!(banner("riscv64", 7, 0x8020_0000, &mut w), Ok(()));
         assert_eq!(
             w.as_str(),
             "kernel-image: riscv64 booted, hart 7, image at 0x80200000\n"
@@ -122,7 +122,18 @@ mod tests {
     }
 
     #[test]
+    fn banner_names_the_architecture_it_is_given() {
+        // Mutation: the name hard-coded.
+        let mut w = Fixed::<128>::new();
+        assert_eq!(banner("aarch64", 1, 0x4008_0000, &mut w), Ok(()));
+        assert_eq!(
+            w.as_str(),
+            "kernel-image: aarch64 booted, hart 1, image at 0x40080000\n"
+        );
+    }
+
+    #[test]
     fn banner_into_broken_writer_is_err() {
-        assert_eq!(banner(0, 0, &mut Broken), Err(fmt::Error));
+        assert_eq!(banner("riscv64", 0, 0, &mut Broken), Err(fmt::Error));
     }
 }

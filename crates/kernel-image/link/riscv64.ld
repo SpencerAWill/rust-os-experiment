@@ -19,6 +19,7 @@ SECTIONS
 
     .rodata : ALIGN(8) {
         *(.rodata .rodata.*)
+        *(.srodata .srodata.*)
     } :image
 
     .data : ALIGN(8) {

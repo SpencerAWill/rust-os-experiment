@@ -11,7 +11,7 @@
 pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     let mut uart = crate::entry::uart();
     // A failed write (the UART never became ready) is ignored: there is nowhere else to report.
-    let _ = kernel::report::banner(hartid, crate::entry::image_start(), &mut uart);
+    let _ = kernel::report::banner("riscv64", hartid, crate::entry::image_start(), &mut uart);
     #[cfg(feature = "boot-panic")]
     panic!("deliberate");
     #[cfg(not(feature = "boot-panic"))]

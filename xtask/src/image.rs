@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use crate::doctor::{SystemRunner, repository_root};
 use crate::qemu::{COMMON, run_one};
-use crate::targets::Arch;
+use crate::spike::compile::{elf_from_messages, is_removed};
+use crate::targets::{Arch, RunFacts};
 
 /// Fails, naming the issue that adds the image, for an architecture with no image yet.
 pub(crate) fn check_runnable(arch: Arch) -> Result<(), String> {
@@ -39,9 +40,17 @@ fn script_path(root: &Path, arch: Arch) -> PathBuf {
 /// The arguments of the `cargo` run that builds the image (spec 020 section 4.2); `hash` is the
 /// [`script_hash`] of the link script.
 pub(crate) fn build_args(root: &Path, arch: Arch, panic: bool, hash: &str) -> Vec<OsString> {
-    let mut args: Vec<OsString> = ["rustc", "-p", "kernel-image", "--target", arch.triple()]
-        .map(OsString::from)
-        .to_vec();
+    let mut args: Vec<OsString> = [
+        "rustc",
+        "--locked",
+        "-p",
+        "kernel-image",
+        "--target",
+        arch.triple(),
+        "--message-format=json-render-diagnostics",
+    ]
+    .map(OsString::from)
+    .to_vec();
     if panic {
         args.extend(["--features", "boot-panic"].map(OsString::from));
     }
@@ -57,21 +66,12 @@ pub(crate) fn build_args(root: &Path, arch: Arch, panic: bool, hash: &str) -> Ve
 /// The child's environment: `parent` without the variables that would pin a toolchain or replace
 /// the link argument, and with `RUSTUP_AUTO_INSTALL=0` (lesson xtask-9).
 pub(crate) fn build_env(parent: &[(OsString, OsString)]) -> Vec<(OsString, OsString)> {
-    let removed = |key: &str| {
-        matches!(
-            key,
-            "RUSTUP_TOOLCHAIN"
-                | "CARGO"
-                | "RUSTC"
-                | "RUSTFLAGS"
-                | "CARGO_ENCODED_RUSTFLAGS"
-                | "RUSTUP_AUTO_INSTALL"
-        ) || key.starts_with("CARGO_BUILD_")
-            || key.starts_with("CARGO_TARGET_")
-    };
     let mut env: Vec<_> = parent
         .iter()
-        .filter(|(key, _)| !removed(&key.to_string_lossy()))
+        .filter(|(key, _)| {
+            let key = key.to_string_lossy();
+            !is_removed(&key) && key != "RUSTUP_AUTO_INSTALL"
+        })
         .cloned()
         .collect();
     env.push(("RUSTUP_AUTO_INSTALL".into(), "0".into()));
@@ -116,21 +116,14 @@ pub(crate) fn build_elf(arch: Arch, panic: bool) -> Result<PathBuf, String> {
         "{}",
         escape_control(&String::from_utf8_lossy(&output.stderr))
     );
-    print!(
-        "{}",
-        escape_control(&String::from_utf8_lossy(&output.stdout))
-    );
     if !output.status.success() {
         return Err(format!(
             "the build of kernel-image failed ({})",
             output.status
         ));
     }
-    let elf = root
-        .join("target")
-        .join(arch.triple())
-        .join("debug")
-        .join("kernel-image");
+    // The path comes from cargo, not from a guess: a `build.target-dir` in a cargo config moves it.
+    let elf = elf_from_messages(&String::from_utf8_lossy(&output.stdout))?;
     println!("{}", elf.display());
     Ok(elf)
 }
@@ -138,21 +131,28 @@ pub(crate) fn build_elf(arch: Arch, panic: bool) -> Result<PathBuf, String> {
 /// How long a boot may take before it counts as failed (spec 020 section 4.5).
 const DEADLINE: Duration = Duration::from_secs(20);
 
-/// The QEMU arguments: `COMMON`, then the `virt` machine with one hart, `OpenSBI` and the image.
-/// Nothing else is passed (spec 020 section 4.5).
-fn qemu_args(elf: &Path) -> Vec<String> {
+/// The run facts of `arch`, or the reason it has none yet.
+fn facts(arch: Arch) -> Result<RunFacts, String> {
+    check_runnable(arch)?;
+    arch.run_facts()
+        .ok_or_else(|| format!("no run facts for {}", arch.name()))
+}
+
+/// The QEMU arguments: `COMMON`, then the machine arguments of `arch` and the image. Nothing
+/// else is passed (spec 020 section 4.5).
+fn qemu_args(arch: Arch, elf: &Path) -> Result<Vec<String>, String> {
     let mut args: Vec<String> = COMMON.iter().map(ToString::to_string).collect();
-    args.extend(["-M", "virt", "-smp", "1", "-bios", "default", "-kernel"].map(String::from));
-    args.push(elf.display().to_string());
-    args
+    args.extend(facts(arch)?.machine_args.iter().map(ToString::to_string));
+    args.extend(["-kernel".to_string(), elf.display().to_string()]);
+    Ok(args)
 }
 
 /// What the serial output must contain for the boot to count.
-fn marker(panic: bool) -> &'static str {
+fn marker(arch: Arch, panic: bool) -> Result<String, String> {
     if panic {
-        ": deliberate"
+        Ok(": deliberate".to_string())
     } else {
-        "image at 0x80200000"
+        Ok(format!("image at {:#010x}", facts(arch)?.load_address))
     }
 }
 
@@ -222,17 +222,18 @@ pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
     let elf = build_elf(arch, panic)?;
     let root = repository_root(&SystemRunner)?;
     let log = log_path(&root, arch);
+    let marker = marker(arch, panic)?;
     let found = run_one(
-        "qemu-system-riscv64",
-        &qemu_args(&elf),
-        marker(panic),
+        facts(arch)?.qemu,
+        &qemu_args(arch, &elf)?,
+        &marker,
         DEADLINE,
         &log,
     );
     let text = std::fs::read_to_string(&log).unwrap_or_default();
     outcome(found, &text)?;
     location_outcome(panic, &text)?;
-    println!("{}: marker `{}` seen", arch.name(), marker(panic));
+    println!("{}: marker `{marker}` seen", arch.name());
     Ok(())
 }
 
@@ -374,17 +375,20 @@ mod tests {
 
     #[test]
     fn build_args_are_exactly_the_cargo_rustc_line() {
-        // Mutation: `--features` always on, the script path off, a flag renamed or reordered,
+        // Mutation: `--locked` or the JSON message format dropped (the ELF path then comes from a
+        // guess, which a `build.target-dir` in a cargo config makes wrong), `--features` always on, the script path off, a flag renamed or reordered,
         // the metadata hash omitted, or a hash that does not come from the argument.
         let root = std::path::Path::new("/r");
         let ld = "link-arg=-T/r/crates/kernel-image/link/riscv64.ld";
         let meta = "metadata=abc123";
         let base = [
             "rustc",
+            "--locked",
             "-p",
             "kernel-image",
             "--target",
             "riscv64imac-unknown-none-elf",
+            "--message-format=json-render-diagnostics",
         ];
         let mut plain = os(&base);
         plain.extend(os(&["--", "-C", ld, "-C", meta]));
@@ -427,6 +431,9 @@ mod tests {
             ("RUSTUP_TOOLCHAIN", "x"),
             ("CARGO", "/c"),
             ("RUSTC", "/rc"),
+            ("RUSTC_WRAPPER", "w"),
+            ("RUSTC_WORKSPACE_WRAPPER", "w"),
+            ("RUSTDOC", "d"),
             ("RUSTFLAGS", "-D warnings"),
             ("CARGO_ENCODED_RUSTFLAGS", "a"),
             ("CARGO_BUILD_JOBS", "1"),
@@ -480,7 +487,7 @@ mod tests {
     #[test]
     fn qemu_args_are_common_then_the_virt_flags_and_nothing_else() {
         // Mutation: a flag dropped or reordered, COMMON edited, `-smp` or `-bios` missing.
-        let got = super::qemu_args(std::path::Path::new("/t/k.elf"));
+        let got = super::qemu_args(Arch::Riscv64, std::path::Path::new("/t/k.elf")).unwrap();
         let mut want: Vec<String> = crate::qemu::COMMON
             .iter()
             .map(ToString::to_string)
@@ -497,7 +504,7 @@ mod tests {
     #[test]
     fn qemu_args_exclude_devices_and_host_access() {
         // Mutation: any excluded flag added; a second `-m`.
-        let got = super::qemu_args(std::path::Path::new("/t/k.elf"));
+        let got = super::qemu_args(Arch::Riscv64, std::path::Path::new("/t/k.elf")).unwrap();
         for bad in [
             "-drive", "-device", "-accel", "-serial", "-gdb", "-s", "-netdev", "-net", "-virtfs",
             "-fsdev", "-display",
@@ -510,8 +517,14 @@ mod tests {
     #[test]
     fn marker_depends_on_panic() {
         // Mutation: the two strings swapped, or the same for both.
-        assert_eq!(super::marker(false), "image at 0x80200000");
-        assert_eq!(super::marker(true), ": deliberate");
+        assert_eq!(
+            super::marker(Arch::Riscv64, false).unwrap(),
+            "image at 0x80200000"
+        );
+        assert_eq!(super::marker(Arch::Riscv64, true).unwrap(), ": deliberate");
+        // Unbuilt architectures have no run facts.
+        assert!(super::marker(Arch::Aarch64, false).is_err());
+        assert!(super::qemu_args(Arch::X86_64, std::path::Path::new("/k")).is_err());
     }
 
     #[test]

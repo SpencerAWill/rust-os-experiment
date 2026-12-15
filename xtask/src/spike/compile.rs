@@ -26,6 +26,12 @@ const REMOVED: &[&str] = &[
 /// Prefixes of variables removed.
 const REMOVED_PREFIXES: &[&str] = &["CARGO_BUILD_", "CARGO_TARGET_"];
 
+/// True if `key` is a variable the build environments remove: a name in `REMOVED` or one with a
+/// prefix in `REMOVED_PREFIXES`.
+pub(crate) fn is_removed(key: &str) -> bool {
+    REMOVED.contains(&key) || REMOVED_PREFIXES.iter().any(|p| key.starts_with(p))
+}
+
 /// `path` without the entries that are inside a rustup toolchain directory.
 fn strip_toolchain_dirs(path: &OsStr) -> OsString {
     let kept: Vec<PathBuf> = std::env::split_paths(path)
