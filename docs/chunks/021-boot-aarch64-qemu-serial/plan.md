@@ -47,7 +47,7 @@ Choices the spec leaves to implementation:
 
 ### Step 4: `xtask` knows the aarch64 image (R1, R3, R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/targets.rs`, `xtask/src/image.rs`, `xtask/README.md`
 - **Test first:** change the existing tests so they fail first: `unbuilt_architectures_name_their_issue` and `runnable_exactly_when_the_table_has_run_facts` (aarch64 now runnable, x86_64 still names #114); an aarch64 `qemu_args` test equal to `COMMON` then `-M virt,gic-version=3 -cpu cortex-a72 -smp 1 -kernel <elf>` and none of the excluded flags (extend the exclusion test over every runnable architecture); `marker` for aarch64 is `image at 0x40200000`; a table-driven test that for each runnable architecture the `. = 0x...` address in `crates/kernel-image/link/<arch>.ld` equals `load_address` (read from the repository root via `CARGO_MANIFEST_DIR/..`). Mutations named in each test: a wrong load address, `-cpu` dropped, `-bios default` copied from riscv64, the excluded-flag test only run for riscv64. Run `cargo nextest run -p xtask image targets` first and see them fail (xtask-6).
 - **Change:** the aarch64 `RunFacts` row; `facts` loses the aarch64 arm.
@@ -101,3 +101,4 @@ Choices the spec leaves to implementation:
 ## 5. Deviations
 
 - Step 2: the PL011 registers are accessed as 32-bit volatile (`UARTFR` read as `u32`, `UARTDR` written as `u32::from(byte)`), not a byte write as §1 says: the `virt` PL011 registers are 32-bit and the low byte of `UARTDR` is the data.
+- Step 4: `facts` keeps an `Arch::Aarch64` arm ("no run facts for aarch64") instead of losing it: the `match` must stay exhaustive; it is unreachable while the table has aarch64 facts.

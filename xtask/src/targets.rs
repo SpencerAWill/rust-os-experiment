@@ -64,7 +64,19 @@ impl Arch {
                 machine_args: &["-M", "virt", "-smp", "1", "-bios", "default"],
                 load_address: 0x8020_0000,
             }),
-            Arch::X86_64 | Arch::Aarch64 => None,
+            Arch::Aarch64 => Some(RunFacts {
+                qemu: "qemu-system-aarch64",
+                machine_args: &[
+                    "-M",
+                    "virt,gic-version=3",
+                    "-cpu",
+                    "cortex-a72",
+                    "-smp",
+                    "1",
+                ],
+                load_address: 0x4020_0000,
+            }),
+            Arch::X86_64 => None,
         }
     }
 

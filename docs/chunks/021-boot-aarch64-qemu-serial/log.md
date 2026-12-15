@@ -22,6 +22,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done step 3 test-first: with no script, `rust-lld: error: cannot find linker script .../aarch64.ld`; the spin stub linked by a minimal script (`. = 0x10000`) gave entry `0x10000` and no LOAD at `0x40200000`.
 - 2026-12-15 done step 3: `link/aarch64.ld`, the aarch64 stub, `console()`, `park()`, `ARCH`; gates widened to `any(aarch64, riscv64)`; README and `boot-panic` comment updated. `ci --quick` and `check-unsafe` green; `cargo rustc ... --features boot-panic` then `llvm-readobj -lh` (re-run by the main session): one LOAD `0x40200000` (FileSiz 0x3288, MemSiz 0x7290, RWE), entry `0x40200000` = `_start`.
 - 2026-12-15 surprise `.bss` is empty in the aarch64 image (`__bss_start` = `__bss_end` = `0x40203288`), so the stub's clearing is unexercised (specs-9).
+- 2026-12-15 done step 4 test-first: with `targets.rs` reverted, `cargo nextest run -p xtask --no-fail-fast` fails 5 tests (`aarch64_qemu_args_are_common_then_virt_cortex_a72_and_nothing_else`, `aarch64_marker_names_its_load_address`, `qemu_args_exclude_devices_and_host_access`, `unbuilt_architectures_name_their_issue`, `load_address_equals_the_link_script_origin`); all 523 pass with it (main session re-ran both).
+- 2026-12-15 done step 4: aarch64 `RunFacts` (`qemu-system-aarch64`, `-M virt,gic-version=3 -cpu cortex-a72 -smp 1`, `0x4020_0000`), tests and README; `cargo xtask build --arch aarch64` exits 0, `ci --quick` green. No QEMU.
+- 2026-12-15 lesson? when an architecture becomes runnable, an xtask test that expects `build(arch)` to be refused must use the still-unbuilt architecture, or it starts a real build; and nextest needs `--no-fail-fast` to show every test that fails first (xtask-6).
 - 2026-12-15 lesson? `llvm-readobj` is not on PATH; it is in `~/.rustup/toolchains/<toolchain>/lib/rustlib/<host>/bin/`; `-s` prints ~550 symbols, so filter. Machine fact: not a repository rule.
 
 ## Metrics
