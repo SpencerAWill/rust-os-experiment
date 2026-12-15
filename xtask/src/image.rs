@@ -7,12 +7,14 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use crate::doctor::{SystemRunner, find_firmware, repository_root};
+// The pinned archive's name and digest only: this file never calls the download (a guard test
+// in `main.rs` greps it).
+use crate::limine::{ARCHIVE, LIMINE_SHA256};
 use crate::qemu::{COMMON, run_one};
 use crate::spike::compile::{elf_from_messages, is_removed};
 use crate::targets::{Arch, Boot, RunFacts};
 
-/// Fails, naming the issue that adds the image, for an architecture with no image yet: `Ok`
-/// exactly when the table has run facts for `arch`.
+/// Fails for an architecture with no row in the table: `Ok` exactly when the table has run facts for `arch`.
 pub(crate) fn check_runnable(arch: Arch) -> Result<(), String> {
     facts(arch).map(drop)
 }
@@ -151,27 +153,41 @@ struct Uefi<'a> {
     volume: &'a Path,
 }
 
+/// `path` as it may appear in a QEMU `-drive` value, or the reason it may not: QEMU splits the
+/// value on `,` (a doubled `,,` would escape it) and `fat:` ends at `:`, so a path with either is
+/// refused rather than escaped.
+fn drive_path<'a>(path: &'a Path, what: &str) -> Result<&'a str, String> {
+    path.to_str()
+        .filter(|text| !text.contains([',', ':']))
+        .ok_or_else(|| {
+            format!(
+                "the {what} path {} is not UTF-8 or has a `,` or `:`, which QEMU's `-drive` \
+                 syntax cannot carry; run from a path without them",
+                escape_control(&format!("{:?}", path.to_string_lossy()))
+            )
+        })
+}
+
 /// The QEMU arguments: `COMMON`, then the machine arguments of `arch` and what it boots. Nothing
-/// else is passed (spec 020 section 4.5, amended for `LimineUefi` by spec 022 section 4.1).
-fn qemu_args(facts: &RunFacts, elf: &Path, uefi: &Uefi<'_>) -> Vec<String> {
+/// else is passed (spec 020 section 4.5, amended for `LimineUefi` by spec 022 section 4.1). A
+/// `LimineUefi` path QEMU's `-drive` syntax cannot carry is an error.
+fn qemu_args(facts: &RunFacts, elf: &Path, uefi: &Uefi<'_>) -> Result<Vec<String>, String> {
     let mut args: Vec<String> = COMMON.iter().map(ToString::to_string).collect();
     args.extend(facts.machine_args.iter().map(ToString::to_string));
     match facts.boot {
         Boot::Kernel => args.extend(["-kernel".to_string(), elf.display().to_string()]),
-        Boot::LimineUefi => args.extend([
-            "-drive".to_string(),
-            format!(
-                "if=pflash,format=raw,unit=0,readonly=on,file={}",
-                uefi.firmware.display()
-            ),
-            "-drive".to_string(),
-            format!(
-                "format=raw,if=virtio,readonly=on,file=fat:{}",
-                uefi.volume.display()
-            ),
-        ]),
+        Boot::LimineUefi => {
+            let firmware = drive_path(uefi.firmware, "firmware")?;
+            let volume = drive_path(uefi.volume, "volume")?;
+            args.extend([
+                "-drive".to_string(),
+                format!("if=pflash,format=raw,unit=0,readonly=on,file={firmware}"),
+                "-drive".to_string(),
+                format!("format=raw,if=virtio,readonly=on,file=fat:{volume}"),
+            ]);
+        }
     }
-    args
+    Ok(args)
 }
 
 /// The `limine.conf` of the staged volume (spec 022 section 4.3): no menu delay, one entry that
@@ -190,17 +206,28 @@ fn limine_binary(root: &Path) -> PathBuf {
     root.join("target").join("limine").join("BOOTX64.EFI")
 }
 
-/// The pinned Limine binary, or the instruction to fetch it (`run` never uses the network).
+/// The pinned Limine binary, or the instruction to fetch it (`run` never uses the network). The
+/// archive `fetch-limine` verified must be beside it and still have the pinned digest.
 fn require_limine(root: &Path) -> Result<PathBuf, String> {
     let path = limine_binary(root);
-    if path.is_file() {
-        Ok(path)
-    } else {
-        Err(format!(
-            "{} is missing; run `! cargo xtask fetch-limine` (it needs the network, so it runs \
-             outside the sandbox)",
-            path.display()
-        ))
+    let archive = path.with_file_name(ARCHIVE);
+    let hint = "run `! cargo xtask fetch-limine` (it needs the network, so it runs outside the \
+                sandbox)";
+    let shown = |p: &Path| escape_control(&p.display().to_string());
+    if !path.is_file() {
+        return Err(format!("{} is missing; {hint}", shown(&path)));
+    }
+    match crate::refs::digest_of(&archive) {
+        Ok(d) if d == LIMINE_SHA256 => Ok(path),
+        Ok(d) => Err(format!(
+            "{} has digest {d}, not the pinned {}; {hint}",
+            shown(&archive),
+            LIMINE_SHA256
+        )),
+        Err(_) => Err(format!(
+            "{} is missing or unreadable; {hint}",
+            shown(&archive)
+        )),
     }
 }
 
@@ -231,13 +258,9 @@ fn marker(facts: &RunFacts, panic: bool) -> String {
     if panic {
         ": deliberate".to_string()
     } else {
-        // `{:#010x}` is `0x` and eight digits; the higher-half address has sixteen.
-        let width = if facts.load_address > u64::from(u32::MAX) {
-            18
-        } else {
-            10
-        };
-        format!("image at {:#0width$x}", facts.load_address)
+        // The banner prints `{image_start:#010x}` (crates/kernel/src/report.rs): `0x` and at
+        // least eight digits, more when the value needs them. The same format is used here.
+        format!("image at {:#010x}", facts.load_address)
     }
 }
 
@@ -314,8 +337,13 @@ pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
             find_firmware(&SystemRunner, UEFI_FIRMWARE)?,
         )),
     };
-    let elf = build_elf(arch, panic)?;
     let volume = volume_dir(&root, arch);
+    if let Some((_, fw)) = &uefi_inputs {
+        // Before the build: a path QEMU cannot carry fails early.
+        drive_path(fw, "firmware")?;
+        drive_path(&volume, "volume")?;
+    }
+    let elf = build_elf(arch, panic)?;
     if let Some((limine, _)) = &uefi_inputs {
         stage_volume(&volume, limine, &elf)?;
     }
@@ -327,7 +355,7 @@ pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
             firmware: &firmware,
             volume: &volume,
         },
-    );
+    )?;
     let log = log_path(&root, arch);
     let marker = marker(&facts, panic);
     let found = run_one(facts.qemu, &args, &marker, DEADLINE, &log);
@@ -608,7 +636,8 @@ mod tests {
             &Arch::Riscv64.run_facts().unwrap(),
             std::path::Path::new("/t/k.elf"),
             &uefi(),
-        );
+        )
+        .unwrap();
         let want = common_then(&[
             "-M", "virt", "-smp", "1", "-bios", "default", "-kernel", "/t/k.elf",
         ]);
@@ -641,7 +670,8 @@ mod tests {
             &Arch::Aarch64.run_facts().unwrap(),
             std::path::Path::new("/t/k.elf"),
             &uefi(),
-        );
+        )
+        .unwrap();
         let want = common_then(&[
             "-M",
             "virt,gic-version=3",
@@ -667,7 +697,7 @@ mod tests {
                 continue;
             };
             checked += 1;
-            let got = super::qemu_args(&facts, std::path::Path::new("/t/k.elf"), &uefi());
+            let got = super::qemu_args(&facts, std::path::Path::new("/t/k.elf"), &uefi()).unwrap();
             for bad in [
                 "-device", "-accel", "-serial", "-gdb", "-s", "-netdev", "-net", "-virtfs",
                 "-fsdev", "-display",
@@ -700,7 +730,8 @@ mod tests {
             &Arch::X86_64.run_facts().unwrap(),
             std::path::Path::new("/t/k.elf"),
             &uefi(),
-        );
+        )
+        .unwrap();
         let want = common_then(&[
             "-M",
             "q35",
@@ -743,9 +774,8 @@ mod tests {
     }
 
     #[test]
-    fn x86_64_marker_has_sixteen_digits_and_the_others_keep_eight() {
-        // Mutation: the width not following the row (zero padding to ten for x86_64 prints the
-        // same digits, so the 18-character form is asserted), or a changed prefix.
+    fn x86_64_marker_prints_its_sixteen_significant_digits_and_the_others_eight() {
+        // Mutation: the address not following the row, or a changed prefix.
         let facts = Arch::X86_64.run_facts().unwrap();
         assert_eq!(super::marker(&facts, false), "image at 0xffffffff80200000");
         assert_eq!(super::marker(&facts, true), ": deliberate");
@@ -842,15 +872,75 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_limine_binary_says_to_run_fetch_limine() {
-        // Mutation: the hint dropped, or a missing file passing.
+    fn a_missing_limine_binary_or_archive_says_to_run_fetch_limine() {
+        // Mutation: the hint dropped, a missing file passing, or the archive not checked.
         let root = crate::qemu::tests::temp("no-limine");
         let err = super::require_limine(&root).unwrap_err();
         assert!(err.contains("`! cargo xtask fetch-limine`"), "{err}");
         let dir = root.join("target/limine");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("BOOTX64.EFI"), b"x").unwrap();
-        assert_eq!(super::require_limine(&root), Ok(dir.join("BOOTX64.EFI")));
+        // The binary alone is not enough: the archive that vouches for it must be there.
+        let err = super::require_limine(&root).unwrap_err();
+        assert!(err.contains("`! cargo xtask fetch-limine`"), "{err}");
+        assert!(err.contains("limine-binary.tar.gz"), "{err}");
+        // An archive with the wrong digest fails the same way.
+        std::fs::write(dir.join(crate::limine::ARCHIVE), b"not the release").unwrap();
+        let err = super::require_limine(&root).unwrap_err();
+        assert!(err.contains("`! cargo xtask fetch-limine`"), "{err}");
+        assert!(err.contains(crate::limine::LIMINE_SHA256), "{err}");
+    }
+
+    #[test]
+    fn the_limine_check_escapes_control_characters_in_the_path() {
+        // Lesson xtask-10. Mutation: the path printed raw.
+        let root = crate::qemu::tests::temp("esc-limine").join("a\u{1b}[31mb");
+        let err = super::require_limine(&root).unwrap_err();
+        assert!(!err.contains('\u{1b}'), "{err:?}");
+        assert!(err.contains("\\u{1b}"), "{err}");
+    }
+
+    #[test]
+    fn a_comma_or_colon_in_a_uefi_path_is_refused() {
+        // QEMU splits `-drive` values on `,` and `fat:` on `:`. Mutation: either character
+        // passing, or the check applied to the `Kernel` rows (which ignore both paths).
+        let x86 = Arch::X86_64.run_facts().unwrap();
+        let k = std::path::Path::new("/t/k.elf");
+        for (fw, vol) in [
+            ("/t/a,b/fw.fd", "/t/esp"),
+            ("/t/a:b/fw.fd", "/t/esp"),
+            ("/t/fw.fd", "/t/a,b"),
+            ("/t/fw.fd", "/t/a:b"),
+        ] {
+            let got = super::qemu_args(
+                &x86,
+                k,
+                &super::Uefi {
+                    firmware: std::path::Path::new(fw),
+                    volume: std::path::Path::new(vol),
+                },
+            );
+            let err = got.unwrap_err();
+            assert!(err.contains("`,` or `:`"), "{err}");
+        }
+        let weird = super::Uefi {
+            firmware: std::path::Path::new("/t/a,b\u{1b}"),
+            volume: std::path::Path::new("/t/a:b"),
+        };
+        let err = super::qemu_args(&x86, k, &weird).unwrap_err();
+        assert!(!err.contains('\u{1b}'), "{err:?}");
+        assert!(super::qemu_args(&Arch::Riscv64.run_facts().unwrap(), k, &weird).is_ok());
+    }
+
+    #[test]
+    fn the_marker_follows_the_banner_format_not_a_fixed_width() {
+        // `{:#010x}` is a minimum width: an address of nine digits prints nine, and a fixed
+        // sixteen-digit pad would not match the banner. Mutation: a width rule.
+        let mut facts = Arch::X86_64.run_facts().unwrap();
+        facts.load_address = 0x8_0000_0000;
+        assert_eq!(super::marker(&facts, false), "image at 0x800000000");
+        facts.load_address = 0x1000;
+        assert_eq!(super::marker(&facts, false), "image at 0x00001000");
     }
 
     #[test]

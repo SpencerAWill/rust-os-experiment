@@ -16,13 +16,14 @@ const LIMINE_URL: &str =
     "https://github.com/Limine-Bootloader/Limine/releases/download/v12.11.2/limine-binary.tar.gz";
 
 /// The SHA-256 of that asset, checked before anything is extracted.
-const LIMINE_SHA256: &str = "d799cc87cf633ee25911a6c521b57700c01046443e5bc63e7e58fd84f21f2d4f";
+pub(crate) const LIMINE_SHA256: &str =
+    "d799cc87cf633ee25911a6c521b57700c01046443e5bc63e7e58fd84f21f2d4f";
 
 /// The one archive member that is extracted, by file name; its path inside the archive is found
 /// by listing, not assumed.
 const MEMBER: &str = "BOOTX64.EFI";
 
-const ARCHIVE: &str = "limine-binary.tar.gz";
+pub(crate) const ARCHIVE: &str = "limine-binary.tar.gz";
 const EXTRACT_DIR: &str = "extract";
 
 /// The real download: `curl` with the `refs` argument list (HTTPS only, size and time limits),
@@ -145,16 +146,45 @@ fn extract_member(
     })
 }
 
-/// Where `fetch-limine` leaves the binary: `<root>/target/limine`.
-fn target_dir(root: &Path) -> PathBuf {
-    root.join("target").join("limine")
+/// Checks that `<root>/target` and `<root>/target/limine` are real directories, not symlinks
+/// (creating them if absent), and returns the second; `fetch` writes and deletes inside it, and
+/// the command runs outside the sandbox.
+fn target_dir(root: &Path) -> Result<PathBuf, String> {
+    let target = root.join("target");
+    let dir = target.join("limine");
+    for path in [&target, &dir] {
+        match std::fs::symlink_metadata(path) {
+            Ok(m) if m.is_dir() => {}
+            Ok(_) => {
+                return Err(format!(
+                    "{} is not a real directory (a symlink or a file); refusing it",
+                    path.display()
+                ));
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::fs::create_dir(path)
+                .map_err(|e| format!("cannot create {}: {e}", path.display()))?,
+            Err(e) => return Err(format!("cannot inspect {}: {e}", path.display())),
+        }
+    }
+    Ok(dir)
+}
+
+/// [`fetch`] into `<root>/target/limine` after [`target_dir`]'s checks; returns that directory.
+fn fetch_at(
+    root: &Path,
+    url: &str,
+    sha256: &str,
+    download: &dyn Fn(&str, &Path) -> Result<(), String>,
+) -> Result<PathBuf, String> {
+    let dir = target_dir(root)?;
+    fetch(&dir, url, sha256, download)?;
+    Ok(dir)
 }
 
 /// Runs `cargo xtask fetch-limine`.
 pub(crate) fn run() -> Result<(), String> {
     let root = crate::doctor::repository_root(&crate::doctor::SystemRunner)?;
-    let dir = target_dir(&root);
-    fetch(&dir, LIMINE_URL, LIMINE_SHA256, &curl_download)?;
+    let dir = fetch_at(&root, LIMINE_URL, LIMINE_SHA256, &curl_download)?;
     println!("ok {}", dir.join(MEMBER).display());
     Ok(())
 }
@@ -215,6 +245,49 @@ mod tests {
             .collect();
         v.sort();
         v
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_target_or_limine_directory_is_refused_and_nothing_is_touched() {
+        use std::os::unix::fs::symlink;
+        let work = scratch("dirlink");
+        let archive = work.join("a.tar.gz");
+        make_archive(&work, &archive, &[("BOOTX64.EFI", "x")]);
+        let urls = RefCell::new(Vec::new());
+        for link_target in [false, true] {
+            let root = work.join(if link_target { "r1" } else { "r2" });
+            let elsewhere = work.join(if link_target { "e1" } else { "e2" });
+            fs::create_dir_all(&root).unwrap();
+            fs::create_dir_all(elsewhere.join("extract")).unwrap();
+            fs::write(elsewhere.join("extract/keep"), "k").unwrap();
+            if link_target {
+                symlink(&elsewhere, root.join("target")).unwrap();
+            } else {
+                fs::create_dir(root.join("target")).unwrap();
+                symlink(&elsewhere, root.join("target/limine")).unwrap();
+            }
+            let err = fetch_at(&root, "u", &sha_of(&archive), &fake(&archive, &urls)).unwrap_err();
+            assert!(err.contains("not a real directory"), "{err}");
+            assert!(urls.borrow().is_empty());
+            assert_eq!(names(&elsewhere), ["extract"]);
+            assert!(elsewhere.join("extract/keep").exists());
+        }
+        drop(fs::remove_dir_all(&work));
+    }
+
+    #[test]
+    fn real_directories_are_created_and_used() {
+        let work = scratch("real");
+        let archive = work.join("a.tar.gz");
+        make_archive(&work, &archive, &[("BOOTX64.EFI", "x")]);
+        let urls = RefCell::new(Vec::new());
+        let root = work.join("root");
+        fs::create_dir_all(&root).unwrap();
+        let dir = fetch_at(&root, "u", &sha_of(&archive), &fake(&archive, &urls)).unwrap();
+        assert_eq!(dir, root.join("target/limine"));
+        assert!(dir.join("BOOTX64.EFI").is_file());
+        drop(fs::remove_dir_all(&work));
     }
 
     #[test]

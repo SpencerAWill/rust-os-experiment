@@ -579,7 +579,7 @@ mod tests {
     }
 
     /// R4: the network command is reached only through its own subcommand. `ci` runs no such
-    /// step, and the only `limine::` call in the non-test source of the command code is the
+    /// step, and the only call of `limine::run` or `limine::fetch` in the non-test source of the command code is the
     /// `Command::FetchLimine` arm.
     #[test]
     fn no_other_command_reaches_fetch_limine() {
@@ -605,7 +605,7 @@ mod tests {
             let production = source.split("#[cfg(test)]\nmod tests").next().unwrap();
             let calls: Vec<&str> = production
                 .lines()
-                .filter(|l| l.contains("limine::"))
+                .filter(|l| l.contains("limine::run") || l.contains("limine::fetch"))
                 .collect();
             if name == "main.rs" {
                 assert_eq!(calls.len(), 1, "{calls:?}");

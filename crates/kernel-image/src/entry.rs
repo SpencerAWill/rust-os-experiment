@@ -75,9 +75,11 @@ _start:
 // `rust_entry(0, 0)`: the hart is 0 (the bootstrap processor; no APIC id is read) and there is no
 // device tree. The target is soft-float without SSE, so no SSE or x87 state is enabled.
 //
-// It does not set up: the GDT and IDT (Limine's GDT stays; its IDT is undefined, so no exception
-// or interrupt may happen), the TSS, paging beyond Limine's tables, the APIC, FP and SIMD,
-// secondary cores, and any Limine response (the image requests none).
+// It does not set up: the GDT and IDT (for base revision 5 and later `PROTOCOL.md` has IDTR at base
+// 0, limit 0, so any exception triple-faults, which QEMU `-no-reboot` turns into an exit; Limine's
+// GDT is in bootloader-reclaimable memory and must be replaced before that memory is reclaimed),
+// the TSS, paging beyond Limine's tables, the APIC, FP and SIMD, secondary cores, and any Limine
+// response (the image requests none).
 #[cfg(target_arch = "x86_64")]
 core::arch::global_asm!(
     r#"
@@ -186,8 +188,10 @@ pub(crate) fn park() -> ! {
 
 /// The Limine base-revision tag (`PROTOCOL.md`, "Base Revisions"): three 8-byte aligned
 /// little-endian `u64`, the two magic numbers and the requested revision, 6. Limine finds it in
-/// the loaded image and writes 0 over the third word when it supports the revision. It is
-/// written by something other than this program, so it lives in an `UnsafeCell`.
+/// the loaded image and writes 0 over the third word when it supports the revision. When it
+/// supports revision 3 or later but not the requested one, it also writes the revision it used
+/// into the second word. It is written by something other than this program, so it lives in an
+/// `UnsafeCell`.
 #[cfg(target_arch = "x86_64")]
 #[repr(transparent)]
 struct BaseRevision(core::cell::UnsafeCell<[u64; 3]>);
