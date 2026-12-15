@@ -38,7 +38,7 @@ Choices the spec leaves to implementation:
 
 ### Step 3: the aarch64 image: link script, entry stub, `kmain` (R4 image half, R5, R7, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/link/aarch64.ld` (new), `crates/kernel-image/src/{entry,boot,panic}.rs`, `crates/kernel-image/Cargo.toml` (the `boot-panic` comment), `crates/kernel-image/README.md`
 - **Test first:** `cargo rustc -p kernel-image --target aarch64-unknown-none-softfloat -- -C link-arg=-T$PWD/crates/kernel-image/link/aarch64.ld` fails (no script); then, with the spin stub linked by a minimal script, `llvm-readobj --elf-output-style=GNU -lh` shows no `LOAD` at `0x40200000`; record, then make it pass.
 - **Change:** link script as spec §4.2 (written fresh in the layout of `riscv64.ld`, ADR 0001; `0x4020_0000`, 16 KiB NOLOAD `.stack`, the five symbols); the stub and `rust_entry` as §1 above under `cfg(target_arch = "aarch64")`; `console()`, `park()`, `ARCH` for aarch64; widen step 1's gate to `any(aarch64, riscv64)`; `kmain` prints `kernel::report::banner(entry::ARCH, hart, image_start(), ..)`.

@@ -1,7 +1,7 @@
-//! The panic handler: reports over the UART on riscv64, then parks. It does not allocate.
+//! The panic handler: reports over the UART on riscv64 and aarch64, then parks. It does not allocate.
 
 /// Writes the report to the UART, ignoring write errors, then parks.
-#[cfg(target_arch = "riscv64")]
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 #[panic_handler]
 fn panic(info: &core::panic::PanicInfo<'_>) -> ! {
     let mut console = crate::entry::console();
@@ -11,7 +11,7 @@ fn panic(info: &core::panic::PanicInfo<'_>) -> ! {
 }
 
 /// There is no console on these architectures yet: spin.
-#[cfg(not(target_arch = "riscv64"))]
+#[cfg(not(any(target_arch = "aarch64", target_arch = "riscv64")))]
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
     loop {

@@ -21,13 +21,55 @@ _start:
 "#
 );
 
-#[cfg(target_arch = "riscv64")]
+// On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 with the MMU off and `x0` the
+// device-tree address (unverified against a manual; the boot checks it by observation). It
+// parks, printing nothing, unless `CurrentEL` is EL1; passes `x0` on as the second argument;
+// computes the hart as `MPIDR_EL1.Aff0` (enough for `-smp 1`; not a core identifier on
+// multi-cluster machines); sets the stack, clears `.bss`, and jumps to `rust_entry(hart, dtb)`.
+//
+// It does not set up: the exception vectors (`VBAR_EL1`), the MMU and caches, FP and SIMD access
+// (`CPACR_EL1`; the softfloat target emits none, checked on the built ELF), secondary cores, or
+// the PSTATE interrupt masks beyond what QEMU hands over.
+#[cfg(target_arch = "aarch64")]
+core::arch::global_asm!(
+    r#"
+    .section .text._start, "ax"
+    .globl _start
+_start:
+    mrs x9, CurrentEL
+    lsr x9, x9, #2
+    cmp x9, #1
+    b.ne 3f
+    mov x1, x0
+    mrs x0, mpidr_el1
+    and x0, x0, #0xff
+    adrp x9, __stack_top
+    add x9, x9, :lo12:__stack_top
+    mov sp, x9
+    adrp x2, __bss_start
+    add x2, x2, :lo12:__bss_start
+    adrp x3, __bss_end
+    add x3, x3, :lo12:__bss_end
+1:
+    cmp x2, x3
+    b.hs 2f
+    str xzr, [x2], #8
+    b 1b
+2:
+    b rust_entry
+3:
+    wfe
+    b 3b
+"#
+);
+
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 unsafe extern "C" {
     /// The first byte of the image, from the link script; only its address is used.
     safe static __image_start: u8;
 }
 
-#[cfg(target_arch = "riscv64")]
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 /// The run-time address of the image's first byte (pc-relative, so where the code actually runs).
 pub(crate) fn image_start() -> usize {
     (&raw const __image_start).addr()
@@ -36,7 +78,7 @@ pub(crate) fn image_start() -> usize {
 /// The first Rust function, reached from `_start` with the stack set and `.bss` cleared.
 // SAFETY: `rust_entry` is the only symbol with this name in the image, so the unmangled name
 // cannot collide with another definition; it is called only from the assembly above.
-#[cfg(target_arch = "riscv64")]
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 #[unsafe(no_mangle)]
 extern "C" fn rust_entry(hartid: usize, dtb: usize) -> ! {
     crate::boot::kmain(hartid, dtb)
@@ -45,7 +87,7 @@ extern "C" fn rust_entry(hartid: usize, dtb: usize) -> ! {
 /// The symbol the linker takes as the entry on the architectures without a boot path yet.
 // SAFETY: `_start` is the only symbol with this name in the image, so the unmangled name cannot
 // collide with another definition.
-#[cfg(not(target_arch = "riscv64"))]
+#[cfg(not(any(target_arch = "aarch64", target_arch = "riscv64")))]
 #[unsafe(no_mangle)]
 pub(crate) extern "C" fn _start() -> ! {
     loop {
@@ -56,6 +98,10 @@ pub(crate) extern "C" fn _start() -> ! {
 /// The architecture name the boot banner prints.
 #[cfg(target_arch = "riscv64")]
 pub(crate) const ARCH: &str = "riscv64";
+
+/// The architecture name the boot banner prints.
+#[cfg(target_arch = "aarch64")]
+pub(crate) const ARCH: &str = "aarch64";
 
 /// The console of the QEMU `virt` machine, for the boot path and the panic handler.
 #[cfg(target_arch = "riscv64")]
@@ -70,5 +116,21 @@ pub(crate) fn console() -> impl core::fmt::Write {
 pub(crate) fn park() -> ! {
     loop {
         hw::riscv64::wait_for_interrupt();
+    }
+}
+
+/// The console of the QEMU `virt` machine, for the boot path and the panic handler.
+#[cfg(target_arch = "aarch64")]
+pub(crate) fn console() -> impl core::fmt::Write {
+    // SAFETY: this image is built to run only on the QEMU `virt` machine (spec 021 §4.2), where
+    // the PL011 is at the address `Uart::new` requires and nothing else uses it.
+    unsafe { hw::aarch64::Uart::new() }
+}
+
+/// Waits for interrupts forever; where the boot path and the panic handler end.
+#[cfg(target_arch = "aarch64")]
+pub(crate) fn park() -> ! {
+    loop {
+        hw::aarch64::wait_for_interrupt();
     }
 }

@@ -19,6 +19,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done step 2 test-first: a throwaway `hw::aarch64::Uart::new()` in kernel-image failed with E0433 `cannot find Uart in aarch64` before the driver existed; removed.
 - 2026-12-15 done step 2: PL011 `Uart` and `wait_for_interrupt` in `hw::aarch64`, `crates/hw/README.md` updated; `cargo xtask clippy`, `check-unsafe` and `ci --quick` green (re-run by the main session).
 - 2026-12-15 decision PL011 registers are accessed as 32-bit volatile, matching the register width; recorded in the plan's Deviations.
+- 2026-12-15 done step 3 test-first: with no script, `rust-lld: error: cannot find linker script .../aarch64.ld`; the spin stub linked by a minimal script (`. = 0x10000`) gave entry `0x10000` and no LOAD at `0x40200000`.
+- 2026-12-15 done step 3: `link/aarch64.ld`, the aarch64 stub, `console()`, `park()`, `ARCH`; gates widened to `any(aarch64, riscv64)`; README and `boot-panic` comment updated. `ci --quick` and `check-unsafe` green; `cargo rustc ... --features boot-panic` then `llvm-readobj -lh` (re-run by the main session): one LOAD `0x40200000` (FileSiz 0x3288, MemSiz 0x7290, RWE), entry `0x40200000` = `_start`.
+- 2026-12-15 surprise `.bss` is empty in the aarch64 image (`__bss_start` = `__bss_end` = `0x40203288`), so the stub's clearing is unexercised (specs-9).
+- 2026-12-15 lesson? `llvm-readobj` is not on PATH; it is in `~/.rustup/toolchains/<toolchain>/lib/rustlib/<host>/bin/`; `-s` prints ~550 symbols, so filter. Machine fact: not a repository rule.
 
 ## Metrics
 

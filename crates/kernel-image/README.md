@@ -1,6 +1,6 @@
 # crates/kernel-image/
 
-Status: Living (2026-12-15). The bootable kernel image: the entry point, the boot sequence and the panic handler, linking the other crates. It boots on riscv64 under QEMU `virt`; the other two architectures still spin.
+Status: Living (2026-12-15). The bootable kernel image: the entry point, the boot sequence and the panic handler, linking the other crates. It builds for riscv64 and aarch64 under QEMU `virt` (the aarch64 boot is first run in step 5 of chunk 021); x86_64 still spins.
 
 ## When this applies
 
@@ -11,7 +11,8 @@ Status: Living (2026-12-15). The bootable kernel image: the entry point, the boo
 - `README.md`: this file.
 - `Cargo.toml`: the package; depends on `abi`, `kernel` and `hw`.
 - `link/riscv64.ld`: the link script: one loadable segment at `0x8020_0000` (VMA = LMA, MMU off), `_start` first, a 16 KiB stack and the symbols the entry stub uses; `xtask` passes it to the linker, and a change to it rebuilds the image.
-- `Cargo.toml` also has the feature `boot-panic`: on riscv64 the image panics on purpose after its banner (`cargo xtask run --arch riscv64 --panic`); it does nothing elsewhere.
-- `src/`: `main.rs` has `#![cfg_attr(target_os = "none", no_std, no_main)]` (the host build is an empty `fn main() {}`; `entry` and `panic` exist only under `target_os = "none"`) and the three `deny` attributes, unconditional (`unsafe_code`, `unsafe_op_in_unsafe_fn`, `clippy::missing_safety_doc`). The allowed module is `entry`, `#[allow(unsafe_code)]`, which holds the `_start` symbol (on riscv64 an assembly stub that sets the stack, clears `.bss` and jumps to `rust_entry`), `rust_entry` and the one call that makes the UART handle. `boot` is safe: `kmain` prints the banner and parks, or panics with `boot-panic`. `panic` is safe and holds the panic handler (the report over the UART on riscv64, a spin on the others). The formatting is in `kernel::report`, so the host tests it.
+- `link/aarch64.ld`: the same shape for aarch64: one loadable segment at `0x4020_0000` (VMA = LMA, MMU off), `_start` first, a 16 KiB stack and the same five symbols.
+- `Cargo.toml` also has the feature `boot-panic`: on riscv64 and aarch64 the image panics on purpose after its banner (`cargo xtask run --arch riscv64 --panic`); it does nothing elsewhere.
+- `src/`: `main.rs` has `#![cfg_attr(target_os = "none", no_std, no_main)]` (the host build is an empty `fn main() {}`; `entry` and `panic` exist only under `target_os = "none"`) and the three `deny` attributes, unconditional (`unsafe_code`, `unsafe_op_in_unsafe_fn`, `clippy::missing_safety_doc`). The allowed module is `entry`, `#[allow(unsafe_code)]`, which holds the `_start` symbol (on riscv64 and aarch64 an assembly stub that sets the stack, clears `.bss` and jumps to `rust_entry`; the aarch64 stub also parks unless at EL1, and its header lists what it does not set up), `rust_entry` and the one call per architecture that makes the UART handle. `boot` is safe: `kmain` prints the banner and parks, or panics with `boot-panic`. `panic` is safe and holds the panic handler (the report over the UART on riscv64 and aarch64, a spin on the others). The formatting is in `kernel::report`, so the host tests it.
 
 It is `no_main` only on bare metal, so the host `test` and `clippy` runs still exclude it, and it is built per triple. Every `unsafe` block needs a `SAFETY` comment ([ADR 0006](../../docs/adr/0006-test-strategy-and-unsafe-policy.md)). The approved list of modules is in `xtask/src/check_unsafe.rs`. See [ADR 0010](../../docs/adr/0010-crate-and-workspace-layout.md) decision 1 and [`crates/README.md`](../README.md).

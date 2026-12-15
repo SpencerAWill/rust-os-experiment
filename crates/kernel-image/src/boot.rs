@@ -7,7 +7,7 @@
 /// # Panics
 ///
 /// With the `boot-panic` feature, always, on purpose.
-#[cfg(target_arch = "riscv64")]
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     let mut console = crate::entry::console();
     // A failed write (the UART never became ready) is ignored: there is nowhere else to report.
