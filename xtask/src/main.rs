@@ -199,7 +199,9 @@ fn parse(args: &[&str]) -> Result<Command, String> {
     }
 }
 
-/// The repository root: the parent of this crate's directory.
+/// The repository root: the parent of this crate's directory (for the tests, which run from a
+/// built copy).
+#[cfg(test)]
 fn repo_root() -> Result<std::path::PathBuf, String> {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
