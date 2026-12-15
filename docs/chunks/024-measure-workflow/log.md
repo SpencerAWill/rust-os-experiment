@@ -274,6 +274,87 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 surprise the only escape found is a `docs(adr):` commit for a wrong link (#104), which a `fix`-only search misses; `escaped-from` counting depends on the fix issue saying so, not on the commit type.
 - 2026-12-15 lesson? `metrics`' close-out pattern `docs: close out chunk *` misses 014's `docs(chunk): close out chunk 014`, and its plan pattern misses a combined accept-and-plan commit, so 014's waits print `-`; candidate: `metrics` notes a chunk whose close-out or plan commit it cannot find instead of a silent `-`.
 - 2026-12-15 lesson? `sysctl` is blocked in the sandbox ("Operation not permitted"); `system_profiler SPHardwareDataType` gives the chip; and a zsh loop over `cargo xtask $s` with a multi-word `$s` fails because zsh does not split words (use an array or `${=s}`).
+- 2026-12-15 done RESULT step 4 per reviewer kind: at HEAD a0218571d59724ccb91525eaef8aa47db1b84b6c (`git rev-parse HEAD`). Each chunk's log read at that commit (`git show <HEAD>:docs/chunks/<NNN>-*/log.md > logs/<NNN>`, 010 to 023, scratchpad), then `awk -f kinds.awk logs/* > kinds.tsv`. `kinds.awk` reads each file from its `[rounds]` line to the closing fence (013's block has no `## Metrics` heading but one `[rounds]` line, like every other file: `grep -c '^\[rounds\]'` prints 1 for all 14), and prints per kind rounds/blocker/should_fix/nit, `-` where the key is absent:
+    FNR==1 { if (NR>1) emit(); chunk=FILENAME; sub(/.*\//,"",chunk); f=0; sec=""; delete v }
+    /^\[rounds\]/ { f=1 }
+    f && /^```/ { f=0 }
+    f && /^\[/ { sec=$0; gsub(/[\[\]]/,"",sec); next }
+    f && /=/ { k=$1; val=$3; v[sec "." k]=val }
+    END { emit() }
+    function g(key) { return (key in v) ? v[key] : "-" }
+    function emit(  out, i, n, kinds) { n=split("code security docs spec conditional sources trial_replay", kinds, " "); out=chunk;
+      for (i=1;i<=n;i++) out=out "\t" kinds[i] "=" g("rounds." kinds[i]) "/" g("findings." kinds[i] ".blocker") "/" g("findings." kinds[i] ".should_fix") "/" g("findings." kinds[i] ".nit");
+      out=out "\tlessons=" g("lesson_covered.count") "\tsimplify=" g("simplify.files") "f/" g("simplify.lines") "l"; print out }
+  Output (kind=rounds/blocker/should_fix/nit):
+    010 code=3/0/5/11 security=3/0/3/4 docs=4/0/8/10 spec=3/0/3/0 conditional=0/0/0/0 sources=0/0/0/0 trial_replay=0/0/0/0 lessons=11 simplify=1f/12l
+    011 code=1/0/0/4 security=1/0/0/1 docs=2/0/2/3 spec=2/0/1/3 conditional=1/0/0/1 sources=0/0/0/0 trial_replay=5/0/1/0 lessons=3 simplify=1f/34l
+    012 code=2/-/-/- security=2/-/-/- docs=3/-/-/- spec=2/-/-/- conditional=3/-/-/- sources=3/-/-/- trial_replay=0/-/-/- lessons=- simplify=1f/21l
+    013 code=3/0/8/5 security=3/0/3/0 docs=3/0/4/6 spec=2/0/5/0 conditional=0/0/0/0 sources=3/0/7/13 trial_replay=0/0/0/0 lessons=4 simplify=0f/0l
+    014 code=2/0/1/12 security=2/0/1/1 docs=11/0/16/46 spec=2/0/1/4 conditional=10/4/49/54 sources=10/0/25/27 trial_replay=0/0/0/0 lessons=45 simplify=1f/16l
+    015 code=2/0/1/2 security=1/0/0/0 docs=2/0/1/3 spec=3/0/2/4 conditional=0/0/0/0 sources=0/0/0/0 trial_replay=0/0/0/0 lessons=5 simplify=0f/0l
+    016 code=0/-/-/- security=0/-/-/- docs=-/-/-/- spec=-/-/-/- conditional=-/-/-/- sources=-/-/-/- trial_replay=0/-/-/- lessons=- simplify=0f/0l
+    017 code=2/0/2/5 security=2/0/1/2 docs=2/0/2/4 spec=2/0/4/4 conditional=3/0/4/9 sources=2/0/4/7 trial_replay=0/0/0/0 lessons=9 simplify=0f/0l
+    018 code=0/0/0/0 security=0/0/0/0 docs=3/1/7/9 spec=2/0/4/5 conditional=0/0/0/0 sources=2/0/4/5 trial_replay=0/0/0/0 lessons=5 simplify=0f/0l
+    019 code=3/1/8/8 security=3/6/8/2 docs=2/0/6/6 spec=2/0/0/0 conditional=2/0/2/5 sources=0/0/0/0 trial_replay=0/0/0/0 lessons=6 simplify=1f/13l
+    020 code=2/0/3/7 security=2/0/1/3 docs=3/0/5/11 spec=2/0/4/10 conditional=3/0/2/9 sources=0/0/0/0 trial_replay=0/0/0/0 lessons=9 simplify=2f/29l
+    021 code=4/1/3/12 security=1/0/1/1 docs=1/0/0/3 spec=2/0/4/6 conditional=2/0/1/5 sources=0/0/0/0 trial_replay=0/0/0/0 lessons=10 simplify=2f/59l
+    022 code=6/0/5/11 security=2/0/1/4 docs=2/0/3/5 spec=1/0/0/2 conditional=1/0/0/3 sources=0/0/0/0 trial_replay=0/0/0/0 lessons=5 simplify=2f/22l
+    023 code=2/0/1/5 security=1/0/0/0 docs=1/0/0/2 spec=1/0/0/0 conditional=3/0/2/8 sources=0/0/0/0 trial_replay=0/0/0/0 lessons=1 simplify=0f/0l
+  Per-chunk sums match the `metrics` columns of the step 1 addendum for every chunk it prints (rounds, blocker, should_fix, nit, lessons, simplify), and 013's match the step 1 "013's Metrics block" entry.
+- 2026-12-15 done RESULT step 4 totals and summaries: same HEAD a0218571d59724ccb91525eaef8aa47db1b84b6c, `awk -f totals.awk kinds.tsv > totals.tsv; awk -f summ.awk totals.tsv`. `totals.awk` sums the kinds per chunk, sets Kind research for 012, 013, 014, 016, 017, 018 (the specs' Kind lines, step 1 "size and kind"), writes `-` for 016's rounds (not recorded: step 1 "why 016 shows 0 rounds") and for the findings of a chunk with a kind that ran but has no findings keys (012, 016); `summ.awk` gives per Kind n, median (mean of the middle pair when n is even), min, max, mean and the mean without 014, skipping `-`:
+    chunk kind     rounds blocker should_fix nit b+sf lessons simplify_lines
+    010   build    13     0       19         25  19   11      12
+    011   build    12     0       4          12  4    3       34
+    012   research 15     -       -          -   -    -       21
+    013   research 14     0       27         24  27   4       0
+    014   research 37     4       93         144 97   45      16
+    015   build    8      0       4          9   4    5       0
+    016   research -      -       -          -   -    -       0
+    017   research 13     0       17         31  17   9       0
+    018   research 7      1       15         19  16   5       0
+    019   build    12     7       24         21  31   6       13
+    020   build    12     0       15         40  15   9       29
+    021   build    10     1       9          27  10   10      59
+    022   build    12     0       9          25  9    5       22
+    023   build    8      0       3          15  3    1       0
+    build    rounds         n=8 median=12   min=8  max=13  mean=10.9
+    build    blocker        n=8 median=0    min=0  max=7   mean=1.0
+    build    should_fix     n=8 median=9    min=3  max=24  mean=10.9
+    build    nit            n=8 median=23   min=9  max=40  mean=21.8
+    build    b+sf           n=8 median=9.5  min=3  max=31  mean=11.9
+    build    lessons        n=8 median=5.5  min=1  max=11  mean=6.2
+    build    simplify_lines n=8 median=17.5 min=0  max=59  mean=21.1
+    research rounds         n=5 median=14   min=7  max=37  mean=17.2 mean_wo_014=12.2 (012 013 014 017 018)
+    research blocker        n=4 median=0.5  min=0  max=4   mean=1.2  mean_wo_014=0.3  (013 014 017 018)
+    research should_fix     n=4 median=22   min=15 max=93  mean=38.0 mean_wo_014=19.7
+    research nit            n=4 median=27.5 min=19 max=144 mean=54.5 mean_wo_014=24.7
+    research b+sf           n=4 median=22   min=16 max=97  mean=39.2 mean_wo_014=20.0
+    research lessons        n=4 median=7    min=4  max=45  mean=15.8 mean_wo_014=6.0
+    research simplify_lines n=6 median=0    min=0  max=21  mean=6.2  mean_wo_014=4.2  (012 013 014 016 017 018)
+  Kernel-adjacent build chunks 019 to 023 (`awk -F'\t' 'BEGIN{OFS="\t"} NR==1||$1~/^(019|020|021|022|023)$/{ if(NR>1)$2="build"; print}' totals.tsv | awk -f summ.awk`), n=5 each, median (min to max), mean: rounds 12 (8 to 12), 10.8; blocker 0 (0 to 7), 1.6; should_fix 9 (3 to 24), 12.0; nit 25 (15 to 40), 25.6; b+sf 10 (3 to 31), 13.6; lessons 6 (1 to 10), 6.2; simplify lines 22 (0 to 59), 24.6.
+- 2026-12-15 done RESULT step 4 per reviewer kind totals: same HEAD, `awk -f perkind.awk kinds.tsv` (sums per chunk Kind and reviewer kind over the chunks with findings keys, so 012 and 016 are left out; `ran_in` counts chunks with rounds > 0; share = that kind's blocker + should_fix over the Kind's total), and `grep -v '^014' kinds.tsv | awk -f perkind.awk` for research without 014:
+    build (010 011 015 019 020 021 022 023), total b+sf 95
+      code         ran_in=8 rounds=23 blocker=2 should_fix=26 nit=60 share=29%
+      security     ran_in=8 rounds=14 blocker=6 should_fix=14 nit=15 share=21%
+      docs         ran_in=8 rounds=17 blocker=0 should_fix=25 nit=43 share=26%
+      spec         ran_in=8 rounds=16 blocker=0 should_fix=14 nit=25 share=15%
+      conditional  ran_in=6 rounds=12 blocker=0 should_fix=7  nit=31 share=7%
+      sources      ran_in=0
+      trial_replay ran_in=1 rounds=5  blocker=0 should_fix=1  nit=0  share=1%
+    research (013 014 017 018), total b+sf 157
+      code         ran_in=3 rounds=7  blocker=0 should_fix=11 nit=22 share=7%
+      security     ran_in=3 rounds=7  blocker=0 should_fix=5  nit=3  share=3%
+      docs         ran_in=4 rounds=19 blocker=1 should_fix=29 nit=65 share=19%
+      spec         ran_in=4 rounds=8  blocker=0 should_fix=14 nit=13 share=9%
+      conditional  ran_in=2 rounds=13 blocker=4 should_fix=53 nit=63 share=36%
+      sources      ran_in=4 rounds=17 blocker=0 should_fix=40 nit=52 share=25%
+      trial_replay ran_in=0
+    research without 014 (013 017 018), total b+sf 60
+      code 17%, security 7%, docs 23% (1 blocker, 13 should_fix), spec 22%, conditional 7%, sources 25%
+- 2026-12-15 done RESULT step 4 can findings unique to a reviewer kind be derived: no. The Metrics block's comment (`docs/chunks/_template/log.md`, `## Metrics`) defines counts as "distinct findings raised, summed over all rounds of that reviewer kind", with no field naming a finding another kind also raised. `git grep -n -i -E '<STEM>|also raised|same finding|overlap|raised by (both|two)' a0218571d59724ccb91525eaef8aa47db1b84b6c -- 'docs/chunks/01[0-9]-*/log.md' 'docs/chunks/02[0-3]-*/log.md'`, where `<STEM>` is the word "duplicate" without its final "e" (written out it trips `typos`), prints 14 lines, none about one finding raised by two reviewer kinds (they concern duplicated code, a cargo-deny duplicate check and spike runs). The pull request template's Reviews section (`.github/PULL_REQUEST_TEMPLATE.md` lines 18 to 40) is one line per reviewer kind. One body read as a sample, `gh pr view 126 --json body --jq .body` (chunk 019): per-kind counts per round, one line "Architecture portability (`review-conditional`): covered by the same runs", no cross-kind overlap; whether findings were fixed is prose ("All fixed" on the code line; security "Fixed except two gaps the maintainer chose to record (#120, #121)"), not a count; the other 13 bodies were not read.
+- 2026-12-15 done step 4 written: docs/research/workflow-measurement/README.md (parts C to F listed without links, their files come in later steps), a-sample-and-method.md, b-reviews-and-findings.md, and the folder's entry in docs/research/README.md; B.1 and B.2 rows checked by a script against `totals.tsv` and `kinds.tsv` (0 mismatches); staged, `git grep -n workflow-measurement -- docs/research/README.md` prints line 25; typos clean; `cargo xtask check-docs` 0 problems; privacy grep over the folder prints nothing.
+- 2026-12-15 decision 016's rounds and findings are reported as not recorded (its log names at least five rounds), not as `metrics`' 0; research summaries therefore have n = 5 for rounds and n = 4 for findings.
+- 2026-12-15 lesson? a logged search regex containing a word stem (here the stem of "duplicate") fails `typos` in both the log and the note; describe the stem in words when logging it, as docs-3 says for flagged names.
 
 ## Metrics
 

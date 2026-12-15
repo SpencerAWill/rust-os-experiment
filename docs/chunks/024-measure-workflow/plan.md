@@ -42,7 +42,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ### Step 4: the note's index, sample and method, reviews and findings (R1, R3, R4, R10)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/workflow-measurement/README.md` (status line, provenance, table from part label to file), `a-sample-and-method.md`, `b-reviews-and-findings.md`; `docs/research/README.md` (list the folder; `check-docs` fails without it)
 - **Test first:** `ls docs/research/workflow-measurement` fails.
 - **Change:** part A: the 14 chunks by Kind (8 build, 6 research; 019 to 023 kernel-adjacent), sources and commands, limits, outliers (014, 016) and how they are handled (median and range, mean with and without 014). Part B: per chunk rounds and findings by severity, per reviewer kind counts, `lesson_covered`, simplify size; whether findings unique to a reviewer kind are derivable (R4) and what was not recorded; each figure cites its `log.md` entry.

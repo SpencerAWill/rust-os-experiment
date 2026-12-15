@@ -1,0 +1,23 @@
+# Workflow measurement, chunks 010 to 023
+
+Status: Draft (2026-12-15). Being written in chunk 024 ([#135](https://github.com/SpencerAWill/rust-os-experiment/issues/135)); it decides nothing and has no ADR.
+
+> **Provenance.** Written on 2026-12-15 by `researcher` agents for [#135](https://github.com/SpencerAWill/rust-os-experiment/issues/135) from this repository's own records: each chunk's `log.md` and its `## Metrics` block, `cargo xtask metrics`, `cargo xtask tokens`, the merged commits on `main`, the Claude Code session logs of this checkout (read by `jq` over named fields; only counts, sizes and timestamps were kept), one timed `cargo xtask ci`, and `gh` reads of issues and pull requests. Every figure points to the entry of [the chunk 024 log](../../chunks/024-measure-workflow/log.md) that holds the command, the commit it ran on and its output, named by date and the entry's first words (for example log 2026-12-15, "RESULT step 1 metrics"). A `-` from a tool is reported as *not recorded*, never filled in. Statements that follow from the figures rather than being printed by a command are labelled *reasoning*; claims that could not be confirmed say *unverified* and what was tried. No session-log text, prompt or local path is reproduced.
+
+## Contents
+
+| File | Part | What it covers |
+|---|---|---|
+| [`a-sample-and-method.md`](a-sample-and-method.md) | A (A.1 to A.5) | The 14 chunks by declared Kind, the sources and commands, what each source failed to record, how the outliers 014 and 016 are handled, and the sample's limits |
+| [`b-reviews-and-findings.md`](b-reviews-and-findings.md) | B (B.1 to B.6) | Review rounds and findings by severity per chunk and per reviewer kind, `lesson_covered`, the simplify pass, summaries by Kind, and whether findings unique to one reviewer kind can be derived |
+| `c-tokens-and-size.md` (written in a later step) | C | Tokens per role and per chunk, the headline metric, changed lines against the issue's Size |
+| `d-context-and-waits.md` (written in a later step) | D | Main-session context growth and what it implies for the two pauses; the maintainer's waiting time |
+| `e-ci-time-and-escapes.md` (written in a later step) | E | `cargo xtask ci` wall time in total and per step; escapes counted to date |
+| `f-recommendations.md` (written in a later step) | F | Do, defer or decline on items 3, 5 and 10 of [#71](https://github.com/SpencerAWill/rust-os-experiment/issues/71), the limits and the follow-up issues |
+
+## Conventions
+
+- Part labels (A to F) and section labels (A.1, B.2, ...) are stable: a label is never renumbered and always lives in the file the table gives.
+- Each part has its own status line and links back here; relative links are written from this folder.
+- "Kind" is the chunk's declared kind from its spec's `**Kind:**` line (`build` or `research`); "reviewer kind" is a key of the `## Metrics` block (`code`, `security`, `docs`, `spec`, `conditional`, `sources`, `trial_replay`).
+- Commits are cited by full hash.
