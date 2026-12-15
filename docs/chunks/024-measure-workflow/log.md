@@ -1,10 +1,18 @@
-# <NNN> log: <title>
+# 024 log: Measure the workflow over chunks 010 to 023
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-15 done milestone M2 completed at 60bbfb7: tagged m2 and pushed, GitHub milestone M2 closed (checklist items for /lessons-refresh and the model re-check remain with the maintainer); M3 is current.
+- 2026-12-15 done claimed chunk 024 for #135 on chunk/135-measure-workflow (dispatch: registered agents).
+- 2026-12-15 decision item 10 of #71 gets a proxy (findings per reviewer kind, fixed, lesson_covered), recommendation defer, replay named as the follow-up (maintainer agreed).
+- 2026-12-15 decision `escaped-from` defined in docs/workflow.md only, no issue-form field (maintainer agreed).
+- 2026-12-15 decision headline metric: tokens per chunk split by kind (my call; spec 4.3).
+- 2026-12-15 done lessons: docs/chunks/**, docs/research/**, docs/workflow.md -> docs-1, docs-2, docs-3, docs-4, docs-5, specs-1, specs-2, specs-4, specs-5, specs-6, specs-8
+- 2026-12-15 surprise `cargo xtask metrics` offline shows `-` for tokens in 010, 013 and stage times for chunks after 009, and 0 rounds for 016; 4.1 plans `--fetch` and says why a chunk is missing.
 
 ## Metrics
 

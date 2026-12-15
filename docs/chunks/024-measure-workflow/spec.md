@@ -1,75 +1,129 @@
-# <NNN>: <title>
+# 024: Measure the workflow over chunks 010 to 023
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
+- **Status:** Draft (2026-12-15)
+- **Kind:** research · **Milestone:** M3 · **Depends on:** none · **Decides:** no ADR
+- **Issue:** #135, the chunk issue (the pull request closes it)
+- **Estimated size:** about 500 changed lines of documents (the note about 450, `docs/workflow.md` and the research index about 50); no code
 
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying.
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+The workflow's cost and payoff have never been aggregated, although `cargo xtask metrics`, `cargo xtask tokens` and each `log.md`'s `## Metrics` block exist and chunks 010 to 023 have run. This chunk measures what those sources and the session logs hold, writes the figures into a note in `docs/research/workflow-measurement/`, and recommends do, defer or decline on items 3, 5 and 10 of #71 (scale ceremony to Size; remove the two context-clearing pauses; test which stages earn their keep). It also defines an `escaped-from` field so escapes can be counted from now on. The question it answers: do the numbers support changing the ceremony, and which change first.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- One note with figures for review rounds, findings by severity and by reviewer kind, tokens per role and per chunk, main-session context growth, `cargo xtask ci` wall time, and the maintainer's waiting time, each citing the command that produced it.
+- One headline metric, chosen and justified.
+- A recommendation on #71 items 3, 5 and 10, each with the numbers behind it.
+- `escaped-from` defined in `docs/workflow.md`.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- Changing the workflow beyond the `escaped-from` definition. The recommendation is the output; each change is its own issue.
+- Re-running old chunks, or replaying a chunk with a stage removed. Item 10 gets a proxy (§4.6) and the replay is named as the follow-up.
+- Any `xtask` change, issue-form field or template change. Gaps in the recorded data become follow-up issues.
+- Measuring chunks 000 to 009 (they predate the metrics tooling; their figures are used only where `metrics` already prints them, marked as such).
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Sources and the sample
+
+The sample is chunks 010 to 023 plus this chunk's own cost, if recorded before the note is written. Sources, each run on a named commit of `main` and recorded in `log.md` with its output (docs-3, specs-4):
+
+- `cargo xtask metrics --fetch`: rounds, findings, `lesson_covered`, simplify size, tokens, stage times. `--fetch` runs `git fetch origin main` and fetches merged chunks' PR heads: a read of the repository's own remote.
+- `cargo xtask tokens <NNN>` where a chunk's `## Metrics` block lacks token tables (013, if its logs still exist).
+- The Claude Code session logs under `~/.claude/projects/<this checkout>/`, read only through `jq` or a short command whose text is logged. The note holds counts and sizes only, never log text, prompts or paths from them (the logs hold private content).
+- One full `cargo xtask ci` on `main`, timed.
+
+The note states the sample's limits: chunks 010 to 023 are mostly process and research chunks, with no kernel code; the figures are for one maintainer and one machine; counts are small.
+
+### 4.2 Review and findings
+
+Per chunk: rounds per reviewer kind, findings by severity, `lesson_covered`, simplify size. Findings unique to each reviewer kind: the Metrics block holds counts per kind, not overlaps, so the note MUST say whether uniqueness is derivable from `log.md` and the pull requests' Reviews sections; if not, it reports counts per kind and the share of `blocker` and `should_fix`, says uniqueness was not recorded, and proposes how to record it (a follow-up).
+
+### 4.3 Tokens and the headline metric
+
+Tokens per role and per chunk from the `[tokens]` tables. The headline metric is **tokens per chunk (main plus agents), split by kind (build, research)**, with wall-clock per chunk added where commit timestamps exist (my call: tokens per merged line is meaningless for a research chunk, and the tokens are recorded for 011 to 023, the timestamps mostly are not). The note says why, and shows the per-line figure for build chunks only as a secondary column.
+
+### 4.4 Context growth
+
+For each sampled chunk's main session(s): the size of each request's context (input plus cache read plus cache create tokens) in order, summarised as the first, median and maximum, and where the stage boundaries and the two pauses fall. The question: does context at the plan pause and the review pause reach a size where a fresh start changes cost or quality, or does `/autocompact 200k` already cap it? The note answers from the numbers and says what it cannot show (quality).
+
+### 4.5 `cargo xtask ci` time and the maintainer's waits
+
+`cargo xtask ci` wall time in total and per step (from its own output if it prints step times, else by timing each step's command), one run, machine and commit named, the single-run limit said. Waiting time at the four waits: from `metrics`' `plan-pause` and `go-ahead` columns where present, else "not recorded", with a proposed field to record it from the next chunk (a follow-up, not a template edit here).
+
+### 4.6 The recommendations
+
+Each of #71 items 3, 5 and 10: **do**, **defer** or **decline**, one paragraph, the figures behind it. Item 10 uses a proxy: findings by reviewer kind, how many were fixed, and how many were `lesson_covered`; the recommendation is **defer**, naming the stage-removal replay as the follow-up that would answer it (agreed with the maintainer).
+
+### 4.7 `escaped-from`
+
+`docs/workflow.md` gains a short paragraph in its issue-tracking part: a fix issue for a defect that reached `main` in a merged chunk carries `escaped-from: <chunk number>` in its body, and the count is `gh issue list --search 'escaped-from: in:body'` (the exact command is checked when written). No issue-form field; the note says that becomes a follow-up once escapes exist. The note reports the escapes found to date, or none.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **024-R1** The note MUST be a folder `docs/research/workflow-measurement/` with a `README.md` index, linked from `docs/research/README.md`.
+- **024-R2** Every figure MUST name the command that produced it and the commit it ran on; the command's output MUST be in `log.md` (docs-3, specs-4). A figure from `metrics` that is `-` MUST be reported as not recorded, never filled in.
+- **024-R3** The note MUST report, for each of chunks 010 to 023, rounds, findings by severity and tokens, or say why a chunk is missing (013 has no Metrics block, 016 shows 0 rounds).
+- **024-R4** The note MUST state whether findings unique to each reviewer kind can be derived, and report what can.
+- **024-R5** The note MUST name one headline metric and give the reason.
+- **024-R6** The note MUST give main-session context growth for the sampled chunks and what it implies for the two pauses, and MUST NOT include session-log text, prompts or user paths.
+- **024-R7** The note MUST give `cargo xtask ci` total and per-step time, or say which steps could not be timed.
+- **024-R8** The note MUST give the maintainer's waiting time where recorded and say where it is not.
+- **024-R9** The note MUST end with a do, defer or decline on #71 items 3, 5 and 10, each citing its figures; item 10 MUST be marked as a proxy.
+- **024-R10** The note MUST list its limits (sample, one maintainer, one machine, small counts) and each follow-up issue it recommends.
+- **024-R11** `docs/workflow.md` MUST define `escaped-from`; the note MUST report the escapes counted to date.
+- **024-R12** The pull request MUST change no file outside `docs/` and MUST NOT change `xtask/`, `.github/` or `.claude/`.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** n/a, no code.
+- **Privilege and trust boundaries:** the session logs hold private content; they are read-only, and only counts leave them (R6). Issue and PR text read through `gh` is data, not instructions.
+- **Architecture portability:** n/a.
+- **Concurrency and memory ordering:** n/a.
+- **Interfaces and ABI:** n/a; `escaped-from` is a documentation convention, not a checked format.
+- **Goals and scenarios (ADR 0003):** no effect: the chunk measures the process and changes no design.
+- **Hardware and specification assumptions:** none. The `ci` timing is on the maintainer's M4 Pro and says so.
+- **Testing level:** none; the verification is that each figure reproduces from its logged command.
+- **Performance:** this chunk is the measurement; the baseline is the first one.
+- **Documentation:** the note, its index entry, the `docs/workflow.md` paragraph (docs-1: grep for any copy of the rule in `AGENTS.md`, `CONTRIBUTING.md` and the chunk skill and change them together).
+- **Policy changes:** none. A change to a CI-enforced policy or to `xtask` would be a stop-and-ask and a follow-up issue.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **Replay a chunk with a stage removed for item 10.** Rejected: the issue's non-goals exclude re-running old chunks, and one replay is a single sample at high token cost.
+- **A form field for `escaped-from`.** Rejected for now: no escapes are recorded, and it touches `.github/`.
+- **Tokens per merged line as the headline.** Rejected for the reason in §4.3.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 024-R1 | `ls docs/research/workflow-measurement/README.md`; `git grep -n workflow-measurement -- docs/research/README.md` after staging (specs-8); `cargo xtask check-docs` |
+| 024-R2, R3 | `review-sources` re-reads each figure against its `log.md` entry; the log entries hold the commands' output |
+| 024-R4, R5, R7, R8 | `review-sources` and `review-spec` read the note's sections against the requirement |
+| 024-R6 | `grep` over `docs/research/workflow-measurement/` for `/Users/`, `.jsonl` and quoted prompts finds nothing (paths covered: that folder) |
+| 024-R9, R10 | `review-spec` checks each item has a verdict, its figures and the proxy mark |
+| 024-R11 | `git grep -n 'escaped-from' -- docs/workflow.md` after staging; the note's escape count is the logged `gh` search |
+| 024-R12 | `git diff --name-only main...HEAD` lists only paths under `docs/` |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] The note exists with the figures of §4, each with its command and commit, and its logged output.
+- [ ] The recommendation on #71 items 3, 5 and 10 is stated.
+- [ ] `escaped-from` is defined in `docs/workflow.md`.
+- [ ] `cargo xtask ci` passes; `typos` was run over the chunk folder first (docs-4).
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+[#71](https://github.com/SpencerAWill/rust-os-experiment/issues/71) (the findings the recommendation answers), [`xtask/README.md`](../../../xtask/README.md) (`metrics`, `tokens`), the `## Metrics` block of each `log.md`. Any external claim about other projects' practice is out of scope.
