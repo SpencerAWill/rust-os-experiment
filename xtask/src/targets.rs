@@ -37,10 +37,6 @@ impl Arch {
     }
 
     /// The bare-metal triple, one of [`TRIPLES`].
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "`image::build` uses it from step 4")
-    )]
     pub(crate) fn triple(self) -> &'static str {
         match self {
             Arch::X86_64 => TRIPLES[0],

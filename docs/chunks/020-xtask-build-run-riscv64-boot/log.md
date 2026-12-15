@@ -28,6 +28,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 surprise `llvm-tools` has no `llvm-readelf`; use `llvm-readobj --elf-output-style=GNU -lhs` from `$(rustc --print sysroot)/lib/rustlib/<host>/bin`.
 - 2026-12-15 lesson? a plain `cargo build` of kernel-image for riscv64 without `-T` fails to link (undefined `__stack_top` etc.); expected, the link script is always passed by xtask.
 - 2026-12-15 lesson? `///` doc comments on `global_asm!` trigger `unused_doc_comments`; use `//`.
+- 2026-12-15 done Step 4: `image::build_elf` runs `cargo rustc` with a cleaned env (`build_args`, `build_env` pure and tested); `RUSTFLAGS='-D warnings' cargo xtask build --arch riscv64` exit 0, ELF entry 0x80200000; ci --quick green.
+- 2026-12-15 decision `build_env` also drops an inherited `RUSTUP_AUTO_INSTALL` before setting it to 0; `escape_control` keeps newlines and tabs so cargo diagnostics stay readable.
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

@@ -2,6 +2,11 @@
 //! image and boot it under QEMU. Parsing and the architecture check come first; the build and the
 //! boot are wired in later steps of chunk 020.
 
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+use crate::doctor::{SystemRunner, repository_root};
 use crate::targets::Arch;
 
 /// Fails, naming the issue that adds the image, for an architecture with no image yet.
@@ -13,10 +18,102 @@ pub(crate) fn check_runnable(arch: Arch) -> Result<(), String> {
     }
 }
 
+/// The arguments of the `cargo` run that builds the image (spec 020 section 4.2).
+pub(crate) fn build_args(root: &Path, arch: Arch, panic: bool) -> Vec<OsString> {
+    let mut args: Vec<OsString> = ["rustc", "-p", "kernel-image", "--target", arch.triple()]
+        .map(OsString::from)
+        .to_vec();
+    if panic {
+        args.extend(["--features", "boot-panic"].map(OsString::from));
+    }
+    let mut link = OsString::from("link-arg=-T");
+    link.push(
+        root.join("crates")
+            .join("kernel-image")
+            .join("link")
+            .join(format!("{}.ld", arch.name())),
+    );
+    args.extend(["--", "-C"].map(OsString::from));
+    args.push(link);
+    args
+}
+
+/// The child's environment: `parent` without the variables that would pin a toolchain or replace
+/// the link argument, and with `RUSTUP_AUTO_INSTALL=0` (lesson xtask-9).
+pub(crate) fn build_env(parent: &[(OsString, OsString)]) -> Vec<(OsString, OsString)> {
+    let removed = |key: &str| {
+        matches!(
+            key,
+            "RUSTUP_TOOLCHAIN"
+                | "CARGO"
+                | "RUSTC"
+                | "RUSTFLAGS"
+                | "CARGO_ENCODED_RUSTFLAGS"
+                | "RUSTUP_AUTO_INSTALL"
+        ) || key.starts_with("CARGO_BUILD_")
+            || key.starts_with("CARGO_TARGET_")
+    };
+    let mut env: Vec<_> = parent
+        .iter()
+        .filter(|(key, _)| !removed(&key.to_string_lossy()))
+        .cloned()
+        .collect();
+    env.push(("RUSTUP_AUTO_INSTALL".into(), "0".into()));
+    env
+}
+
+/// `text` with control characters escaped, except newline and tab (lesson xtask-10).
+fn escape_control(text: &str) -> String {
+    text.chars()
+        .flat_map(|c| {
+            if c.is_control() && c != '\n' && c != '\t' {
+                c.escape_debug().collect::<Vec<_>>()
+            } else {
+                vec![c]
+            }
+        })
+        .collect()
+}
+
 /// `cargo xtask build --arch <arch>`.
 pub(crate) fn build(arch: Arch) -> Result<(), String> {
+    build_elf(arch).map(drop)
+}
+
+/// Compiles the image, prints the path of the ELF and returns it (for `run`).
+pub(crate) fn build_elf(arch: Arch) -> Result<PathBuf, String> {
     check_runnable(arch)?;
-    Err("build is not wired yet".to_string())
+    let root = repository_root(&SystemRunner)?;
+    let parent: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+    let output = Command::new("cargo")
+        .current_dir(&root)
+        .args(build_args(&root, arch, false))
+        .env_clear()
+        .envs(build_env(&parent))
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("failed to start `cargo rustc`: {e}"))?;
+    eprint!(
+        "{}",
+        escape_control(&String::from_utf8_lossy(&output.stderr))
+    );
+    print!(
+        "{}",
+        escape_control(&String::from_utf8_lossy(&output.stdout))
+    );
+    if !output.status.success() {
+        return Err(format!(
+            "the build of kernel-image failed ({})",
+            output.status
+        ));
+    }
+    let elf = root
+        .join("target")
+        .join(arch.triple())
+        .join("debug")
+        .join("kernel-image");
+    println!("{}", elf.display());
+    Ok(elf)
 }
 
 /// `cargo xtask run --arch <arch> [--panic]`.
@@ -155,6 +252,82 @@ mod tests {
         assert_eq!(Arch::X86_64.triple(), "x86_64-unknown-none");
         assert_eq!(Arch::Aarch64.triple(), "aarch64-unknown-none-softfloat");
         assert_eq!(Arch::from_name("sparc"), None);
+    }
+
+    fn os(list: &[&str]) -> Vec<std::ffi::OsString> {
+        list.iter().map(Into::into).collect()
+    }
+
+    #[test]
+    fn build_args_are_exactly_the_cargo_rustc_line() {
+        // Mutation: `--features` always on, the script path off, a flag renamed or reordered.
+        let root = std::path::Path::new("/r");
+        let ld = "link-arg=-T/r/crates/kernel-image/link/riscv64.ld";
+        let base = [
+            "rustc",
+            "-p",
+            "kernel-image",
+            "--target",
+            "riscv64imac-unknown-none-elf",
+        ];
+        let mut plain = os(&base);
+        plain.extend(os(&["--", "-C", ld]));
+        assert_eq!(super::build_args(root, Arch::Riscv64, false), plain);
+        let mut panic = os(&base);
+        panic.extend(os(&["--features", "boot-panic", "--", "-C", ld]));
+        assert_eq!(super::build_args(root, Arch::Riscv64, true), panic);
+    }
+
+    #[test]
+    fn build_env_removes_the_named_families_and_keeps_the_rest() {
+        // Mutation: one family kept, a prefix match too loose (`CARGO_HOME` must survive), or too
+        // tight (`CARGO_BUILD_JOBS`), the auto-install guard missing or left at the parent's value.
+        let pairs = |list: &[(&str, &str)]| -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+            list.iter().map(|&(k, v)| (k.into(), v.into())).collect()
+        };
+        let parent = pairs(&[
+            ("PATH", "/bin"),
+            ("HOME", "/h"),
+            ("RUSTUP_TOOLCHAIN", "x"),
+            ("CARGO", "/c"),
+            ("RUSTC", "/rc"),
+            ("RUSTFLAGS", "-D warnings"),
+            ("CARGO_ENCODED_RUSTFLAGS", "a"),
+            ("CARGO_BUILD_JOBS", "1"),
+            ("CARGO_BUILD_TARGET", "t"),
+            ("CARGO_TARGET_DIR", "/t"),
+            ("CARGO_TARGET_RISCV64IMAC_UNKNOWN_NONE_ELF_RUSTFLAGS", "f"),
+            ("CARGO_HOME", "/ch"),
+            ("CARGO_BUILDER", "b"),
+            ("RUSTUP_HOME", "/rh"),
+            ("RUSTUP_AUTO_INSTALL", "1"),
+        ]);
+        let mut got = super::build_env(&parent);
+        got.sort();
+        let mut want = pairs(&[
+            ("PATH", "/bin"),
+            ("HOME", "/h"),
+            ("CARGO_HOME", "/ch"),
+            ("CARGO_BUILDER", "b"),
+            ("RUSTUP_HOME", "/rh"),
+            ("RUSTUP_AUTO_INSTALL", "0"),
+        ]);
+        want.sort();
+        assert_eq!(got, want);
+        // Absent in the parent, still set.
+        assert_eq!(
+            super::build_env(&[]),
+            pairs(&[("RUSTUP_AUTO_INSTALL", "0")])
+        );
+    }
+
+    #[test]
+    fn child_output_escapes_control_characters_but_keeps_lines() {
+        // Mutation: raw escape bytes printed, or newlines escaped so diagnostics run together.
+        assert_eq!(
+            super::escape_control("a\x1b[31mb\r\nc\td"),
+            "a\\u{1b}[31mb\\r\nc\td"
+        );
     }
 
     #[test]

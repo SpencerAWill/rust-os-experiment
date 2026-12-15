@@ -49,7 +49,7 @@ Choices the spec leaves to implementation:
 
 ### Step 4: `build` runs the compile (R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs`
 - **Test first:** tests on two pure functions: `build_args(root, arch, panic)` equals exactly `["rustc", "-p", "kernel-image", "--target", "riscv64imac-unknown-none-elf", ("--features", "boot-panic" only when panic), "--", "-C", "link-arg=-T<root>/crates/kernel-image/link/riscv64.ld"]`; `build_env(parent_env)` removes `RUSTUP_TOOLCHAIN`, `CARGO`, `RUSTC`, `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, every `CARGO_BUILD_*` and `CARGO_TARGET_*`, and sets `RUSTUP_AUTO_INSTALL=0`, leaving `PATH`, `HOME` and others. Mutations named in the tests: keeping one family, a prefix match too loose (`CARGO_HOME` must survive), `--features` always on.
 - **Change:** `image::build` runs `cargo` in the root found by `git rev-parse --show-toplevel`, prints the ELF path, returns it as `PathBuf` for `run`; child output printed with control characters escaped (reuse the helper).
@@ -109,3 +109,4 @@ Choices the spec leaves to implementation:
 - Step 1: `Arch::triple` has no non-test caller until step 4, so it carries `#[cfg_attr(not(test), expect(dead_code, ...))]`; step 4 removes it. The separate stub stage of test-first was skipped (compile failure only).
 - Step 2: clippy pedantic needed `# Errors` docs, `writeln!`, and `#[allow(clippy::missing_panics_doc)]` on the two test modules; `lib.rs` gains `#[cfg(test)] extern crate std;`. The "prefix written" assertion in the 64-byte test is weak (checks only that something was written and matches the start).
 - Step 3: `Uart::new` is `unsafe` as planned, but `boot.rs` and `panic.rs` are not approved `unsafe` modules, so the one call sits in `entry::uart()` (approved module); `Default` dropped. `llvm-readelf` is absent from `llvm-tools`; `llvm-readobj --elf-output-style=GNU` from the sysroot is used instead.
+- Step 4: the escape helper in `spike/compile.rs` escapes newlines too, so `image.rs` has its own `escape_control` (keeps `\n` and `\t`); the root comes from `doctor::repository_root`. `build_elf(arch)` has no `panic` parameter yet: step 5 adds it for `run --panic`.
