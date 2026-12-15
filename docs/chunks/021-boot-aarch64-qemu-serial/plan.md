@@ -56,7 +56,7 @@ Choices the spec leaves to implementation:
 
 ### Step 5: first boots, FP check and layout (R1, R2, R4, R6, R9)
 
-- [ ] **Who:** main session announces, then builder runs
+- [x] **Who:** main session announces, then builder runs
 - **Files:** `docs/chunks/021-boot-aarch64-qemu-serial/log.md`
 - **Test first:** none to write; each run is the evidence, whatever it shows.
 - **Change:** after `cargo xtask ci --quick` passes and the announcement, run once each: `cargo xtask run --arch aarch64`, `... --panic`, then `cargo xtask run --arch riscv64` and `... --panic` (R9). Log, naming the commit they ran on (specs-4, docs-4: full hash): the serial output, exit codes, `llvm-readobj --elf-output-style=GNU -lhs` of the aarch64 ELF (layout, entry, the size of `.bss`; say "clearing unexercised" if empty, specs-9), and the R6 search of `llvm-objdump -d --no-show-raw-insn` on instruction text with its command, output and count. Afterwards `pgrep -lf qemu-system` (say if the sandbox hides it; spikes-1). A non-zero FP count or a failed boot is logged and escalated, not worked around.
@@ -102,3 +102,4 @@ Choices the spec leaves to implementation:
 
 - Step 2: the PL011 registers are accessed as 32-bit volatile (`UARTFR` read as `u32`, `UARTDR` written as `u32::from(byte)`), not a byte write as §1 says: the `virt` PL011 registers are 32-bit and the low byte of `UARTDR` is the data.
 - Step 4: `facts` keeps an `Arch::Aarch64` arm ("no run facts for aarch64") instead of losing it: the `match` must stay exhaustive; it is unreachable while the table has aarch64 facts.
+- Step 5: the main session ran the four boots itself (no builder), each under an external watchdog (see log.md), because the runner caps neither the serial log nor its in-memory channel.
