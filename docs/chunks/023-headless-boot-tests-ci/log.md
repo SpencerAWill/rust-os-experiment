@@ -70,7 +70,7 @@ nit = 0
 [findings.conditional]
 blocker = 0
 should_fix = 2
-nit = 5
+nit = 8
 
 [findings.sources]
 blocker = 0
