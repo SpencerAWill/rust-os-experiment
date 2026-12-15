@@ -20,7 +20,7 @@ Choices the spec leaves to implementation:
 
 ### Step 1: `console()` and `park()` in `entry`, riscv64 only (R9, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/src/{entry,boot,panic}.rs`
 - **Test first:** none beyond the build: this is a refactor with no behaviour change. The check that can fail is `cargo xtask clippy` (all triples, `--all-features`) and `cargo xtask check-unsafe`; the boot regression is step 5.
 - **Change:** rename `uart()` to `console()` returning `impl core::fmt::Write`; add `ARCH` and `park()`; `boot.rs` and `panic.rs` use them under the `any(aarch64, riscv64)` gate, spin fallbacks under the complement. Nothing aarch64 is added yet, so the gate's aarch64 arm cannot compile: gate on `target_arch = "riscv64"` alone here and widen it in step 3.

@@ -9,13 +9,16 @@
 /// With the `boot-panic` feature, always, on purpose.
 #[cfg(target_arch = "riscv64")]
 pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
-    let mut uart = crate::entry::uart();
+    let mut console = crate::entry::console();
     // A failed write (the UART never became ready) is ignored: there is nowhere else to report.
-    let _ = kernel::report::banner("riscv64", hartid, crate::entry::image_start(), &mut uart);
+    let _ = kernel::report::banner(
+        crate::entry::ARCH,
+        hartid,
+        crate::entry::image_start(),
+        &mut console,
+    );
     #[cfg(feature = "boot-panic")]
     panic!("deliberate");
     #[cfg(not(feature = "boot-panic"))]
-    loop {
-        hw::riscv64::wait_for_interrupt();
-    }
+    crate::entry::park()
 }

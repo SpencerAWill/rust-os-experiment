@@ -53,10 +53,22 @@ pub(crate) extern "C" fn _start() -> ! {
     }
 }
 
-/// The UART of the QEMU `virt` machine, for the boot path and the panic handler.
+/// The architecture name the boot banner prints.
 #[cfg(target_arch = "riscv64")]
-pub(crate) fn uart() -> hw::riscv64::Uart {
+pub(crate) const ARCH: &str = "riscv64";
+
+/// The console of the QEMU `virt` machine, for the boot path and the panic handler.
+#[cfg(target_arch = "riscv64")]
+pub(crate) fn console() -> impl core::fmt::Write {
     // SAFETY: this image is built to run only on the QEMU `virt` machine (spec 020 §4.3), where
     // the NS16550A is at the address `Uart::new` requires and nothing else uses it.
     unsafe { hw::riscv64::Uart::new() }
+}
+
+/// Waits for interrupts forever; where the boot path and the panic handler end.
+#[cfg(target_arch = "riscv64")]
+pub(crate) fn park() -> ! {
+    loop {
+        hw::riscv64::wait_for_interrupt();
+    }
 }
