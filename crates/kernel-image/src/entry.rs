@@ -66,13 +66,50 @@ _start:
 "#
 );
 
-#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
+// On x86_64 the stub is entered by Limine (base revision 6; `PROTOCOL.md`, "Machine State at
+// Entry", of the pinned 12.11.2 archive, read, not run): long mode with paging on and the image at
+// its link address, `rsp` on Limine's own stack (at least 64 KiB, return address 0), `DF` and `IF`
+// clear, `CS` 0x28 and the data segments 0x30 from Limine's GDT. It loads `rsp` from
+// `__stack_top` (the image's own stack, so Limine's bootloader-reclaimable one can be reclaimed
+// later) and aligns it to 16, clears `.bss` with `rep stosq`, clears `rbp`, and calls
+// `rust_entry(0, 0)`: the hart is 0 (the bootstrap processor; no APIC id is read) and there is no
+// device tree. The target is soft-float without SSE, so no SSE or x87 state is enabled.
+//
+// It does not set up: the GDT and IDT (for base revision 5 and later `PROTOCOL.md` has IDTR at base
+// 0, limit 0, so any exception triple-faults, which QEMU `-no-reboot` turns into an exit; Limine's
+// GDT is in bootloader-reclaimable memory and must be replaced before that memory is reclaimed),
+// the TSS, paging beyond Limine's tables, the APIC, FP and SIMD, secondary cores, and any Limine
+// response (the image requests none).
+#[cfg(target_arch = "x86_64")]
+core::arch::global_asm!(
+    r#"
+    .section .text._start, "ax"
+    .globl _start
+_start:
+    lea rsp, [rip + __stack_top]
+    and rsp, -16
+    lea rdi, [rip + __bss_start]
+    lea rcx, [rip + __bss_end]
+    sub rcx, rdi
+    shr rcx, 3
+    xor eax, eax
+    cld
+    rep stosq
+    xor ebp, ebp
+    xor edi, edi
+    xor esi, esi
+    call rust_entry
+1:
+    hlt
+    jmp 1b
+"#
+);
+
 unsafe extern "C" {
     /// The first byte of the image, from the link script; only its address is used.
     safe static __image_start: u8;
 }
 
-#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 /// The run-time address of the image's first byte (pc-relative, so where the code actually runs).
 pub(crate) fn image_start() -> usize {
     (&raw const __image_start).addr()
@@ -84,26 +121,18 @@ pub(crate) fn image_start() -> usize {
 /// read back by this image, and never dereferenced (see the comment on the aarch64 stub in `entry`).
 // SAFETY: `rust_entry` is the only symbol with this name in the image, so the unmangled name
 // cannot collide with another definition; it is called only from the assembly above.
-#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 #[unsafe(no_mangle)]
 extern "C" fn rust_entry(hartid: usize, dtb: usize) -> ! {
     crate::boot::kmain(hartid, dtb)
 }
 
-/// The symbol the linker takes as the entry on the architectures without a boot path yet.
-// SAFETY: `_start` is the only symbol with this name in the image, so the unmangled name cannot
-// collide with another definition.
-#[cfg(not(any(target_arch = "aarch64", target_arch = "riscv64")))]
-#[unsafe(no_mangle)]
-pub(crate) extern "C" fn _start() -> ! {
-    loop {
-        core::hint::spin_loop();
-    }
-}
-
 /// The architecture name the boot banner prints.
 #[cfg(target_arch = "riscv64")]
 pub(crate) const ARCH: &str = "riscv64";
+
+/// The architecture name the boot banner prints.
+#[cfg(target_arch = "x86_64")]
+pub(crate) const ARCH: &str = "x86_64";
 
 /// The architecture name the boot banner prints.
 #[cfg(target_arch = "aarch64")]
@@ -139,4 +168,55 @@ pub(crate) fn park() -> ! {
     loop {
         hw::aarch64::wait_for_interrupt();
     }
+}
+
+/// The console of the QEMU `q35` machine (COM1), for the boot path and the panic handler.
+#[cfg(target_arch = "x86_64")]
+pub(crate) fn console() -> impl core::fmt::Write {
+    // SAFETY: this image is built to run only on the QEMU `q35` machine in ring 0 (spec 022
+    // section 4.2), where a 16550 answers at COM1 and nothing else uses its ports.
+    unsafe { hw::x86_64::Uart::new() }
+}
+
+/// Halts the core forever; where the boot path and the panic handler end.
+#[cfg(target_arch = "x86_64")]
+pub(crate) fn park() -> ! {
+    loop {
+        hw::x86_64::wait_for_interrupt();
+    }
+}
+
+/// The Limine base-revision tag (`PROTOCOL.md`, "Base Revisions"): three 8-byte aligned
+/// little-endian `u64`, the two magic numbers and the requested revision, 6. Limine finds it in
+/// the loaded image and writes 0 over the third word when it supports the revision. When it
+/// supports revision 3 or later but not the requested one, it also writes the revision it used
+/// into the second word. It is written by something other than this program, so it lives in an
+/// `UnsafeCell`.
+#[cfg(target_arch = "x86_64")]
+#[repr(transparent)]
+struct BaseRevision(core::cell::UnsafeCell<[u64; 3]>);
+
+// SAFETY: the only access after the bootloader's write is one volatile read of the third word
+// in `base_revision_supported`, on the single core; nothing writes it afterwards.
+#[cfg(target_arch = "x86_64")]
+unsafe impl Sync for BaseRevision {}
+
+/// The tag, kept by the linker script (`KEEP`) and by `#[used]`, in the writable segment.
+#[cfg(target_arch = "x86_64")]
+#[used]
+#[unsafe(link_section = ".limine_requests")]
+static BASE_REVISION: BaseRevision = BaseRevision(core::cell::UnsafeCell::new([
+    0xf956_2b2d_5c95_a6c8,
+    0x6a7b_3849_4453_6bdc,
+    6,
+]));
+
+/// Whether Limine accepted base revision 6: it sets the tag's third word to 0 when it did.
+#[cfg(target_arch = "x86_64")]
+pub(crate) fn base_revision_supported() -> bool {
+    // SAFETY: `BASE_REVISION` is a live static of three `u64`, so the third word is in bounds,
+    // aligned and initialised; the volatile read is needed because the bootloader wrote it
+    // before entry, which the compiler cannot see.
+    let word = unsafe { BASE_REVISION.0.get().cast::<u64>().add(2).read_volatile() };
+    word == 0
 }

@@ -20,8 +20,9 @@ pub fn panic_report(
     writeln!(w, "{message}")
 }
 
-/// Writes `kernel-image: <arch> booted, hart <hart>, image at 0x<addr>\n` (the address as eight
-/// lowercase hex digits, at least); `arch` is the architecture's name.
+/// Writes `kernel-image: <arch> booted, hart <hart>, image at 0x<addr>\n`; `arch` is the
+/// architecture's name. The address is lowercase hex, zero-padded to eight digits and written in
+/// full when it needs more (a higher-half address prints all sixteen).
 ///
 /// # Errors
 ///
@@ -118,6 +119,17 @@ mod tests {
         assert_eq!(
             w.as_str(),
             "kernel-image: riscv64 booted, hart 7, image at 0x80200000\n"
+        );
+    }
+
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn banner_prints_a_higher_half_address_in_full() {
+        let mut w = Fixed::<128>::new();
+        assert_eq!(banner("x86_64", 0, 0xffff_ffff_8020_0000, &mut w), Ok(()));
+        assert_eq!(
+            w.as_str(),
+            "kernel-image: x86_64 booted, hart 0, image at 0xffffffff80200000\n"
         );
     }
 

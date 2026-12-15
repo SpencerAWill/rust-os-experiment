@@ -7,6 +7,9 @@ sie = "sie"
 TGE = "TGE"
 # `STIP` is a RISC-V `sip` field (supervisor timer interrupt pending), used in spikes/boot-path and docs/research/boot-path/3-firmware-handover.md.
 STIP = "STIP"
+# `THR` and `THRE` are 16550 UART names (transmit holding register, and its empty flag, `LSR` bit 5), used in crates/hw/src/x86_64.rs.
+THR = "THR"
+THRE = "THRE"
 
 [files]
 # Raw model output kept as a research source; not edited.

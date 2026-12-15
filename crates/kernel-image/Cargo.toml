@@ -16,5 +16,5 @@ kernel.workspace = true
 hw.workspace = true
 
 [features]
-# Makes the riscv64 and aarch64 images panic on purpose after their banner; does nothing on other architectures.
+# Makes the riscv64, aarch64 and x86_64 images panic on purpose after their banner.
 boot-panic = []

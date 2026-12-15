@@ -1,0 +1,56 @@
+/* Link script for the x86_64 image booted by Limine: three loadable segments in the higher half,
+ * 2 MiB above Limine's floor (0xffffffff80000000), each on a 4 KiB boundary so that Limine maps
+ * the flags as given and no segment is both writable and executable. The ELF is ET_EXEC (no
+ * PT_DYNAMIC): a static PIE would let Limine slide it. `.limine_requests` is in the writable
+ * segment because Limine writes the base-revision word. */
+ENTRY(_start)
+
+PHDRS
+{
+    text   PT_LOAD FLAGS(5);  /* R X */
+    rodata PT_LOAD FLAGS(4);  /* R */
+    data   PT_LOAD FLAGS(6);  /* R W */
+}
+
+SECTIONS
+{
+    . = 0xffffffff80200000;
+    __image_start = .;
+
+    .text : ALIGN(4096) {
+        *(.text._start)
+        *(.text .text.*)
+    } :text
+
+    .rodata : ALIGN(4096) {
+        *(.rodata .rodata.*)
+    } :rodata
+
+    .limine_requests : ALIGN(4096) {
+        KEEP(*(.limine_requests))
+    } :data
+
+    .data : ALIGN(8) {
+        *(.data .data.*)
+        *(.got .got.*)
+    } :data
+
+    .bss (NOLOAD) : ALIGN(8) {
+        __bss_start = .;
+        *(.bss .bss.*)
+        *(COMMON)
+        . = ALIGN(8);
+        __bss_end = .;
+    } :data
+
+    .stack (NOLOAD) : ALIGN(16) {
+        . += 16K;
+        __stack_top = .;
+    } :data
+
+    __image_end = .;
+
+    /DISCARD/ : {
+        *(.eh_frame .eh_frame_hdr .comment .note .note.*)
+    }
+}

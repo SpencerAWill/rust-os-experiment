@@ -170,7 +170,7 @@ pub(crate) fn parse_manifest(text: &str) -> Result<Vec<Doc>, String> {
     Ok(manifest.doc)
 }
 
-fn digest_of(path: &Path) -> Result<String, String> {
+pub(crate) fn digest_of(path: &Path) -> Result<String, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     Ok(Sha256::digest(&bytes)
         .iter()

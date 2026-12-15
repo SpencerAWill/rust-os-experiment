@@ -14,6 +14,7 @@ mod deny_tests;
 mod doctor;
 mod guard_push;
 mod image;
+mod limine;
 mod metrics;
 mod qemu;
 mod refs;
@@ -44,6 +45,7 @@ enum Command {
     CheckDocs,
     CheckUnsafe,
     Doctor,
+    FetchLimine,
     Refs {
         fetch: bool,
     },
@@ -164,7 +166,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, doctor, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -191,6 +193,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
         "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
         "doctor" => only(&[]).map(|()| Command::Doctor),
+        "fetch-limine" => only(&[]).map(|()| Command::FetchLimine),
         "refs" => only(&["--fetch"]).map(|()| Command::Refs {
             fetch: has("--fetch"),
         }),
@@ -412,6 +415,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckDocs => check_docs::run(),
         Command::CheckUnsafe => check_unsafe::run(),
         Command::Doctor => doctor::run(),
+        Command::FetchLimine => limine::run(),
         Command::Refs { fetch } => refs::run(*fetch),
         Command::Metrics { fetch } => metrics::run(*fetch),
         Command::Tokens {
@@ -565,6 +569,271 @@ mod tests {
     fn doctor_takes_no_flags() {
         assert_eq!(parse(&["doctor"]), Ok(Command::Doctor));
         assert!(parse(&["doctor", "--x"]).is_err());
+    }
+
+    #[test]
+    fn fetch_limine_takes_no_flags() {
+        assert_eq!(parse(&["fetch-limine"]), Ok(Command::FetchLimine));
+        assert!(parse(&["fetch-limine", "--force"]).is_err());
+        assert!(parse(&["fetch-limine", "--fetch"]).is_err());
+    }
+
+    /// The one `limine` import `image.rs` may have: the pinned name and digest, no download.
+    const EXEMPT_IMPORT: &str = "use crate::limine::{ARCHIVE, LIMINE_SHA256};";
+
+    /// The exempt lines of `main.rs`: the module declaration and the `fetch-limine` arm, plus the
+    /// three that name the dispatcher variant: the enum variant, the `parse` line and the arm.
+    const EXEMPT_MOD: &str = "mod limine;";
+    const EXEMPT_ARM: &str = "Command::FetchLimine => limine::run(),";
+    const EXEMPT_VARIANT: &str = "FetchLimine,";
+    const EXEMPT_PARSE: &str = "\"fetch-limine\" => only(&[]).map(|()| Command::FetchLimine),";
+
+    /// The text after `rest`, without leading white space.
+    fn line_tail(rest: &[char]) -> String {
+        rest.iter().collect::<String>().trim_start().to_string()
+    }
+
+    /// Whether the code of `line` (strings and `//` comments removed) uses `target` as a whole
+    /// word. For `limine` that means the module: by path, `use`, rename or `self as`. A word next
+    /// to `-`, `.`, `/` or `"` is a file or command name, and a local variable named `limine`
+    /// (not on a `use` or `mod` line, not by path, not first on its line) is not the module.
+    /// For any other `target` (the `FetchLimine` variant) every whole-word use counts.
+    ///
+    /// Limits, all because the scan is line based: no raw strings, no block comments, no `'"'`
+    /// char literals; the cut at `mod tests` covers only the first `#[cfg(test)]\nmod tests`; a
+    /// `use` list with several names on a line and `limine` mid-line is missed, but using it
+    /// needs a `limine::` or `limine as`, which is caught.
+    fn code_mentions(line: &str, target: &str) -> bool {
+        let chars: Vec<char> = line.chars().collect();
+        let is_word = |c: char| c.is_alphanumeric() || c == '_';
+        let (mut i, mut in_str) = (0, false);
+        while i < chars.len() {
+            let c = chars[i];
+            if in_str {
+                match c {
+                    '\\' => i += 1,
+                    '"' => in_str = false,
+                    _ => {}
+                }
+                i += 1;
+            } else if c == '"' {
+                in_str = true;
+                i += 1;
+            } else if c == '/' && chars.get(i + 1) == Some(&'/') {
+                return false;
+            } else if is_word(c) {
+                let start = i;
+                while i < chars.len() && is_word(chars[i]) {
+                    i += 1;
+                }
+                let word: String = chars[start..i].iter().collect();
+                if word != target {
+                    continue;
+                }
+                if target != "limine" {
+                    return true;
+                }
+                let glued = |c: Option<&char>| matches!(c, Some('-' | '.' | '/' | '"'));
+                let prefix: String = chars[..start].iter().collect();
+                let (prefix, suffix) = (prefix.trim_end(), line_tail(&chars[i..]));
+                let t = line.trim_start();
+                let module_use = prefix.ends_with("::")
+                    || suffix.starts_with("::")
+                    || suffix.starts_with("as ")
+                    || prefix.is_empty()
+                    || ["use ", "pub use ", "mod ", "pub mod ", "pub(crate) use "]
+                        .iter()
+                        .any(|k| t.starts_with(k));
+                if module_use
+                    && !glued(start.checked_sub(1).and_then(|k| chars.get(k)))
+                    && !glued(chars.get(i))
+                {
+                    return true;
+                }
+            } else {
+                i += 1;
+            }
+        }
+        false
+    }
+
+    /// Whether the code of `line` has a string literal whose whole content is `fetch-limine`
+    /// (the subcommand name); longer hint strings and comments do not count. Same line-based
+    /// limits as `code_mentions`.
+    fn has_fetch_limine_literal(line: &str) -> bool {
+        let chars: Vec<char> = line.chars().collect();
+        let (mut i, mut content, mut in_str) = (0, String::new(), false);
+        while i < chars.len() {
+            let c = chars[i];
+            if in_str {
+                match c {
+                    '\\' => {
+                        content.push(c);
+                        i += 1;
+                        content.extend(chars.get(i));
+                    }
+                    '"' => {
+                        if content == "fetch-limine" {
+                            return true;
+                        }
+                        in_str = false;
+                    }
+                    _ => content.push(c),
+                }
+            } else if c == '"' {
+                in_str = true;
+                content.clear();
+            } else if c == '/' && chars.get(i + 1) == Some(&'/') {
+                return false;
+            }
+            i += 1;
+        }
+        false
+    }
+
+    /// The lines of non-test source `name` (a path under `src/`) that mention `limine` as code,
+    /// so a brace import, a rename or `self as l` cannot slip past, or name the `FetchLimine`
+    /// variant, so `crate::execute(&Command::FetchLimine)` cannot either. Only the exempt lines
+    /// of `main.rs` and `image.rs` pass.
+    fn limine_mentions<'a>(name: &str, production: &'a str) -> Vec<&'a str> {
+        production
+            .lines()
+            .filter(|l| {
+                code_mentions(l, "limine")
+                    || code_mentions(l, "FetchLimine")
+                    || has_fetch_limine_literal(l)
+            })
+            .filter(|l| {
+                let t = l.trim();
+                !(name == "image.rs" && t == EXEMPT_IMPORT
+                    || name == "main.rs"
+                        && [EXEMPT_MOD, EXEMPT_ARM, EXEMPT_VARIANT, EXEMPT_PARSE].contains(&t))
+            })
+            .collect()
+    }
+
+    /// Every `*.rs` under `dir`, recursively, as paths relative to `base`.
+    fn rust_files(
+        base: &std::path::Path,
+        dir: &std::path::Path,
+        out: &mut Vec<std::path::PathBuf>,
+    ) {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            if path.is_dir() {
+                rust_files(base, &path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path.strip_prefix(base).unwrap().to_path_buf());
+            }
+        }
+    }
+
+    #[test]
+    fn the_limine_filter_catches_imports_and_exempts_only_the_exempt_lines() {
+        // Mutation: the filter narrowed back to `limine::`, or an exemption widened.
+        let bad = [
+            "use crate::limine::{ARCHIVE, LIMINE_SHA256, run as fetch_limine};",
+            "use crate::limine::{self as l};",
+            "    crate::limine::run()?;",
+            "use crate::limine as net;",
+            "use crate::{limine as net, refs};",
+            "use super::limine;",
+            "    limine,",
+            "use crate::{limine, refs};",
+            "    crate::execute(&crate::Command::FetchLimine)?;",
+            "Command::FetchLimine => run(),",
+            "\"fetch-limine\"",
+            "    crate::execute(&crate::parse(&[\"fetch-limine\"])?)?;",
+            "    run(\"cargo\", &[\"xtask\", \"fetch-limine\"], &[])",
+        ];
+        for line in bad {
+            assert_eq!(limine_mentions("image.rs", line), [line], "{line}");
+        }
+        // The literal in `main.rs` is exempt only on the `parse` line.
+        assert_eq!(
+            limine_mentions(
+                "main.rs",
+                "    crate::execute(&crate::parse(&[\"fetch-limine\"])?)?;"
+            )
+            .len(),
+            1
+        );
+        let fine = [
+            "// limine::run is the download",
+            "/// The `limine.conf` and `fetch-limine` of Limine",
+            "    \"missing: run `! cargo xtask fetch-limine` first\",",
+            "root.join(\"target\").join(\"limine\")",
+            "let p = \"target/limine\"; // limine::run",
+            "if let Some((limine, _)) = &uefi_inputs {",
+        ];
+        let none: [&str; 0] = [];
+        for line in fine {
+            assert_eq!(limine_mentions("qemu.rs", line), none, "{line}");
+        }
+        assert_eq!(limine_mentions("image.rs", EXEMPT_IMPORT), none);
+        assert_eq!(limine_mentions("main.rs", EXEMPT_MOD), none);
+        for exempt in [EXEMPT_ARM, EXEMPT_VARIANT, EXEMPT_PARSE] {
+            assert_eq!(limine_mentions("main.rs", exempt), none, "{exempt}");
+        }
+        assert_eq!(
+            limine_mentions("main.rs", "    crate::execute(&Command::FetchLimine)?;").len(),
+            1
+        );
+        // The exemption belongs to the named file only.
+        for name in ["qemu.rs", "main.rs"] {
+            assert_eq!(limine_mentions(name, EXEMPT_IMPORT), [EXEMPT_IMPORT]);
+        }
+        for name in ["qemu.rs", "image.rs"] {
+            for exempt in [EXEMPT_VARIANT, EXEMPT_PARSE] {
+                assert_eq!(limine_mentions(name, exempt), [exempt], "{name}");
+            }
+            assert_eq!(limine_mentions(name, EXEMPT_ARM), [EXEMPT_ARM]);
+            assert_eq!(limine_mentions(name, EXEMPT_MOD), [EXEMPT_MOD]);
+        }
+    }
+
+    /// R4: the network command is reached only through its own subcommand. `ci` runs no such
+    /// step, and no non-test source of the command code (but `limine.rs`) has, as code, the
+    /// `limine` identifier, `FetchLimine`, or the string literal `"fetch-limine"`. Exempt are
+    /// four lines of `main.rs` (`mod limine;`, the `FetchLimine,` variant, the `parse` line and
+    /// the `Command::FetchLimine` arm, each exactly once) and the one import in `image.rs`.
+    #[test]
+    fn no_other_command_reaches_fetch_limine() {
+        assert!(!ci_steps(true).contains(&Command::FetchLimine));
+        assert!(!ci_steps(false).contains(&Command::FetchLimine));
+        for arch in targets::Arch::ALL {
+            for command in [
+                parse(&["build", "--arch", arch.name()]),
+                parse(&["run", "--arch", arch.name()]),
+                parse(&["run", "--arch", arch.name(), "--panic"]),
+            ] {
+                assert_ne!(command, Ok(Command::FetchLimine));
+            }
+        }
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut files = Vec::new();
+        rust_files(&src, &src, &mut files);
+        assert!(files.len() > 10, "{files:?}");
+        for file in files {
+            let name = file.to_str().unwrap();
+            if name == "limine.rs" {
+                continue;
+            }
+            let source = std::fs::read_to_string(src.join(&file)).unwrap();
+            let production = source.split("#[cfg(test)]\nmod tests").next().unwrap();
+            if name == "main.rs" {
+                for exempt in [EXEMPT_MOD, EXEMPT_ARM, EXEMPT_VARIANT, EXEMPT_PARSE] {
+                    let n = production.lines().filter(|l| l.trim() == exempt).count();
+                    assert_eq!(n, 1, "{exempt}");
+                }
+            }
+            let calls = limine_mentions(name, production);
+            assert!(calls.is_empty(), "{name}: {calls:?}");
+        }
     }
 
     #[test]

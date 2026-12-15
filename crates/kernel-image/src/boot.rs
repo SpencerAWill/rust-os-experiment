@@ -9,9 +9,14 @@
 /// # Panics
 ///
 /// With the `boot-panic` feature, always, on purpose.
-#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     let mut console = crate::entry::console();
+    #[cfg(target_arch = "x86_64")]
+    if !crate::entry::base_revision_supported() {
+        // A failed write is ignored: there is nowhere else to report.
+        let _ = core::fmt::Write::write_str(&mut console, "unsupported Limine base revision\n");
+        crate::entry::park()
+    }
     // A failed write (the UART never became ready) is ignored: there is nowhere else to report.
     let _ = kernel::report::banner(
         crate::entry::ARCH,
