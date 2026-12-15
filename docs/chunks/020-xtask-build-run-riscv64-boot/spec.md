@@ -1,75 +1,135 @@
-# <NNN>: <title>
+# 020: xtask build and run per architecture, first boot on riscv64
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+- **Status:** Draft (2026-12-15)
+- **Kind:** build · **Milestone:** M2 (one binary that boots under QEMU on three architectures and prints over serial) · **Depends on:** chunk 019 (workspace skeleton, #111), #109 (ADR 0011, done) · **Decides:** no ADR
+- **Issue:** #112, the chunk issue (the pull request closes it)
+- **Estimated size:** about 450 changed lines, excluding tests, lockfiles and generated files
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+This chunk adds `cargo xtask build --arch <arch>` and `cargo xtask run --arch <arch>`, and makes `kernel-image` boot on riscv64 under QEMU `virt` with OpenSBI: an entry stub, a UART write, and a panic handler that prints file and line. It is the first kernel code and the first time anything runs the core; the aarch64 and x86_64 chunks reuse the commands. At the end, `cargo xtask run --arch riscv64` prints one line from the kernel on the serial console and exits, and `--panic` prints the location of a deliberate panic.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- `build` and `run` take `--arch x86_64|aarch64|riscv64`; only riscv64 is runnable. The other two fail with a message naming the chunk that adds them.
+- riscv64 boots as ADR 0005 decision 2 says (`-M virt -bios default -kernel <elf>`), prints, and exits within a deadline.
+- The link layout and load address are recorded, with how each was read back, and decision 7's question (does `-kernel` place segments by physical or virtual address) is answered for riscv64 by a run.
+- QEMU runs under the host-safety limits of §4.5.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- aarch64 and x86_64 boots (#113, #114); the headless tests in CI (#115). `run` is a developer command here, not a CI step.
+- Paging, traps, interrupts, the device tree, more than one hart, an allocator. The entry stub parks nothing beyond what OpenSBI already parks.
+- Whether the core can run in HS-mode with the H extension (ADR 0005 consequences name "M2's first riscv64 boot chunk"): see §10.
+- Any crate from outside the workspace (ADR 0011: none admitted). The UART is written by hand.
+- Release builds. `build` and `run` build the dev profile only (my call; a flag can come with the first chunk that needs one).
+
+## 3. Guide-level explanation
+
+```sh
+cargo xtask build --arch riscv64     # builds target/riscv64imac-unknown-none-elf/debug/kernel-image
+cargo xtask run --arch riscv64       # boots it; prints the kernel's line; exit 0 if the marker appeared
+cargo xtask run --arch riscv64 --panic   # boots an image built with the `boot-panic` feature; exit 0 if the panic location appeared
+cargo xtask run --arch aarch64       # error: aarch64 boot arrives with #113
+```
+
+The serial output of every run is also written to `target/run/<arch>.log`.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Commands
+
+`build --arch <arch>` and `run --arch <arch> [--panic]`. `--arch` is required, takes one value and is not repeated; any other flag is an error (the rule every command follows). The architecture table lives in `xtask/src/targets.rs` beside `TRIPLES`: the architecture name, its triple, and whether it is runnable. The riscv64 triple is `riscv64imac-unknown-none-elf` (ADR 0005 decision 6).
+
+### 4.2 Building
+
+`build` runs `cargo rustc -p kernel-image --target <triple> [--features boot-panic] -- -C link-arg=-T<root>/crates/kernel-image/link/<arch>.ld`, from the repository root found with `git rev-parse --show-toplevel`. It clears `RUSTUP_TOOLCHAIN`, `CARGO`, `RUSTFLAGS`, `CARGO_BUILD_*` and `CARGO_TARGET_*` from the child's environment and sets `RUSTUP_AUTO_INSTALL=0` (lesson xtask-9). The link script is passed by `xtask`, not by a `build.rs` (ADR 0011 decision 7: `cargo deny` does not see a member's own build script) and not by `.cargo/config.toml` (which would reach every host and clippy run). The `boot-panic` feature is a plain Cargo feature of `kernel-image` with no dependencies, so the `--all-features` clippy run covers it.
+
+### 4.3 The image
+
+- **Link script** `crates/kernel-image/link/riscv64.ld`: `ENTRY(_start)`, one `PT_LOAD` segment at `0x8020_0000` (the address OpenSBI jumps to on `virt`, as the spikes used), sections `.text` (with `_start` first), `.rodata`, `.data`, `.bss` and a NOLOAD 16 KiB boot stack, and the symbols `__image_start`, `__image_end`, `__bss_start`, `__bss_end` and `__stack_top`.
+- **Entry stub** (`kernel-image/src/entry.rs`, the approved `unsafe` module): `global_asm!` at `_start`. On entry `a0` is the hart id and `a1` the device-tree address (OpenSBI's contract). It sets `gp` to zero-safe state as needed, loads `sp` from `__stack_top`, zeroes `.bss`, and jumps to a safe Rust function `kmain(hartid, dtb)` that never returns.
+- **UART** (`hw/src/riscv64.rs`, approved): a write-only driver for the NS16550A that QEMU `virt` puts at `0x1000_0000`, with `write_byte` (waits for the transmit-holding-register-empty bit, then a volatile write) and a `core::fmt::Write` impl. The fixed address is an assumption about the `virt` machine (§6); reading it from the device tree is later work.
+- **`kmain`** prints `kernel-image: riscv64 booted, hart <n>`, then, with `boot-panic`, calls `panic!("deliberate")`; without it, it parks in a `wfi` loop.
+- **Panic handler** (`kernel-image/src/panic.rs`, safe): prints `panicked at <file>:<line>:<column>: <message>` over the UART using `PanicInfo::location()` (ADR 0006 decision 12), then parks. It must not allocate and must not panic while printing.
+
+### 4.4 Running
+
+`run` builds, then starts `qemu-system-riscv64` with the common flags of `xtask/src/qemu.rs` (`COMMON`) and `-M virt -smp 1 -bios default -kernel <elf>`, through the runner's `run_one`: the marker is `riscv64 booted` (or `panicked at crates/kernel-image/src/` with `--panic`), the log goes to `target/run/riscv64.log`, and the child is killed and reaped whatever happens. Exit status 0 if the marker appeared before the deadline, else non-zero with the last lines of the log. The log lines printed to the terminal have control characters escaped (lesson xtask-10).
+
+### 4.5 Host safety
+
+The guest is confined to what `COMMON` gives it, nothing more: `-m 256M` (the only guest memory), `-nic none`, `-monitor none`, `-nographic`, `-no-reboot`, `-smp 1`, no `-drive`, `-device`, `-accel`, `-serial` or gdb flag, no host directory shared. The deadline is 20 s, checked before each read so a guest that prints without stopping cannot outlast it (lesson xtask-3), and `ChildGuard` kills the child on every exit path including a panic in `xtask`. `run` writes only under `target/`. `run` does not run in `ci`, and no test in the default `cargo xtask test` starts QEMU; the unit tests build argument lists and parse output only. The first real boot is run by the maintainer's go-ahead, announced in the session beforehand.
+
+### 4.6 Link layout and load address, read back
+
+The layout is read from the ELF with `llvm-readelf` (from the `llvm-tools` component the toolchain already has): program headers, entry point and symbol addresses go in `log.md` with the command. The load address is read back from the running image: `kmain` also prints the run-time address of `__image_start` (via `lla`), which must equal the link address. For decision 7's question, a throwaway second link (not committed) sets the virtual address of the segment above its load address (`AT(0x80200000)` with the VMA elsewhere, entry still reachable), is booted once, and the result (which address QEMU used) goes in `log.md`. ADR 0005's decision 7 and its Consequences get a dated annotation with the answer for riscv64.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **020-R1** `xtask` MUST accept `build --arch <a>` and `run --arch <a> [--panic]` for `a` in `x86_64`, `aarch64`, `riscv64`, and MUST reject a missing, repeated or unknown `--arch`, an unknown flag, and `--panic` on `build`.
+- **020-R2** For `x86_64` and `aarch64`, `build` and `run` MUST fail before starting any process, with a message naming #114 or #113.
+- **020-R3** `build --arch riscv64` MUST produce an ELF for `riscv64imac-unknown-none-elf` linked with `crates/kernel-image/link/riscv64.ld`, from a child environment without the variables of §4.2.
+- **020-R4** The ELF MUST have one `PT_LOAD` segment at `0x8020_0000` and entry point `_start`, and the image MUST print the run-time address of `__image_start`, equal to it.
+- **020-R5** `run --arch riscv64` MUST boot the image under QEMU `virt` with OpenSBI and exit 0 only if the serial output contains the marker before the deadline.
+- **020-R6** `run --arch riscv64 --panic` MUST exit 0 only if the serial output contains `panicked at crates/kernel-image/src/` followed by a line number.
+- **020-R7** The QEMU argument list MUST contain exactly the flags of §4.5 and none of the flags it excludes; the deadline MUST be 20 s; the child MUST be killed and reaped on every path.
+- **020-R8** Every `unsafe` block MUST carry a `SAFETY` comment and sit in `kernel-image::entry` or `hw::riscv64`; `cargo xtask check-unsafe` MUST pass without a change to its approved list.
+- **020-R9** The panic handler MUST NOT allocate, and MUST terminate even if the UART write fails.
+- **020-R10** The answer to ADR 0005 decision 7's riscv64 question, and the layout with how it was read back, MUST be in `log.md`, and the ADR annotated.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** `entry` (`global_asm!`, the `#[unsafe(no_mangle)]` symbol) and `hw::riscv64` (volatile MMIO at a fixed address, valid because `virt` maps the 16550 there and nothing else uses it). Both are modules `check-unsafe` already approves.
+- **Privilege and trust boundaries:** the guest is trusted code we wrote, in a VM with no host access beyond its serial stream; the host side reads its output, which is escaped before printing. `a1` (the device-tree pointer) is passed on, not dereferenced.
+- **Architecture portability:** the architecture table, `run`/`build` plumbing, the panic handler and `kmain`'s shape are shared; the link script, entry stub and UART are per architecture, and the aarch64 and x86_64 chunks add theirs.
+- **Concurrency and memory ordering:** one hart (`-smp 1`); no interrupts. n/a beyond that.
+- **Interfaces and ABI:** the entry contract with OpenSBI (`a0`, `a1`, S-mode, MMU off). `kmain`'s signature is internal and not frozen.
+- **Goals and scenarios (ADR 0003):** no effect: it builds tooling and the first boot on the riscv64 path ADR 0005 already chose.
+- **Hardware and specification assumptions:** QEMU `virt` UART at `0x1000_0000` (NS16550A) and RAM at `0x8000_0000`, OpenSBI entering the payload at `0x8020_0000` in S-mode with `a0` = hart id and `a1` = DTB; verified by the boot, not by a manual (the RISC-V SBI specification states the entry contract; the `virt` memory map is QEMU's, read from the running machine). riscv64imac assumes M, A and C (ADR 0005 decision 6, deviation noted there). Checked against ADR 0003's minimum CPU: no mechanism beyond the base ISA is used.
+- **Testing level:** host unit tests for argument parsing and the QEMU argument list; one QEMU boot per mode, run once, evidence in `log.md`. Host-side tests of the UART and panic formatting where they can be written safely.
+- **Performance:** none measured.
+- **Documentation:** `xtask/README.md` (commands, `src/`), the READMEs of `kernel-image` and `hw`, `crates/README.md` if the layering text changes, and the ADR 0005 annotation.
+- **Policy changes:** none. No `xtask` check is added or changed, and no ADR but the annotation is touched.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **Link script in a `build.rs`** (the spikes' way): rejected, ADR 0011 decision 7 (`cargo deny` does not see a member's build script, so review would carry it).
+- **`.cargo/config.toml` per-target `rustflags`:** rejected, it also applies to host `check` and clippy runs and to `RUSTFLAGS`-clearing children.
+- **A UART crate** (the issue's question): rejected, ADR 0011 admits none for M2, and the write path is under twenty lines.
+- **`--panic` as a runtime switch** (a kernel command-line or a device-tree flag): rejected, it needs parsing the core does not have; a feature is one line.
+- **Exiting QEMU from the guest** (SBI shutdown or the test finisher): rejected for now, the runner's marker-then-kill already exits cleanly, and a guest-side exit is the headless-tests chunk's (#115) design.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1, R2 | `xtask` unit tests of `parse` and of the architecture table, one per rejected form |
+| R3 | unit test of the `cargo rustc` argument list and cleared variables; `cargo xtask build --arch riscv64` run once |
+| R4 | `llvm-readelf` output and the printed `__image_start`, in `log.md` |
+| R5, R6 | the two `cargo xtask run` invocations with their serial output, in `log.md`, naming the commit they ran on |
+| R7 | unit test of the QEMU argument list (exact set, none of the excluded flags) and of the deadline constant; a runner test with a producer that never stops already exists (xtask-3) |
+| R8 | `cargo xtask check-unsafe`; review |
+| R9 | review of the handler; a host test of the message formatting into a fixed buffer |
+| R10 | `log.md` entry, the ADR annotation, `git grep` run after staging |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] `build` and `run` parse as R1 and R2 say, with tests.
+- [ ] `cargo xtask run --arch riscv64` prints the kernel's line and exits 0; its output is in `log.md`.
+- [ ] `cargo xtask run --arch riscv64 --panic` prints the panic location and exits 0; its output is in `log.md`.
+- [ ] The layout, load address and the physical-or-virtual answer are in `log.md`; ADR 0005 is annotated.
+- [ ] READMEs updated; `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+- Does this chunk also settle whether the core can run in HS-mode with the H extension (ADR 0005 names this chunk for it)? Recommended: no. The issue does not list it, it needs `-cpu rv64,h=true` and a hypervisor-extension test, and it fits better with the privilege-model work; defer it to a named follow-up issue.
+- The marker text and the 20 s deadline are my calls.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+[ADR 0005](../../adr/0005-boot-path-and-toolchain.md) decisions 2, 6 and 7; [ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md) decisions 12 and 15; [ADR 0011](../../adr/0011-external-crate-dependencies.md); [`spikes/boot-path/`](../../../spikes/boot-path/README.md) (the earlier riscv64 boot, its link script and QEMU flags, studied not copied: ADR 0001). The RISC-V SBI specification for the entry registers: to be cited from `reference/text/` or marked unverified before acceptance.

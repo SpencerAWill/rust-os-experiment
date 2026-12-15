@@ -1,10 +1,16 @@
-# <NNN> log: <title>
+# 020 log: xtask build and run per architecture, first boot on riscv64
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-15 done claimed chunk 020 for #112 (branch chunk/112-xtask-build-run-riscv64-boot); dispatched `lessons-researcher` as the registered agent type.
+- 2026-12-15 done lessons: xtask/src/**, crates/kernel-image/**, crates/hw/src/riscv64.rs, docs/chunks/**, docs/adr/** -> xtask-1, xtask-3, xtask-6, xtask-8, xtask-9, xtask-10, xtask-13, docs-2, docs-3, docs-4, docs-5, specs-1, specs-3, specs-4, specs-8, interfaces-6
+- 2026-12-15 decision (my call) ADR 0006 decision 15's allow-list check already exists (chunk 019, `xtask/src/check_unsafe.rs`), so this chunk adds no check.
+- 2026-12-15 decision (my call) UART written by hand, no crate: ADR 0011 admits none for M2. Link script passed by `xtask` through `cargo rustc -- -C link-arg`, not a build.rs (ADR 0011 decision 7). Deliberate panic via a `boot-panic` Cargo feature. Dev profile only.
+- 2026-12-15 decision host safety was raised by the maintainer mid-stage: spec §4.5 fixes the QEMU limits (256M, no nic, no drives, 20 s deadline, kill guard); no QEMU run without announcing it first.
 
 ## Metrics
 
