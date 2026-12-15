@@ -93,7 +93,7 @@ Choices the spec leaves to implementation:
 
 ### Step 9: READMEs and `check-docs` for `crates/` (R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_docs.rs`, `crates/README.md`, `crates/{abi,kernel,hw,kernel-image}/README.md`
 - **Test first:** `REQUIRED_READMES` gains `crates`, `crates/abi`, `crates/kernel`, `crates/hw`, `crates/kernel-image`; run `cargo xtask check-docs` before the READMEs exist: "5 problems", one per README.
 - **Change:** each README has a status line, says what the crate owns, its lint shape and dependencies, links ADR 0010 decision 1, and (hw, kernel-image) lists its allowed modules, pointing to the approved list in `check_unsafe.rs`. Update the array length constant.
@@ -135,3 +135,4 @@ Choices the spec leaves to implementation:
 - **Step 7:** the files grow by the root manifest, three member manifests and the `crate-layout` spike's two manifests (spec §4.1 and §4.5 amended, maintainer's choices).
 - **Step 7:** `spikes/crate-layout/Cargo.lock` and `spikes/crate-layout/README.md` also change (the rename makes the spike's lock stale under `--locked`; the README line names the package).
 - **Step 8:** the scratch copies regenerate the lock with `cargo update --offline --workspace`, not `cargo generate-lockfile --offline`: the latter re-resolves and `sha2 0.11.2` (an `xtask` dependency) is yanked, so it fails; `cargo update --offline --workspace` keeps the locked versions. The helper asserts the update succeeds and that `cargo deny`'s stderr does not mention the lockfile.
+- **Step 9:** also edits `xtask/src/check_docs/readme.rs`: its test hard-coded 10 required READMEs and now uses `REQUIRED_READMES.len()`, so `ci --quick` passes. `crates/README.md` says clippy reads the file nearest the package, resting on the step 4 scratch result (`crates/clippy.toml` took effect for `hw`, and `-p xtask` was unaffected).

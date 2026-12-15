@@ -61,6 +61,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 surprise `cargo generate-lockfile --offline` fails because `sha2 0.11.2` is yanked (`warning[yanked]` in `cargo xtask deny`, which only warns): a follow-up issue to bump it.
 - 2026-12-14 lesson? ADR 0011's build-script ban does not cover our own members; review, or a check in `xtask`, must.
 
+- 2026-12-14 done step 9: READMEs for `crates/` and the four crates; `REQUIRED_READMES` 10 to 15; `cargo xtask check-docs`: 5 problems before the READMEs, 0 after (re-run by the main session); `typos crates xtask/src` clean; `ci --quick` exits 0.
+- 2026-12-14 surprise a test in `check_docs/readme.rs` hard-coded 10 required READMEs and failed when the array grew; now derived from the array.
+- 2026-12-14 lesson? a test that hard-codes the count of required READMEs breaks whenever `REQUIRED_READMES` grows: derive it from the array.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

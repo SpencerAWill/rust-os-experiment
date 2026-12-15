@@ -29,7 +29,7 @@ const RULE_DIR: &str = ".claude/rules/";
 
 /// Directories that must have a `README.md` (spec §4.1), besides every `spikes/<topic>/` that
 /// holds tracked files.
-const REQUIRED_READMES: [&str; 10] = [
+const REQUIRED_READMES: [&str; 15] = [
     "docs",
     "docs/adr",
     "docs/chunks",
@@ -40,6 +40,11 @@ const REQUIRED_READMES: [&str; 10] = [
     "xtask",
     "spikes",
     "reference",
+    "crates",
+    "crates/abi",
+    "crates/kernel",
+    "crates/hw",
+    "crates/kernel-image",
 ];
 
 /// `AGENTS.md` must have fewer lines than this.
