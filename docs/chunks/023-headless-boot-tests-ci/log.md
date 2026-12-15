@@ -27,9 +27,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done step 5 (R6, §4.4), run 49592093168 on 713454d (all 12 jobs green; https://github.com/SpencerAWill/rust-os-experiment/actions/runs/49592093168). Wall times: boot x86_64 83s (apt install 38s), boot riscv64 49s (install 23s), boot aarch64 47s (install 18s); others test 62s, macos 53s, typos 44s, deny 32s, clippy 31s, check-docs 30s, doc 29s, check-workflows 28s, fmt 24s. Slowest boot 83s over slowest other 62s = 1.34, under the 1.5 threshold, so no amendment. The earlier green run 49586334383 on b1f3067 gave riscv64 1m24s against macos 1m15s (1.12). Decision: keep the job as is; the install is the largest single share (46% on x86_64), so trimming packages per arch is the first lever if the threshold is ever tripped. `DEADLINE` unchanged. The one apt hang (step 4's attempt 1) was cut off by `timeout-minutes: 15`.
 - 2026-12-15 done step 6: `xtask/README.md` `run` row, `CONTRIBUTING.md` "What CI enforces" (Boot bullet), ADR 0006 annotations under decisions 14 and 15, `CHANGELOG.md`. `infra/github/README.md` lists no checks, so unchanged. The grep for `Nothing in CI starts QEMU` still finds the ADR's original sentence by design (the ADR keeps the text and annotates it, as its other annotations do). `check-docs`: 0 problems.
 - 2026-12-15 done review round 1 (HEAD 5311abf): `review-code` 0 blocker, 1 should-fix (R4 and R5 grep output absent from this log), 5 nits; `review-security` clean; `review-docs` 2 nits; `review-spec` clean (R1 to R8 met, `gh` blocked in its sandbox so CI evidence rests on this log); `review-conditional` (architecture portability, performance) 1 should-fix (apt hang held a required job 15 minutes), 4 nits. No simplify pass: the diff has no source code. No trial replays: no trial's `Reads:` matches the diff. Dispatched through the registered agents.
-- 2026-12-15 decision triage: fixed all but one: apt `Acquire::Retries=3` and a 5-minute step timeout, a per-architecture `rust-cache` key, `test -f` before the OVMF link, the stale probe commands and comments, `rm -f` of the run log before each run step, the ADR 0006 2026-12-14 annotation restored, the `requiredChecks` clause dropped from CONTRIBUTING (docs-1), the plan's Deviations written. Not fixed: per-architecture package lists (nit; ratio 0.43 is far under the §4.4 threshold, trimming stays the lever). Fix commits 3a971f8 and b74fa2f.
+- 2026-12-15 decision triage: fixed all but one: apt `Acquire::Retries=3` and a 5-minute step timeout, a per-architecture `rust-cache` key, `test -f` before the OVMF link, the stale probe commands and comments, `rm -f` of the run log before each run step, the ADR 0006 2026-12-14 annotation restored, the `requiredChecks` clause dropped from CONTRIBUTING (docs-1), the plan's Deviations written. Not fixed: per-architecture package lists (nit; ratio 1.17 against `test` (0.43 against macos) is under the §4.4 threshold, trimming stays the lever). Fix commits 3a971f8 and b74fa2f.
 - 2026-12-15 done R4 and R5 evidence at b74fa2f: `grep -n fetch-limine .github/workflows/ci.yml` prints only line 147 (`run: cargo xtask fetch-limine`, under `if: matrix.arch == 'x86_64'` on line 146); `grep -n timeout-minutes .github/workflows/ci.yml` prints line 122 (`boot` job, 15) and line 138 (its apt step, 5), no other job has one.
-- 2026-12-15 done final-run timings (R6, §4.4, specs-4), run 49654815554 on b74fa2f, all 15 checks green, wall times from `gh pr checks`, step times from the jobs API (`gh api .../actions/runs/49654815554/jobs`, `completed_at - started_at`): boot aarch64 1m0s (apt step 21s), riscv64 1m3s (30s), x86_64 1m10s (24s); others macos 2m44s, test 1m0s, clippy 34s, fmt 36s, check-workflows 32s, typos 32s, deny 31s, check-docs 30s, doc 30s. The slowest boot job (70s) is below every comparison: 0.43 of macos (164s) and 1.17 of `test` (60s, the slowest job other than macos), under the 1.5 threshold, so §4.4 is not tripped; run 49592093168 (713454d) gave 1.34 against `test`. The rust-cache restore step took 1s to 2s in each boot job (9s in macos); whether the caches were warm was not checked.
+- 2026-12-15 done final-run timings (R6, §4.4, specs-4), run 49654815554 on b74fa2f, all 15 checks green (the 12 `ci.yml` jobs and the 3 CodeQL checks), wall times from `gh pr checks`, step times from the jobs API (`gh api .../actions/runs/49654815554/jobs`, `completed_at - started_at`): boot aarch64 1m0s (apt step 21s), riscv64 1m3s (30s), x86_64 1m10s (24s); others macos 2m44s, test 1m0s, clippy 34s, fmt 36s, check-workflows 32s, typos 32s, deny 31s, check-docs 30s, doc 30s. The ratio of the slowest boot job (70s) is under the 1.5 threshold in every comparison: 0.43 of macos (164s) and 1.17 of `test` (60s, the slowest job other than macos), under the 1.5 threshold, so §4.4 is not tripped; run 49592093168 (713454d) gave 1.34 against `test`. The rust-cache restore step took 1s to 2s in each boot job (9s in macos); whether the caches were warm was not checked.
 - 2026-12-15 lesson? a matrix job using `Swatinem/rust-cache` sets `key: ${{ matrix.<axis> }}`, because the default key comes from the job id and every leg would share one cache (found by `review-code`, round 1).
 - 2026-12-15 lesson? a CI step that downloads from a package mirror and gates a required check gets its own step `timeout-minutes` and retries (found by `review-conditional`; one hang in 12 installs in this chunk).
 
@@ -39,18 +39,18 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 2
+security = 1
+docs = 1
+spec = 1
+conditional = 3
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 5
 
 [findings.security]
 blocker = 0
@@ -60,7 +60,7 @@ nit = 0
 [findings.docs]
 blocker = 0
 should_fix = 0
-nit = 0
+nit = 2
 
 [findings.spec]
 blocker = 0
@@ -69,8 +69,8 @@ nit = 0
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 5
 
 [findings.sources]
 blocker = 0
@@ -83,8 +83,8 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 1
+ids = ["docs-1"]
 
 [simplify]
 files = 0
