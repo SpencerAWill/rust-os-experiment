@@ -40,7 +40,7 @@ The work is workflow configuration and evidence, so the main session does it; a 
 
 ### Step 4: failure proof, panic text (R2, R7)
 
-- [ ] **Who:** `builder` for the break and the revert; main session for the log
+- [x] **Who:** `builder` for the break and the revert; main session for the log
 - **Files:** `crates/kernel-image/src/boot.rs` (throwaway)
 - **Test first:** as step 3, with the banner step green and the `--panic` step red.
 - **Change:** change the `panic!` text `run --panic` waits for (`: deliberate`); commit, push, read, revert.
