@@ -133,10 +133,43 @@ fn qemu_args(elf: &Path) -> Vec<String> {
 /// What the serial output must contain for the boot to count.
 fn marker(panic: bool) -> &'static str {
     if panic {
-        "panicked at crates/kernel-image/src/"
+        ": deliberate"
     } else {
-        "riscv64 booted"
+        "image at 0x80200000"
     }
+}
+
+/// True only if `log` has `panicked at crates/kernel-image/src/<name>.rs:<digits>:` (the panic
+/// report's location, spec 020 R6).
+fn panic_location_ok(log: &str) -> bool {
+    const PREFIX: &str = "panicked at crates/kernel-image/src/";
+    log.match_indices(PREFIX).any(|(at, _)| {
+        let rest = &log[at + PREFIX.len()..];
+        let Some(rs) = rest.find(".rs:") else {
+            return false;
+        };
+        let name = &rest[..rs];
+        if name.is_empty() || name.contains(|c: char| c.is_whitespace() || c == ':') {
+            return false;
+        }
+        let after = &rest[rs + ".rs:".len()..];
+        let digits = after.bytes().take_while(u8::is_ascii_digit).count();
+        digits > 0 && after[digits..].starts_with(':')
+    })
+}
+
+/// With `panic`, the marker alone is not enough: the location must have been printed too.
+fn location_outcome(panic: bool, log: &str) -> Result<(), String> {
+    if panic && !panic_location_ok(log) {
+        let lines: Vec<&str> = log.lines().collect();
+        let tail = lines[lines.len().saturating_sub(10)..].join("\n");
+        return Err(format!(
+            "the panic marker appeared without a `crates/kernel-image/src/<file>.rs:<line>:` \
+             location; last lines of the log:\n{}",
+            escape_control(&tail)
+        ));
+    }
+    Ok(())
 }
 
 /// Where the serial output of a run is written.
@@ -182,6 +215,7 @@ pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
     );
     let text = std::fs::read_to_string(&log).unwrap_or_default();
     outcome(found, &text)?;
+    location_outcome(panic, &text)?;
     println!("{}: marker `{}` seen", arch.name(), marker(panic));
     Ok(())
 }
@@ -438,8 +472,49 @@ mod tests {
     #[test]
     fn marker_depends_on_panic() {
         // Mutation: the two strings swapped, or the same for both.
-        assert_eq!(super::marker(false), "riscv64 booted");
-        assert_eq!(super::marker(true), "panicked at crates/kernel-image/src/");
+        assert_eq!(super::marker(false), "image at 0x80200000");
+        assert_eq!(super::marker(true), ": deliberate");
+    }
+
+    #[test]
+    fn panic_location_accepts_a_full_report() {
+        // Mutation: always false, or the file name required to be `main.rs`.
+        assert!(super::panic_location_ok(
+            "x\npanicked at crates/kernel-image/src/boot.rs:12:5: deliberate\n"
+        ));
+    }
+
+    #[test]
+    fn panic_location_rejects_malformed_reports() {
+        // Mutations: marker only, other directory, missing `:` after the digits, no digits,
+        // non-`.rs` file, always true.
+        for bad in [
+            "panicked at crates/kernel-image/src/: deliberate",
+            "panicked at crates/kernel-image/src/boot.rs: deliberate",
+            "panicked at crates/kernel/src/boot.rs:12:5: deliberate",
+            "panicked at crates/kernel-image/src/boot.rs:12 deliberate",
+            "panicked at crates/kernel-image/src/boot.rs:x:5: deliberate",
+            "panicked at crates/kernel-image/src/boot.c:12:5: deliberate",
+            "panicked at crates/kernel-image/src/.rs:12:5: deliberate",
+            "",
+        ] {
+            assert!(!super::panic_location_ok(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn location_outcome_only_checks_in_panic_mode() {
+        // Mutation: checked when not panicking, never checked, or the log not escaped.
+        assert_eq!(super::location_outcome(false, "no location"), Ok(()));
+        let err = super::location_outcome(true, "oops\x1b: deliberate").unwrap_err();
+        assert!(err.contains("\\u{1b}") && !err.contains('\x1b'), "{err}");
+        assert_eq!(
+            super::location_outcome(
+                true,
+                "panicked at crates/kernel-image/src/a.rs:1:2: deliberate"
+            ),
+            Ok(())
+        );
     }
 
     #[test]
