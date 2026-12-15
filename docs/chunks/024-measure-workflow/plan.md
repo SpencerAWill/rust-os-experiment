@@ -78,7 +78,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ### Step 8: define `escaped-from` in `docs/workflow.md` (R11, R12)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/workflow.md`; any copy of the rule the grep below finds
 - **Test first:** `git grep -n 'escaped-from' -- docs/workflow.md` prints nothing.
 - **Change:** the short paragraph of spec §4.7 in the issue-tracking part, with the search command, tried once in its plain form before it is written; no issue form.
