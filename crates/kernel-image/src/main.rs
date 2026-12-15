@@ -13,6 +13,8 @@ use hw as _;
 use kernel as _;
 
 #[cfg(target_os = "none")]
+mod boot;
+#[cfg(target_os = "none")]
 #[allow(unsafe_code)]
 mod entry;
 #[cfg(target_os = "none")]

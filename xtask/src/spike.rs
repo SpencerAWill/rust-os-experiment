@@ -1,6 +1,6 @@
 //! `cargo xtask spike`: run a spike's QEMU runs from its `Cargo.toml` metadata.
 
-mod compile;
+pub(crate) mod compile;
 mod metadata;
 
 pub(crate) use metadata::Arch;

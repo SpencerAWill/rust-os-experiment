@@ -15,6 +15,67 @@ pub(crate) const TRIPLES: [&str; 3] = [
     "riscv64imac-unknown-none-elf",
 ];
 
+/// What booting the image of one architecture under QEMU needs (spec 020 section 4.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RunFacts {
+    /// The QEMU binary.
+    pub(crate) qemu: &'static str,
+    /// The machine arguments, between `COMMON` and `-kernel`.
+    pub(crate) machine_args: &'static [&'static str],
+    /// The address the image is linked at; the banner prints it.
+    pub(crate) load_address: usize,
+}
+
+/// A CPU architecture the kernel image is built for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Arch {
+    /// 64-bit x86.
+    X86_64,
+    /// 64-bit Arm.
+    Aarch64,
+    /// 64-bit RISC-V.
+    Riscv64,
+}
+
+impl Arch {
+    /// The name used on the command line.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Arch::X86_64 => "x86_64",
+            Arch::Aarch64 => "aarch64",
+            Arch::Riscv64 => "riscv64",
+        }
+    }
+
+    /// The bare-metal triple, one of [`TRIPLES`].
+    pub(crate) fn triple(self) -> &'static str {
+        match self {
+            Arch::X86_64 => TRIPLES[0],
+            Arch::Aarch64 => TRIPLES[1],
+            Arch::Riscv64 => TRIPLES[2],
+        }
+    }
+
+    /// How to boot the image of this architecture, or `None` while it has no image.
+    pub(crate) fn run_facts(self) -> Option<RunFacts> {
+        match self {
+            Arch::Riscv64 => Some(RunFacts {
+                qemu: "qemu-system-riscv64",
+                machine_args: &["-M", "virt", "-smp", "1", "-bios", "default"],
+                load_address: 0x8020_0000,
+            }),
+            Arch::X86_64 | Arch::Aarch64 => None,
+        }
+    }
+
+    /// The architecture called `name` on the command line, matched exactly.
+    pub(crate) fn from_name(name: &str) -> Option<Arch> {
+        [Arch::X86_64, Arch::Aarch64, Arch::Riscv64]
+            .into_iter()
+            .find(|a| a.name() == name)
+    }
+}
+
 /// The core crates, in dependency order.
 pub(crate) const CORE_CRATES: &[CoreCrate] = &[
     CoreCrate {

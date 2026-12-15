@@ -14,3 +14,7 @@ workspace = true
 abi.workspace = true
 kernel.workspace = true
 hw.workspace = true
+
+[features]
+# Makes the riscv64 image panic on purpose after its banner; does nothing on other architectures.
+boot-panic = []
