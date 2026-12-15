@@ -106,3 +106,4 @@ ids = []
 files = 0
 lines = 0
 ```
+- 2026-12-15 done simplify pass: image.rs log_tail helper, run() drops duplicate check_runnable, stale module doc fixed

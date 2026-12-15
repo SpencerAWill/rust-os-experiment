@@ -1,6 +1,5 @@
 //! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic]`: build the kernel
-//! image and boot it under QEMU. Parsing and the architecture check come first; the build and the
-//! boot are wired in later steps of chunk 020.
+//! image and boot it under QEMU.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -176,15 +175,19 @@ fn panic_location_ok(log: &str) -> bool {
     })
 }
 
+/// The last 10 lines of `log`, control characters escaped (lesson xtask-10).
+fn log_tail(log: &str) -> String {
+    let lines: Vec<&str> = log.lines().collect();
+    escape_control(&lines[lines.len().saturating_sub(10)..].join("\n"))
+}
+
 /// With `panic`, the marker alone is not enough: the location must have been printed too.
 fn location_outcome(panic: bool, log: &str) -> Result<(), String> {
     if panic && !panic_location_ok(log) {
-        let lines: Vec<&str> = log.lines().collect();
-        let tail = lines[lines.len().saturating_sub(10)..].join("\n");
         return Err(format!(
             "the panic marker appeared without a `crates/kernel-image/src/<file>.rs:<line>:` \
              location; last lines of the log:\n{}",
-            escape_control(&tail)
+            log_tail(log)
         ));
     }
     Ok(())
@@ -202,15 +205,11 @@ fn log_path(root: &Path, arch: Arch) -> PathBuf {
 fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
     match found {
         Ok(true) => Ok(()),
-        Ok(false) => {
-            let lines: Vec<&str> = log.lines().collect();
-            let tail = lines[lines.len().saturating_sub(10)..].join("\n");
-            Err(format!(
-                "the marker did not appear within {} s; last lines of the log:\n{}",
-                DEADLINE.as_secs(),
-                escape_control(&tail)
-            ))
-        }
+        Ok(false) => Err(format!(
+            "the marker did not appear within {} s; last lines of the log:\n{}",
+            DEADLINE.as_secs(),
+            log_tail(log)
+        )),
         Err(e) if e.contains("cannot start") => {
             Err(format!("{e}; install with `brew install qemu`"))
         }
@@ -220,7 +219,6 @@ fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
 
 /// `cargo xtask run --arch <arch> [--panic]`.
 pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
-    check_runnable(arch)?;
     let elf = build_elf(arch, panic)?;
     let root = repository_root(&SystemRunner)?;
     let log = log_path(&root, arch);
