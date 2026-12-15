@@ -166,7 +166,7 @@ fn tracked_files(root: &Path) -> Result<BTreeSet<String>, String> {
 
 /// The repository root, from `git rev-parse --show-toplevel`, so the check gives the same
 /// answer from any subdirectory.
-fn repository_root() -> Result<std::path::PathBuf, String> {
+pub(crate) fn repository_root() -> Result<std::path::PathBuf, String> {
     let output = Command::new("git")
         .args(["rev-parse", "--show-toplevel"])
         .output()

@@ -209,22 +209,6 @@ fn repo_root() -> Result<std::path::PathBuf, String> {
         .ok_or_else(|| "cannot find the repository root".to_string())
 }
 
-/// The repository root as git reports it for the current directory, so that a run from a
-/// subdirectory still reads the root's files.
-fn git_toplevel() -> Result<std::path::PathBuf, String> {
-    let out = std::process::Command::new("git")
-        .args(["rev-parse", "--show-toplevel"])
-        .output()
-        .map_err(|e| format!("failed to run git: {e}"))?;
-    if !out.status.success() {
-        return Err("git rev-parse --show-toplevel failed".to_string());
-    }
-    let text = String::from_utf8_lossy(&out.stdout);
-    Ok(std::path::PathBuf::from(
-        text.trim_end_matches(['\n', '\r']),
-    ))
-}
-
 /// The `cargo deny` runs of `cargo xtask deny` at the repository `root`: the root file over
 /// everything, then the core allowlist file over the bans only. Both use `--locked`, so a stale
 /// lockfile fails, and both name the manifest and the config by absolute path, so the current
@@ -398,7 +382,7 @@ fn execute(command: &Command) -> Result<(), String> {
         ),
         Command::Deny => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
-            for args in deny_invocations(&git_toplevel()?) {
+            for args in deny_invocations(&check_docs::repository_root()?) {
                 run("cargo", &as_strs(&args), &[])?;
             }
             Ok(())
@@ -501,8 +485,8 @@ mod tests {
     }
 
     #[test]
-    fn git_toplevel_is_the_repository_root() {
-        assert_eq!(git_toplevel().unwrap(), repo_root().unwrap());
+    fn repository_root_is_the_repository_root() {
+        assert_eq!(check_docs::repository_root().unwrap(), repo_root().unwrap());
     }
 
     #[test]
