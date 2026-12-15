@@ -66,6 +66,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done review round 2 code fixes (76c5e47): `check_runnable` is `facts(arch).map(drop)`, `facts` reads `Arch::run_facts()` and keeps the #113/#114 messages, `run` looks the facts up once before `build_elf`, `qemu_args` and `marker` take `&RunFacts`; install hint reads `install QEMU (macOS: `brew install qemu`)`; new test `runnable_exactly_when_the_table_has_run_facts` (its red run was a compile error on the new signatures, so the test itself was not seen failing).
 - 2026-12-15 done boots on 76c5e47 (clean tree after commit): `cargo xtask run --arch riscv64` exit 0, `marker `image at 0x80200000` seen`, last line `kernel-image: riscv64 booted, hart 0, image at 0x80200000`; `--panic` exit 0, `marker `: deliberate` seen`, last line `panicked at crates/kernel-image/src/boot.rs:16:5: deliberate`. These supersede the 485afa4 boots as R5 and R6 evidence.
 - 2026-12-15 done symbols of the normal build at 76c5e47, command `~/.rustup/toolchains/1.100.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-readobj --program-headers --file-headers --symbols <elf>` (the elf is the path `cargo xtask build --arch riscv64` prints): entry 0x80200000; one PT_LOAD offset 0x1000, virtual = physical 0x80200000, file size 9338, memory size 25728, flags 0x7; `_start` and `__image_start` 0x80200000, `__bss_start` and `__bss_end` 0x80202480 (so `.bss` is empty), `__stack_top` 0x80206480 (stack 0x4000 bytes, the end of the segment). These replace the symbol line above, which did not name its build.
+- 2026-12-15 done review round 3 (fresh review-docs and review-conditional; no blockers, no should-fix): the two round 2 should-fix findings are fixed. Nits not fixed: plan lines naming `llvm-readelf` (corrected in its Deviations), the HS-mode issue number (filled in at close-out), and, raised in rounds 2 and 3 by review-conditional, a test tying `load_address` and the link script's existence to the run facts (the boot marker already checks the address at run time; a drift shows as a marker timeout). To be named in the merge go-ahead message.
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
@@ -74,9 +75,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 [rounds]
 code = 2
 security = 2
-docs = 2
+docs = 3
 spec = 2
-conditional = 2
+conditional = 3
 sources = 0
 trial_replay = 0
 
@@ -93,7 +94,7 @@ nit = 3
 [findings.docs]
 blocker = 0
 should_fix = 5
-nit = 9
+nit = 11
 
 [findings.spec]
 blocker = 0
@@ -103,7 +104,7 @@ nit = 10
 [findings.conditional]
 blocker = 0
 should_fix = 2
-nit = 7
+nit = 9
 
 [findings.sources]
 blocker = 0
