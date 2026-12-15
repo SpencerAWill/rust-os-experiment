@@ -83,3 +83,8 @@ ids = []
 files = 0
 lines = 0
 ```
+- 2026-12-15 done step 1 (xtask run row, staging, args): `Boot { Kernel, LimineUefi }` in `RunFacts`; `load_address` is now `u64`; `stage_volume`, `require_limine`, `find_firmware` (shared with doctor's `-L help` search); `cargo xtask test` 546 passed, `ci --quick` exit 0.
+- 2026-12-15 decision (builder) `limine.conf` text is `timeout: 0`, blank line, `/kernel`, then `protocol: limine` and `path: boot():/kernel` indented 4 spaces; spec 4.3 gives no byte-exact text, so the test pins this one (amend if the run rejects it).
+- 2026-12-15 decision (builder) marker width follows the address (18 characters with `0x` above `u32::MAX`, else 10); `run_facts` keeps its `Option` under `#[expect(clippy::unnecessary_wraps)]` since all three rows exist now.
+- 2026-12-15 surprise `crates/kernel-image/link/x86_64.ld` placeholder (`. = 0xffffffff80200000;` only) created so the load-address test passes; step 3 replaces it.
+- 2026-12-15 lesson? `wait_for_marker` (qemu.rs) was not changed: whether it matches at a line end (xtask-14) is unverified here and matters for firmware output; check in step 4.

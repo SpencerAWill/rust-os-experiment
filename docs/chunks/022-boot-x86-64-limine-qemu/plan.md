@@ -11,7 +11,7 @@ Host-testable xtask work first (table row, staging, arguments, `fetch-limine`), 
 
 ### Step 1: x86_64 run row, staging and arguments (R1, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/targets.rs`, `xtask/src/image.rs`, `xtask/src/doctor.rs`
 - **Test first:** in `image.rs` tests: `qemu_args` for x86_64 is exactly `COMMON`, `-M q35 -cpu qemu64 -smp 1`, the pflash drive, the `fat:<dir>` drive, with none of `-bios -kernel -device -accel -serial -gdb -s`; the staging function leaves exactly `EFI/BOOT/BOOTX64.EFI`, `EFI/BOOT/limine.conf`, `kernel` (a stale extra file in a pre-existing dir is gone); `limine.conf` text equals spec §4.3; the load-address test (existing `load_address_equals_the_link_script_origin`) covers x86_64 and parses a 16-digit address; marker is `image at 0xffffffff80200000` (format with `{:#018x}` for this row, the other rows keep `{:#010x}`; use `{:#x}` padded to the row's width via a `marker_width` or by formatting the number as `{:#x}`, builder's choice, riscv and aarch64 tests must stay green); `unbuilt_architectures_name_their_issue` and `runnable_exactly_when_the_table_has_run_facts` updated (x86_64 now runnable). Expected failure: the table has no x86_64 row.
 - **Change:** `RunFacts` gains `boot: Boot { Kernel, LimineUefi }`; x86_64 row per spec §4.1; `image.rs` `run` stages the volume for `LimineUefi` (needs `target/limine/BOOTX64.EFI`, else error "run `! cargo xtask fetch-limine`"), finds `edk2-x86_64-code.fd` through a function extracted from `check_firmware` in `doctor.rs` (same `-L help` search), and builds the argument list; `facts()` loses the "comes with #114" message. The link-script path for x86_64 is `crates/kernel-image/link/x86_64.ld` (the file arrives in step 3; `build_args` stays unchanged except for a static-relocation flag if step 4 shows a PIE).
@@ -63,4 +63,4 @@ xtask-14, xtask-15, xtask-10, xtask-3, xtask-4, xtask-5, xtask-6, xtask-8, xtask
 
 ## 5. Deviations
 
-None
+- Step 1: `run_facts` keeps its `Option` return (every arch has a row; a future one may not), under `#[expect(clippy::unnecessary_wraps)]`. `unbuilt_architectures_name_their_issue` became `every_architecture_is_runnable`. `limine.conf` indentation is the builder's choice, pinned by a test. `crates/kernel-image/link/x86_64.ld` is a placeholder until step 3.

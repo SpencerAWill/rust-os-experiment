@@ -354,6 +354,33 @@ fn check_qemu_version(state: &State) -> Vec<Line> {
     }]
 }
 
+/// The directories `qemu-system-x86_64 -L help` lists that exist; `Err` with the reason when the
+/// command cannot run or fails.
+fn firmware_dirs(runner: &dyn Runner) -> Result<Vec<PathBuf>, String> {
+    match runner.capture("qemu-system-x86_64", &["-L", "help"]) {
+        Ok(c) if c.success => Ok(search_dirs(&c.text)),
+        Ok(c) => Err(format!("`-L help` failed: {}", c.text.trim())),
+        Err(e) => Err(e),
+    }
+}
+
+/// The full path of the firmware file `name` in the first QEMU search directory that holds it,
+/// the same search check 4 does; `Err` carries doctor's hint (spec 022 section 4.1).
+pub(crate) fn find_firmware(runner: &dyn Runner, name: &str) -> Result<PathBuf, String> {
+    let dirs = firmware_dirs(runner)?;
+    dirs.iter()
+        .map(|d| d.join(name))
+        .find(|p| p.is_file())
+        .ok_or_else(|| {
+            format!(
+                "{name} not found in {} QEMU search director{}; run `brew reinstall qemu` \
+                 (`cargo xtask doctor` lists the firmware)",
+                dirs.len(),
+                if dirs.len() == 1 { "y" } else { "ies" }
+            )
+        })
+}
+
 /// Check 4: the firmware files exist in a directory QEMU searches.
 fn check_firmware(runner: &dyn Runner, state: &mut State) -> Vec<Line> {
     const C: &str = "firmware";
@@ -366,9 +393,8 @@ fn check_firmware(runner: &dyn Runner, state: &mut State) -> Vec<Line> {
     if state.qemu_x86.is_none() {
         return fail_all("qemu-system-x86_64 not usable, see check host-tools");
     }
-    let dirs = match runner.capture("qemu-system-x86_64", &["-L", "help"]) {
-        Ok(c) if c.success => search_dirs(&c.text),
-        Ok(c) => return fail_all(&format!("`-L help` failed: {}", c.text.trim())),
+    let dirs = match firmware_dirs(runner) {
+        Ok(dirs) => dirs,
         Err(e) => return fail_all(&e),
     };
     FIRMWARE
@@ -902,6 +928,46 @@ mod tests {
             ]
         );
         drop(std::fs::remove_dir_all(&dir));
+    }
+
+    #[test]
+    fn find_firmware_returns_the_first_search_directory_holding_the_file() {
+        // Mutation: the search ignores `-L help`, takes the last directory, or returns a
+        // directory that lacks the file.
+        let base = std::env::temp_dir().join(format!("xtask-fwfind-{}", std::process::id()));
+        drop(std::fs::remove_dir_all(&base));
+        let (one, two) = (base.join("one"), base.join("two"));
+        std::fs::create_dir_all(&one).unwrap();
+        std::fs::create_dir_all(&two).unwrap();
+        std::fs::write(one.join("edk2-x86_64-code.fd"), "").unwrap();
+        std::fs::write(two.join("edk2-x86_64-code.fd"), "").unwrap();
+        let listing = format!("{}\n{}\n", two.display(), one.display());
+        let runner = ByProgram(vec![(
+            "qemu-system-x86_64",
+            true,
+            Box::leak(listing.into_boxed_str()),
+        )]);
+        assert_eq!(
+            find_firmware(&runner, "edk2-x86_64-code.fd"),
+            Ok(two.join("edk2-x86_64-code.fd"))
+        );
+        let err = find_firmware(&runner, "edk2-riscv-code.fd").unwrap_err();
+        assert!(err.contains("edk2-riscv-code.fd"), "{err}");
+        assert!(err.contains("2 QEMU search directories"), "{err}");
+        assert!(err.contains("brew reinstall qemu"), "{err}");
+        drop(std::fs::remove_dir_all(&base));
+    }
+
+    #[test]
+    fn find_firmware_reports_a_failing_l_help() {
+        // Mutation: the failure turned into "not found", or the output dropped.
+        let err = find_firmware(
+            &ByProgram(vec![("qemu-system-x86_64", false, "bad option")]),
+            "edk2-x86_64-code.fd",
+        )
+        .unwrap_err();
+        assert!(err.contains("`-L help` failed: bad option"), "{err}");
+        assert!(find_firmware(&ByProgram(vec![]), "edk2-x86_64-code.fd").is_err());
     }
 
     #[test]

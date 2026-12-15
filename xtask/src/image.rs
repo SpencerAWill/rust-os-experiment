@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use crate::doctor::{SystemRunner, repository_root};
+use crate::doctor::{SystemRunner, find_firmware, repository_root};
 use crate::qemu::{COMMON, run_one};
 use crate::spike::compile::{elf_from_messages, is_removed};
-use crate::targets::{Arch, RunFacts};
+use crate::targets::{Arch, Boot, RunFacts};
 
 /// Fails, naming the issue that adds the image, for an architecture with no image yet: `Ok`
 /// exactly when the table has run facts for `arch`.
@@ -128,22 +128,94 @@ pub(crate) fn build_elf(arch: Arch, panic: bool) -> Result<PathBuf, String> {
 /// How long a boot may take before it counts as failed (spec 020 section 4.5).
 const DEADLINE: Duration = Duration::from_secs(20);
 
-/// The run facts of `arch` from the table, or the reason it has none yet.
+/// The run facts of `arch` from the table, or the reason it has none.
 fn facts(arch: Arch) -> Result<RunFacts, String> {
-    arch.run_facts().ok_or_else(|| match arch {
-        Arch::X86_64 => "no x86_64 kernel image yet: it comes with #114".to_string(),
-        Arch::Aarch64 => "no run facts for aarch64".to_string(),
-        Arch::Riscv64 => "no run facts for riscv64".to_string(),
-    })
+    arch.run_facts()
+        .ok_or_else(|| format!("no run facts for {}", arch.name()))
 }
 
-/// The QEMU arguments: `COMMON`, then the machine arguments of `arch` and the image. Nothing
-/// else is passed (spec 020 section 4.5).
-fn qemu_args(facts: &RunFacts, elf: &Path) -> Vec<String> {
+/// The firmware file `LimineUefi` boots from, found by `doctor`'s search.
+const UEFI_FIRMWARE: &str = "edk2-x86_64-code.fd";
+
+/// The two host paths a `LimineUefi` boot hands to QEMU; the `Kernel` rows ignore them.
+#[derive(Debug, Clone, Copy)]
+struct Uefi<'a> {
+    /// The EDK2 code file, attached read-only as pflash.
+    firmware: &'a Path,
+    /// The staged volume directory, attached as a read-only `fat:` drive.
+    volume: &'a Path,
+}
+
+/// The QEMU arguments: `COMMON`, then the machine arguments of `arch` and what it boots. Nothing
+/// else is passed (spec 020 section 4.5, amended for `LimineUefi` by spec 022 section 4.1).
+fn qemu_args(facts: &RunFacts, elf: &Path, uefi: &Uefi<'_>) -> Vec<String> {
     let mut args: Vec<String> = COMMON.iter().map(ToString::to_string).collect();
     args.extend(facts.machine_args.iter().map(ToString::to_string));
-    args.extend(["-kernel".to_string(), elf.display().to_string()]);
+    match facts.boot {
+        Boot::Kernel => args.extend(["-kernel".to_string(), elf.display().to_string()]),
+        Boot::LimineUefi => args.extend([
+            "-drive".to_string(),
+            format!(
+                "if=pflash,format=raw,unit=0,readonly=on,file={}",
+                uefi.firmware.display()
+            ),
+            "-drive".to_string(),
+            format!("format=raw,file=fat:{}", uefi.volume.display()),
+        ]),
+    }
     args
+}
+
+/// The `limine.conf` of the staged volume (spec 022 section 4.3): no menu delay, one entry that
+/// loads `/kernel` from the boot volume with the Limine protocol.
+const LIMINE_CONF: &str = "timeout: 0\n\n/kernel\n    protocol: limine\n    path: boot():/kernel\n";
+
+/// The directory `run` stages the volume in.
+fn volume_dir(root: &Path, arch: Arch) -> PathBuf {
+    root.join("target")
+        .join("run")
+        .join(format!("{}-esp", arch.name()))
+}
+
+/// Where `fetch-limine` leaves the pinned Limine binary.
+fn limine_binary(root: &Path) -> PathBuf {
+    root.join("target").join("limine").join("BOOTX64.EFI")
+}
+
+/// The pinned Limine binary, or the instruction to fetch it (`run` never uses the network).
+fn require_limine(root: &Path) -> Result<PathBuf, String> {
+    let path = limine_binary(root);
+    if path.is_file() {
+        Ok(path)
+    } else {
+        Err(format!(
+            "{} is missing; run `! cargo xtask fetch-limine` (it needs the network, so it runs \
+             outside the sandbox)",
+            path.display()
+        ))
+    }
+}
+
+/// Deletes and recreates `dir` and fills it with exactly `EFI/BOOT/BOOTX64.EFI` (a copy of
+/// `limine_efi`), `EFI/BOOT/limine.conf` and `kernel` (a copy of `elf`); nothing else survives
+/// (spec 022 section 4.1).
+fn stage_volume(dir: &Path, limine_efi: &Path, elf: &Path) -> Result<(), String> {
+    match std::fs::remove_dir_all(dir) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("cannot clear {}: {e}", dir.display())),
+    }
+    let boot = dir.join("EFI").join("BOOT");
+    std::fs::create_dir_all(&boot).map_err(|e| format!("cannot create {}: {e}", boot.display()))?;
+    let copy = |from: &Path, to: PathBuf| {
+        std::fs::copy(from, &to)
+            .map(drop)
+            .map_err(|e| format!("cannot copy {} to {}: {e}", from.display(), to.display()))
+    };
+    copy(limine_efi, boot.join("BOOTX64.EFI"))?;
+    copy(elf, dir.join("kernel"))?;
+    let conf = boot.join("limine.conf");
+    std::fs::write(&conf, LIMINE_CONF).map_err(|e| format!("cannot write {}: {e}", conf.display()))
 }
 
 /// What the serial output must contain for the boot to count.
@@ -151,7 +223,13 @@ fn marker(facts: &RunFacts, panic: bool) -> String {
     if panic {
         ": deliberate".to_string()
     } else {
-        format!("image at {:#010x}", facts.load_address)
+        // `{:#010x}` is `0x` and eight digits; the higher-half address has sixteen.
+        let width = if facts.load_address > u64::from(u32::MAX) {
+            18
+        } else {
+            10
+        };
+        format!("image at {:#0width$x}", facts.load_address)
     }
 }
 
@@ -218,19 +296,33 @@ fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
 
 /// `cargo xtask run --arch <arch> [--panic]`.
 pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
-    // Looked up once, before any build: a missing entry fails here.
+    // Looked up once, before any build: a missing entry, Limine binary or firmware fails here.
     let facts = facts(arch)?;
-    let elf = build_elf(arch, panic)?;
     let root = repository_root(&SystemRunner)?;
+    let uefi_inputs = match facts.boot {
+        Boot::Kernel => None,
+        Boot::LimineUefi => Some((
+            require_limine(&root)?,
+            find_firmware(&SystemRunner, UEFI_FIRMWARE)?,
+        )),
+    };
+    let elf = build_elf(arch, panic)?;
+    let volume = volume_dir(&root, arch);
+    if let Some((limine, _)) = &uefi_inputs {
+        stage_volume(&volume, limine, &elf)?;
+    }
+    let firmware = uefi_inputs.map_or_else(PathBuf::new, |(_, fw)| fw);
+    let args = qemu_args(
+        &facts,
+        &elf,
+        &Uefi {
+            firmware: &firmware,
+            volume: &volume,
+        },
+    );
     let log = log_path(&root, arch);
     let marker = marker(&facts, panic);
-    let found = run_one(
-        facts.qemu,
-        &qemu_args(&facts, &elf),
-        &marker,
-        DEADLINE,
-        &log,
-    );
+    let found = run_one(facts.qemu, &args, &marker, DEADLINE, &log);
     let text = std::fs::read_to_string(&log).unwrap_or_default();
     outcome(found, &text)?;
     location_outcome(panic, &text)?;
@@ -346,18 +438,16 @@ mod tests {
     }
 
     #[test]
-    fn unbuilt_architectures_name_their_issue() {
-        // Mutation: the issue number wrong, or `Ok` for x86_64; aarch64 and riscv64 stay runnable.
-        let x86 = super::check_runnable(Arch::X86_64).unwrap_err();
-        assert!(x86.contains("#114"), "{x86}");
-        assert!(!x86.contains("#113"), "{x86}");
-        assert_eq!(super::check_runnable(Arch::Aarch64), Ok(()));
-        assert_eq!(super::check_runnable(Arch::Riscv64), Ok(()));
+    fn every_architecture_is_runnable() {
+        // Mutation: the x86_64 row removed, or `check_runnable` answering from another place.
+        for a in Arch::ALL {
+            assert_eq!(super::check_runnable(a), Ok(()), "{a:?}");
+        }
     }
 
     #[test]
     fn runnable_exactly_when_the_table_has_run_facts() {
-        // Mutation: `check_runnable` decided apart from `run_facts`, or a None arm without its issue.
+        // Mutation: `check_runnable` decided apart from `run_facts`.
         for a in Arch::ALL {
             assert_eq!(
                 super::check_runnable(a).is_ok(),
@@ -366,7 +456,6 @@ mod tests {
             );
             assert_eq!(super::facts(a).is_ok(), a.run_facts().is_some(), "{a:?}");
         }
-        assert!(super::facts(Arch::X86_64).unwrap_err().contains("#114"));
     }
 
     #[test]
@@ -488,27 +577,25 @@ mod tests {
     }
 
     #[test]
-    fn build_and_run_stop_before_any_process_for_unbuilt_arches() {
-        // R2: the failure comes from `build`/`run` themselves, naming the issue.
-        assert!(super::build(Arch::X86_64).unwrap_err().contains("#114"));
-        assert!(
-            super::run(Arch::X86_64, false)
-                .unwrap_err()
-                .contains("#114")
-        );
-    }
-
-    #[test]
     fn qemu_args_are_common_then_the_virt_flags_and_nothing_else() {
         // Mutation: a flag dropped or reordered, COMMON edited, `-smp` or `-bios` missing.
         let got = super::qemu_args(
             &Arch::Riscv64.run_facts().unwrap(),
             std::path::Path::new("/t/k.elf"),
+            &uefi(),
         );
         let want = common_then(&[
             "-M", "virt", "-smp", "1", "-bios", "default", "-kernel", "/t/k.elf",
         ]);
         assert_eq!(got, want);
+    }
+
+    /// The firmware and volume paths the tests pass; the `Kernel` rows must ignore them.
+    fn uefi() -> super::Uefi<'static> {
+        super::Uefi {
+            firmware: std::path::Path::new("/t/fw.fd"),
+            volume: std::path::Path::new("/t/esp"),
+        }
     }
 
     /// `COMMON` followed by `tail`.
@@ -528,6 +615,7 @@ mod tests {
         let got = super::qemu_args(
             &Arch::Aarch64.run_facts().unwrap(),
             std::path::Path::new("/t/k.elf"),
+            &uefi(),
         );
         let want = common_then(&[
             "-M",
@@ -546,26 +634,198 @@ mod tests {
     #[test]
     fn qemu_args_exclude_devices_and_host_access() {
         // Mutation: any excluded flag added, or a second `-m`, for any runnable architecture
-        // (a check run only for riscv64 would miss aarch64).
+        // (a check run only for riscv64 would miss aarch64); `-drive` allowed outside the
+        // `LimineUefi` row, or `-kernel` added to it.
         let mut checked = 0;
         for arch in Arch::ALL {
             let Some(facts) = arch.run_facts() else {
                 continue;
             };
             checked += 1;
-            let got = super::qemu_args(&facts, std::path::Path::new("/t/k.elf"));
+            let got = super::qemu_args(&facts, std::path::Path::new("/t/k.elf"), &uefi());
             for bad in [
-                "-drive", "-device", "-accel", "-serial", "-gdb", "-s", "-netdev", "-net",
-                "-virtfs", "-fsdev", "-display",
+                "-device", "-accel", "-serial", "-gdb", "-s", "-netdev", "-net", "-virtfs",
+                "-fsdev", "-display",
             ] {
                 assert!(
                     !got.iter().any(|a| a == bad),
                     "{bad} present for {arch:?}: {got:?}"
                 );
             }
-            assert_eq!(got.iter().filter(|a| *a == "-m").count(), 1, "{arch:?}");
+            let uefi = facts.boot == crate::targets::Boot::LimineUefi;
+            let count = |flag: &str| got.iter().filter(|a| *a == flag).count();
+            assert_eq!(count("-drive"), if uefi { 2 } else { 0 }, "{arch:?}");
+            assert_eq!(count("-kernel"), usize::from(!uefi), "{arch:?}");
+            assert_eq!(
+                count("-bios"),
+                usize::from(arch == Arch::Riscv64),
+                "{arch:?}"
+            );
+            assert_eq!(count("-m"), 1, "{arch:?}");
         }
-        assert!(checked >= 2, "the table lost a runnable architecture");
+        assert_eq!(checked, 3, "the table lost a runnable architecture");
+    }
+
+    #[test]
+    fn x86_64_qemu_args_are_exactly_the_spec_list() {
+        // R3. Mutation: `-cpu`, `-smp` or `-M q35` dropped or reordered, `readonly=on` dropped,
+        // `rw:` added to the `fat:` drive, the drives swapped, a firmware path not passed, or any
+        // of the excluded flags added.
+        let got = super::qemu_args(
+            &Arch::X86_64.run_facts().unwrap(),
+            std::path::Path::new("/t/k.elf"),
+            &uefi(),
+        );
+        let want = common_then(&[
+            "-M",
+            "q35",
+            "-cpu",
+            "qemu64",
+            "-smp",
+            "1",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/t/fw.fd",
+            "-drive",
+            "format=raw,file=fat:/t/esp",
+        ]);
+        assert_eq!(got, want);
+        for bad in [
+            "-bios", "-kernel", "-device", "-accel", "-serial", "-gdb", "-s",
+        ] {
+            assert!(!got.iter().any(|a| a == bad), "{bad}: {got:?}");
+        }
+        assert!(!got.iter().any(|a| a.contains("rw:")), "{got:?}");
+    }
+
+    #[test]
+    fn x86_64_row_is_limine_uefi_and_the_others_boot_a_kernel() {
+        // Mutation: the boot kind wrong for a row, or the QEMU binary or machine flags changed.
+        let x86 = Arch::X86_64.run_facts().unwrap();
+        assert_eq!(x86.boot, crate::targets::Boot::LimineUefi);
+        assert_eq!(x86.qemu, "qemu-system-x86_64");
+        assert_eq!(
+            x86.machine_args,
+            ["-M", "q35", "-cpu", "qemu64", "-smp", "1"]
+        );
+        assert_eq!(x86.load_address, 0xffff_ffff_8020_0000);
+        for a in [Arch::Aarch64, Arch::Riscv64] {
+            assert_eq!(
+                a.run_facts().unwrap().boot,
+                crate::targets::Boot::Kernel,
+                "{a:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn x86_64_marker_has_sixteen_digits_and_the_others_keep_eight() {
+        // Mutation: the width not following the row (zero padding to ten for x86_64 prints the
+        // same digits, so the 18-character form is asserted), or a changed prefix.
+        let facts = Arch::X86_64.run_facts().unwrap();
+        assert_eq!(super::marker(&facts, false), "image at 0xffffffff80200000");
+        assert_eq!(super::marker(&facts, true), ": deliberate");
+        assert_eq!(
+            super::marker(&Arch::Riscv64.run_facts().unwrap(), false).len(),
+            "image at 0x80200000".len()
+        );
+    }
+
+    #[test]
+    fn limine_conf_is_the_spec_text() {
+        // Mutation: any line changed (spec 022 section 4.3).
+        assert_eq!(
+            super::LIMINE_CONF,
+            "timeout: 0\n\n/kernel\n    protocol: limine\n    path: boot():/kernel\n"
+        );
+    }
+
+    /// Every file under `dir`, relative, `/`-separated, sorted.
+    fn tree(dir: &std::path::Path) -> Vec<String> {
+        fn walk(base: &std::path::Path, dir: &std::path::Path, out: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    walk(base, &path, out);
+                } else {
+                    let rel = path.strip_prefix(base).unwrap();
+                    out.push(rel.to_string_lossy().replace('\\', "/"));
+                }
+            }
+        }
+        let mut out = Vec::new();
+        walk(dir, dir, &mut out);
+        out.sort();
+        out
+    }
+
+    #[test]
+    fn staging_leaves_exactly_the_three_files_and_removes_stale_ones() {
+        // R3. Mutation: the directory not cleared first, a file missing, a fourth file written,
+        // or the contents not the inputs' (efi, elf) and `LIMINE_CONF`.
+        let root = crate::qemu::tests::temp("stage");
+        let efi = root.join("in-BOOTX64.EFI");
+        let elf = root.join("in-kernel");
+        std::fs::write(&efi, b"efi-bytes").unwrap();
+        std::fs::write(&elf, b"elf-bytes").unwrap();
+        let vol = root.join("out/x86_64-esp");
+        std::fs::create_dir_all(vol.join("EFI/OTHER")).unwrap();
+        std::fs::write(vol.join("stale"), "x").unwrap();
+        std::fs::write(vol.join("EFI/OTHER/old"), "x").unwrap();
+        std::fs::create_dir_all(vol.join("EFI/BOOT")).unwrap();
+        std::fs::write(vol.join("EFI/BOOT/BOOTIA32.EFI"), "x").unwrap();
+        super::stage_volume(&vol, &efi, &elf).unwrap();
+        assert_eq!(
+            tree(&vol),
+            ["EFI/BOOT/BOOTX64.EFI", "EFI/BOOT/limine.conf", "kernel"]
+        );
+        assert_eq!(
+            std::fs::read(vol.join("EFI/BOOT/BOOTX64.EFI")).unwrap(),
+            b"efi-bytes"
+        );
+        assert_eq!(std::fs::read(vol.join("kernel")).unwrap(), b"elf-bytes");
+        assert_eq!(
+            std::fs::read_to_string(vol.join("EFI/BOOT/limine.conf")).unwrap(),
+            super::LIMINE_CONF
+        );
+        // A second run over a fresh state works too (no directory yet).
+        std::fs::remove_dir_all(&vol).unwrap();
+        super::stage_volume(&vol, &efi, &elf).unwrap();
+        assert_eq!(tree(&vol).len(), 3);
+    }
+
+    #[test]
+    fn staging_fails_when_an_input_is_missing() {
+        // Mutation: a missing input ignored.
+        let root = crate::qemu::tests::temp("stage-missing");
+        let err = super::stage_volume(&root.join("v"), &root.join("none.efi"), &root.join("k"))
+            .unwrap_err();
+        assert!(err.contains("none.efi"), "{err}");
+    }
+
+    #[test]
+    fn volume_and_limine_paths_are_under_target() {
+        // R3: `run` writes only under `target/`. Mutation: a path outside `target/`.
+        let root = std::path::Path::new("/r");
+        assert_eq!(
+            super::volume_dir(root, Arch::X86_64),
+            std::path::PathBuf::from("/r/target/run/x86_64-esp")
+        );
+        assert_eq!(
+            super::limine_binary(root),
+            std::path::PathBuf::from("/r/target/limine/BOOTX64.EFI")
+        );
+    }
+
+    #[test]
+    fn a_missing_limine_binary_says_to_run_fetch_limine() {
+        // Mutation: the hint dropped, or a missing file passing.
+        let root = crate::qemu::tests::temp("no-limine");
+        let err = super::require_limine(&root).unwrap_err();
+        assert!(err.contains("`! cargo xtask fetch-limine`"), "{err}");
+        let dir = root.join("target/limine");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("BOOTX64.EFI"), b"x").unwrap();
+        assert_eq!(super::require_limine(&root), Ok(dir.join("BOOTX64.EFI")));
     }
 
     #[test]
@@ -594,12 +854,12 @@ mod tests {
                 .filter_map(|l| l.trim().strip_prefix(". = 0x"))
                 .find_map(|rest| {
                     let hex = rest.trim_end().strip_suffix(';')?;
-                    usize::from_str_radix(hex, 16).ok()
+                    u64::from_str_radix(hex, 16).ok()
                 })
                 .unwrap_or_else(|| panic!("no `. = 0x...;` in {}", path.display()));
             assert_eq!(origin, facts.load_address, "{arch:?}");
         }
-        assert!(checked >= 2, "the table lost a runnable architecture");
+        assert_eq!(checked, 3, "the table lost a runnable architecture");
     }
 
     #[test]

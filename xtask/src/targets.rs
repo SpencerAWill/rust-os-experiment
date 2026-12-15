@@ -15,15 +15,27 @@ pub(crate) const TRIPLES: [&str; 3] = [
     "riscv64imac-unknown-none-elf",
 ];
 
+/// How QEMU starts the image of one architecture.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Boot {
+    /// `-kernel <elf>`: QEMU loads the image itself.
+    Kernel,
+    /// EDK2 firmware as pflash starts Limine from a staged FAT volume, which loads the image
+    /// (spec 022 section 4.1).
+    LimineUefi,
+}
+
 /// What booting the image of one architecture under QEMU needs (spec 020 section 4.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct RunFacts {
     /// The QEMU binary.
     pub(crate) qemu: &'static str,
-    /// The machine arguments, between `COMMON` and `-kernel`.
+    /// The machine arguments, right after `COMMON`.
     pub(crate) machine_args: &'static [&'static str],
     /// The address the image is linked at; the banner prints it.
-    pub(crate) load_address: usize,
+    pub(crate) load_address: u64,
+    /// How the image is started.
+    pub(crate) boot: Boot,
 }
 
 /// A CPU architecture the kernel image is built for.
@@ -59,13 +71,20 @@ impl Arch {
         }
     }
 
-    /// How to boot the image of this architecture, or `None` while it has no image.
+    /// How to boot the image of this architecture, or `None` while it has no image. Every
+    /// architecture has a row since #114; the `Option` stays so that a new one can be added
+    /// before its image (lesson xtask-15: "runnable" is derived from this table).
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "a future architecture without an image has no row"
+    )]
     pub(crate) fn run_facts(self) -> Option<RunFacts> {
         match self {
             Arch::Riscv64 => Some(RunFacts {
                 qemu: "qemu-system-riscv64",
                 machine_args: &["-M", "virt", "-smp", "1", "-bios", "default"],
                 load_address: 0x8020_0000,
+                boot: Boot::Kernel,
             }),
             Arch::Aarch64 => Some(RunFacts {
                 qemu: "qemu-system-aarch64",
@@ -78,8 +97,14 @@ impl Arch {
                     "1",
                 ],
                 load_address: 0x4020_0000,
+                boot: Boot::Kernel,
             }),
-            Arch::X86_64 => None,
+            Arch::X86_64 => Some(RunFacts {
+                qemu: "qemu-system-x86_64",
+                machine_args: &["-M", "q35", "-cpu", "qemu64", "-smp", "1"],
+                load_address: 0xffff_ffff_8020_0000,
+                boot: Boot::LimineUefi,
+            }),
         }
     }
 
@@ -160,6 +185,20 @@ mod tests {
             "Arch::ALL misses a variant: {seen:?}"
         );
         assert_eq!(Arch::ALL.len(), seen.len());
+    }
+
+    /// Mutation: a row's load address or boot kind changed, or a row removed (spec 022 section 4.1).
+    #[test]
+    fn run_rows_are_the_measured_table() {
+        let x86 = Arch::X86_64.run_facts().unwrap();
+        assert_eq!(
+            (x86.boot, x86.load_address),
+            (Boot::LimineUefi, 0xffff_ffff_8020_0000)
+        );
+        let a = Arch::Aarch64.run_facts().unwrap();
+        assert_eq!((a.boot, a.load_address), (Boot::Kernel, 0x4020_0000));
+        let r = Arch::Riscv64.run_facts().unwrap();
+        assert_eq!((r.boot, r.load_address), (Boot::Kernel, 0x8020_0000));
     }
 
     const FAKE: &[CoreCrate] = &[
