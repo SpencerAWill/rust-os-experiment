@@ -45,6 +45,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 lesson? an ELF whose entry symbol is not `_start` needs `KEEP` on the stub's section, or `--gc-sections` removes it.
 - 2026-12-15 lesson? `llvm-readobj` is not on PATH; it is in `~/.rustup/toolchains/<toolchain>/lib/rustlib/<host>/bin/`; `-s` prints ~550 symbols, so filter. Machine fact: not a repository rule.
 - 2026-12-15 done step 7: ADR 0005 annotated (decision 6: no FP or SIMD instruction in the image, run-time still unproven; decision 7: `-kernel` places by `p_paddr`, `e_entry` as written, the `e_entry` question for Limine stays open for x86_64; the Consequences bullet), `crates/kernel-image/README.md` says aarch64 boots; `check-docs` 0 problems, `typos` clean (a readobj column name reworded). `git grep '#113' xtask/README.md crates` prints nothing.
+- 2026-12-15 done all seven plan steps ticked; full `cargo xtask ci` exits 0 on the commit that reworded the log line; the spec's Done-when list is ticked, each item against the log entries above.
 
 ## Metrics
 

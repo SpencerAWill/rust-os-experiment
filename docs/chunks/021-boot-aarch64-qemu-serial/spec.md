@@ -114,11 +114,11 @@ The log is `target/run/aarch64.log`, as for riscv64.
 
 ## 9. Done when
 
-- [ ] `cargo xtask run --arch aarch64` prints the kernel's line and exits 0; its output is in `log.md`.
-- [ ] `--panic` prints the panic location and exits 0; its output is in `log.md`.
-- [ ] riscv64 still boots in both modes after the refactor.
-- [ ] Layout, FP check and decision 7's answer are in `log.md`; ADR 0005 is annotated.
-- [ ] READMEs updated; `cargo xtask ci` passes.
+- [x] `cargo xtask run --arch aarch64` prints the kernel's line and exits 0; its output is in `log.md`.
+- [x] `--panic` prints the panic location and exits 0; its output is in `log.md`.
+- [x] riscv64 still boots in both modes after the refactor.
+- [x] Layout, FP check and decision 7's answer are in `log.md`; ADR 0005 is annotated.
+- [x] READMEs updated; `cargo xtask ci` passes (exit 0 on the commit before this one).
 
 ## 10. Open questions
 
