@@ -65,7 +65,7 @@ Choices the spec leaves to implementation:
 
 ### Step 6: where `-kernel` places the image (R10)
 
-- [ ] **Who:** main session announces, then builder runs
+- [x] **Who:** main session announces, then builder runs
 - **Files:** `docs/chunks/021-boot-aarch64-qemu-serial/log.md` (the experiment edits `crates/kernel-image/link/aarch64.ld` locally and `git checkout`s it afterwards; nothing else is committed)
 - **Test first:** none; the observable is which link prints (spec §4.4).
 - **Change:** two throwaway links, each VMA `0x4040_0000` with `AT(0x4020_0000)`: (a) `ENTRY(_start)` as usual; (b) `ENTRY` a symbol set to `LOADADDR(.text)`. Boot each through `cargo xtask run --arch aarch64`, no extra flag. Log the edits, readobj of each, the output (or "no output") and the conclusion, naming the commit; confirm `git status` shows the link script restored.
@@ -103,3 +103,4 @@ Choices the spec leaves to implementation:
 - Step 2: the PL011 registers are accessed as 32-bit volatile (`UARTFR` read as `u32`, `UARTDR` written as `u32::from(byte)`), not a byte write as §1 says: the `virt` PL011 registers are 32-bit and the low byte of `UARTDR` is the data.
 - Step 4: `facts` keeps an `Arch::Aarch64` arm ("no run facts for aarch64") instead of losing it: the `match` must stay exhaustive; it is unreachable while the table has aarch64 facts.
 - Step 5: the main session ran the four boots itself (no builder), each under an external watchdog (see log.md), because the runner caps neither the serial log nor its in-memory channel.
+- Step 6: link (b) needed `KEEP(*(.text._start))` and the `LOADADDR` symbol placed after `.text`, and one extra throwaway run of QEMU by hand with `-d in_asm -D <file>` (a flag `xtask run` does not pass) was needed to read where the image ran; the spec's two runs alone were inconclusive.
