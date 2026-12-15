@@ -18,7 +18,7 @@ Status: Living (2026-12-14). The four crates of the core and the rules that keep
 
 ## Layering
 
-`abi` <- `kernel` <- `hw` <- `kernel-image`: each crate depends on those to its left and on nothing to its right. All four are built for the three bare-metal triples listed, with the table of which crate is built for which, in `xtask/src/targets.rs`.
+`abi` <- `kernel` <- `hw` <- `kernel-image`: each crate depends on those to its left and on nothing to its right. All four are built for the three bare-metal triples; the table of which crate is built for which is in `xtask/src/targets.rs`.
 
 ## What guards the shape
 

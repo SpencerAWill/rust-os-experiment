@@ -126,6 +126,23 @@ Choices the spec leaves to implementation:
 - **Verify:** `cargo xtask check-docs`, `typos`, `cargo xtask ci`.
 - **Commit:** `docs: review round 1 fixes to the workspace skeleton documents (#111)`
 
+### Step 13: review round 2 fixes to the code (spec §4.4 amendment of round 2, R5)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/check_unsafe.rs`, `xtask/src/main.rs`, `xtask/src/check_docs.rs` (`repository_root` made `pub(crate)`), the library roots of `abi`, `kernel` and `hw`
+- **Test first:** one test per bypass of round 2, seen failing for that reason, each with a hand mutation (xtask-6): `#[r#path = "…"] mod`, `cfg_attr(all(), r#path = …)`, `r#include!`, `use core::include as inc; inc!(…)`, `#[path]` inside a macro body and `m!(path = "…")` with a `$a:meta` fragment, `#![doc = include_str!(…)]`, `[lib] path`, `[[bin]] path` and `build =` in a manifest (a scratch workspace copy), a root outside the member directory, `crates/hw/src/target/mod.rs` with an inner `allow`, a library root without the doctest level attribute.
+- **Change:** the closed sets of spec §4.4 (round 2 amendment): roots from `cargo metadata`; `unraw()` on every identifier compared by name; the include-family identifier anywhere in a core crate; `path =` in macro tokens; `target` skipped only at a member's top level; the doctest attribute required in the library roots and added to the three real ones. `Command::Deny` uses `check_docs::repository_root` instead of its own `git_toplevel` (xtask-1).
+- **Verify:** `cargo xtask ci` passes; each mutation fails its test; a scratch copy of the real tree with CRLF line endings passes `check-unsafe` (xtask-2); `cargo test --doc` still passes.
+- **Commit:** `fix: take the roots of check-unsafe from cargo metadata and close the raw-identifier, macro and doctest bypasses (#111)`
+
+### Step 14: review round 2 fixes to the documents
+
+- [ ] **Who:** main session
+- **Files:** `crates/README.md`, `crates/kernel-image/README.md`, `docs/chunks/019-workspace-skeleton/{log,spec}.md`
+- **Change:** the READMEs state the widened scope, the doctest attribute and the `target_os` gate; the log's R8 entry names the commit of the re-run of items (ii) to (iv) after step 13; the Done-when entry is re-run on the final code commit.
+- **Verify:** `cargo xtask check-docs`, `typos`, `cargo xtask ci`.
+- **Commit:** `docs: review round 2 fixes to the workspace skeleton documents (#111)`
+
 ## 3. Final verification
 
 `cargo xtask ci` (full), then the spec's Done-when checklist: each requirement's evidence from §8 in `log.md` with the commit it ran on, re-run after any later code change (specs-4); the pull request's CI run installs the three triples and passes.
@@ -147,7 +164,7 @@ Choices the spec leaves to implementation:
 - **Step 2:** `_start` is `pub(crate) extern "C"`, not `pub` as spec §4.2 says: `pub` trips `unreachable_pub` inside the private `entry` module. The symbol is `no_mangle` either way, so behaviour is the same; the spec's wording is a visibility detail, not a requirement (R1 to R3 do not name it).
 - **Step 3:** also edits `crates/hw/src/x86_64.rs` and `aarch64.rs` (doc comment: `` `x86_64` ``, `` `AArch64` ``), not in the step's file list: the first per-triple run found `clippy::doc_markdown` errors the host run never compiled, and the verify command could not pass otherwise.
 - **Step 4:** the option goes in `crates/clippy.toml`, not the root file, and spec R10 is amended: in the root it fails `xtask` with 441 `missing_errors_doc` and `missing_panics_doc` errors. Maintainer's choice of the four offered options.
-- **Step 5:** `syn` 3 (not 2): the lock already holds syn 3.0.10 through `serde_derive`, so no second version enters (`deny.toml` has `multiple-versions = "warn"`). Features `full`, `parsing`, `visit`, plus `proc-macro2` with `span-locations` (without it every line is 0). `xtask/src/main.rs` gains `mod check_unsafe;` (not in the file list; the tests cannot compile without it) and the module carries `#![allow(dead_code)]` until step 6, which removes it. `load` takes the root from `cargo metadata`'s `workspace_root` instead of `git rev-parse --show-toplevel` (xtask-1's aim, the same tree from any working directory, is tested). Known limits: `unsafe_code` produced by a macro body is not seen; `#[x = <expr>]` values are not walked; an approved module counts as declared whether or not it carries the `allow`.
+- **Step 5:** `syn` 3 (not 2): the lock already holds syn 3.0.10 through `serde_derive`, so no second version enters (`deny.toml` has `multiple-versions = "warn"`). Features `full`, `parsing`, `visit`, plus `proc-macro2` with `span-locations` (without it every line is 0). `xtask/src/main.rs` gains `mod check_unsafe;` (not in the file list; the tests cannot compile without it) and the module carries `#![allow(dead_code)]` until step 6, which removes it. `load` takes the root from `cargo metadata`'s `workspace_root` instead of `git rev-parse --show-toplevel` (xtask-1's aim, the same tree from any working directory, is tested). Known limits (the macro-body one is superseded by steps 11 and 13): `unsafe_code` produced by a macro body is not seen; `#[x = <expr>]` values are not walked; an approved module counts as declared whether or not it carries the `allow`.
 - **Step 6:** the hand mutation puts `#[allow(unsafe_code)]` on the `pub mod host;` declaration in `crates/hw/src/lib.rs` (the plan said "the `host` module"; the attribute sits on the declaration), reported as `crates/hw/src/lib.rs:21`.
 - **Step 7:** the files grow by the root manifest, three member manifests and the `crate-layout` spike's two manifests (spec §4.1 and §4.5 amended, maintainer's choices).
 - **Step 7:** `spikes/crate-layout/Cargo.lock` and `spikes/crate-layout/README.md` also change (the rename makes the spike's lock stale under `--locked`; the README line names the package).
@@ -155,4 +172,4 @@ Choices the spec leaves to implementation:
 - **Step 9:** also edits `xtask/src/check_docs/readme.rs`: its test hard-coded 10 required READMEs and now uses `REQUIRED_READMES.len()`, so `ci --quick` passes. `crates/README.md` says clippy reads the file nearest the package, resting on the step 4 scratch result (`crates/clippy.toml` took effect for `hw`, and `-p xtask` was unaffected).
 - **Step 11, 12 (review round 1):** added after the first review; spec §4.2 and §4.4 amended by the maintainer's choice.
 - **R8 item (i):** a workspace member's `build.rs` is not caught by `allow-build-scripts = []`. Recorded, not fixed by a `cargo deny` fallback (the maintainer agreed, 2026-12-14); the widened `check-unsafe` (§4.4 item 9) covers the unsafe part, and a follow-up issue covers the rest.
-- **§4.2 `_start`:** `pub(crate)`, not `pub` as §4.2 says: nothing outside the crate calls it.
+- **§4.2 `_start`:** `pub(crate)`, not `pub`: nothing outside the crate calls it; spec §4.2 amended to match (2026-12-14, step 12).
