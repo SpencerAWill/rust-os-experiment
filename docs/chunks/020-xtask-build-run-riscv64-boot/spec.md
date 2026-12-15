@@ -1,6 +1,6 @@
 # 020: xtask build and run per architecture, first boot on riscv64
 
-- **Status:** Draft (2026-12-15)
+- **Status:** Accepted (2026-12-15)
 - **Kind:** build · **Milestone:** M2 (one binary that boots under QEMU on three architectures and prints over serial) · **Depends on:** chunk 019 (workspace skeleton, #111), #109 (ADR 0011, done) · **Decides:** no ADR
 - **Issue:** #112, the chunk issue (the pull request closes it)
 - **Estimated size:** about 450 changed lines, excluding tests, lockfiles and generated files
