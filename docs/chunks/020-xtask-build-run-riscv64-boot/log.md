@@ -49,44 +49,55 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done step 8: READMEs (xtask, kernel-image, hw) and the ADR 0005 decision 7 annotation written; `check-docs` 0 problems, `typos` clean, no old "arrive with M2" sentence left in a README.
 - 2026-12-15 surprise `typos` is not in `ci --quick` and flagged the UART status-bit constant and the readelf field names (abbreviated size and address words); renamed the constant and spelled the fields out. Run `typos` before the commit, not only at the full `ci` (docs-2 followed late).
 - 2026-12-15 decision HS-mode follow-up issue to be opened at close-out (stage 7); its number goes into the ADR 0005 annotation in the close-out commit.
+- 2026-12-15 done simplify pass (c6ce1cc): image.rs log_tail helper, run() drops duplicate check_runnable, stale module doc fixed.
+- 2026-12-15 done review round 1 (agents review-code, review-security, review-docs, review-spec, review-conditional; trial-replay n/a: the diff touches no skill and no trial `**Reads:**` path). Triage: fix by a builder: ELF path from cargo not computed (code, security: false pass on a stale image), per-arch run facts into targets.rs (conditional, spec 4.1), `--locked`, shared env cleaner, `.srodata` in the link script, `banner` takes the arch name, weak poll test, boots re-run at HEAD with symbol read-back (code, spec). Fix by main session: spec 4.4/4.6/11 and plan text synced to the recorded deviations, ADR 0005 annotations (decision 6, Consequences, RWE segment, corrected VMA!=LMA cause), this log. Not fixed: panic re-entry guard (unreachable, the only message is static), `.bss` zeroing loop never ran on a non-empty `.bss` (stated here, not changed), SAFETY comment width in hw/riscv64.rs (cosmetic), `ci` evidence (final run at re-verify). Spec text amended to match deviations already in the plan; named in the merge go-ahead message.
+- 2026-12-15 surprise the step 7 cause above ("the pc-relative `la` and `tail` targets are linked for the VMA, so the stub cannot reach `rust_entry`") is wrong as a mechanism: review-code read the disassembly, `_start` is `auipc`-relative and the whole image moves together, so it reaches `rust_entry`; the 20 absolute pointers in `.rodata` (vtables, locations) are the likelier failure. Not measured. The finding (QEMU loads at the LMA; link VMA = LMA) stands; the ADR annotation now says "printed nothing".
+- 2026-12-15 lesson? a build-then-run command takes the artifact path from cargo (`compiler-artifact` `executable`), not from `<root>/target/...`: `build.target-dir` in a config file survives an environment clear. (security, code, 020)
+- 2026-12-15 lesson? when a fix in review changes a marker or argument line that the spec states literally, amend the spec text, not only the plan's Deviations (docs, spec, 020; extends specs-1/specs-7).
+- 2026-12-15 lesson? every per-architecture fact (QEMU binary, machine flags, load address, marker) goes in the one architecture table from the first chunk (conditional, 020).
+- 2026-12-15 lesson? a section-dependent boot path (`.bss` zeroing) counts as verified only if the section is non-empty in the booted ELF (conditional, 020).
+- 2026-12-15 done review round 1 fixes (485afa4): ELF path from cargo's JSON messages (`elf_from_messages`), `--locked`, `RunFacts` in `targets.rs`, `build_env` shares `compile::is_removed`, `.srodata` in the link script, `banner` takes the arch name, poll boundary test; the xtask tests were edited with the code in one step, so their red run was not seen (the kernel ones were: `error[E0061]` on the new `banner` arguments); 531 tests pass.
+- 2026-12-15 done boots on the code of 485afa4 (only documents uncommitted): `cargo xtask run --arch riscv64` exit 0, `marker `image at 0x80200000` seen`, last line `kernel-image: riscv64 booted, hart 0, image at 0x80200000`; `--panic` exit 0, `marker `: deliberate` seen`, last line `panicked at crates/kernel-image/src/boot.rs:16:5: deliberate`. These replace the 21dadb4 runs as R5 and R6 evidence.
+- 2026-12-15 done symbols of the image (read by the builder with the `llvm-readobj` under `~/.rustup` on the same code): entry 0x80200000, one LOAD virtual address 0x80200000 flags 0x7, `_start` 0x80200000, `__image_start` 0x80200000, `__stack_top` 0x80206480. R4 read back directly.
+- 2026-12-15 surprise `.bss` is empty in the booted ELF (size 0), so the zeroing loop has not run on data; stated, not changed.
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 1
+security = 1
+docs = 1
+spec = 1
+conditional = 1
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 3
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 2
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 5
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 5
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 4
 
 [findings.sources]
 blocker = 0
@@ -99,11 +110,10 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 8
+ids = ["specs-1", "specs-4", "specs-5", "specs-7", "specs-8", "docs-5", "xtask-6", "xtask-9"]
 
 [simplify]
 files = 0
 lines = 0
 ```
-- 2026-12-15 done simplify pass: image.rs log_tail helper, run() drops duplicate check_runnable, stale module doc fixed
