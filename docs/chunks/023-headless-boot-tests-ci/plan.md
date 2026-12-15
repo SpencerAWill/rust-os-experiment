@@ -80,4 +80,5 @@ The work is workflow configuration and evidence, so the main session does it; a 
 
 ## 5. Deviations
 
-None.
+- Step 1's package `qemu-system-misc` became `qemu-system-riscv`, and step 2 added the OVMF link step, both found by the first CI run (log, 2026-12-15). No spec rule changed.
+- Review fixes (stage 5): a step timeout and apt retries on the install step, a per-architecture `rust-cache` key, a `test -f` before the OVMF link, and the stale probe commands and comments removed (log).
