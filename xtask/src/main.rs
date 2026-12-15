@@ -9,6 +9,8 @@ mod check_settings;
 mod check_unsafe;
 mod check_workflows;
 mod cmd;
+#[cfg(test)]
+mod deny_tests;
 mod doctor;
 mod guard_push;
 mod metrics;
