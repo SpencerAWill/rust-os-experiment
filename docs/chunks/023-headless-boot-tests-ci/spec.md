@@ -1,6 +1,6 @@
 # 023: headless boot tests for all three architectures in CI
 
-- **Status:** Accepted (2026-12-15)
+- **Status:** Implemented (PR #134, 2026-12-15)
 - **Kind:** build · **Milestone:** M2 (one binary that boots under QEMU on three architectures and prints over serial) · **Depends on:** chunks 020, 021 and 022 (`cargo xtask run` on riscv64, aarch64 and x86_64, merged) · **Decides:** no ADR
 - **Issue:** #115, the chunk issue (the pull request closes it)
 - **Estimated size:** about 120 changed lines, excluding tests, lockfiles and generated files
@@ -100,11 +100,11 @@ The three job names are added to `requiredChecks` in `infra/github/index.ts`, wh
 
 ## 9. Done when
 
-- [ ] CI runs the three boot tests on a pull request and they are green on the final commit.
-- [ ] §4.5's two sets of broken-image runs are red on all three, recorded in `log.md`.
-- [ ] Per-job times and the §4.4 decision are in `log.md`.
-- [ ] `requiredChecks` lists the three jobs; the `pulumi up` reminder is in the pull request.
-- [ ] `cargo xtask ci` passes.
+- [x] CI runs the three boot tests on a pull request and they are green on the final commit. (Run 49654815554 on b74fa2f, all 15 checks green; later commits change only `docs/` and the pull request's checks are watched before merge.)
+- [x] §4.5's two sets of broken-image runs are red on all three, recorded in `log.md`.
+- [x] Per-job times and the §4.4 decision are in `log.md`.
+- [x] `requiredChecks` lists the three jobs (`infra/github/index.ts`); the `pulumi up` reminder is in the pull request description.
+- [x] `cargo xtask ci` passes. (Exit 0 on b74fa2f; the commits after it change only `docs/`.)
 
 ## 10. Open questions
 

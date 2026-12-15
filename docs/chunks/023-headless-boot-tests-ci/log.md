@@ -1,6 +1,6 @@
 # 023 log: headless boot tests for all three architectures in CI
 
-- **Status:** Living (2026-12-15)
+- **Status:** Historical: PR #134 (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -92,4 +92,58 @@ ids = ["docs-1"]
 [simplify]
 files = 0
 lines = 0
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 36
+output = 5862
+cache_read = 440229
+cache_create = 142645
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 8
+output = 4676
+cache_read = 43419
+cache_create = 28973
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 402
+output = 76543
+cache_read = 17927682
+cache_create = 455145
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 48
+output = 16576
+cache_read = 723623
+cache_create = 89601
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 36
+output = 15083
+cache_read = 347785
+cache_create = 90168
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 10
+output = 3243
+cache_read = 94076
+cache_create = 40386
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 10
+output = 3765
+cache_read = 86753
+cache_create = 33388
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 12
+output = 4302
+cache_read = 122912
+cache_create = 35568
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 12
+output = 5382
+cache_read = 124968
+cache_create = 42493
 ```
