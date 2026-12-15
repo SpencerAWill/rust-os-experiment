@@ -56,7 +56,7 @@ A chunk's sessions are those whose `gitBranch` is the chunk's branch, as `cargo 
 
 ### 4.5 `cargo xtask ci` time and the maintainer's waits
 
-`cargo xtask ci` wall time in total and per step (from its own output if it prints step times, else by timing each step's command), one run, machine and commit named, the single-run limit said. Waiting time at the four waits: from `metrics`' `plan-pause` and `go-ahead` columns where present, else "not recorded", with a proposed field to record it from the next chunk (a follow-up, not a template edit here).
+`cargo xtask ci` wall time in total and per step (from its own output if it prints step times, else by timing each step's command), one run, machine and commit named, the single-run limit said. Waiting time at the waits: from `metrics --fetch`' `plan-pause` and `go-ahead` columns where present. Where a column is `-`, or for the spec-approval wait and the pause before review (which `metrics` cannot separate from `spec` and `review`), from session-log timestamps only: the gap between the assistant's last message and the next user message around the wait, no text read or quoted. Where the logs are gone the figure is "not recorded". The note proposes a field to record the waits from the next chunk (a follow-up, not a template edit here). Decided with the maintainer.
 
 ### 4.6 The recommendations
 
@@ -64,7 +64,7 @@ Each of #71 items 3, 5 and 10: **do**, **defer** or **decline**, one paragraph, 
 
 ### 4.7 `escaped-from`
 
-`docs/workflow.md` gains a short paragraph in its issue-tracking part: a fix issue for a defect that reached `main` in a merged chunk carries `escaped-from: <chunk number>` in its body, and the count is `gh issue list --search 'escaped-from: in:body'` (the exact command is checked when written). No issue-form field; the note says that becomes a follow-up once escapes exist. The note reports the escapes found to date, or none.
+`docs/workflow.md` gains a short paragraph in its issue-tracking part: a fix issue for a defect that reached `main` in a merged chunk carries `escaped-from: <chunk number>` in its body, and the count is `gh issue list --search 'escaped-from: in:body'` (the exact command is checked when written). No issue-form field; the note says that becomes a follow-up once escapes exist. The note also reports a bounded retrospective count: the `fix:` commits and fix issues on `main` after chunk 010, attributed to a chunk only where the commit or pull request body names one, the rest reported as unattributed, with the commands logged. Decided with the maintainer.
 
 ## 5. Requirements
 
