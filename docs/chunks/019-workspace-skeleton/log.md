@@ -46,6 +46,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 decision syn 3 and `load` via `cargo metadata`, in the plan's Deviations.
 - 2026-12-14 lesson? without `proc-macro2`'s `span-locations`, `syn` reports every line as 0, and a test that only checks "a problem exists" would not notice: assert exact line numbers.
 
+- 2026-12-14 done step 6: `check-unsafe` command (parser arm, `execute` arm, `ci_steps` after `check-docs` in the full run only) and one `ci.yml` line in the check-docs job. `cargo xtask check-unsafe` prints "check-unsafe: 0 problems" from the root and from `xtask/`; `check-workflows` ok; `ci --quick` exits 0 (re-run by the main session). Hand mutation: `#[allow(unsafe_code)]` on `pub mod host;` gives "crates/hw/src/lib.rs:21: attribute names `unsafe_code`: only `forbid(unsafe_code)` and a sole `#[allow(unsafe_code)]` on an approved module are allowed", exit 1; reverted.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

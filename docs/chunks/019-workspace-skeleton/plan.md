@@ -65,7 +65,7 @@ Choices the spec leaves to implementation:
 
 ### Step 6: `check-unsafe` command, `ci` step, workflow (R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/main.rs`, `.github/workflows/ci.yml`
 - **Test first:** `parse(&["check-unsafe"])` is `Ok(Command::CheckUnsafe)` and `parse(&["check-unsafe", "--x"])` is an error, both fail before the variant exists; `ci_steps(false)` contains `CheckUnsafe` immediately after `CheckDocs` and `ci_steps(true)` does not, tested by running `ci_steps`, not by labels (xtask-6).
 - **Change:** the variant, parser arm, `execute` arm, the `ci` step; in `ci.yml`, one `- run: cargo xtask check-unsafe` after `cargo xtask check-docs` in the `check-docs` job, no other change (pinned actions and permissions stay; `check-workflows` must pass).
@@ -130,3 +130,4 @@ Choices the spec leaves to implementation:
 - **Step 3:** also edits `crates/hw/src/x86_64.rs` and `aarch64.rs` (doc comment: `` `x86_64` ``, `` `AArch64` ``), not in the step's file list: the first per-triple run found `clippy::doc_markdown` errors the host run never compiled, and the verify command could not pass otherwise.
 - **Step 4:** the option goes in `crates/clippy.toml`, not the root file, and spec R10 is amended: in the root it fails `xtask` with 441 `missing_errors_doc` and `missing_panics_doc` errors. Maintainer's choice of the four offered options.
 - **Step 5:** `syn` 3 (not 2): the lock already holds syn 3.0.10 through `serde_derive`, so no second version enters (`deny.toml` has `multiple-versions = "warn"`). Features `full`, `parsing`, `visit`, plus `proc-macro2` with `span-locations` (without it every line is 0). `xtask/src/main.rs` gains `mod check_unsafe;` (not in the file list; the tests cannot compile without it) and the module carries `#![allow(dead_code)]` until step 6, which removes it. `load` takes the root from `cargo metadata`'s `workspace_root` instead of `git rev-parse --show-toplevel` (xtask-1's aim, the same tree from any working directory, is tested). Known limits: `unsafe_code` produced by a macro body is not seen; `#[x = <expr>]` values are not walked; an approved module counts as declared whether or not it carries the `allow`.
+- **Step 6:** the hand mutation puts `#[allow(unsafe_code)]` on the `pub mod host;` declaration in `crates/hw/src/lib.rs` (the plan said "the `host` module"; the attribute sits on the declaration), reported as `crates/hw/src/lib.rs:21`.

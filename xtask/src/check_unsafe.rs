@@ -16,9 +16,6 @@
 //! Files are parsed with `syn`, so `unsafe_code` in a string, a comment or this file's own list
 //! is not a finding. The attributes of an item produced by a macro are not visible to it.
 
-// The `check-unsafe` command that calls this arrives in the next step.
-#![allow(dead_code)]
-
 use std::collections::BTreeSet;
 use std::fmt;
 use std::fs;
@@ -442,6 +439,24 @@ impl<'ast> Visit<'ast> for Scan<'_> {
             }
             self.nested.pop();
         }
+    }
+}
+
+/// The `check-unsafe` command: prints each problem, then a summary; fails when there is any.
+pub(crate) fn run() -> Result<(), String> {
+    let cwd =
+        std::env::current_dir().map_err(|e| format!("cannot read the current directory: {e}"))?;
+    let problems = check(&load(&cwd)?);
+    for problem in &problems {
+        println!("{problem}");
+    }
+    match problems.len() {
+        0 => {
+            println!("check-unsafe: 0 problems");
+            Ok(())
+        }
+        1 => Err("check-unsafe: 1 problem".to_string()),
+        n => Err(format!("check-unsafe: {n} problems")),
     }
 }
 

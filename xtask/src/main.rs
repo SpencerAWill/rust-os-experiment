@@ -39,6 +39,7 @@ enum Command {
     CheckWorkflows,
     CheckSettings,
     CheckDocs,
+    CheckUnsafe,
     Doctor,
     Refs {
         fetch: bool,
@@ -153,7 +154,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, doctor, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check)"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, doctor, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check)"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -178,6 +179,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-workflows" => only(&[]).map(|()| Command::CheckWorkflows),
         "check-settings" => only(&[]).map(|()| Command::CheckSettings),
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
+        "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
         "doctor" => only(&[]).map(|()| Command::Doctor),
         "refs" => only(&["--fetch"]).map(|()| Command::Refs {
             fetch: has("--fetch"),
@@ -267,6 +269,7 @@ fn ci_steps(quick: bool) -> Vec<Command> {
             Command::CheckWorkflows,
             Command::CheckSettings,
             Command::CheckDocs,
+            Command::CheckUnsafe,
             Command::Typos,
             Command::Deny,
             Command::Spike(SpikeCommand::Check),
@@ -317,6 +320,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckWorkflows => check_workflows::run(),
         Command::CheckSettings => check_settings::run(),
         Command::CheckDocs => check_docs::run(),
+        Command::CheckUnsafe => check_unsafe::run(),
         Command::Doctor => doctor::run(),
         Command::Refs { fetch } => refs::run(*fetch),
         Command::Metrics { fetch } => metrics::run(*fetch),
@@ -363,6 +367,8 @@ mod tests {
         assert_eq!(parse(&["ci", "--quick"]), Ok(Command::Ci { quick: true }));
         assert_eq!(parse(&["check-docs"]), Ok(Command::CheckDocs));
         assert_eq!(parse(&["check-settings"]), Ok(Command::CheckSettings));
+        assert_eq!(parse(&["check-unsafe"]), Ok(Command::CheckUnsafe));
+        assert!(parse(&["check-unsafe", "--x"]).is_err());
         assert!(parse(&["check-settings", "--x"]).is_err());
         assert_eq!(parse(&["guard-push"]), Ok(Command::GuardPush));
         assert!(parse(&["test", "--bogus"]).is_err());
@@ -509,10 +515,19 @@ mod tests {
             Command::CheckWorkflows,
             Command::CheckSettings,
             Command::CheckDocs,
+            Command::CheckUnsafe,
             Command::Typos,
             Command::Deny,
             Command::Spike(SpikeCommand::Check),
         ]);
         assert_eq!(ci_steps(false), full);
+    }
+
+    #[test]
+    fn check_unsafe_follows_check_docs_in_the_full_run_only() {
+        let full = ci_steps(false);
+        let docs = full.iter().position(|c| *c == Command::CheckDocs).unwrap();
+        assert_eq!(full.get(docs + 1), Some(&Command::CheckUnsafe));
+        assert!(!ci_steps(true).contains(&Command::CheckUnsafe));
     }
 }
