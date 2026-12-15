@@ -77,13 +77,16 @@ END { printf "instructions=%d count=%d\n", n, count+0 }
 - 2026-12-15 done the boots ran on `fe534b1` and `cd89344`; since then `entry.rs` changed only comments (`45059a1`, `kmain` doc line) and `xtask` code and tests changed (`d1de1ca`). No boot is re-run on those commits; the final full `cargo xtask ci` is run on the last code commit and is recorded in the pull request.
 - 2026-12-15 lesson? an ADR annotation narrowed in a fix round has its closing "stays open for X" clause and the matching Consequences annotation re-read against the spec's non-goals (a docs-5 recurrence).
 
+- 2026-12-15 decision review round 3 (fresh code reviewer at `28613fa`): the two round 2 should-fixes are closed. New should-fix fixed: ADR 0005 decision 6 and spec §4.4 stated "the CPU model has FP enabled" as fact; `CPACR_EL1` was never read back, so the ADR now says it is not known whether this boot ran with FP enabled or trapped. Nits: spec §6 "device-tree pointer is not dereferenced" now says `x0`; the stub's header says MMU presumed off; `x0` is cited as measured 0 for a bare ELF in M0.4 (`docs/chunks/004-spike-runner/log.md`, `-cpu max`), superseding "probably 0 ... from memory" of the step 54 entry above.
+- 2026-12-15 lesson? an entry-state claim about a control register ("FP enabled", "MMU off") needs the register read back or the loader's source cited, otherwise "not read back"; found again in round 3 after round 1 fixed the same kind of claim for `x0` (a second instance of the `x0` lesson above).
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
 
 ```toml
 [rounds]
-code = 2
+code = 3
 security = 1
 docs = 1
 spec = 2
@@ -93,8 +96,8 @@ trial_replay = 0
 
 [findings.code]
 blocker = 1
-should_fix = 2
-nit = 4
+should_fix = 3
+nit = 7
 
 [findings.security]
 blocker = 0
@@ -127,8 +130,8 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 5
-ids = ["docs-8", "specs-4", "specs-4", "docs-5", "specs-6"]
+count = 7
+ids = ["docs-8", "specs-4", "specs-4", "docs-5", "specs-6", "docs-5", "docs-5"]
 
 [simplify]
 files = 2
