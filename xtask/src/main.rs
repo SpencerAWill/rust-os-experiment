@@ -13,6 +13,7 @@ mod cmd;
 mod deny_tests;
 mod doctor;
 mod guard_push;
+mod image;
 mod metrics;
 mod qemu;
 mod refs;
@@ -55,6 +56,13 @@ enum Command {
         logs: Option<String>,
     },
     GuardPush,
+    Build {
+        arch: targets::Arch,
+    },
+    Run {
+        arch: targets::Arch,
+        panic: bool,
+    },
     Spike(SpikeCommand),
     Ci {
         quick: bool,
@@ -156,7 +164,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, doctor, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check)"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, doctor, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -191,6 +199,14 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         }),
         "tokens" => parse_tokens(flags),
         "guard-push" => only(&[]).map(|()| Command::GuardPush),
+        "build" | "run" => {
+            let (arch, panic) = image::parse_flags(name, flags)?;
+            Ok(if *name == "build" {
+                Command::Build { arch }
+            } else {
+                Command::Run { arch, panic }
+            })
+        }
         "spike" => parse_spike(flags).map(Command::Spike),
         "ci" => only(&["--quick"]).map(|()| Command::Ci {
             quick: has("--quick"),
@@ -405,6 +421,8 @@ fn execute(command: &Command) -> Result<(), String> {
         } => tokens::run(number, branch.as_deref(), logs.as_deref()),
         // `main` runs this one directly, since it exits with a code other than 1.
         Command::GuardPush => Err("guard-push is run by `main`".to_string()),
+        Command::Build { arch } => image::build(*arch),
+        Command::Run { arch, panic } => image::run(*arch, *panic),
         Command::Spike(SpikeCommand::Run { topic, arch }) => spike::run(topic, *arch),
         Command::Spike(SpikeCommand::Check) => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;

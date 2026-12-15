@@ -17,6 +17,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision spec approved by the maintainer; set `Accepted (2026-12-15)`.
 - 2026-12-15 done lessons for the plan: no new paths beyond stage 1's list (crates/kernel/**, crates/hw/**, docs/adr/0005 added; all fall under the matched files) -> no added IDs.
 - 2026-12-15 done plan written: 8 steps; QEMU starts only in steps 6 and 7, each announced first.
+- 2026-12-15 done Step 1: Arch table, build/run parsing and check_runnable in xtask/src/image.rs; 7 tests; ci --quick green.
+- 2026-12-15 surprise Arch::triple is dead code outside tests until step 4; clippy -D warnings fails without a cfg_attr(not(test), expect(dead_code)) on it; remove that attribute in step 4.
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

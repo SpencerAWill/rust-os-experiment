@@ -22,7 +22,7 @@ Choices the spec leaves to implementation:
 
 ### Step 1: `build` and `run` commands: architecture table and parsing (R1, R2)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs` (new), `xtask/src/main.rs`, `xtask/src/targets.rs`
 - **Test first:** one test per row of R1/R2, each failing before the code exists and each naming its mutation: `build --arch riscv64` and `run --arch riscv64` parse; `run --arch riscv64 --panic` sets `panic`; rejected: no `--arch`, `--arch` with no value, `--arch` twice, `--arch sparc`, an unknown flag, `build --panic`, `--panic` twice; `x86_64` and `aarch64` parse but `image::check_runnable(arch)` returns an error naming `#114` and `#113` respectively, and `riscv64` returns `Ok`. Run `cargo nextest run -p xtask --no-fail-fast image` before the code (compile failure), then with stubs to see assertion failures.
 - **Change:** `Arch { X86_64, Aarch64, Riscv64 }` in `targets.rs` with `name()`, `triple()` (the three of `TRIPLES`) and a `from_name`; `Command::Build { arch }` and `Command::Run { arch, panic }`; parsing follows the existing `only`/`parse_spike` style; `execute` calls `image::build`/`image::run`, which for now call `check_runnable` and then return `Err("not wired yet")`. Add both commands to the "missing command" hint.
@@ -106,4 +106,4 @@ Choices the spec leaves to implementation:
 
 ## 5. Deviations
 
-None yet.
+- Step 1: `Arch::triple` has no non-test caller until step 4, so it carries `#[cfg_attr(not(test), expect(dead_code, ...))]`; step 4 removes it. The separate stub stage of test-first was skipped (compile failure only).

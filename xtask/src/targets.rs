@@ -15,6 +15,48 @@ pub(crate) const TRIPLES: [&str; 3] = [
     "riscv64imac-unknown-none-elf",
 ];
 
+/// A CPU architecture the kernel image is built for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Arch {
+    /// 64-bit x86.
+    X86_64,
+    /// 64-bit Arm.
+    Aarch64,
+    /// 64-bit RISC-V.
+    Riscv64,
+}
+
+impl Arch {
+    /// The name used on the command line.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Arch::X86_64 => "x86_64",
+            Arch::Aarch64 => "aarch64",
+            Arch::Riscv64 => "riscv64",
+        }
+    }
+
+    /// The bare-metal triple, one of [`TRIPLES`].
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "`image::build` uses it from step 4")
+    )]
+    pub(crate) fn triple(self) -> &'static str {
+        match self {
+            Arch::X86_64 => TRIPLES[0],
+            Arch::Aarch64 => TRIPLES[1],
+            Arch::Riscv64 => TRIPLES[2],
+        }
+    }
+
+    /// The architecture called `name` on the command line, matched exactly.
+    pub(crate) fn from_name(name: &str) -> Option<Arch> {
+        [Arch::X86_64, Arch::Aarch64, Arch::Riscv64]
+            .into_iter()
+            .find(|a| a.name() == name)
+    }
+}
+
 /// The core crates, in dependency order.
 pub(crate) const CORE_CRATES: &[CoreCrate] = &[
     CoreCrate {
