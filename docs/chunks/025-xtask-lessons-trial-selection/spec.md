@@ -1,75 +1,104 @@
-# <NNN>: <title>
+# 025: xtask lessons and trial selection
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
-
-Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+- **Status:** Draft (2026-12-15)
+- **Kind:** build · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
+- **Issue:** #136
+- **Estimated size:** about 300 changed lines of Rust, excluding tests, and about 60 of Markdown
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+Two steps of the chunk loop have one right answer and are done by a model today: which lessons apply to a set of paths (a `lessons-researcher` dispatch) and which skill trials to replay for a diff (prose in stage 5). This chunk adds `cargo xtask lessons <paths...>` and `cargo xtask trials [<paths...>]`, points the skill and stages at them, and removes the `lessons-researcher` agent. At the end both commands run on the last three chunks' paths and the skill never dispatches the agent.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- `lessons` prints the lessons whose file's `applies_to` matches any given path, using the glob matcher and lesson parser `check-docs` already has.
+- `trials` prints the trials to replay for a set of changed paths, by the rule stage 5 step 2 states.
+- The chunk skill and its stages call the commands, and nothing refers to `lessons-researcher` afterwards.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- The chunk number and resume folder lookups ([#51](https://github.com/SpencerAWill/rust-os-experiment/issues/51)).
+- Changing the lesson or trial file format, or `applies_to` and `**Reads:**` semantics.
+- Judging which matched lessons bear on a chunk's topic: the command lists every lesson of a matching file and the reader skips the rest. (Maintainer's decision, 2026-12-15; the agent's topic filter is the part that goes.)
+- Replaying trials: `trials` selects them; `trial-replay` still replays.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 `cargo xtask lessons <paths...>`
+
+- Finds the repository root itself ([xtask-1](../../lessons/xtask.md)), reads each `docs/lessons/*.md` except `README.md`, and takes its `applies_to` globs.
+- An argument is a repository-relative path or a glob in the `check-docs` subset (`*`, `?`, `**`). A file matches when any argument matches any of its globs, as a literal path (so a new, untracked file matches) or, for an argument with a glob character, when any tracked file it expands to does (`git ls-files`) or its own text matches the lesson glob (`docs/chunks/**` against `docs/**`). My call: both readings, because specs list new files and globs.
+- Output, in file-name order: a line with the lesson file's path, then one line per lesson in it, `<id>: <summary>`, where the summary is the lesson text up to its first `*Why:*`, whichever of the first sentence or 160 characters comes first (my call). With no match, the single line `no lessons apply`. Exit 0 on any run that read the lessons; a malformed lesson file or no argument is an error naming the file or the usage.
+- Argument text is data: an argument is never run, and a malformed one (empty, absolute, containing `..`, or a leading `!`, `{`, `[`) is an error before anything is read.
+
+### 4.2 `cargo xtask trials [<paths...>]`
+
+- Selects every `.claude/skills/<skill>/trials/<name>.md` such that a path is under `.claude/skills/<skill>/` or matches one of the trial's `**Reads:**` globs. Paths are the arguments; with none, the output of `git diff --no-renames --name-only main...HEAD` (my call: the range stage 5 and the chore lane use, so the default is the case in use).
+- Output: one trial path per line, sorted; when its `**Recorded:**` line has a `from <ref>` the line is `<path>\tfetch <ref>`, since stage 5 step 2 says to `git fetch origin <ref>` before the replay. The ref is escaped as the `check-docs` safe-ref rule requires ([xtask-10](../../lessons/xtask.md)). With no trial, `no trials to replay`.
+- A change that only adds or edits a trial selects its skill's trials through the first condition, as stage 5 says.
+
+### 4.3 Documents
+
+- `.claude/skills/chunk/SKILL.md` (chore step 3 and the chore `resume` paragraph), stages 1 and 3, and stage 5 steps 2 and 5 call `lessons` and `trials` in place of the dispatch and the prose rule. The agent file `.claude/agents/lessons-researcher.md` is deleted, its row leaves the roles table and its mentions leave `docs/workflow.md`, `docs/lessons/README.md` and `docs/chunks/_template/plan.md`.
+- `xtask/README.md` documents both commands. Historical chunk logs keep their `lessons-researcher` mentions.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **025-R1** `lessons` MUST print every lesson of each lesson file whose `applies_to` matches an argument, and no lesson of another file.
+- **025-R2** `lessons` MUST match an argument that is a glob as 4.1 says and an untracked literal path as a path.
+- **025-R3** `lessons` MUST print `no lessons apply` and exit 0 when nothing matches, and MUST fail with a message when given no argument, a malformed argument, or a malformed lesson file.
+- **025-R4** `trials` MUST select a trial when a path is under its skill's directory or matches a `**Reads:**` glob, and MUST NOT select any other.
+- **025-R5** `trials` with no argument MUST use `git diff --no-renames --name-only main...HEAD` from the repository root, and MUST fail with a message if git fails.
+- **025-R6** `trials` MUST print `fetch <ref>` for a trial with a `from` ref and MUST refuse a ref that is not a safe ref.
+- **025-R7** On the paths of chunks 021, 022 and 023 (the `lessons:` lines in their logs), `lessons` MUST print every lesson ID that exists today among those the agent returned for the chunk.
+- **025-R8** The skill, stages, README files and workflow document MUST NOT dispatch or name `lessons-researcher`, outside historical chunk logs; the agent file MUST NOT exist.
+- **025-R9** `cargo xtask check-docs` and `cargo xtask ci` MUST pass.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none.
+- **Privilege and trust boundaries:** a host tool reading tracked files and one `git` call; arguments, lesson text and trial headers are data, escaped when printed and never passed to a shell. Git is run with the local-environment names cleared ([xtask-11](../../lessons/xtask.md)).
+- **Architecture portability:** n/a, because it runs on the host only.
+- **Concurrency and memory ordering:** n/a, because it is a single-threaded command.
+- **Interfaces and ABI:** the output formats of 4.1 and 4.2 are read by the skill's prose only; no consumer parses them, so they are not frozen.
+- **Goals and scenarios (ADR 0003):** no effect: the change is to workflow tooling and touches no kernel design.
+- **Hardware and specification assumptions:** none.
+- **Testing level:** host unit tests, with fixture trees in `$TMPDIR` for the git-reading paths ([xtask-6](../../lessons/xtask.md), [xtask-11](../../lessons/xtask.md)), then the commands run on real paths.
+- **Performance:** n/a; the point is removing a model call per chunk and chore. The pull request states the chunk 023 `lessons-researcher` token row (`[tokens."lessons-researcher"…]` in its log) as the saved cost, and nothing more.
+- **Documentation:** 4.3.
+- **Policy changes:** edits under `.claude/` are a stop-and-ask in a chunk; issue #136 is its scheduling and names them. No CI-enforced policy, ADR or `.claude/settings.json` rule changes.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **Matched file names only.** Smaller output, but every chunk then opens whole files; rejected for the token cost.
+- **A `--topic` filter.** A keyword match drops lessons silently and is a weak stand-in for the agent's judgment; rejected.
+- **One command for both.** The inputs and outputs differ (lessons from `applies_to`, trials from skill directories and `**Reads:**`); two commands keep each small. The issue leaves the second name open; `trials` is the shortest name that says what it prints.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 025-R1, R2, R3 | unit tests: a path matching one lesson file, several, none; a glob argument; an untracked literal; each malformed argument; a malformed lesson file; each test checked against one mutation ([xtask-6](../../lessons/xtask.md)) |
+| 025-R4, R6 | unit tests over a fixture tree: a changed skill file, a `**Reads:**` match, a non-match, a trial-only edit, a trial with and without `from`, an unsafe ref |
+| 025-R5 | a fixture repository in `$TMPDIR` with a `main` and a branch; and a run with `GIT_DIR` set that must leave the outer repository untouched |
+| 025-R7 | run `lessons` on the paths each `lessons:` line of chunks 021, 022 and 023 names, and compare with the IDs it lists, noted in `log.md` with the commit it ran on |
+| 025-R8 | `grep -rn lessons-researcher` over `.claude`, `docs` (except `docs/chunks/*/log.md`, `docs/chunks/*/plan.md`), `xtask`, `CONTRIBUTING.md` and `AGENTS.md` prints nothing, run after the last file is staged ([specs-8](../../lessons/specs.md)); the file does not exist |
+| 025-R9 | `cargo xtask ci`; the replay of the `chunk` skill's trials at stage 5 |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] Both commands exist, are tested first, and are documented in `xtask/README.md`.
+- [ ] The R7 comparison is in `log.md`.
+- [ ] The skill and stages use the commands, and `lessons-researcher` is gone from everything but historical logs.
+- [ ] The `chunk` skill's trials replay with no new gap, or gaps recorded.
+- [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+None.
