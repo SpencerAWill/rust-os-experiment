@@ -20,8 +20,26 @@ pub(crate) fn check_runnable(arch: Arch) -> Result<(), String> {
     }
 }
 
-/// The arguments of the `cargo` run that builds the image (spec 020 section 4.2).
-pub(crate) fn build_args(root: &Path, arch: Arch, panic: bool) -> Vec<OsString> {
+/// A hex hash of the link script's bytes. Cargo does not track the script, so the hash goes into
+/// `-C metadata`: it changes the fingerprint exactly when the script's content changes.
+pub(crate) fn script_hash(bytes: &[u8]) -> String {
+    use std::hash::{DefaultHasher, Hasher};
+    let mut hasher = DefaultHasher::new();
+    hasher.write(bytes);
+    format!("{:016x}", hasher.finish())
+}
+
+/// The path of the link script for `arch`.
+fn script_path(root: &Path, arch: Arch) -> PathBuf {
+    root.join("crates")
+        .join("kernel-image")
+        .join("link")
+        .join(format!("{}.ld", arch.name()))
+}
+
+/// The arguments of the `cargo` run that builds the image (spec 020 section 4.2); `hash` is the
+/// [`script_hash`] of the link script.
+pub(crate) fn build_args(root: &Path, arch: Arch, panic: bool, hash: &str) -> Vec<OsString> {
     let mut args: Vec<OsString> = ["rustc", "-p", "kernel-image", "--target", arch.triple()]
         .map(OsString::from)
         .to_vec();
@@ -29,14 +47,11 @@ pub(crate) fn build_args(root: &Path, arch: Arch, panic: bool) -> Vec<OsString> 
         args.extend(["--features", "boot-panic"].map(OsString::from));
     }
     let mut link = OsString::from("link-arg=-T");
-    link.push(
-        root.join("crates")
-            .join("kernel-image")
-            .join("link")
-            .join(format!("{}.ld", arch.name())),
-    );
+    link.push(script_path(root, arch));
     args.extend(["--", "-C"].map(OsString::from));
     args.push(link);
+    args.push("-C".into());
+    args.push(format!("metadata={hash}").into());
     args
 }
 
@@ -87,9 +102,12 @@ pub(crate) fn build_elf(arch: Arch, panic: bool) -> Result<PathBuf, String> {
     check_runnable(arch)?;
     let root = repository_root(&SystemRunner)?;
     let parent: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+    let script = script_path(&root, arch);
+    let bytes = std::fs::read(&script)
+        .map_err(|e| format!("cannot read the link script {}: {e}", script.display()))?;
     let output = Command::new("cargo")
         .current_dir(&root)
-        .args(build_args(&root, arch, panic))
+        .args(build_args(&root, arch, panic, &script_hash(&bytes)))
         .env_clear()
         .envs(build_env(&parent))
         .stdin(Stdio::null())
@@ -358,9 +376,11 @@ mod tests {
 
     #[test]
     fn build_args_are_exactly_the_cargo_rustc_line() {
-        // Mutation: `--features` always on, the script path off, a flag renamed or reordered.
+        // Mutation: `--features` always on, the script path off, a flag renamed or reordered,
+        // the metadata hash omitted, or a hash that does not come from the argument.
         let root = std::path::Path::new("/r");
         let ld = "link-arg=-T/r/crates/kernel-image/link/riscv64.ld";
+        let meta = "metadata=abc123";
         let base = [
             "rustc",
             "-p",
@@ -369,11 +389,31 @@ mod tests {
             "riscv64imac-unknown-none-elf",
         ];
         let mut plain = os(&base);
-        plain.extend(os(&["--", "-C", ld]));
-        assert_eq!(super::build_args(root, Arch::Riscv64, false), plain);
+        plain.extend(os(&["--", "-C", ld, "-C", meta]));
+        assert_eq!(
+            super::build_args(root, Arch::Riscv64, false, "abc123"),
+            plain
+        );
         let mut panic = os(&base);
-        panic.extend(os(&["--features", "boot-panic", "--", "-C", ld]));
-        assert_eq!(super::build_args(root, Arch::Riscv64, true), panic);
+        panic.extend(os(&["--", "-C", ld, "-C", meta]));
+        panic.splice(base.len()..base.len(), os(&["--features", "boot-panic"]));
+        assert_eq!(
+            super::build_args(root, Arch::Riscv64, true, "abc123"),
+            panic
+        );
+        // Mutation: hash independent of the argument.
+        let other = super::build_args(root, Arch::Riscv64, false, "def456");
+        assert_ne!(other, plain);
+        assert!(other.contains(&"metadata=def456".into()));
+    }
+
+    #[test]
+    fn script_hash_changes_with_the_content() {
+        // Mutation: a constant hash, or one that ignores part of the bytes.
+        let a = super::script_hash(b". = 0x80200000;");
+        assert_eq!(a, super::script_hash(b". = 0x80200000;"));
+        assert_ne!(a, super::script_hash(b". = 0x80300000;"));
+        assert_ne!(a, super::script_hash(b". = 0x80200000; "));
     }
 
     #[test]
