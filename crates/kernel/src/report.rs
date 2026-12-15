@@ -30,7 +30,7 @@ pub fn panic_report(
 pub fn banner(arch: &str, hart: usize, image_start: usize, w: &mut dyn Write) -> fmt::Result {
     writeln!(
         w,
-        "kernel-image: {arch} booted, hart {hart}, image from {image_start:#010x}"
+        "kernel-image: {arch} booted, hart {hart}, image at {image_start:#010x}"
     )
 }
 
