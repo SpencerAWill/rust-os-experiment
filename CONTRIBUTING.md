@@ -77,6 +77,7 @@ These are policy, not preferences. A pull request that breaks one will not be me
 - **Agent settings** (`check-settings`): `.claude/settings.json` keeps the required deny rules, the sandbox switches, read denies and credential denies, and relaxes the sandbox (exclusions, write paths, domains, Mach services) only by entries in the allowlists of `xtask/src/check_settings.rs`, each with a reason; the push-guard hook stays as committed, and a settings key the file does not already use needs an entry there too.
 - **Documentation layout** (`check-docs`): the conventions in [docs/README.md](docs/README.md#conventions).
 - **Core crates** (`check-unsafe`, clippy per triple, `cargo deny`): the lint shape of `abi`, `kernel`, `hw` and `kernel-image`, `unsafe_code` only in the approved modules, the crates clippy-clean on each bare-metal triple, and the dependency edges and allowlist in `deny.toml` and `deny-core.toml` ([crates/README.md](crates/README.md)).
+- **Boot** (`boot (riscv64)`, `boot (aarch64)`, `boot (x86_64)`): `cargo xtask run --arch <a>` and `--panic` under QEMU on a hosted Linux runner, each architecture one required check; renaming a job needs `requiredChecks` in `infra/github/index.ts` in the same change ([infra/github/README.md](infra/github/README.md)).
 - **`unsafe`:** the rules are in [ADR 0006](docs/adr/0006-test-strategy-and-unsafe-policy.md) (confined to named modules, `SAFETY` comments, the lint shape, review by `review-security`); spikes are exempt.
 
 ## Tests

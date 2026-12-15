@@ -58,7 +58,7 @@ The work is workflow configuration and evidence, so the main session does it; a 
 
 ### Step 6: documentation (spec §6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md` (`run` row: CI runs it per architecture), `CONTRIBUTING.md` ("What CI enforces"), `docs/adr/0006-test-strategy-and-unsafe-policy.md` (annotation on decision 14 and 15's boot-jobs item), `CHANGELOG.md`, `infra/github/README.md` if it lists the checks (docs-1, docs-9)
 - **Test first:** `grep -rn 'Nothing in CI starts QEMU' docs CONTRIBUTING.md` finds the stale claim.
 - **Change:** update each, once, linking instead of copying.
