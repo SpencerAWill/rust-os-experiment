@@ -78,6 +78,9 @@ pub(crate) fn image_start() -> usize {
 }
 
 /// The first Rust function, reached from `_start` with the stack set and `.bss` cleared.
+///
+/// On aarch64 `dtb` is `x0` on entry, unverified and probably 0 for an ELF under `-kernel`, and
+/// never dereferenced (see the comment on the aarch64 stub in `entry`).
 // SAFETY: `rust_entry` is the only symbol with this name in the image, so the unmangled name
 // cannot collide with another definition; it is called only from the assembly above.
 #[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
