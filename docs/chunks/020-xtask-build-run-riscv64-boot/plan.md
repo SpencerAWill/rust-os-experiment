@@ -76,7 +76,7 @@ Choices the spec leaves to implementation:
 
 ### Step 7: where `-kernel` places the image (R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `docs/chunks/020-xtask-build-run-riscv64-boot/log.md` (the experiment edits `crates/kernel-image/link/riscv64.ld` locally and `git checkout`s it afterward; nothing else is committed)
 - **Test first:** n/a, an experiment. The expected observation to record first: with VMA ≠ LMA either the printed `image at` equals the LMA (QEMU loads by physical address, the code ran where it was loaded) or the image prints nothing.
 - **Change:** announce, then edit the link script so the segment's VMA is `0x8040_0000` and its LMA (`AT`) stays `0x8020_0000`, boot once with `cargo xtask run --arch riscv64` (the same limits), record the output and which of the two cases it was. If silent, redo with an entry that prints a pc-relative address from assembly alone (a throwaway local change, reverted). Then `git checkout crates/kernel-image/link/riscv64.ld` and confirm `git status` is clean. Log the result and the commit it ran on.
