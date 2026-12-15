@@ -1,6 +1,6 @@
 # 019: Workspace skeleton: the four crates and their checks
 
-- **Status:** Accepted (2026-12-14)
+- **Status:** Implemented (PR #126, 2026-12-15)
 - **Kind:** build · **Milestone:** M2 (boot skeleton) · **Depends on:** [ADR 0010](../../adr/0010-crate-and-workspace-layout.md) (#110, merged) and [ADR 0011](../../adr/0011-external-crate-dependencies.md) (chunk 018, #109, merged) · **Decides:** no ADR (annotates ADR 0006 decisions 2 and 15, ADR 0010's open items)
 - **Issue:** #111
 - **Estimated size:** about 800 changed lines excluding tests: crates about 150, `xtask` about 500, manifests and `deny` files about 80, documents about 100
@@ -124,9 +124,9 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 
 ## 9. Done when
 
-- [ ] Every requirement above has the evidence its row names, recorded with a commit in `log.md` (specs-4).
-- [ ] `cargo xtask ci` passes, and the pull request's CI run installs the three triples and passes.
-- [ ] Review has found no `allow(unsafe_code)` outside the approved list.
+- [x] Every requirement above has the evidence its row names, recorded with a commit in `log.md` (specs-4): Done-when re-run at 38a6f72.
+- [ ] `cargo xtask ci` passes (done, exit 0 at 38a6f72), and the pull request's CI run installs the three triples and passes (pending: CI of PR #126).
+- [x] Review has found no `allow(unsafe_code)` outside the approved list (three rounds; the two recorded gaps are #120 and #121).
 
 ## 10. Open questions
 
