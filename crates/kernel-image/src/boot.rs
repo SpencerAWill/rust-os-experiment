@@ -25,7 +25,7 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
         &mut console,
     );
     #[cfg(feature = "boot-panic")]
-    panic!("accidental");
+    panic!("deliberate");
     #[cfg(not(feature = "boot-panic"))]
     crate::entry::park()
 }
