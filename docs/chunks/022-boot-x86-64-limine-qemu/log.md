@@ -6,6 +6,15 @@
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
 
+- 2026-12-15 done claimed chunk 022 for #114; #113 was still open after PR #130 merged (`Closes #113` did not fire), closed by hand with the maintainer's go-ahead.
+- 2026-12-15 surprise `reference/files/limine.tar.gz` is the source archive: it holds no `BOOTX64.EFI`, and `nasm` is not installed here. Release v12.11.2 lists a `limine-binary.tar.gz` asset (`gh api repos/Limine-Bootloader/Limine/releases/tags/v12.11.2`); not downloaded yet, so its contents are unverified.
+- 2026-12-15 decision (maintainer) Limine's UEFI binary comes from the pinned `limine-binary` release, checked against a sha256 in a manifest entry; no source build, no `nasm`.
+- 2026-12-15 decision (maintainer) the FAT volume is a QEMU `fat:` directory staged under `target/run/`, read-only; if EDK2 or Limine rejects it the chunk records that and stops to ask before switching tool.
+- 2026-12-15 surprise chunk 020 §4.5 forbids `-drive` and `-device` for the guest; x86_64 needs pflash and a drive, so the spec amends §4.5 for x86_64 only (a read-only staged directory, nothing else shared).
+- 2026-12-15 decision (main session's call) the Limine protocol is written by hand from `PROTOCOL.md`, no crate (ADR 0011 admits none for M2; ADR 0001 forbids copying `limine.h`).
+- 2026-12-15 done lessons: xtask/src/**, crates/kernel-image/**, crates/hw/**, reference/**, docs/adr/**, docs/chunks/** -> xtask-14, xtask-15, xtask-10, xtask-3, xtask-4, xtask-5, xtask-6, xtask-8, xtask-13, specs-9, specs-6, specs-1, specs-2, specs-4, docs-8, docs-4, docs-2
+- 2026-12-15 decision (main session's call, from PROTOCOL.md "Base Revisions" and "x86-64" entry state) this image requests only base revision 6 and reads no response: COM1 is port I/O and `image at` comes from a linker symbol. So the response walk is not written here; the spec settles only where it will live (`kernel-image::entry`).
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
