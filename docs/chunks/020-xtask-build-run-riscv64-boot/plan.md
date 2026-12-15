@@ -67,7 +67,7 @@ Choices the spec leaves to implementation:
 
 ### Step 6: first boots, and the evidence (R4, R5, R6)
 
-- [ ] **Who:** main session announces, then builder runs
+- [x] **Who:** main session announces, then builder runs
 - **Files:** `docs/chunks/020-xtask-build-run-riscv64-boot/log.md`
 - **Test first:** none to write; the first run is the evidence, and its outcome is recorded whatever it is.
 - **Change:** after `cargo xtask ci --quick` passes and the main session has announced it in the session, the builder runs, once each: `cargo xtask run --arch riscv64` and `cargo xtask run --arch riscv64 --panic`, with `ulimit -v`-free defaults (the runner's caps are the limits; no other process is started). Log, naming the commit they ran on (specs-4): the full serial output, the exit codes, `target/run/riscv64.log` size, and `llvm-readelf -lhs` of the ELF (the layout and the `image at` address equal to `0x80200000`). A failure is logged and fixed in a `fix:` commit through the earlier step's files, then the run is repeated. After each run, confirm no `qemu-system-riscv64` process remains (`pgrep -lf qemu-system-riscv64`; if the sandbox hides it, say so).
