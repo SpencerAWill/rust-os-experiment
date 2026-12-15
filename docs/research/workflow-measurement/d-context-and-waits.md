@@ -60,7 +60,7 @@ The context at a pause is the last request of the session that ended at it, matc
 | 022 | 105816 | 50949 | 54867 | 152822 | 50959 | 101863 |
 | 023 | 125210 | 50912 | 74298 | 156606 (subject) | 50909 | 105697 |
 
-Source: `awk -f fresh.awk dedup2.tsv | sort -k1,1n -k2,2 | awk -f pause.awk | sort` at `b3b1c6f19148cdde9f5d363b8bce0db188c052f8` (log, "RESULT step 6 context drop at the pauses"); the context columns equal step 2's "cleared at" columns, at `c9d377e166af5b20412c2f30f72b3d567f292b71` (log, "RESULT step 2 context at the pauses"). "(subject)": the chunk has no simplify commit, so the review pause is the session change after the commit the step 2 entry names, identified from that commit's subject only (same entry). 014's plan pause follows its combined accept-and-plan commit; its side session and 021's are left out (same entries).
+Source: `awk -f fresh.awk dedup2.tsv | sort -k1,1n -k2,2 | awk -f pause.awk | sort` at `b3b1c6f19148cdde9f5d363b8bce0db188c052f8` (log, "RESULT step 6 context drop at the pauses"); the context columns equal the "cleared at" columns of the "RESULT step 2 context at the pauses" entry, at `c9d377e166af5b20412c2f30f72b3d567f292b71` (log, "RESULT step 2 context at the pauses"). "(subject)": the chunk has no simplify commit, so the review pause is the session change after the commit that entry names, identified from that commit's subject only (same entry). 014's plan pause follows its combined accept-and-plan commit; its side session and 021's are left out (same entries).
 
 | Figure | Plan pause | Review pause |
 |---|---|---|
@@ -82,7 +82,7 @@ What can be computed: **the drop on the first request after each pause**, the me
 
 What cannot be computed from the logged data: **the saving over the rest of the chunk.** It needs, for each later request, the context an uncleared session would have carried: how fast it would have grown from the higher start and when auto-compaction would have fired and to what size. The logs hold only what happened (log, "RESULT step 6 context drop at the pauses"). The bounds the logs do give: a compaction brought the context to 67396 to 96239 (D.1), above every session start after a pause (50129 to 55007), so a compaction left a larger context than a session start after a pause in every case recorded (a chunk's first context, 54868 to 67420 in D.1, is not a start after a pause; 016's 67420 is above the lowest compaction result) (*reasoning*, from log, "RESULT step 2 sharp drops" and "RESULT step 6 context drop at the pauses"). No estimate is given in its place.
 
-Not computed either: the cost of rebuilding the context in a fresh session (its first request's cache-create tokens against a continued session's cache reads), since the step 2 and step 6 programs sum the three input counts and do not keep them apart.
+Not computed either: the cost of rebuilding the context in a fresh session (its first request's cache-create tokens against a continued session's cache reads), since the programs of "RESULT step 2 context at the pauses" and "RESULT step 6 context drop at the pauses" sum the three input counts and do not keep them apart.
 
 ## D.4 What the logs cannot show
 

@@ -51,7 +51,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
     024-measure-workflow                   0        0           0    0        0         0         -           -    6m    0m     -       -         -          -            -           -         -
     
     notes:
-      000-foundations: no `## Metrics` heading
+      000-foundations: no `- 2026-12-15 done reviews, round 1 at 8d2ac0b (agents review-spec, review-docs, review-sources, dispatched by name; review-code, review-security, review-conditional n/a: docs only, no spike code, no interface design; no trial replay: the diff touches no skill or trial `**Reads:**` path). review-docs: 1 should-fix (E.6 stale). review-spec: 12 of 12 requirements met, 1 should-fix (E.6), 1 nit (E.4 wording), 1 nit (spec's "37 rounds" left as written, covered by the plan's Deviations, no action). review-sources: 3 should-fix (E.6; F.5 follow-up 2 wrongly said `metrics` prints a silent `-` for 013; spec and plan citations in E and F), 3 nits (D.3 "every case", B definition cited the wrong source for `[rounds]`, B.3 "every research chunk"). All fixed by a researcher in 8f872fe.
+- 2026-12-15 done reviews, round 2 at 8f872fe (fresh review-spec, review-docs, review-sources): no blocker, no should-fix; review-spec none; review-docs 1 nit (log entries cited by plan step in D and C); review-sources 3 nits (F.5 "stage times print -" for 014, "the rule this note set", plan-step wording in D). Nits fixed by the main session in the next commit except the plan-step wording in c-tokens-and-size.md line 112, left as is (it names the log entries it cites).
+
+## Metrics` heading
       001-dev-environment: no findings table for: spec
       002-process-sync: no findings table for: spec
       003-host-safety: no findings table for: code, conditional, docs, spec
@@ -567,10 +570,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 [rounds]
 code = 0
 security = 0
-docs = 0
-spec = 0
+docs = 2
+spec = 2
 conditional = 0
-sources = 0
+sources = 2
 trial_replay = 0
 
 [findings.code]
@@ -585,13 +588,13 @@ nit = 0
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 1
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 2
 
 [findings.conditional]
 blocker = 0
@@ -600,8 +603,8 @@ nit = 0
 
 [findings.sources]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 6
 
 [findings.trial_replay]
 blocker = 0
@@ -609,8 +612,8 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 6
+ids = ["docs-5", "docs-2", "docs-5", "docs-3", "docs-7", "docs-3"]
 
 [simplify]
 files = 0
