@@ -4,7 +4,7 @@
 #![deny(unsafe_code)]
 #![deny(unsafe_op_in_unsafe_fn)]
 #![deny(clippy::missing_safety_doc)]
-#![doc(test(attr(deny(unsafe_code))))]
+#![doc(test(attr(forbid(unsafe_code))))]
 
 // The edge to `abi` and `kernel` is declared before any code uses it.
 use abi as _;

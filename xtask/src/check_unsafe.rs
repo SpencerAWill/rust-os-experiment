@@ -20,9 +20,9 @@
 //!    `cargo metadata` (`[lib]`, `[[bin]]` and `build =` paths included), not a guess from the
 //!    default layout; a root outside the member's directory is a finding, and a library root
 //!    also needs the doctest level attribute (`#![doc(test(attr(forbid(unsafe_code))))]`, or
-//!    `deny` in a `deny` crate), since doctests do not inherit the crate's attributes;
+//!    also in a `deny` crate), since doctests do not inherit the crate's attributes;
 //! 10. in a core crate, an identifier of the `include!` family anywhere (a `use … as` rename,
-//!     an attribute value) and `path` followed by `=` among macro tokens at any depth.
+//!     an attribute value) and `path` among macro tokens at any depth.
 //!
 //! Identifiers are compared after `unraw()`, so `r#path` is `path`.
 //!
@@ -97,17 +97,9 @@ const DENY_ATTRIBUTES: &[(&str, &str)] = &[
     ("deny", "clippy::missing_safety_doc"),
 ];
 
-/// The doctest level attribute a library root of a `Forbid` crate carries.
+/// The doctest level attribute every library root carries, whatever the crate's own level: a
+/// doctest is a separate crate that nothing inside it can lift a `forbid` from.
 const DOC_FORBID: (&str, &str) = ("doc", "test(attr(forbid(unsafe_code)))");
-/// The doctest level attribute a library root of a `Deny` crate carries.
-const DOC_DENY: (&str, &str) = ("doc", "test(attr(deny(unsafe_code)))");
-
-fn doc_attribute(level: Level) -> (&'static str, &'static str) {
-    match level {
-        Level::Forbid => DOC_FORBID,
-        Level::Deny => DOC_DENY,
-    }
-}
 
 /// One finding: the file, the 1-based line when there is one, and what is wrong.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -302,7 +294,7 @@ fn check_member(tree: &Tree, member: &Member, problems: &mut Vec<Problem>) {
                 && approved.is_some_and(|a| {
                     (a.level == Level::Deny && is_lint_attr(attr, "deny", "unsafe_code"))
                         || (is_lib && {
-                            let (name, lint) = doc_attribute(a.level);
+                            let (name, lint) = DOC_FORBID;
                             is_lint_attr(attr, name, lint)
                         })
                 });
@@ -338,7 +330,7 @@ fn check_root_attributes(
     is_lib: bool,
     problems: &mut Vec<Problem>,
 ) {
-    let doc = is_lib.then(|| doc_attribute(approved.level));
+    let doc = is_lib.then_some(DOC_FORBID);
     for &(level, lint) in required_attributes(approved.level).iter().chain(&doc) {
         if !syntax.attrs.iter().any(|a| is_lint_attr(a, level, lint)) {
             problems.push(Problem::new(
@@ -467,7 +459,7 @@ const INCLUDE: &str = "`include!`-family macro in a core crate: the file it read
 
 const PATH_ATTR: &str = "`#[path]` on a `mod`: the file it names is not found by its name";
 
-const PATH_EQ: &str = "`path =` among macro tokens: it may be a `#[path]` the check cannot see";
+const PATH_EQ: &str = "`path` among macro tokens: it may build a `#[path]` the check cannot see";
 
 const OUTSIDE: &str = "crate root outside the member directory";
 
@@ -479,21 +471,10 @@ fn is_include(ident: &proc_macro2::Ident) -> bool {
     INCLUDES.contains(&ident.unraw().to_string().as_str())
 }
 
-/// Whether `tokens` hold, at any depth, an identifier `path` followed by `=` (not `==`, `=>`).
-fn tokens_path_eq(tokens: &TokenStream) -> bool {
-    let trees: Vec<TokenTree> = tokens.clone().into_iter().collect();
-    trees.iter().enumerate().any(|(i, tree)| match tree {
-        TokenTree::Ident(ident) => {
-            ident.unraw() == "path"
-                && matches!(trees.get(i + 1), Some(TokenTree::Punct(p))
-                    if p.as_char() == '='
-                        && (p.spacing() == proc_macro2::Spacing::Alone
-                            || !matches!(trees.get(i + 2), Some(TokenTree::Punct(q))
-                                if q.as_char() == '=' || q.as_char() == '>')))
-        }
-        TokenTree::Group(group) => tokens_path_eq(&group.stream()),
-        TokenTree::Punct(_) | TokenTree::Literal(_) => false,
-    })
+/// Whether `tokens` hold the identifier `path` at any depth (a `$i:ident` can supply the `path`
+/// of an attribute that the tokens spell out only elsewhere).
+fn tokens_name_path(tokens: &TokenStream) -> bool {
+    any_ident(tokens, &|i| i.unraw() == "path")
 }
 
 /// Whether `attr` is `#[path]` or has the identifier `path` among its tokens (`cfg_attr`).
@@ -566,7 +547,7 @@ impl Scan<'_> {
             if any_ident(&mac.tokens, &is_include) {
                 self.problems.push(Problem::new(self.path, line, INCLUDE));
             }
-            if tokens_path_eq(&mac.tokens) {
+            if tokens_name_path(&mac.tokens) {
                 self.problems.push(Problem::new(self.path, line, PATH_EQ));
             }
         }
@@ -665,6 +646,14 @@ pub(crate) fn run() -> Result<(), String> {
 }
 
 /// Reads the workspace that contains `dir` (any directory inside it): members from
+/// The string at `key` of the `cargo metadata` output, as a path.
+fn meta_path(meta: &serde_json::Value, key: &str) -> Result<PathBuf, String> {
+    meta[key]
+        .as_str()
+        .map(PathBuf::from)
+        .ok_or_else(|| format!("cargo metadata: no {key}"))
+}
+
 /// `cargo metadata --no-deps`, then each member's manifest and every `.rs` file under its
 /// directory. The result does not depend on which directory inside the workspace is given.
 pub(crate) fn load(dir: &Path) -> Result<Tree, String> {
@@ -681,11 +670,8 @@ pub(crate) fn load(dir: &Path) -> Result<Tree, String> {
     }
     let meta: serde_json::Value =
         serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata output: {e}"))?;
-    let root = PathBuf::from(
-        meta["workspace_root"]
-            .as_str()
-            .ok_or("cargo metadata: no workspace_root")?,
-    );
+    let root = meta_path(&meta, "workspace_root")?;
+    let target_dir = meta_path(&meta, "target_directory")?;
     let members_ids: BTreeSet<&str> = meta["workspace_members"]
         .as_array()
         .ok_or("cargo metadata: no workspace_members")?
@@ -718,7 +704,7 @@ pub(crate) fn load(dir: &Path) -> Result<Tree, String> {
             .map_err(|_| format!("member `{name}` is outside the workspace"))?;
         let dir_text = relative_text(relative);
         files.push((format!("{dir_text}/Cargo.toml"), read(manifest)?));
-        collect_rs(member_dir, &dir_text, &mut files, &mut links)?;
+        collect_rs(member_dir, &target_dir, &dir_text, &mut files, &mut links)?;
         for target in package["targets"]
             .as_array()
             .ok_or("cargo metadata: no targets")?
@@ -797,21 +783,22 @@ fn read(path: &Path) -> Result<String, String> {
 }
 
 /// Adds every `.rs` file under the member directory `dir` to `files` as `<prefix>/<path below
-/// dir>`; `target` is skipped directly under `dir` only (cargo's is at the workspace root, and a
-/// module may be called `target`). A symbolic link is not followed; its path goes to `links`.
+/// dir>`; the directory `skip` (cargo's target directory) is skipped, and no other, since a
+/// module or a `[lib] path` may be under a directory called `target`. A symbolic link is not followed; its path goes to `links`.
 fn collect_rs(
     dir: &Path,
+    skip: &Path,
     prefix: &str,
     files: &mut Vec<(String, String)>,
     links: &mut Vec<String>,
 ) -> Result<(), String> {
-    collect_dir(dir, prefix, true, files, links)
+    collect_dir(dir, skip, prefix, files, links)
 }
 
 fn collect_dir(
     dir: &Path,
+    skip: &Path,
     prefix: &str,
-    top: bool,
     files: &mut Vec<(String, String)>,
     links: &mut Vec<String>,
 ) -> Result<(), String> {
@@ -823,11 +810,11 @@ fn collect_dir(
         if kind.is_symlink() {
             links.push(format!("{prefix}/{name}"));
         } else if kind.is_dir() {
-            if !(top && name == "target") {
+            if entry.path() != skip {
                 collect_dir(
                     &entry.path(),
+                    skip,
                     &format!("{prefix}/{name}"),
-                    false,
                     files,
                     links,
                 )?;
@@ -864,11 +851,14 @@ mod tests {
 
     const MANIFEST: &str = "[package]\nname = \"x\"\n\n[lints]\nworkspace = true\n";
 
-    const HW_ROOT: &str = "#![no_std] #![doc(test(attr(deny(unsafe_code))))]\n#![deny(unsafe_code)]\n#![deny(unsafe_op_in_unsafe_fn)]\n\
+    const HW_ROOT: &str = "#![no_std] #![doc(test(attr(forbid(unsafe_code))))]\n#![deny(unsafe_code)]\n#![deny(unsafe_op_in_unsafe_fn)]\n\
          #![deny(clippy::missing_safety_doc)]\n\n\
          #[allow(unsafe_code)]\npub mod x86_64;\n\n\
          #[allow(unsafe_code)]\npub mod aarch64 {\n    //! inline\n}\n\n\
          #[allow(unsafe_code)]\npub mod riscv64;\n\npub mod host;\n";
+
+    /// `HW_ROOT` with the old `deny` doctest attribute.
+    const HW_ROOT_DENY_DOC: &str = "#![no_std] #![doc(test(attr(deny(unsafe_code))))]\n#![deny(unsafe_code)]\n#![deny(unsafe_op_in_unsafe_fn)]\n#![deny(clippy::missing_safety_doc)]\n#[allow(unsafe_code)]\npub mod x86_64;\n#[allow(unsafe_code)]\npub mod aarch64;\n#[allow(unsafe_code)]\npub mod riscv64;\npub mod host;\n";
 
     /// A tree that passes: every member inherits the lints, has its root attributes and its
     /// approved modules, and mentions `unsafe_code` in a string, a comment and a raw string.
@@ -1095,7 +1085,7 @@ mod tests {
         for (skip, name) in names.iter().enumerate() {
             let kept: String = (0..3).filter(|&i| i != skip).map(|i| all[i]).collect();
             let root = format!(
-                "{DOC_DENY}\n{kept}#[allow(unsafe_code)]\npub mod x86_64;\n\
+                "{DOC_FORBID}\n{kept}#[allow(unsafe_code)]\npub mod x86_64;\n\
                 #[allow(unsafe_code)]\npub mod aarch64;\n#[allow(unsafe_code)]\npub mod riscv64;\n"
             );
             let t = with("crates/hw/src/lib.rs", &root);
@@ -1562,6 +1552,17 @@ mod tests {
                 7,
             ),
             ("m!(path = \"sneak.txt\");\n", 1),
+            // Round 3 (a): the identifier alone, the attribute built from a `$i:ident`.
+            (
+                "macro_rules! m {\n    ($i:ident) => {\n        #[$i = \"x.txt\"]\n        mod s;\n    };\n}\nm!(path);\n",
+                7,
+            ),
+            (
+                "macro_rules! m {\n    ($i:ident) => {\n        #[cfg_attr(all(), $i = \"x.txt\")]\n        mod s;\n    };\n}\nm!(r#path);\n",
+                7,
+            ),
+            ("m!(path => 1);\n", 1),
+            ("fn f() {\n    assert!(path == 1);\n}\n", 2),
             ("m!(#[r#path = \"sneak.txt\"] mod x;);\n", 1),
             ("fn f() {\n    m!({ ( [path = \"x\"] ) });\n}\n", 2),
         ] {
@@ -1574,7 +1575,7 @@ mod tests {
                 "{text}: {found:?}"
             );
         }
-        // Controls: `xtask` is not a core crate; `path` without `=`, `==` and `=>` are not it.
+        // Controls: `xtask` is not a core crate; `path` outside macro tokens is not it.
         let t = with(
             "xtask/src/other.rs",
             "fn f() {\n    let _ = format!(\"{p}\", path = 1);\n}\n",
@@ -1582,7 +1583,7 @@ mod tests {
         assert_eq!(lines(&t), Vec::<String>::new());
         let t = with(
             "crates/abi/src/other.rs",
-            "fn f(path: u8) {\n    assert!(path == 1);\n    m!(path, path);\n    m!(path => 1);\n}\n",
+            "fn f(path: u8) -> u8 {\n    let p = path;\n    m!(pathway, paths);\n    p\n}\n",
         );
         assert_eq!(lines(&t), Vec::<String>::new());
     }
@@ -1608,11 +1609,10 @@ mod tests {
                 &not_allowed("crates/abi/src/lib.rs", 2),
             ])
         );
-        // A `deny` crate wants the `deny` form.
-        let root = HW_ROOT.replace(DOC_DENY, DOC_FORBID);
-        let found = lines(&with("crates/hw/src/lib.rs", &root));
+        // Round 3 (c): a `deny` crate wants the `forbid` form too; the `deny` form is a finding.
+        let found = lines(&with("crates/hw/src/lib.rs", HW_ROOT_DENY_DOC));
         assert!(
-            found.contains(&lacks("crates/hw/src/lib.rs", DOC_DENY)),
+            found.contains(&lacks("crates/hw/src/lib.rs", DOC_FORBID)),
             "{found:?}"
         );
         // It is only allowed in the root: an inner one in a module is a finding.
@@ -1736,21 +1736,88 @@ mod tests {
     }
 
     #[test]
-    fn check_unsafe_loader_skips_target_only_at_the_top_of_a_member() {
-        // Round 2 (7). Mutation: skipping every directory named `target`.
+    fn check_unsafe_loader_skips_only_cargos_target_directory() {
+        // Round 3 (b). Mutation: skipping every directory named `target`, or one at the top of
+        // a member regardless of where cargo's target directory is.
         let base = std::env::temp_dir().join(format!("check-unsafe-target-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("src/target")).unwrap();
         fs::create_dir_all(base.join("target/debug")).unwrap();
+        fs::create_dir_all(base.join("out/debug")).unwrap();
         fs::write(base.join("src/target/mod.rs"), "fn f() {}\n").unwrap();
-        fs::write(base.join("target/debug/b.rs"), "fn f() {}\n").unwrap();
+        fs::write(base.join("target/y.rs"), "fn f() {}\n").unwrap();
+        fs::write(base.join("out/debug/b.rs"), "fn f() {}\n").unwrap();
         let (mut files, mut links) = (Vec::new(), Vec::new());
-        collect_rs(&base, "m", &mut files, &mut links).unwrap();
+        collect_rs(&base, &base.join("out"), "m", &mut files, &mut links).unwrap();
         fs::remove_dir_all(&base).unwrap();
-        assert_eq!(
-            files.iter().map(|(p, _)| p.as_str()).collect::<Vec<_>>(),
-            ["m/src/target/mod.rs"]
+        let mut got: Vec<&str> = files.iter().map(|(p, _)| p.as_str()).collect();
+        got.sort_unstable();
+        assert_eq!(got, ["m/src/target/mod.rs", "m/target/y.rs"]);
+    }
+
+    #[test]
+    fn check_unsafe_reports_a_root_under_a_directory_called_target() {
+        // Round 3 (b), end to end. Mutation: skipping any directory named `target`.
+        let found = scratch_workspace(
+            "target-dir",
+            "",
+            "[lib]\npath = \"target/lib.rs\"\n",
+            &[
+                (
+                    "target/lib.rs",
+                    "#![forbid(unsafe_code)]\n#![doc(test(attr(forbid(unsafe_code))))]\npub mod y;\n",
+                ),
+                (
+                    "target/y.rs",
+                    "#![allow(unsafe_code)]\nfn f() { unsafe {} }\n",
+                ),
+            ],
         );
+        assert!(
+            found
+                .iter()
+                .any(|l| l.starts_with("crates/abi/target/y.rs:1: ")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn check_unsafe_main_root_prefers_the_binary_named_after_the_package() {
+        // Round 3 (d). Mutation: deleting that rule (the first binary in path order wins).
+        let root = |target: &str, path: &str| Root {
+            member: "kernel-image".to_string(),
+            target: target.to_string(),
+            kind: RootKind::Bin,
+            path: path.to_string(),
+        };
+        let a = root("a", "crates/kernel-image/src/bin/a.rs");
+        let main = root("kernel-image", "crates/kernel-image/src/main.rs");
+        let picked = main_root(&[&a, &main], "kernel-image").unwrap();
+        assert_eq!(picked.path, "crates/kernel-image/src/main.rs");
+        // The same two roots through `check`, `a.rs` first in path order, with attributes that
+        // `main.rs` has (a finding only if `a.rs` were taken for the module root).
+        let mut files = good_files();
+        files.insert(
+            0,
+            (
+                "crates/kernel-image/src/bin/a.rs".to_string(),
+                "#![deny(unsafe_code)]\n#![deny(unsafe_op_in_unsafe_fn)]\n#![deny(clippy::missing_safety_doc)]\n"
+                    .to_string(),
+            ),
+        );
+        let tree = tree_of(files);
+        assert_eq!(
+            tree.roots
+                .iter()
+                .filter(|r| r.member == "kernel-image")
+                .map(|r| r.path.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "crates/kernel-image/src/bin/a.rs",
+                "crates/kernel-image/src/main.rs"
+            ]
+        );
+        assert_eq!(lines(&tree), Vec::<String>::new());
     }
 
     #[cfg(unix)]
@@ -1765,7 +1832,7 @@ mod tests {
         std::os::unix::fs::symlink(base.join("real.rs"), base.join("src/linked.rs")).unwrap();
         std::os::unix::fs::symlink(&base, base.join("src/loop")).unwrap();
         let (mut files, mut links) = (Vec::new(), Vec::new());
-        collect_rs(&base, "m", &mut files, &mut links).unwrap();
+        collect_rs(&base, &base.join("target"), "m", &mut files, &mut links).unwrap();
         fs::remove_dir_all(&base).unwrap();
         links.sort();
         assert_eq!(links, ["m/src/linked.rs", "m/src/loop"]);
