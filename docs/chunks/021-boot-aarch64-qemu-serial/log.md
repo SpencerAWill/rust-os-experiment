@@ -1,6 +1,6 @@
 # 021 log: boot aarch64 under QEMU with serial output and a panic handler
 
-- **Status:** Living (2026-12-15)
+- **Status:** Historical: PR #130 (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>

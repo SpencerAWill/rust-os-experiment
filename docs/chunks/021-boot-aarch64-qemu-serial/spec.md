@@ -1,6 +1,6 @@
 # 021: boot aarch64 under QEMU with serial output and a panic handler
 
-- **Status:** Accepted (2026-12-15)
+- **Status:** Implemented (PR #130, 2026-12-15)
 - **Kind:** build · **Milestone:** M2 (one binary that boots under QEMU on three architectures and prints over serial) · **Depends on:** chunk 020 (xtask build/run and the riscv64 boot, #112, merged) · **Decides:** no ADR
 - **Issue:** #113, the chunk issue (the pull request closes it)
 - **Estimated size:** about 250 changed lines, excluding tests, lockfiles and generated files
