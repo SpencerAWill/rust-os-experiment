@@ -30,6 +30,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 lesson? `///` doc comments on `global_asm!` trigger `unused_doc_comments`; use `//`.
 - 2026-12-15 done Step 4: `image::build_elf` runs `cargo rustc` with a cleaned env (`build_args`, `build_env` pure and tested); `RUSTFLAGS='-D warnings' cargo xtask build --arch riscv64` exit 0, ELF entry 0x80200000; ci --quick green.
 - 2026-12-15 decision `build_env` also drops an inherited `RUSTUP_AUTO_INSTALL` before setting it to 0; `escape_control` keeps newlines and tabs so cargo diagnostics stay readable.
+- 2026-12-15 done Step 5: `image::run` builds with `panic`, then runs `qemu-system-riscv64` under `COMMON` plus `-M virt -smp 1 -bios default -kernel <elf>`, a 20 s deadline and the log at `target/run/<arch>.log`; exit mapping in pure `outcome`; no QEMU started in any test; 22 image tests, ci --quick green.
+- 2026-12-15 decision the `run_one` deadline test is not repeated: `run_one_times_out_and_still_returns` in `qemu.rs` covers it (xtask-3).
+- 2026-12-15 lesson? clippy `-D warnings` in xtask rejects `format!` inside `.map().collect::<String>()` (`format_collect`) and `|s| s.to_string()` closures; use `fold` and `ToString::to_string`.
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

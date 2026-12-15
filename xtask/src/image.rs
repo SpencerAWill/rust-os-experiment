@@ -5,8 +5,10 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
 use crate::doctor::{SystemRunner, repository_root};
+use crate::qemu::{COMMON, run_one};
 use crate::targets::Arch;
 
 /// Fails, naming the issue that adds the image, for an architecture with no image yet.
@@ -77,17 +79,17 @@ fn escape_control(text: &str) -> String {
 
 /// `cargo xtask build --arch <arch>`.
 pub(crate) fn build(arch: Arch) -> Result<(), String> {
-    build_elf(arch).map(drop)
+    build_elf(arch, false).map(drop)
 }
 
 /// Compiles the image, prints the path of the ELF and returns it (for `run`).
-pub(crate) fn build_elf(arch: Arch) -> Result<PathBuf, String> {
+pub(crate) fn build_elf(arch: Arch, panic: bool) -> Result<PathBuf, String> {
     check_runnable(arch)?;
     let root = repository_root(&SystemRunner)?;
     let parent: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     let output = Command::new("cargo")
         .current_dir(&root)
-        .args(build_args(&root, arch, false))
+        .args(build_args(&root, arch, panic))
         .env_clear()
         .envs(build_env(&parent))
         .stdin(Stdio::null())
@@ -116,10 +118,72 @@ pub(crate) fn build_elf(arch: Arch) -> Result<PathBuf, String> {
     Ok(elf)
 }
 
+/// How long a boot may take before it counts as failed (spec 020 section 4.5).
+const DEADLINE: Duration = Duration::from_secs(20);
+
+/// The QEMU arguments: `COMMON`, then the `virt` machine with one hart, `OpenSBI` and the image.
+/// Nothing else is passed (spec 020 section 4.5).
+fn qemu_args(elf: &Path) -> Vec<String> {
+    let mut args: Vec<String> = COMMON.iter().map(ToString::to_string).collect();
+    args.extend(["-M", "virt", "-smp", "1", "-bios", "default", "-kernel"].map(String::from));
+    args.push(elf.display().to_string());
+    args
+}
+
+/// What the serial output must contain for the boot to count.
+fn marker(panic: bool) -> &'static str {
+    if panic {
+        "panicked at crates/kernel-image/src/"
+    } else {
+        "riscv64 booted"
+    }
+}
+
+/// Where the serial output of a run is written.
+fn log_path(root: &Path, arch: Arch) -> PathBuf {
+    root.join("target")
+        .join("run")
+        .join(format!("{}.log", arch.name()))
+}
+
+/// The exit result of `run`: `Ok` only when the marker appeared; otherwise an error with the last
+/// 10 lines of `log`, control characters escaped (lesson xtask-10).
+fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
+    match found {
+        Ok(true) => Ok(()),
+        Ok(false) => {
+            let lines: Vec<&str> = log.lines().collect();
+            let tail = lines[lines.len().saturating_sub(10)..].join("\n");
+            Err(format!(
+                "the marker did not appear within {} s; last lines of the log:\n{}",
+                DEADLINE.as_secs(),
+                escape_control(&tail)
+            ))
+        }
+        Err(e) if e.contains("cannot start") => {
+            Err(format!("{e}; install with `brew install qemu`"))
+        }
+        Err(e) => Err(e),
+    }
+}
+
 /// `cargo xtask run --arch <arch> [--panic]`.
-pub(crate) fn run(arch: Arch, _panic: bool) -> Result<(), String> {
+pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
     check_runnable(arch)?;
-    Err("run is not wired yet".to_string())
+    let elf = build_elf(arch, panic)?;
+    let root = repository_root(&SystemRunner)?;
+    let log = log_path(&root, arch);
+    let found = run_one(
+        "qemu-system-riscv64",
+        &qemu_args(&elf),
+        marker(panic),
+        DEADLINE,
+        &log,
+    );
+    let text = std::fs::read_to_string(&log).unwrap_or_default();
+    outcome(found, &text)?;
+    println!("{}: marker `{}` seen", arch.name(), marker(panic));
+    Ok(())
 }
 
 /// Parses what follows `build` or `run`: `--arch <a>` once, and for `run` `--panic` at most once.
@@ -339,5 +403,89 @@ mod tests {
                 .unwrap_err()
                 .contains("#114")
         );
+    }
+
+    #[test]
+    fn qemu_args_are_common_then_the_virt_flags_and_nothing_else() {
+        // Mutation: a flag dropped or reordered, COMMON edited, `-smp` or `-bios` missing.
+        let got = super::qemu_args(std::path::Path::new("/t/k.elf"));
+        let mut want: Vec<String> = crate::qemu::COMMON
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        want.extend(
+            [
+                "-M", "virt", "-smp", "1", "-bios", "default", "-kernel", "/t/k.elf",
+            ]
+            .map(String::from),
+        );
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    fn qemu_args_exclude_devices_and_host_access() {
+        // Mutation: any excluded flag added; a second `-m`.
+        let got = super::qemu_args(std::path::Path::new("/t/k.elf"));
+        for bad in [
+            "-drive", "-device", "-accel", "-serial", "-gdb", "-s", "-netdev", "-net", "-virtfs",
+            "-fsdev", "-display",
+        ] {
+            assert!(!got.iter().any(|a| a == bad), "{bad} present in {got:?}");
+        }
+        assert_eq!(got.iter().filter(|a| *a == "-m").count(), 1);
+    }
+
+    #[test]
+    fn marker_depends_on_panic() {
+        // Mutation: the two strings swapped, or the same for both.
+        assert_eq!(super::marker(false), "riscv64 booted");
+        assert_eq!(super::marker(true), "panicked at crates/kernel-image/src/");
+    }
+
+    #[test]
+    fn deadline_is_twenty_seconds() {
+        // Mutation: another value (spec 020 R7).
+        assert_eq!(super::DEADLINE, std::time::Duration::from_secs(20));
+    }
+
+    #[test]
+    fn log_path_is_under_target_run() {
+        // Mutation: written outside `target/`, or named by the triple.
+        assert_eq!(
+            super::log_path(std::path::Path::new("/r"), Arch::Riscv64),
+            std::path::PathBuf::from("/r/target/run/riscv64.log")
+        );
+    }
+
+    #[test]
+    fn outcome_marker_seen_is_success() {
+        // Mutation: success turned into an error.
+        assert_eq!(super::outcome(Ok(true), "whatever"), Ok(()));
+    }
+
+    #[test]
+    fn outcome_timeout_carries_the_last_ten_lines_escaped() {
+        // Mutation: all lines kept, fewer than ten, the first ten kept, no escaping, or no
+        // mention of the deadline.
+        let log = (1..=12).fold(String::new(), |acc, i| acc + &format!("line{i}\x1b\n"));
+        let err = super::outcome(Ok(false), &log).unwrap_err();
+        assert!(!err.contains("line2\\"), "{err}");
+        assert!(err.contains("line3"), "{err}");
+        assert!(err.contains("line12"), "{err}");
+        assert!(err.contains("\\u{1b}"), "{err}");
+        assert!(!err.contains('\x1b'), "{err}");
+        assert!(err.contains("20"), "{err}");
+    }
+
+    #[test]
+    fn outcome_runner_error_passes_through() {
+        // Mutation: the error replaced by a generic message, or turned into success.
+        let err =
+            super::outcome(Err("cannot start `qemu-system-riscv64`: x".into()), "").unwrap_err();
+        assert!(
+            err.contains("cannot start `qemu-system-riscv64`: x"),
+            "{err}"
+        );
+        assert!(err.contains("brew install qemu"), "{err}");
     }
 }

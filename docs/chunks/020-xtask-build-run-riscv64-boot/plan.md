@@ -58,7 +58,7 @@ Choices the spec leaves to implementation:
 
 ### Step 5: `run` starts QEMU under the limits (R5, R6, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs`, `xtask/src/qemu.rs` only to make an item `pub(crate)`
 - **Test first:** `qemu_args(elf)` equals exactly `COMMON` then `["-M","virt","-smp","1","-bios","default","-kernel",<elf>]`, and a test asserts no `-drive`, `-device`, `-accel`, `-serial`, `-gdb`, `-s`, `-netdev`, `-net`, `-virtfs`, `-fsdev`, `-display` and a single `-m`; `marker(panic)` returns the two strings of the plan's Approach; `DEADLINE` is 20 s; `log_path(root, arch)` is `<root>/target/run/riscv64.log`. A runner test with a stand-in program (a shell loop printing without stopping, finite) shows `run_one` returns false at the deadline: only if no such test exists in `qemu.rs` for `run_one` (xtask-3); the existing ones cover it, so cite them instead of adding one. The exit-code mapping (`Ok(true)` is 0, `Ok(false)` is an error carrying the last 10 log lines, escaped) is a pure function with three tests.
 - **Change:** `image::run` builds (step 4), creates `target/run/`, calls `run_one` with `qemu-system-riscv64` (the `doctor` helper that finds the binary, if there is one; otherwise `PATH`) and the marker, then prints the result. Missing QEMU gives the install hint style of the other commands. **It does not run QEMU in any test.**
@@ -110,3 +110,4 @@ Choices the spec leaves to implementation:
 - Step 2: clippy pedantic needed `# Errors` docs, `writeln!`, and `#[allow(clippy::missing_panics_doc)]` on the two test modules; `lib.rs` gains `#[cfg(test)] extern crate std;`. The "prefix written" assertion in the 64-byte test is weak (checks only that something was written and matches the start).
 - Step 3: `Uart::new` is `unsafe` as planned, but `boot.rs` and `panic.rs` are not approved `unsafe` modules, so the one call sits in `entry::uart()` (approved module); `Default` dropped. `llvm-readelf` is absent from `llvm-tools`; `llvm-readobj --elf-output-style=GNU` from the sysroot is used instead.
 - Step 4: the escape helper in `spike/compile.rs` escapes newlines too, so `image.rs` has its own `escape_control` (keeps `\n` and `\t`); the root comes from `doctor::repository_root`. `build_elf(arch)` has no `panic` parameter yet: step 5 adds it for `run --panic`.
+- Step 5: `build_elf` gained a `panic` parameter; `qemu.rs` needed no change (`run_one_in` already creates the log directory); the binary is found on `PATH` (no `doctor` helper exists).
