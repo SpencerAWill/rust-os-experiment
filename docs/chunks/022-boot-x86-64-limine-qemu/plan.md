@@ -20,7 +20,7 @@ Host-testable xtask work first (table row, staging, arguments, `fetch-limine`), 
 
 ### Step 2: `fetch-limine` (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/limine.rs` (new), `xtask/src/main.rs`, `xtask/src/refs.rs` (only to make `place`, `curl_args` and the digest helper reachable, no copying)
 - **Test first:** unit tests with a fake downloader (as `refs` does): a download with the wrong digest fails and the file is deleted; a right one extracts only `BOOTX64.EFI` into a fresh empty directory (use a tiny `tar` fixture built in the test); a missing member is an error; the command parses (`fetch-limine`, rejects flags); a test that `build`, `run`, `test` and `ci` code paths never reference `limine::fetch` (grep-style test over the dispatch, or structural: only `Command::FetchLimine` calls it). Constant `LIMINE_SHA256 = "d799cc87cf633ee25911a6c521b57700c01046443e5bc63e7e58fd84f21f2d4f"`, URL `https://github.com/Limine-Bootloader/Limine/releases/download/v12.11.2/limine-binary.tar.gz`. Expected failure: no module.
 - **Change:** as spec §4.1. Extraction runs host `tar` with the member path found by listing (`tar -tzf`), never extracting other members; the member path is not assumed (spec §10).

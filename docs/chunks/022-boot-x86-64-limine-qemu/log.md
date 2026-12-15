@@ -88,3 +88,6 @@ lines = 0
 - 2026-12-15 decision (builder) marker width follows the address (18 characters with `0x` above `u32::MAX`, else 10); `run_facts` keeps its `Option` under `#[expect(clippy::unnecessary_wraps)]` since all three rows exist now.
 - 2026-12-15 surprise `crates/kernel-image/link/x86_64.ld` placeholder (`. = 0xffffffff80200000;` only) created so the load-address test passes; step 3 replaces it.
 - 2026-12-15 lesson? `wait_for_marker` (qemu.rs) was not changed: whether it matches at a line end (xtask-14) is unverified here and matters for firmware output; check in step 4.
+- 2026-12-15 done step 2 (`fetch-limine`, builder): `xtask/src/limine.rs` (`fetch(dir, url, sha, download)` with `refs::place`, `curl_args`, now `pub(crate) digest_of`); member path found by `tar -tzf`, exactly one file named `BOOTX64.EFI`, extracted alone with `tar -xzf -C extract -- <member>` into a fresh dir, refused if not a regular file; no download run. 15 new tests; `cargo xtask test` and `ci --quick` exit 0.
+- 2026-12-15 decision (builder) `limine.rs` has its own 10-line `escape` (same as `image::escape_control`) because image.rs was outside the step's files; merge later if wanted.
+- 2026-12-15 lesson? a "no other code path calls X" grep test must cut the source at `#[cfg(test)]\nmod tests`, not the first `#[cfg(test)]` (main.rs has an earlier one on `repo_root`).

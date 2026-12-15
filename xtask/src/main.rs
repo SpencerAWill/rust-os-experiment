@@ -14,6 +14,7 @@ mod deny_tests;
 mod doctor;
 mod guard_push;
 mod image;
+mod limine;
 mod metrics;
 mod qemu;
 mod refs;
@@ -44,6 +45,7 @@ enum Command {
     CheckDocs,
     CheckUnsafe,
     Doctor,
+    FetchLimine,
     Refs {
         fetch: bool,
     },
@@ -164,7 +166,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, doctor, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -191,6 +193,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
         "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
         "doctor" => only(&[]).map(|()| Command::Doctor),
+        "fetch-limine" => only(&[]).map(|()| Command::FetchLimine),
         "refs" => only(&["--fetch"]).map(|()| Command::Refs {
             fetch: has("--fetch"),
         }),
@@ -412,6 +415,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckDocs => check_docs::run(),
         Command::CheckUnsafe => check_unsafe::run(),
         Command::Doctor => doctor::run(),
+        Command::FetchLimine => limine::run(),
         Command::Refs { fetch } => refs::run(*fetch),
         Command::Metrics { fetch } => metrics::run(*fetch),
         Command::Tokens {
@@ -565,6 +569,51 @@ mod tests {
     fn doctor_takes_no_flags() {
         assert_eq!(parse(&["doctor"]), Ok(Command::Doctor));
         assert!(parse(&["doctor", "--x"]).is_err());
+    }
+
+    #[test]
+    fn fetch_limine_takes_no_flags() {
+        assert_eq!(parse(&["fetch-limine"]), Ok(Command::FetchLimine));
+        assert!(parse(&["fetch-limine", "--force"]).is_err());
+        assert!(parse(&["fetch-limine", "--fetch"]).is_err());
+    }
+
+    /// R4: the network command is reached only through its own subcommand. `ci` runs no such
+    /// step, and the only `limine::` call in the non-test source of the command code is the
+    /// `Command::FetchLimine` arm.
+    #[test]
+    fn no_other_command_reaches_fetch_limine() {
+        assert!(!ci_steps(true).contains(&Command::FetchLimine));
+        assert!(!ci_steps(false).contains(&Command::FetchLimine));
+        for arch in targets::Arch::ALL {
+            for command in [
+                parse(&["build", "--arch", arch.name()]),
+                parse(&["run", "--arch", arch.name()]),
+                parse(&["run", "--arch", arch.name(), "--panic"]),
+            ] {
+                assert_ne!(command, Ok(Command::FetchLimine));
+            }
+        }
+        for (name, source) in [
+            ("main.rs", include_str!("main.rs")),
+            ("image.rs", include_str!("image.rs")),
+            ("cmd.rs", include_str!("cmd.rs")),
+            ("qemu.rs", include_str!("qemu.rs")),
+            ("doctor.rs", include_str!("doctor.rs")),
+            ("targets.rs", include_str!("targets.rs")),
+        ] {
+            let production = source.split("#[cfg(test)]\nmod tests").next().unwrap();
+            let calls: Vec<&str> = production
+                .lines()
+                .filter(|l| l.contains("limine::"))
+                .collect();
+            if name == "main.rs" {
+                assert_eq!(calls.len(), 1, "{calls:?}");
+                assert!(calls[0].contains("Command::FetchLimine"), "{calls:?}");
+            } else {
+                assert!(calls.is_empty(), "{name}: {calls:?}");
+            }
+        }
     }
 
     #[test]
