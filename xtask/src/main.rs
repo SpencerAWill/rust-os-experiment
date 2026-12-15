@@ -578,9 +578,36 @@ mod tests {
         assert!(parse(&["fetch-limine", "--fetch"]).is_err());
     }
 
+    /// The one `limine` import `image.rs` may have: the pinned name and digest, no download.
+    const EXEMPT_IMPORT: &str = "use crate::limine::{ARCHIVE, LIMINE_SHA256};";
+
+    /// The lines of non-test source `name` that mention the `limine` module path at all, so a
+    /// brace import, a rename or `self as l` cannot slip past. Only `image.rs` may keep the one
+    /// exempt import line.
+    fn limine_mentions<'a>(name: &str, production: &'a str) -> Vec<&'a str> {
+        production
+            .lines()
+            .filter(|l| l.contains("limine::"))
+            .filter(|l| !(name == "image.rs" && l.trim() == EXEMPT_IMPORT))
+            .collect()
+    }
+
+    #[test]
+    fn the_limine_filter_catches_imports_and_exempts_only_the_one_line() {
+        // Mutation: the filter narrowed back to call sites, or the exemption widened.
+        let renamed = "use crate::limine::{ARCHIVE, LIMINE_SHA256, run as fetch_limine};";
+        let selfed = "use crate::limine::{self as l};";
+        for bad in [renamed, selfed, "    crate::limine::run()?;"] {
+            assert_eq!(limine_mentions("image.rs", bad), [bad], "{bad}");
+        }
+        let none: [&str; 0] = [];
+        assert_eq!(limine_mentions("image.rs", EXEMPT_IMPORT), none);
+        assert_eq!(limine_mentions("qemu.rs", EXEMPT_IMPORT), [EXEMPT_IMPORT]);
+    }
+
     /// R4: the network command is reached only through its own subcommand. `ci` runs no such
-    /// step, and the only call of `limine::run` or `limine::fetch` in the non-test source of the command code is the
-    /// `Command::FetchLimine` arm.
+    /// step, and no non-test source of the command code mentions `limine::` except the
+    /// `Command::FetchLimine` arm in `main.rs` and the one exempt import in `image.rs`.
     #[test]
     fn no_other_command_reaches_fetch_limine() {
         assert!(!ci_steps(true).contains(&Command::FetchLimine));
@@ -603,10 +630,7 @@ mod tests {
             ("targets.rs", include_str!("targets.rs")),
         ] {
             let production = source.split("#[cfg(test)]\nmod tests").next().unwrap();
-            let calls: Vec<&str> = production
-                .lines()
-                .filter(|l| l.contains("limine::run") || l.contains("limine::fetch"))
-                .collect();
+            let calls = limine_mentions(name, production);
             if name == "main.rs" {
                 assert_eq!(calls.len(), 1, "{calls:?}");
                 assert!(calls[0].contains("Command::FetchLimine"), "{calls:?}");

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use crate::doctor::{SystemRunner, find_firmware, repository_root};
 // The pinned archive's name and digest only: this file never calls the download (a guard test
-// in `main.rs` greps it).
+// in `main.rs` allows exactly this one line).
 use crate::limine::{ARCHIVE, LIMINE_SHA256};
 use crate::qemu::{COMMON, run_one};
 use crate::spike::compile::{elf_from_messages, is_removed};
@@ -209,6 +209,11 @@ fn limine_binary(root: &Path) -> PathBuf {
 /// The pinned Limine binary, or the instruction to fetch it (`run` never uses the network). The
 /// archive `fetch-limine` verified must be beside it and still have the pinned digest.
 fn require_limine(root: &Path) -> Result<PathBuf, String> {
+    require_limine_pinned(root, LIMINE_SHA256)
+}
+
+/// `require_limine` against an explicit digest, so a test can use an archive of its own.
+fn require_limine_pinned(root: &Path, sha256: &str) -> Result<PathBuf, String> {
     let path = limine_binary(root);
     let archive = path.with_file_name(ARCHIVE);
     let hint = "run `! cargo xtask fetch-limine` (it needs the network, so it runs outside the \
@@ -218,11 +223,11 @@ fn require_limine(root: &Path) -> Result<PathBuf, String> {
         return Err(format!("{} is missing; {hint}", shown(&path)));
     }
     match crate::refs::digest_of(&archive) {
-        Ok(d) if d == LIMINE_SHA256 => Ok(path),
+        Ok(d) if d == sha256 => Ok(path),
         Ok(d) => Err(format!(
             "{} has digest {d}, not the pinned {}; {hint}",
             shown(&archive),
-            LIMINE_SHA256
+            sha256
         )),
         Err(_) => Err(format!(
             "{} is missing or unreadable; {hint}",
@@ -889,6 +894,30 @@ mod tests {
         let err = super::require_limine(&root).unwrap_err();
         assert!(err.contains("`! cargo xtask fetch-limine`"), "{err}");
         assert!(err.contains(crate::limine::LIMINE_SHA256), "{err}");
+    }
+
+    #[test]
+    fn a_present_binary_with_a_matching_archive_is_accepted() {
+        // Mutation: the success path returning Err, or the wrong path.
+        let root = crate::qemu::tests::temp("ok-limine");
+        let dir = root.join("target/limine");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("BOOTX64.EFI"), b"x").unwrap();
+        let archive = dir.join(crate::limine::ARCHIVE);
+        std::fs::write(&archive, b"a release").unwrap();
+        let digest = crate::refs::digest_of(&archive).unwrap();
+        assert_eq!(
+            super::require_limine_pinned(&root, &digest),
+            Ok(dir.join("BOOTX64.EFI"))
+        );
+        assert!(super::require_limine_pinned(&root, "0".repeat(64).as_str()).is_err());
+    }
+
+    #[test]
+    fn the_marker_format_is_the_kernel_banner_format() {
+        // Lesson xtask-15. Mutation: either side's format changed alone.
+        let banner = include_str!("../../crates/kernel/src/report.rs");
+        assert!(banner.contains("image at {image_start:#010x}"));
     }
 
     #[test]
