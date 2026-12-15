@@ -394,6 +394,102 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
   Ranks, largest first (`sort -k<col>nr | awk '{print NR, $1}'`, pasted side by side): metrics' definition 014, 016, 012, 017, 019, 013, 018, 020, 022, 021, 011, 015, 023; total with cache reads 014, 012, 016, 017, 013, 018, 019, 022, 020, 021, 015, 023, 011; main with cache reads 014, 017, 019, 013, 022, 023, 020, 015, 012, 021, 018, 016, 011. With 013 from `tokens 013` instead of its block (main 556083, cache read 20533794) its places are unchanged (total with cache reads 63295946, between 017 and 018; main 21089877, between 019 and 022).
 - 2026-12-15 done step 5 written: docs/research/workflow-measurement/c-tokens-and-size.md (C.1 to C.6) and its README row; C.1, C.3 and C.4 rows checked by a shell script against the step 1 and step 5 RESULT entries (0 mismatches); 010 and 024 tokens reported as not recorded, 013 from `tokens 013`; wall-clock only as `metrics`' work+review (C.5).
 - 2026-12-15 lesson? `cargo xtask tokens 010` could fill 010's tokens as `tokens 013` filled 013's (its session logs exist, step 2 found 121 requests), but it was not run; a chunk whose Metrics block lacks token tables could get them from `tokens` at measurement time when its logs remain.
+- 2026-12-15 done RESULT fix tokens 010: `cargo xtask tokens 010` at HEAD 2547e3ed082aa124d86fed65f9cadcd38a23647c (`git rev-parse HEAD`, tree clean), exit 0; run twice, same tables both times. Output (stdout and stderr; the blank lines between tables left out; no path or log text in it, checked by `grep -c -E '/Users/|\.jsonl'` printing 0):
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+         Running `target/debug/xtask tokens 010`
+    [tokens."builder"."claude-sonnet-5-5"]
+    input = 196
+    output = 89122
+    cache_read = 5302992
+    cache_create = 418890
+    [tokens."lessons-researcher"."claude-haiku-5-5"]
+    input = 12
+    output = 3555
+    cache_read = 60288
+    cache_create = 22904
+    [tokens."main"."claude-sonnet-5-5"]
+    input = 294
+    output = 64652
+    cache_read = 11009837
+    cache_create = 318553
+    [tokens."review-code"."claude-opus-5-5"]
+    input = 110
+    output = 59733
+    cache_read = 2884206
+    cache_create = 234981
+    [tokens."review-docs"."claude-sonnet-5-5"]
+    input = 58
+    output = 16066
+    cache_read = 525671
+    cache_create = 126515
+    [tokens."review-security"."claude-opus-5-5"]
+    input = 62
+    output = 20229
+    cache_read = 706184
+    cache_create = 111764
+    [tokens."review-spec"."claude-sonnet-5-5"]
+    input = 38
+    output = 17186
+    cache_read = 419498
+    cache_create = 126704
+    [tokens."spec-reader"."claude-opus-5-5"]
+    input = 20
+    output = 4998
+    cache_read = 246169
+    cache_create = 37441
+    totals are a snapshot of the logs when this ran; sessions still open can add more
+  Summed with `metrics`' definition (`awk -f sum.awk` over the output: per table input + output + cache_create, role `main` against the rest; cache reads apart): `tok_main=383499 tok_agents=1290584 total=1674083 main_share=23% cr_main=11009837 cr_agents=10145008 incl_cr=22828928 cr_share=92.7% main_incl_cr=11393336`. This supersedes the step 5 statement that `tokens 010` was not run; 010's Metrics block still has no token tables.
+- 2026-12-15 done RESULT fix token figures with 010: same HEAD 2547e3ed082aa124d86fed65f9cadcd38a23647c. `head.tsv` = the 13 rows of "RESULT step 5 headline totals" and "RESULT step 5 cache-read-inclusive ordering" (013: tokens from `tokens 013`, cache-read columns from its block, as before) plus 010 from "RESULT fix tokens 010"; columns chunk, Kind, tok-main, tok-agents, changed lines, total with cache reads, main with cache reads. `awk -F'	' -f head2.awk head.tsv` (per chunk total, main share, tokens per line; per group n, median (mean of the middle pair when n is even), min, max, mean, sum), then `sort -k<col>nr` for the ranks, exit 0:
+    010 build total=1674083 main_share=23% tok_per_line=863.4
+    011 build total=1220139 main_share=28% tok_per_line=800.1
+    012 research total=4303039 main_share=18% tok_per_line=2529.7
+    013 research total=2793223 main_share=20% tok_per_line=1603.5
+    014 research total=13872304 main_share=18% tok_per_line=3497.8
+    015 build total=1101930 main_share=40% tok_per_line=188.6
+    016 research total=4463832 main_share=14% tok_per_line=3503.8
+    017 research total=3516756 main_share=21% tok_per_line=1835.5
+    018 research total=2336043 main_share=23% tok_per_line=1771.1
+    019 build total=3324925 main_share=25% tok_per_line=982.3
+    020 build total=2127207 main_share=27% tok_per_line=1299.5
+    021 build total=1934484 main_share=37% tok_per_line=2223.5
+    022 build total=2067052 main_share=32% tok_per_line=995.7
+    023 build total=1094373 main_share=49% tok_per_line=2669.2
+    build total n=8 median=1804283.5 min=1094373.0 max=3324925.0 mean=1818024.1 sum=14544193
+    kernel total n=5 median=2067052.0 min=1094373.0 max=3324925.0 mean=2109608.2 sum=10548041
+    research total n=6 median=3909897.5 min=2336043.0 max=13872304.0 mean=5214199.5 sum=31285197
+    research total wo 014 n=5 median=3516756.0 min=2336043.0 max=4463832.0 mean=3482578.6 sum=17412893
+    build tok_per_line n=8 median=989.0 min=188.6 max=2669.2 mean=1252.8 sum=10022
+    build incl_cr n=8 median=25780231.0 min=19016414.0 max=49148847.0 mean=28329897.5 sum=226639180
+    research incl_cr n=6 median=73523928.0 min=54165747.0 max=250336371.0 mean=100553022.8 sum=603318137
+    build main_sum=4476457 agents_sum=10067736 agents_share=69.2%
+    research main_sum=5654346 agents_sum=25630851 agents_share=81.9%
+    all 14 total=45829390
+    ranks, metrics' definition: 014 016 012 017 019 013 018 020 022 021 010 011 015 023
+    ranks, total with cache reads: 014 012 016 017 013 018 019 022 020 021 015 010 023 011
+    ranks, main with cache reads: 014 017 019 013 022 023 020 015 012 021 018 016 011 010
+  C.4 sums (`awk` adding 010 to the step 5 13-chunk sums): `metrics`' definition 45816497 (blocks, 010 from its `tokens` run), with cache reads 829957317, cache reads main 268421191 agents 515719629, share 94.5%. Ratios (`awk`): research over build median, `metrics`' definition 3909897.5 / 1804283.5 = 2.17; with cache reads 73523928 / 25780231 = 2.85.
+- 2026-12-15 done RESULT fix estimated review batches: same HEAD 2547e3ed082aa124d86fed65f9cadcd38a23647c. The workflow's round is a batch, one fresh reviewer per kind per round (`docs/workflow.md` line 107; `.claude/skills/chunk/stages/5-review.md` step 5), while `metrics`' `rounds` column sums the `[rounds]` values over the kinds present (`xtask/src/metrics.rs` lines 112 to 117) and the template counts per kind (`docs/chunks/_template/log.md` line 11, "summed over all rounds of that reviewer kind"); so the column counts reviewer runs. Estimate: batches = the highest per-kind count in `[rounds]`, `trial_replay` left out (a trial replay is run per changed skill trial, not once per round: 011 records 5 replays against at most 2 for any reviewer kind) and reported apart. `sed -n 289,302p` of this log (the "RESULT step 4 per reviewer kind" output) > `kinds.txt`, then `awk -f batches.awk kinds.txt | sort` (runs = sum over reviewer kinds without `trial_replay`; 016 skipped because its kinds are absent; group stats as in `summ.awk`), exit 0:
+    010 build runs=13 batches=4 trial_replay=0
+    011 build runs=7 batches=2 trial_replay=5
+    012 research runs=15 batches=3 trial_replay=0
+    013 research runs=14 batches=3 trial_replay=0
+    014 research runs=37 batches=11 trial_replay=0
+    015 build runs=8 batches=3 trial_replay=0
+    016 research runs=- batches=- trial_replay=0
+    017 research runs=13 batches=3 trial_replay=0
+    018 research runs=7 batches=3 trial_replay=0
+    019 build runs=12 batches=3 trial_replay=0
+    020 build runs=12 batches=3 trial_replay=0
+    021 build runs=10 batches=4 trial_replay=0
+    022 build runs=12 batches=6 trial_replay=0
+    023 build runs=8 batches=3 trial_replay=0
+    build n=8 median=3 min=2 max=6 mean=3.5
+    kernel n=5 median=3 min=3 max=6 mean=3.8
+    research n=5 median=3 min=3 max=11 mean=4.6
+    research_wo_014 n=4 median=3 min=3 max=3 mean=3.0
+  Cross-check against the rounds each log numbers: `git show a0218571d59724ccb91525eaef8aa47db1b84b6c:<log> | grep -o -i -E 'rounds? ?-?[0-9]+( to [0-9]+)?' | grep -o -E '[0-9]+' | sort -n | tail -1` per chunk: 010 4, 011 2, 012 3, 013 3, 014 11, 015 3, 016 6, 017 3, 018 3, 019 3, 020 3, 021 4, 022 6, 023 3. Equal to the estimate for all 13 chunks that have one. 016's 6 comes from "no round 6 by choice"; its log records rounds 1 to 5 (rounds 2 to 4 at three heads, round 5 at 4fb30a2), so 5 batches, not estimated from its block. 022's 6 is real batches: its log says "review rounds 3 to 6 (code only ...)", batches of one kind. The highest number a log mentions is not a defined count (a prose phrase such as "no round 6" breaks it), so it is a cross-check, not a source. `runs` above leaves `trial_replay` out, so 011's 7 is `metrics`' 12 less its 5 trial replays; every other chunk's `runs` equals `metrics`' `rounds`. 016, read in its own log at HEAD (`grep -n` for its round lines): line 118 round 1 at 64fe13c (review-spec, review-docs, review-sources, review-conditional), line 123 rounds 2 to 4 at three heads, line 125 round 5 (review-docs, review-conditional), line 127 "Only the review rounds this log records are certain: round 1 (spec, docs, sources, conditional), round 4 (all four), round 5 (docs, conditional)". So 016 ran 5 batches and at least 10 reviewer runs (4 + 4 + 2), plus rounds 2 and 3 whose kinds are not recorded.
+- 2026-12-15 lesson? `metrics` labels a sum of per-kind reviewer runs "rounds" while the workflow's round is a batch (one fresh reviewer per kind), so "12 rounds" reads as twelve batches when it is about three or four; candidate follow-up: rename the column (reviewer runs) or add a batches column (the highest per-kind count, or a recorded `[batches]` key). An `xtask` change, out of scope for this chunk (spec §2 non-goals).
+- 2026-12-15 done correction (maintainer's finding): parts A, B, C and the README call `metrics`' `rounds` reviewer runs and B gains an estimated-batches column and row; 010's tokens added from `tokens 010` and every C figure that excluded it recomputed (build n = 8). Changed rows script-checked against the "RESULT fix" and step 4/5 entries: 111 checks, 0 mismatches once tokens per line are read as `head.awk` prints them (truncated: 020 1299.5 is logged as 1299). Staged; typos clean; `cargo xtask check-docs` 0 problems; privacy grep prints nothing. Spec §4.1 still says "014: 37 rounds" and §4.3 "tokens are recorded for 011 to 023" (spec not edited).
 
 ## Metrics
 

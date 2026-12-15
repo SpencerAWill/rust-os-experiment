@@ -9,7 +9,7 @@ Status: Draft (2026-12-15). Being written in chunk 024 ([#135](https://github.co
 | File | Part | What it covers |
 |---|---|---|
 | [`a-sample-and-method.md`](a-sample-and-method.md) | A (A.1 to A.5) | The 14 chunks by declared Kind, the sources and commands, what each source failed to record, how the outliers 014 and 016 are handled, and the sample's limits |
-| [`b-reviews-and-findings.md`](b-reviews-and-findings.md) | B (B.1 to B.6) | Review rounds and findings by severity per chunk and per reviewer kind, `lesson_covered`, the simplify pass, summaries by Kind, and whether findings unique to one reviewer kind can be derived |
+| [`b-reviews-and-findings.md`](b-reviews-and-findings.md) | B (B.1 to B.6) | Reviewer runs, estimated review batches and findings by severity per chunk and per reviewer kind, `lesson_covered`, the simplify pass, summaries by Kind, and whether findings unique to one reviewer kind can be derived |
 | [`c-tokens-and-size.md`](c-tokens-and-size.md) | C (C.1 to C.6) | Tokens per role and per chunk, the headline metric, changed lines against the issue's Size, the ordering with cache reads included, wall-clock where recorded |
 | `d-context-and-waits.md` (written in a later step) | D | Main-session context growth and what it implies for the two pauses; the maintainer's waiting time |
 | `e-ci-time-and-escapes.md` (written in a later step) | E | `cargo xtask ci` wall time in total and per step; escapes counted to date |

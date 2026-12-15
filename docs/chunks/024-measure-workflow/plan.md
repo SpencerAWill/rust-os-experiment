@@ -115,3 +115,4 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 ## 5. Deviations
 
 - Step 1: `cargo xtask metrics --fetch` could not fetch PR heads (the sandbox proxy refuses github.com). The maintainer fetched `refs/pull/*/head` outside the sandbox and `metrics` was re-run offline (log addendum); that table is the source for stage times and waits, so step 3's session-log fallback is only for chunks still showing `-` (014, 016, and the pause columns of 013).
+- Steps 4 and 5, corrected after the maintainer's question: `metrics`' "rounds" column is a sum of per-kind reviewer runs, not review batches. Parts A to C now say "reviewer runs" and add an estimated-batches column (highest per-kind count, `trial_replay` left out). `cargo xtask tokens 010` was run (spec §4.1 allows it), so build n is 8. The accepted spec still says "014: 37 rounds" and "tokens recorded for 011 to 023"; it is left as written and the note's wording governs.
