@@ -80,7 +80,7 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 - **019-R6** `cargo xtask deny` MUST run both invocations of §4.4 with `--locked` and MUST fail when `kernel` is a dependency of a crate other than `hw` and `kernel-image`, or `hw` of one other than `kernel-image`.
 - **019-R7** `cargo xtask deny` MUST fail when a workspace member is not listed in `deny-core.toml`, and when a core crate depends on an external crate not listed there, and MUST pass with the four crates listed.
 - **019-R8** The chunk MUST run the four items of ADR 0011's unverified list ([E.4](../../research/external-crates/e-fit.md#e4-what-111-must-do) item 4, [E.7](../../research/external-crates/e-fit.md#e7-unverified-in-this-part)) and record each result in `log.md` with the commit it ran on. If the second file's shape fails on this tree, or a `wrappers` ban does not fail a wrong edge on this virtual root (ADR 0010 decision 3's unverified point), the chunk MUST stop and ask: a fallback is a check the spec does not name.
-- **019-R10** `clippy.toml` MUST set `check-private-items = true` *(maintainer)*, so that a private `unsafe fn` without a `# Safety` section fails `cargo xtask clippy` in `hw` and `kernel-image`.
+- **019-R10** `crates/clippy.toml` MUST set `check-private-items = true` and repeat the root file's two `allow-*-in-tests` lines *(maintainer; amended 2026-12-14, was the root `clippy.toml`)*, so that a private `unsafe fn` without a `# Safety` section fails `cargo xtask clippy` in `hw` and `kernel-image`. The root `clippy.toml` MUST NOT set it: the option is global to the file, and in the root it also turns on the pedantic `missing_errors_doc` and `missing_panics_doc` for every private and test function, 441 errors, nearly all in `xtask` (measured in step 4).
 - **019-R9** `check-docs` MUST require a README in `crates` and in each crate directory. The documents of §6 "Documentation" MUST be updated, and no document may still describe the layout as undecided.
 
 ## 6. Cross-cutting concerns
@@ -95,7 +95,7 @@ A `const` table in `xtask` gives, for each core crate, whether it is a `no_main`
 - **Testing level:** host unit tests for `xtask` (each check has a test where the mistake is made and the check fails, xtask-6); `deny` tests on scratch copies; builds for the three triples. No QEMU.
 - **Performance:** n/a. One extra clippy run per triple adds CI time; the log records it.
 - **Documentation:** `crates/README.md` and four crate READMEs; `xtask/README.md` (the `check-unsafe` row, the table, the `deny` change); `docs/README.md` and `CONTRIBUTING.md` for the new check; `CHANGELOG.md`; an annotation on ADR 0006 decisions 2, 3 and 15 (the inheritance check chosen; `check-private-items` set; the first item built) and on ADR 0010's open table (disk layout and table place settled), found by `git grep` over all text files (docs-5, docs-8).
-- **Policy changes:** a new CI-enforced check, `check-unsafe`; `check-docs` requires READMEs for `crates/**`; `cargo xtask deny` runs `--locked` and a second file; `clippy.toml` sets `check-private-items`, which settles ADR 0006 decision 3's open point. Each is named here, so they are not a stop-and-ask.
+- **Policy changes:** a new CI-enforced check, `check-unsafe`; `check-docs` requires READMEs for `crates/**`; `cargo xtask deny` runs `--locked` and a second file; `crates/clippy.toml` sets `check-private-items`, which settles ADR 0006 decision 3's open point. Each is named here, so they are not a stop-and-ask.
 
 ## 7. Alternatives considered
 

@@ -35,6 +35,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 surprise the first per-triple run failed on `doc_markdown` in `hw`'s x86_64 and aarch64 modules: the host run never compiles cfg-gated modules. Fixed the doc lines (plan Deviations).
 - 2026-12-14 lesson? code cfg-gated by target is not linted by the host run; only a per-triple clippy run lints it.
 
+- 2026-12-14 surprise step 4: `check-private-items = true` in the root `clippy.toml` also enables `missing_errors_doc` and `missing_panics_doc` on private and test functions: `cargo xtask clippy` failed with 441 errors (80 `# Errors`, 361 `# Panics`), nearly all in `xtask`; none in `abi`, `kernel`, `hw`. The scratch experiment itself worked (gap passes; option makes `missing_safety_doc` fail at `crates/hw/src/x86_64.rs:4:1`: "unsafe function's docs are missing a `# Safety` section"; the section makes it pass).
+- 2026-12-14 decision maintainer: scope the option to `crates/` (`crates/clippy.toml`, repeating the two `allow-*-in-tests` lines), over allowing the two lints in `xtask`, documenting 441 items, or dropping R10. Spec R10 and §6 amended; plan step 4 and Deviations updated.
+- 2026-12-14 lesson? `check-private-items` is global to a clippy.toml, so it is not limited to `missing_safety_doc`: try an option on the whole tree before specifying it.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

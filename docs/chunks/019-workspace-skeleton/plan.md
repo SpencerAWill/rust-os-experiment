@@ -48,9 +48,9 @@ Choices the spec leaves to implementation:
 ### Step 4: `check-private-items` (R10)
 
 - [ ] **Who:** builder
-- **Files:** `clippy.toml`
-- **Test first:** on a scratch copy in `$TMPDIR`, add to `crates/hw/src/x86_64.rs` a private `unsafe fn f() {}` with no `# Safety` section; with the current `clippy.toml`, `cargo clippy -p hw --target x86_64-unknown-none` passes (the gap, to be reported); then set the option and see `missing_safety_doc` fail; add the section and see it pass. Paste the error text in the report (spikes-5).
-- **Change:** `check-private-items = true` in `clippy.toml`.
+- **Files:** `crates/clippy.toml` (new)
+- **Test first:** (the root-file attempt is recorded in `log.md`: 441 errors) on a scratch copy in `$TMPDIR`, add to `crates/hw/src/x86_64.rs` a private `unsafe fn f() {}` with no `# Safety` section; with no `crates/clippy.toml`, `cargo clippy -p hw --target x86_64-unknown-none` passes (the gap, to be reported); then add `crates/clippy.toml` with the option and see `missing_safety_doc` fail; add the section and see it pass. Paste the error text in the report (spikes-5).
+- **Change:** `crates/clippy.toml` with `check-private-items = true` and the root file's two `allow-*-in-tests` lines (clippy reads the closest file, not a merge). The root `clippy.toml` is unchanged (spec R10 as amended). Confirm `xtask` still lints clean and that the file is the one read for `crates/hw` (the scratch result shows it).
 - **Verify:** `cargo xtask clippy` exit 0 in the real tree; the scratch results above.
 - **Commit:** `feat: require # Safety on private unsafe functions too (#111)`
 
@@ -128,3 +128,4 @@ Choices the spec leaves to implementation:
 
 - **Step 2:** `_start` is `pub(crate) extern "C"`, not `pub` as spec §4.2 says: `pub` trips `unreachable_pub` inside the private `entry` module. The symbol is `no_mangle` either way, so behaviour is the same; the spec's wording is a visibility detail, not a requirement (R1 to R3 do not name it).
 - **Step 3:** also edits `crates/hw/src/x86_64.rs` and `aarch64.rs` (doc comment: `` `x86_64` ``, `` `AArch64` ``), not in the step's file list: the first per-triple run found `clippy::doc_markdown` errors the host run never compiled, and the verify command could not pass otherwise.
+- **Step 4:** the option goes in `crates/clippy.toml`, not the root file, and spec R10 is amended: in the root it fails `xtask` with 441 `missing_errors_doc` and `missing_panics_doc` errors. Maintainer's choice of the four offered options.
