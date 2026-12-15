@@ -358,7 +358,7 @@ mod tests {
     #[test]
     fn runnable_exactly_when_the_table_has_run_facts() {
         // Mutation: `check_runnable` decided apart from `run_facts`, or a None arm without its issue.
-        for a in [Arch::X86_64, Arch::Aarch64, Arch::Riscv64] {
+        for a in Arch::ALL {
             assert_eq!(
                 super::check_runnable(a).is_ok(),
                 a.run_facts().is_some(),
@@ -372,7 +372,7 @@ mod tests {
     #[test]
     fn arch_names_and_triples_match_the_table() {
         // Mutation: a triple not in TRIPLES, or `from_name` and `name` disagreeing.
-        for arch in [Arch::X86_64, Arch::Aarch64, Arch::Riscv64] {
+        for arch in Arch::ALL {
             assert_eq!(Arch::from_name(arch.name()), Some(arch));
             assert!(crate::targets::TRIPLES.contains(&arch.triple()));
         }
@@ -505,17 +505,20 @@ mod tests {
             &Arch::Riscv64.run_facts().unwrap(),
             std::path::Path::new("/t/k.elf"),
         );
+        let want = common_then(&[
+            "-M", "virt", "-smp", "1", "-bios", "default", "-kernel", "/t/k.elf",
+        ]);
+        assert_eq!(got, want);
+    }
+
+    /// `COMMON` followed by `tail`.
+    fn common_then(tail: &[&str]) -> Vec<String> {
         let mut want: Vec<String> = crate::qemu::COMMON
             .iter()
             .map(ToString::to_string)
             .collect();
-        want.extend(
-            [
-                "-M", "virt", "-smp", "1", "-bios", "default", "-kernel", "/t/k.elf",
-            ]
-            .map(String::from),
-        );
-        assert_eq!(got, want);
+        want.extend(tail.iter().map(ToString::to_string));
+        want
     }
 
     #[test]
@@ -526,23 +529,16 @@ mod tests {
             &Arch::Aarch64.run_facts().unwrap(),
             std::path::Path::new("/t/k.elf"),
         );
-        let mut want: Vec<String> = crate::qemu::COMMON
-            .iter()
-            .map(ToString::to_string)
-            .collect();
-        want.extend(
-            [
-                "-M",
-                "virt,gic-version=3",
-                "-cpu",
-                "cortex-a72",
-                "-smp",
-                "1",
-                "-kernel",
-                "/t/k.elf",
-            ]
-            .map(String::from),
-        );
+        let want = common_then(&[
+            "-M",
+            "virt,gic-version=3",
+            "-cpu",
+            "cortex-a72",
+            "-smp",
+            "1",
+            "-kernel",
+            "/t/k.elf",
+        ]);
         assert_eq!(got, want);
         assert!(!got.iter().any(|a| a == "-bios"), "{got:?}");
     }
@@ -552,7 +548,7 @@ mod tests {
         // Mutation: any excluded flag added, or a second `-m`, for any runnable architecture
         // (a check run only for riscv64 would miss aarch64).
         let mut checked = 0;
-        for arch in [Arch::X86_64, Arch::Aarch64, Arch::Riscv64] {
+        for arch in Arch::ALL {
             let Some(facts) = arch.run_facts() else {
                 continue;
             };
@@ -586,7 +582,7 @@ mod tests {
         // address is the first `. = 0x...;` line of the script.
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut checked = 0;
-        for arch in [Arch::X86_64, Arch::Aarch64, Arch::Riscv64] {
+        for arch in Arch::ALL {
             let Some(facts) = arch.run_facts() else {
                 continue;
             };

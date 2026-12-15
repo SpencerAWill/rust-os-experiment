@@ -38,6 +38,9 @@ pub(crate) enum Arch {
 }
 
 impl Arch {
+    /// Every architecture, in table order.
+    pub(crate) const ALL: [Arch; 3] = [Arch::X86_64, Arch::Aarch64, Arch::Riscv64];
+
     /// The name used on the command line.
     pub(crate) fn name(self) -> &'static str {
         match self {
@@ -82,9 +85,7 @@ impl Arch {
 
     /// The architecture called `name` on the command line, matched exactly.
     pub(crate) fn from_name(name: &str) -> Option<Arch> {
-        [Arch::X86_64, Arch::Aarch64, Arch::Riscv64]
-            .into_iter()
-            .find(|a| a.name() == name)
+        Arch::ALL.into_iter().find(|a| a.name() == name)
     }
 }
 
