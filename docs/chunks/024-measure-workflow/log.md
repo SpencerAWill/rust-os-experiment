@@ -168,6 +168,59 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 surprise every chunk's main context reached 156606 to 166807 at its peak and auto-compaction fired near 167k to 173k (`preTokens`) in 11 of 14 chunks, 014 ten times; the pauses keep a fresh session at about 50k to 60k, so a session gains roughly 100k before it compacts.
 - 2026-12-15 lesson? `tokens` sums cache reads but cannot show context at a point in time; a `cargo xtask context <NNN>` (per-request context and compaction count by `gitBranch`) would make R6-style evidence one command instead of four ad hoc programs.
 - 2026-12-15 done step 2 checked: only log.md changed; privacy grep matches only lines 122 and 132, which name the log directory pattern; typos clean; 013's context sum reproduces `tokens`' main figures exactly.
+- 2026-12-15 done RESULT step 1 addendum, metrics offline with PR heads local: the maintainer ran `git fetch origin 'refs/pull/*/head:refs/pull/*/head'` outside the sandbox, then `cargo xtask metrics` (offline) at HEAD 9d4bb34 (`git rev-parse HEAD`), exit 0. This replaces the stage-time and wait columns of the first step 1 table; rounds, findings and tokens are unchanged. Still `-`: 014 (no spec, plan, work, close-out times), 016 (status line names no PR), 013 and 024 as shown. 013's plan-pause column is 26m and its work+review 1h57m while work and review are `-`.
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+         Running `target/debug/xtask metrics`
+    chunk                             rounds  blocker  should_fix  nit  lessons  simplify  tok-main  tok-agents  spec  plan   work  review  compound  close-out  work+review  plan-pause  go-ahead
+    000-foundations                        -        -           -    -        -         -         -           -     -     -      -       -         -          -            -           -         -
+    001-dev-environment*                  11        -           -    -        -         0         -           -     -     -      -       -         -          -            -           -         -
+    002-process-sync*                     10        -           -    -        -         -         -           -     -     -      -       -         -          -            -           -         -
+    003-host-safety*                      19        -           -    -        -         -         -           -     -     -      -       -         -          -            -           -         -
+    004-spike-runner*                      8        -           -    -        -         -         -           -     -     -      -       -         -          -            -           -         -
+    005-goals-hardware-baseline*           7        0          13   20        -         0         -           -     -     -      -       -         -          -            -           -         -
+    006-chunk-sequence-numbers             -        -           -    -        -         -         -           -     -    0m      -       -        0m         0m          53m          1m        1m
+    007-lesson-recurs-becomes-check        -        -           -    -        -         -         -           -    9m    0m     9m     17m        1m         0m          27m          2m        1m
+    008-replayable-skill-trials            -        -           -    -        -         -         -           -    6m    0m    43m     14m        2m         1m          57m          2m        1m
+    009-privilege-model                    -        -           -    -        -         -         -           -   44m    0m      -       -        0m         1m        1h03m         10m       11m
+    010-xtask-metrics-table               13        0          19   25       11        12         -           -    5m    0m     8m     40m        0m         1m          48m          2m        4m
+    011-token-usage-by-role               12        0           4   12        3        34    342454      877685    6m    0m    22m      7m        0m         1m          29m         17m        4m
+    012-boot-path-toolchain               15        -           -    -        -        21    793272     3509767    9m    0m    46m   3h22m        0m         1m        4h09m          5m       16m
+    013-test-strategy-unsafe-policy        -        -           -    -        -         -         -           -   22m    0m      -       -        8m         1m        1h57m         26m        7m
+    014-exokernel-interface               37        4          93  144       45        16   2443740    11428564     -     -      -  14h55m        4m          -            -           -         -
+    015-split-research-notes               8        0           4    9        5         0    435385      666545    8m    0m      -       -        0m         1m          20m          4m       11m
+    016-shim-placement                     0        -           -    -        -         0    609531     3854301     -     -      -       -         -          -            -           -         -
+    017-crate-workspace-layout            13        0          17   31        9         0    724227     2792529    5m    0m      -       -        1m         1m        1h26m          2m        8m
+    018-kernel-external-crates             7        1          15   19        5         0    527493     1808550    9m    0m      -       -        1m         1m          58m          8m        1m
+    019-workspace-skeleton                12        7          24   21        6        13    843111     2481814    8m    1m    21m   5h02m        0m         1m        5h24m          0m        1m
+    020-xtask-build-run-riscv64-boot      12        0          15   40        9        29    574613     1552594    8m    0m    14m     36m        0m         1m          51m          2m        1m
+    021-boot-aarch64-qemu-serial          10        1           9   27       10        59    706354     1228130    6m    1m  7h16m     19m        1m         2m        7h36m          1m        4m
+    022-boot-x86-64-limine-qemu           12        0           9   25        5        22    658951     1408101    8m    2m    17m     27m        0m         3m          45m          6m       20m
+    023-headless-boot-tests-ci             8        0           3   15        1         0    532090      562283    7m    0m      -       -        0m         0m        5h46m          2m       41m
+    024-measure-workflow                   0        0           0    0        0         0         -           -    6m    0m      -       -         -          -            -          4m         -
+    
+    notes:
+      000-foundations: no `## Metrics` heading
+      001-dev-environment: no findings table for: spec
+      002-process-sync: no findings table for: spec
+      003-host-safety: no findings table for: code, conditional, docs, spec
+      004-spike-runner: no findings table for: conditional, spec
+      006-chunk-sequence-numbers: no `## Metrics` heading
+      007-lesson-recurs-becomes-check: no `## Metrics` heading
+      008-replayable-skill-trials: no `## Metrics` heading
+      009-privilege-model: no `## Metrics` heading
+      012-boot-path-toolchain: no findings table for: code, conditional, docs, security, sources, spec
+      013-test-strategy-unsafe-policy: no `## Metrics` heading
+      016-shim-placement: no findings table for: conditional, docs, sources, spec
+      016-shim-placement: the status line names no PR and is not Living
+    
+    `-`: not recorded or not found, never estimated. `*`: counts reconstructed (backfilled).
+    Times are differences of commit committer dates.
+    work+review runs from the plan commit to the commit before the lessons commit.
+    The plan pause (plan commit to the first step commit) is part of work, not extra time.
+    The spec-approval wait is inside spec; the pause before review is inside review.
+    go-ahead runs from the close-out commit to the merge on origin/main.
+    tok-main and tok-agents are input + output + cache create tokens; cache reads are in the block only.
+    
 
 ## Metrics
 

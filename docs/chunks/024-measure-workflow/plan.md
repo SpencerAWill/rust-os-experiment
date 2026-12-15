@@ -114,4 +114,4 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ## 5. Deviations
 
-- Step 1: `cargo xtask metrics --fetch` could not fetch PR heads (the sandbox proxy refuses github.com), so the logged table is the offline one: stage-time and wait columns are `-` for 010 to 023. Step 3's waits fall back to session-log timestamps, as the spec allows.
+- Step 1: `cargo xtask metrics --fetch` could not fetch PR heads (the sandbox proxy refuses github.com). The maintainer fetched `refs/pull/*/head` outside the sandbox and `metrics` was re-run offline (log addendum); that table is the source for stage times and waits, so step 3's session-log fallback is only for chunks still showing `-` (014, 016, and the pause columns of 013).
