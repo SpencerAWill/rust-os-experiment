@@ -47,6 +47,31 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done step 7: ADR 0005 annotated (decision 6: no FP or SIMD instruction in the image, run-time still unproven; decision 7: `-kernel` places by `p_paddr`, `e_entry` as written, the `e_entry` question for Limine stays open for x86_64; the Consequences bullet), `crates/kernel-image/README.md` says aarch64 boots; `check-docs` 0 problems, `typos` clean (a readobj column name reworded). `git grep '#113' xtask/README.md crates` prints nothing.
 - 2026-12-15 done all seven plan steps ticked; full `cargo xtask ci` exits 0 on the commit that reworded the log line; the spec's Done-when list is ticked, each item against the log entries above.
 
+- 2026-12-15 done simplify (builder, 59 diff lines, `d1de1ca`): `Arch::ALL` and the test helper `common_then`; one red check re-run through the helper (aarch64 `-cpu` changed to `cortex-a53`: `aarch64_qemu_args_are_common_then_virt_cortex_a72_and_nothing_else` failed, restored). The restore kept an old mtime, so `target/` held a test binary built from the mutated file until the code reviewer found it; `touch`ed and `cargo xtask ci --quick` re-run: exit 0, 535 passed.
+- 2026-12-15 decision review round 1 (five reviewers, no trial applies: the diff touches no skill and no trial's `**Reads:**`). Triage: code blocker (the decision 7 `e_entry` claim) fixed; spec S1 to S3, conditional x0 should-fix, ADR "MMU off", the log's commit gaps and the docs nits fixed; security should-fix (the runner caps neither log file nor channel) is a follow-up issue, not this chunk (the same candidate as the step 5 `lesson?`), to be agreed at the merge go-ahead; the `VBAR_EL1` nit needs no change.
+- 2026-12-15 surprise the step 6 conclusion "starts at `e_entry` as written" was wrong: QEMU's `include/hw/elf_ops.h` (master, read from a copy fetched by the code reviewer; not the installed 11.1.3) moves `e_entry` by LMA minus VMA when `translate_fn` is NULL (`hw/arm/boot.c` passes NULL), the segment is executable, its VMA != LMA and `e_entry` lies in it. Link (a) therefore probably entered at `0x40200000` too, and its silence is the same vtable failure as (b)'s. What the runs show: the segment is placed by `p_paddr` (the trace of (b)). Whether `e_entry` is used as written is not determined by them; ADR 0005's annotation is corrected to say so. This supersedes the "Conclusion for aarch64" entry above.
+- 2026-12-15 lesson? a two-arm loader experiment whose arms can fail for the same later reason cannot tell the hypotheses apart: trace every arm, or read the loader's source, before recording which one holds.
+- 2026-12-15 surprise the entry state was not read back: only EL1 is observed (the stub parks unless `CurrentEL` is EL1 and the banner printed). The MMU state is presumed (the image runs at physical addresses, no page tables) and `x0` is not read at all: for an ELF under `-kernel` QEMU probably boots bare metal and `x0` is 0, with the device tree at `0x4000_0000` (from memory of QEMU's docs, unverified). The spec §4.2 and §6 sentences "`x0` = device tree" are therefore a stated assumption, not an observation; recorded in the plan's Deviations; the stub's header comment is reworded. Nothing dereferences `x0`.
+- 2026-12-15 lesson? a boot-register claim counts as checked by observation only if the boot prints or asserts the register; for aarch64 `-kernel` it also depends on whether the file is an ELF (bare metal) or an Image (Linux protocol).
+- 2026-12-15 done R6 command, literal (replaces the prose of the R6 entry above; run on `d1de1ca`, a debug build with `cargo xtask build --arch aarch64`, no `boot-panic`; `OD` is the `llvm-objdump` in `~/.rustup/toolchains/<toolchain>/lib/rustlib/<host>/bin/`): `$OD -d --no-show-raw-insn target/aarch64-unknown-none-softfloat/debug/kernel-image | awk -f fpsimd.awk` with `fpsimd.awk` being
+  ```awk
+# Reads `llvm-objdump -d --no-show-raw-insn` text; counts instruction lines and FP/SIMD hits.
+BEGIN { regs = "[bhsdqv]"; num = "(" "[0-9]|[12][0-9]|3[01]" ")"; reg = "(^|[^a-z0-9_])" regs num "([^0-9]|$)" }
+/^[ \t]*[0-9a-f]+:[ \t]/ {
+  line = $0
+  sub(/^[ \t]*[0-9a-f]+:[ \t]*/, "", line)   # strip "addr:"
+  sub(/\/\/.*$/, "", line)                  # strip comments
+  gsub(/<[^>]*>/, "", line)                 # strip <symbol> labels
+  n++
+  split(line, w, /[ \t]+/)
+  if (w[1] ~ /^f/ || line ~ reg) { count++; print "HIT: " $0 }
+}
+END { printf "instructions=%d count=%d\n", n, count+0 }
+  ```
+  Self-test (six lines: `fmov d0, x1`, `ldr q0, [x1]`, `eor v0.16b, v1.16b, v2.16b`, `str s31, [sp, #8]`, `mov x0, x1`, `ldr x0, [sp, #8] // d1 here`): `instructions=6 count=4`. On the image: `instructions=2516 count=0`, the same as the first run on `fe534b1`.
+- 2026-12-15 done the layout entry above (`llvm-readobj -lhS`) was read from the build without `boot-panic`, at `fe534b1` (file size `0x3200`, memory size `0x7200`); the step 3 numbers (`0x3288`, `0x7290`) were with `boot-panic`. The boots ran on `fe534b1` and `cd89344`; `d1de1ca` changed only `xtask` (`Arch::ALL`, `from_name`, tests), no kernel-image or hw code, and the full `cargo xtask ci` is re-run on the final code commit (step 6 of stage 5).
+- 2026-12-15 done R5's read-back and R8's host test: R5 is met by review plus the EL1 observation above; R8's host test is the failing-writer test in `crates/kernel/src/report.rs` (the "writer that always fails" helper), which the panic path's `try_for_each` relies on.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
