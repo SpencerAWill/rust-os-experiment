@@ -2,7 +2,7 @@
 
 Status: Living (2026-12-14). The table of crates admitted into core and guest crates under [ADR 0011](adr/0011-external-crate-dependencies.md); the rule, the admission criteria and the checks are the ADR's, the evidence behind it is [the external-crates note](research/external-crates/README.md).
 
-A chunk that admits a crate adds, in the same pull request, its row here, its `[workspace.dependencies]` entry, the member's `workspace = true` line and its entry in the allowlist file (the second `deny.toml`, [ADR 0011](adr/0011-external-crate-dependencies.md) decision 4). A crate's transitive crates each get a row. A bump of a version changes its row, its allow entry and `Cargo.lock` together.
+A chunk that admits a crate adds, in the same pull request, its row here, its `[workspace.dependencies]` entry, the member's `workspace = true` line and its entry in the allowlist file (`deny-core.toml`, [ADR 0011](adr/0011-external-crate-dependencies.md) decision 4). A crate's transitive crates each get a row. A bump of a version changes its row, its allow entry and `Cargo.lock` together.
 
 ## Columns
 

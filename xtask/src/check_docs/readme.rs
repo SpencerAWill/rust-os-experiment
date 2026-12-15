@@ -245,7 +245,8 @@ mod tests {
             ),
             "{problems:#?}"
         );
-        assert_eq!(problems.len(), 10, "{problems:#?}");
+        // One problem per required README: the fixture holds none, and `xtask`'s is the one named above.
+        assert_eq!(problems.len(), REQUIRED_READMES.len(), "{problems:#?}");
     }
 
     #[test]

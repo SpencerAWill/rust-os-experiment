@@ -6,14 +6,18 @@
 
 mod check_docs;
 mod check_settings;
+mod check_unsafe;
 mod check_workflows;
 mod cmd;
+#[cfg(test)]
+mod deny_tests;
 mod doctor;
 mod guard_push;
 mod metrics;
 mod qemu;
 mod refs;
 mod spike;
+mod targets;
 mod tokens;
 
 use std::process::ExitCode;
@@ -37,6 +41,7 @@ enum Command {
     CheckWorkflows,
     CheckSettings,
     CheckDocs,
+    CheckUnsafe,
     Doctor,
     Refs {
         fetch: bool,
@@ -151,7 +156,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, doctor, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check)"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, doctor, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check)"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -176,6 +181,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-workflows" => only(&[]).map(|()| Command::CheckWorkflows),
         "check-settings" => only(&[]).map(|()| Command::CheckSettings),
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
+        "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
         "doctor" => only(&[]).map(|()| Command::Doctor),
         "refs" => only(&["--fetch"]).map(|()| Command::Refs {
             fetch: has("--fetch"),
@@ -193,22 +199,95 @@ fn parse(args: &[&str]) -> Result<Command, String> {
     }
 }
 
-fn run_tests(release: bool, include_ignored: bool) -> Result<(), String> {
-    require_tool("cargo-nextest", "cargo install --locked cargo-nextest")?;
-    let mut args = vec!["nextest", "run", "--workspace", "--all-features"];
+/// The repository root: the parent of this crate's directory (for the tests, which run from a
+/// built copy).
+#[cfg(test)]
+fn repo_root() -> Result<std::path::PathBuf, String> {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map(std::path::Path::to_path_buf)
+        .ok_or_else(|| "cannot find the repository root".to_string())
+}
+
+/// The `cargo deny` runs of `cargo xtask deny` at the repository `root`: the root file over
+/// everything, then the core allowlist file over the bans only. Both use `--locked`, so a stale
+/// lockfile fails, and both name the manifest and the config by absolute path, so the current
+/// directory does not change what is checked.
+fn deny_invocations(root: &std::path::Path) -> Vec<Vec<String>> {
+    let path = |name: &str| root.join(name).display().to_string();
+    let to_strings =
+        |args: &[&str]| -> Vec<String> { args.iter().map(ToString::to_string).collect() };
+    let manifest = path("Cargo.toml");
+    vec![
+        to_strings(&[
+            "deny",
+            "--locked",
+            "--manifest-path",
+            &manifest,
+            "--config",
+            &path("deny.toml"),
+            "check",
+        ]),
+        to_strings(&[
+            "deny",
+            "--locked",
+            "--manifest-path",
+            &manifest,
+            "--config",
+            &path("deny-core.toml"),
+            "check",
+            "bans",
+        ]),
+    ]
+}
+
+/// The host clippy run: everything but the `no_main` crates.
+fn host_clippy_args() -> Vec<String> {
+    let mut args: Vec<String> = ["clippy", "--workspace", "--all-targets", "--all-features"]
+        .map(String::from)
+        .into();
+    args.extend(targets::host_excludes(targets::CORE_CRATES));
+    args.extend(["--", "-D", "warnings"].map(String::from));
+    args
+}
+
+/// The host nextest run: everything but the `no_main` crates.
+fn host_nextest_args(release: bool, include_ignored: bool) -> Vec<String> {
+    let mut args: Vec<String> = ["nextest", "run", "--workspace", "--all-features"]
+        .map(String::from)
+        .into();
     if release {
-        args.push("--release");
+        args.push("--release".to_string());
     }
     if include_ignored {
-        args.extend(["--run-ignored", "all"]);
+        args.extend(["--run-ignored", "all"].map(String::from));
     }
-    run("cargo", &args, &[])?;
+    args.extend(targets::host_excludes(targets::CORE_CRATES));
+    args
+}
+
+/// The host doctest run: everything but the `no_main` crates.
+fn host_doctest_args() -> Vec<String> {
+    let mut args: Vec<String> = ["test", "--doc", "--workspace", "--all-features"]
+        .map(String::from)
+        .into();
+    args.extend(targets::host_excludes(targets::CORE_CRATES));
+    args
+}
+
+fn as_strs(args: &[String]) -> Vec<&str> {
+    args.iter().map(String::as_str).collect()
+}
+
+fn run_tests(release: bool, include_ignored: bool) -> Result<(), String> {
+    require_tool("cargo-nextest", "cargo install --locked cargo-nextest")?;
+    run(
+        "cargo",
+        &as_strs(&host_nextest_args(release, include_ignored)),
+        &[],
+    )?;
     if workspace_has_library()? {
-        run(
-            "cargo",
-            &["test", "--doc", "--workspace", "--all-features"],
-            &[],
-        )
+        run("cargo", &as_strs(&host_doctest_args()), &[])
     } else {
         // `cargo test --doc` fails outright on a workspace with no library target.
         println!("no library targets yet: skipping doctests");
@@ -265,6 +344,7 @@ fn ci_steps(quick: bool) -> Vec<Command> {
             Command::CheckWorkflows,
             Command::CheckSettings,
             Command::CheckDocs,
+            Command::CheckUnsafe,
             Command::Typos,
             Command::Deny,
             Command::Spike(SpikeCommand::Check),
@@ -282,19 +362,15 @@ fn execute(command: &Command) -> Result<(), String> {
             }
             run("cargo", &args, &[])
         }
-        Command::Clippy => run(
-            "cargo",
-            &[
-                "clippy",
-                "--workspace",
-                "--all-targets",
-                "--all-features",
-                "--",
-                "-D",
-                "warnings",
-            ],
-            &[],
-        ),
+        Command::Clippy => {
+            run("cargo", &as_strs(&host_clippy_args()), &[])?;
+            for (triple, triple_args) in targets::triple_clippy_args(targets::CORE_CRATES) {
+                println!("clippy for {triple}");
+                let triple_args: Vec<&str> = triple_args.iter().map(String::as_str).collect();
+                run("cargo", &triple_args, &[])?;
+            }
+            Ok(())
+        }
         Command::Test {
             release,
             include_ignored,
@@ -306,7 +382,10 @@ fn execute(command: &Command) -> Result<(), String> {
         ),
         Command::Deny => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
-            run("cargo", &["deny", "check"], &[])
+            for args in deny_invocations(&check_docs::repository_root()?) {
+                run("cargo", &as_strs(&args), &[])?;
+            }
+            Ok(())
         }
         Command::Typos => {
             require_tool("typos", "cargo install --locked typos-cli")?;
@@ -315,6 +394,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckWorkflows => check_workflows::run(),
         Command::CheckSettings => check_settings::run(),
         Command::CheckDocs => check_docs::run(),
+        Command::CheckUnsafe => check_unsafe::run(),
         Command::Doctor => doctor::run(),
         Command::Refs { fetch } => refs::run(*fetch),
         Command::Metrics { fetch } => metrics::run(*fetch),
@@ -356,11 +436,67 @@ mod tests {
     use super::*;
 
     #[test]
+    fn deny_runs_two_locked_invocations() {
+        // xtask-1: the manifest and the config are absolute, so the current directory is moot.
+        let root = std::path::Path::new("/r");
+        assert_eq!(
+            deny_invocations(root),
+            vec![
+                vec![
+                    "deny",
+                    "--locked",
+                    "--manifest-path",
+                    "/r/Cargo.toml",
+                    "--config",
+                    "/r/deny.toml",
+                    "check"
+                ],
+                vec![
+                    "deny",
+                    "--locked",
+                    "--manifest-path",
+                    "/r/Cargo.toml",
+                    "--config",
+                    "/r/deny-core.toml",
+                    "check",
+                    "bans"
+                ],
+            ]
+        );
+    }
+
+    #[test]
+    fn host_runs_exclude_the_no_main_crate() {
+        // xtask-6. Mutation: dropping the excludes from any one of the three.
+        let has = |args: &[String]| {
+            args.windows(2)
+                .any(|w| w == ["--exclude".to_string(), "kernel-image".to_string()])
+        };
+        assert!(has(&host_clippy_args()));
+        assert!(has(&host_nextest_args(false, false)));
+        assert!(has(&host_nextest_args(true, true)));
+        assert!(has(&host_doctest_args()));
+        assert!(host_nextest_args(true, true).contains(&"--release".to_string()));
+        assert!(host_nextest_args(true, true).contains(&"all".to_string()));
+        assert_eq!(
+            host_clippy_args().last().map(String::as_str),
+            Some("warnings")
+        );
+    }
+
+    #[test]
+    fn repository_root_is_the_repository_root() {
+        assert_eq!(check_docs::repository_root().unwrap(), repo_root().unwrap());
+    }
+
+    #[test]
     fn parses_known_commands() {
         assert_eq!(parse(&["fmt", "--check"]), Ok(Command::Fmt { check: true }));
         assert_eq!(parse(&["ci", "--quick"]), Ok(Command::Ci { quick: true }));
         assert_eq!(parse(&["check-docs"]), Ok(Command::CheckDocs));
         assert_eq!(parse(&["check-settings"]), Ok(Command::CheckSettings));
+        assert_eq!(parse(&["check-unsafe"]), Ok(Command::CheckUnsafe));
+        assert!(parse(&["check-unsafe", "--x"]).is_err());
         assert!(parse(&["check-settings", "--x"]).is_err());
         assert_eq!(parse(&["guard-push"]), Ok(Command::GuardPush));
         assert!(parse(&["test", "--bogus"]).is_err());
@@ -507,10 +643,19 @@ mod tests {
             Command::CheckWorkflows,
             Command::CheckSettings,
             Command::CheckDocs,
+            Command::CheckUnsafe,
             Command::Typos,
             Command::Deny,
             Command::Spike(SpikeCommand::Check),
         ]);
         assert_eq!(ci_steps(false), full);
+    }
+
+    #[test]
+    fn check_unsafe_follows_check_docs_in_the_full_run_only() {
+        let full = ci_steps(false);
+        let docs = full.iter().position(|c| *c == Command::CheckDocs).unwrap();
+        assert_eq!(full.get(docs + 1), Some(&Command::CheckUnsafe));
+        assert!(!ci_steps(true).contains(&Command::CheckUnsafe));
     }
 }

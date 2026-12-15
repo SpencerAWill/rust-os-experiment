@@ -1,0 +1,15 @@
+# crates/hw/
+
+Status: Living (2026-12-14). Hardware access: one module per architecture, and a safe module for host tests.
+
+## When this applies
+
+- You add architecture-specific code, or code that needs `unsafe`.
+
+## Contents
+
+- `README.md`: this file.
+- `Cargo.toml`: the package; depends on `abi` and `kernel`.
+- `src/`: `lib.rs` has `#![no_std]` and the three `deny` attributes (`unsafe_code`, `unsafe_op_in_unsafe_fn`, `clippy::missing_safety_doc`). The allowed modules, each `#[allow(unsafe_code)]` and gated on `target_os = "none"` and its architecture, are `x86_64`, `aarch64` and `riscv64`. `host` is safe and exists only off `target_os = "none"`, for tests.
+
+Every `unsafe` block needs a `SAFETY` comment ([ADR 0006](../../docs/adr/0006-test-strategy-and-unsafe-policy.md)). The approved list of modules is in `xtask/src/check_unsafe.rs`; `cargo xtask check-unsafe` fails on any other `unsafe_code` attribute. Only `kernel-image` may depend on this crate. See [ADR 0010](../../docs/adr/0010-crate-and-workspace-layout.md) decision 1 and [`crates/README.md`](../README.md).

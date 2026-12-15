@@ -61,8 +61,8 @@ Cheap now, since no crate exists and nothing depends on a name: any name here, t
 
 | Item | Named place |
 |---|---|
-| Where the crates sit on disk, and `check-docs` requiring a README for each new directory | M2's first chunk |
-| Where the crate-to-triple table lives (`[package.metadata]` read by `xtask`, or a table in `xtask`) | M2's tooling chunk, which reads it |
+| Where the crates sit on disk, and `check-docs` requiring a README for each new directory | M2's first chunk *(settled 2026-12-14 by [chunk 019](../chunks/019-workspace-skeleton/spec.md): `crates/<name>/`, each with a README that `check-docs` requires)* |
+| Where the crate-to-triple table lives (`[package.metadata]` read by `xtask`, or a table in `xtask`) | M2's tooling chunk, which reads it *(settled 2026-12-14 by [chunk 019](../chunks/019-workspace-skeleton/spec.md): a table in `xtask/src/targets.rs`)* |
 | `kernel-image` as one crate or per architecture | M2's boot chunks, once the link layout per architecture (ADR 0005 decision 7) is written |
 | When `hw`'s modules for one architecture become a crate (decision 4 decides modules now) | the chunk whose architecture's code grows large ([G.5](../research/crate-layout/g-fit-and-m2.md#g5-rules-for-adding-a-crate) rule 1) |
 | Where the walk of Limine's responses lives: each is a graph of pointers (response, array of entry pointers, entries; a module's data, path and string) that needs `unsafe` to follow outside `kernel` ([B.3](../research/crate-layout/b-units.md#b3-the-crates-one-row-each)): `kernel-image`'s `entry`, or a named allowed module of `hw` | M2's x86_64 boot chunk ([G.7](../research/crate-layout/g-fit-and-m2.md#g7-open-questions-for-adr-0010)) |

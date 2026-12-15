@@ -17,6 +17,7 @@ The other commands are in [xtask/README.md](xtask/README.md).
 
 - Formatting, clippy with warnings denied, docs without warnings, `cargo deny`, typos.
 - `check-workflows`: actions pinned to commit hashes, read-only tokens, no `pull_request_target`.
+- `check-unsafe`: `unsafe_code` only in the approved modules, each crate's root attributes ([crates/README.md](crates/README.md)).
 - `check-settings`: the sandbox and deny rules in `.claude/settings.json` stay; relax them only through its allowlists, with a reason.
 - `check-docs`: a README in each listed directory, relative links resolve, lesson and rule formats, skill trials ([.claude/README.md](.claude/README.md#skill-trials)), this file under 80 lines.
 - No code copied from other projects, and no code reused from AI conversations used as research ([ADR 0001](docs/adr/0001-licence-and-originality.md)).

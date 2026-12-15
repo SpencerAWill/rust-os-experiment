@@ -1,0 +1,16 @@
+// Zed tasks: run from the command palette with `task: spawn`.
+// The commands are the ones in xtask/README.md; CI runs the same ones.
+[
+  { "label": "xtask ci --quick (fmt, clippy, tests)", "command": "cargo", "args": ["xtask", "ci", "--quick"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" },
+  { "label": "xtask ci (everything CI gates on)", "command": "cargo", "args": ["xtask", "ci"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" },
+  { "label": "xtask fmt", "command": "cargo", "args": ["xtask", "fmt"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" },
+  { "label": "xtask clippy (host + each triple)", "command": "cargo", "args": ["xtask", "clippy"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" },
+  { "label": "xtask test", "command": "cargo", "args": ["xtask", "test"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" },
+  { "label": "xtask doc", "command": "cargo", "args": ["xtask", "doc"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" },
+  { "label": "xtask deny", "command": "cargo", "args": ["xtask", "deny"], "cwd": "$ZED_WORKTREE_ROOT" },
+  { "label": "xtask check-unsafe", "command": "cargo", "args": ["xtask", "check-unsafe"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" },
+  { "label": "xtask check-docs", "command": "cargo", "args": ["xtask", "check-docs"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" },
+  { "label": "xtask typos", "command": "cargo", "args": ["xtask", "typos"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" },
+  { "label": "xtask doctor (tools, firmware, QEMU smoke boots)", "command": "cargo", "args": ["xtask", "doctor"], "cwd": "$ZED_WORKTREE_ROOT" },
+  { "label": "test current package", "command": "cargo", "args": ["nextest", "run", "-p", "$ZED_CUSTOM_RUST_PACKAGE"], "cwd": "$ZED_WORKTREE_ROOT", "save": "all" }
+]
