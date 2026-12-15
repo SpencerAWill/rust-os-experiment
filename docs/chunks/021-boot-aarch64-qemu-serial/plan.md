@@ -29,7 +29,7 @@ Choices the spec leaves to implementation:
 
 ### Step 2: the PL011 in `hw::aarch64` (R7, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/aarch64.rs`, `crates/hw/README.md`
 - **Test first:** `cargo clippy -p hw --target aarch64-unknown-none-softfloat --all-features` with a throwaway call of `hw::aarch64::Uart` in `kernel-image`'s aarch64 path fails to resolve it; record that, remove the call. (MMIO is not host-tested; the bounded wait is `poll_until`'s, tested in `kernel`.)
 - **Change:** as §1; every `unsafe` carries `SAFETY`; `Uart::new`'s `# Safety` names the `virt` machine contract.
@@ -100,4 +100,4 @@ Choices the spec leaves to implementation:
 
 ## 5. Deviations
 
-None yet.
+- Step 2: the PL011 registers are accessed as 32-bit volatile (`UARTFR` read as `u32`, `UARTDR` written as `u32::from(byte)`), not a byte write as §1 says: the `virt` PL011 registers are 32-bit and the low byte of `UARTDR` is the data.

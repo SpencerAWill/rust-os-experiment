@@ -16,6 +16,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done lessons for the plan: no new paths beyond stage 1's list -> no added IDs.
 - 2026-12-15 done plan written: 7 steps; QEMU starts only in steps 5 and 6, each announced first.
 - 2026-12-15 done step 1: `entry::console()`, `ARCH` and `park()` added for riscv64; `boot.rs` and `panic.rs` use them; gate is riscv64 only until step 3. `ci --quick` and `check-unsafe` green, `git grep 'uart()'` empty (re-run by the main session).
+- 2026-12-15 done step 2 test-first: a throwaway `hw::aarch64::Uart::new()` in kernel-image failed with E0433 `cannot find Uart in aarch64` before the driver existed; removed.
+- 2026-12-15 done step 2: PL011 `Uart` and `wait_for_interrupt` in `hw::aarch64`, `crates/hw/README.md` updated; `cargo xtask clippy`, `check-unsafe` and `ci --quick` green (re-run by the main session).
+- 2026-12-15 decision PL011 registers are accessed as 32-bit volatile, matching the register width; recorded in the plan's Deviations.
 
 ## Metrics
 
