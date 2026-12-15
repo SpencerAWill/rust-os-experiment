@@ -6,6 +6,7 @@
 
 mod check_docs;
 mod check_settings;
+mod check_unsafe;
 mod check_workflows;
 mod cmd;
 mod doctor;

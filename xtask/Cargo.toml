@@ -16,3 +16,5 @@ pulldown-cmark = { version = "0.13", default-features = false }
 toml = "1.2.3"
 serde = { version = "1.0.229", features = ["derive"] }
 sha2 = "0.11.2"
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
+syn = { version = "3", default-features = false, features = ["full", "parsing", "visit"] }

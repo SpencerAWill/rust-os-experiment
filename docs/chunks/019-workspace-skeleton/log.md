@@ -42,6 +42,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 done step 4 (amended R10): `crates/clippy.toml` (`check-private-items` plus the two allow-in-tests lines). Evidence on a scratch copy: no file, a private `unsafe fn` passes (the gap); with the file `cargo clippy -p hw --target x86_64-unknown-none` fails, "error: unsafe function's docs are missing a `# Safety` section" at `crates/hw/src/x86_64.rs:4:1`; with the section it passes; `-p xtask` unaffected. Re-run by the main session in the real tree: same error, reverted; `cargo xtask clippy` exits 0.
 - 2026-12-14 lesson? after adding a `clippy.toml`, cargo's cache can print `Finished` without rechecking: touch the source file to force a recheck when testing a config change.
 
+- 2026-12-14 done step 5: `xtask/src/check_unsafe.rs`, 22 tests (stub-first: 20 failed, the two controls passed); real tree 0 problems; the loader gives the same tree from `xtask/`, `xtask/src` and `crates/hw/src`, and on a CRLF copy of the tree (builder's runs); the main session re-ran the 22 tests and `ci --quick`.
+- 2026-12-14 decision syn 3 and `load` via `cargo metadata`, in the plan's Deviations.
+- 2026-12-14 lesson? without `proc-macro2`'s `span-locations`, `syn` reports every line as 0, and a test that only checks "a problem exists" would not notice: assert exact line numbers.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
