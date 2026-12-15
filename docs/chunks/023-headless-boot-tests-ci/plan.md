@@ -49,7 +49,7 @@ The work is workflow configuration and evidence, so the main session does it; a 
 
 ### Step 5: timings and the §4.4 decision (R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md`; `.github/workflows/` only if the threshold trips (then stop: an amendment)
 - **Test first:** `gh run view <id> --json jobs --jq '.jobs[] | [.name, .startedAt, .completedAt]'` on the green run gives the times; if the check is missing the decision is unwritten.
 - **Change:** record each job's wall time, the install's share (from step timestamps), and the ratio of the slowest boot job to the slowest other job; write the decision.
