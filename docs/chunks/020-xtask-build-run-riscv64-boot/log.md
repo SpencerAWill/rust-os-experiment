@@ -14,6 +14,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-15 done grill cold read: 9 questions. Settled by the main session (calls): formatting in `kernel::report` so it is host-tested; link at VMA = LMA, a deliberate step beyond ADR 0005 d7 (annotated); `write_byte` bounded and fallible (R9); other architectures keep spin stubs, no console trait; `image_start()` via `unsafe extern` safe static in `entry`; `-smp 1` stays in `run`, not `COMMON`; env list gains `RUSTC` and `CARGO_ENCODED_RUSTFLAGS`; the SBI entry registers are unverified (the SBI spec v3.0 defines them only for HSM-started harts).
 - 2026-12-15 decision maintainer: the builder runs the QEMU boots, each announced first, after `ci --quick` passes (no extra wait); HS-mode/H-extension check deferred to a follow-up issue opened at close-out and cited in the ADR 0005 annotation.
+- 2026-12-15 decision spec approved by the maintainer; set `Accepted (2026-12-15)`.
+- 2026-12-15 done lessons for the plan: no new paths beyond stage 1's list (crates/kernel/**, crates/hw/**, docs/adr/0005 added; all fall under the matched files) -> no added IDs.
+- 2026-12-15 done plan written: 8 steps; QEMU starts only in steps 6 and 7, each announced first.
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
