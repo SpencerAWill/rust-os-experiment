@@ -15,7 +15,7 @@ Goals:
 
 - `lessons` prints the lessons whose file's `applies_to` matches any given path, using the glob matcher and lesson parser `check-docs` already has.
 - `trials` prints the trials to replay for a set of changed paths, by the rule stage 5 step 2 states.
-- The chunk skill and its stages call the commands, and nothing refers to `lessons-researcher` afterwards.
+- The chunk skill and its stages call the commands, and the main session picks the IDs that bear on the chunk from the printed candidates, and nothing refers to `lessons-researcher` afterwards.
 
 Non-goals:
 
@@ -41,6 +41,7 @@ Non-goals:
 
 ### 4.3 Documents
 
+- **Who selects IDs (maintainer's decision, 2026-12-15).** `lessons` prints candidates. The main session reads the summaries and logs, in stage 1's `lessons:` line and the plan's Lessons section, only the IDs that bear on the chunk or chore; those IDs go to the grill's `spec-reader`, the builders and the reviewers. Stages 1 and 3 and chore step 3 say so (replacing the topics input of the dispatch), and `docs/chunks/_template/plan.md` §4 keeps its followed or deviated marks for the selected IDs only.
 - `.claude/skills/chunk/SKILL.md` (chore step 3, and the chore `resume` paragraph, which passes its paths to `trials` explicitly because it diffs against `origin/main`), stages 1 and 3, and stage 5 steps 2 and 5 call `lessons` and `trials` in place of the dispatch and the prose rule. The agent file `.claude/agents/lessons-researcher.md` is deleted, its row leaves the roles table and its mentions leave `docs/workflow.md`, `docs/lessons/README.md` and `docs/chunks/_template/plan.md`.
 - `xtask/README.md` documents both commands. Historical chunk logs keep their `lessons-researcher` mentions.
 
