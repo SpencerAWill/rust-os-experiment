@@ -1,6 +1,6 @@
 # 025: xtask lessons and trial selection
 
-- **Status:** Draft (2026-12-15)
+- **Status:** Accepted (2026-12-15)
 - **Kind:** build · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #136
 - **Estimated size:** about 300 changed lines of Rust, excluding tests, and about 60 of Markdown
