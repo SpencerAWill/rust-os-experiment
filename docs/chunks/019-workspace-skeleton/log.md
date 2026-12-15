@@ -39,6 +39,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 decision maintainer: scope the option to `crates/` (`crates/clippy.toml`, repeating the two `allow-*-in-tests` lines), over allowing the two lints in `xtask`, documenting 441 items, or dropping R10. Spec R10 and §6 amended; plan step 4 and Deviations updated.
 - 2026-12-14 lesson? `check-private-items` is global to a clippy.toml, so it is not limited to `missing_safety_doc`: try an option on the whole tree before specifying it.
 
+- 2026-12-14 done step 4 (amended R10): `crates/clippy.toml` (`check-private-items` plus the two allow-in-tests lines). Evidence on a scratch copy: no file, a private `unsafe fn` passes (the gap); with the file `cargo clippy -p hw --target x86_64-unknown-none` fails, "error: unsafe function's docs are missing a `# Safety` section" at `crates/hw/src/x86_64.rs:4:1`; with the section it passes; `-p xtask` unaffected. Re-run by the main session in the real tree: same error, reverted; `cargo xtask clippy` exits 0.
+- 2026-12-14 lesson? after adding a `clippy.toml`, cargo's cache can print `Finished` without rechecking: touch the source file to force a recheck when testing a config change.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

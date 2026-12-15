@@ -47,7 +47,7 @@ Choices the spec leaves to implementation:
 
 ### Step 4: `check-private-items` (R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/clippy.toml` (new)
 - **Test first:** (the root-file attempt is recorded in `log.md`: 441 errors) on a scratch copy in `$TMPDIR`, add to `crates/hw/src/x86_64.rs` a private `unsafe fn f() {}` with no `# Safety` section; with no `crates/clippy.toml`, `cargo clippy -p hw --target x86_64-unknown-none` passes (the gap, to be reported); then add `crates/clippy.toml` with the option and see `missing_safety_doc` fail; add the section and see it pass. Paste the error text in the report (spikes-5).
 - **Change:** `crates/clippy.toml` with `check-private-items = true` and the root file's two `allow-*-in-tests` lines (clippy reads the closest file, not a merge). The root `clippy.toml` is unchanged (spec R10 as amended). Confirm `xtask` still lints clean and that the file is the one read for `crates/hw` (the scratch result shows it).
