@@ -12,7 +12,7 @@ Status: Draft (2026-12-15). Being written in chunk 024 ([#135](https://github.co
 | [`b-reviews-and-findings.md`](b-reviews-and-findings.md) | B (B.1 to B.6) | Reviewer runs, estimated review batches and findings by severity per chunk and per reviewer kind, `lesson_covered`, the simplify pass, summaries by Kind, and whether findings unique to one reviewer kind can be derived |
 | [`c-tokens-and-size.md`](c-tokens-and-size.md) | C (C.1 to C.6) | Tokens per role and per chunk, the headline metric, changed lines against the issue's Size, the ordering with cache reads included, wall-clock where recorded |
 | [`d-context-and-waits.md`](d-context-and-waits.md) | D (D.1 to D.7) | Main-session context growth per chunk, the context at the plan pause and the review pause and what a fresh start saves, what the logs cannot show, the maintainer's four waits, and a proposed `[waits]` field |
-| `e-ci-time-and-escapes.md` (written in a later step) | E | `cargo xtask ci` wall time in total and per step; escapes counted to date |
+| [`e-ci-time-and-escapes.md`](e-ci-time-and-escapes.md) | E (E.1 to E.7) | `cargo xtask ci` wall time in total and per step and the timing's limits; escapes by the bounded search and the retrospective, the unattributed #104, and recording escapes with `escaped-from` |
 | `f-recommendations.md` (written in a later step) | F | Do, defer or decline on items 3, 5 and 10 of [#71](https://github.com/SpencerAWill/rust-os-experiment/issues/71), the limits and the follow-up issues |
 
 ## Conventions

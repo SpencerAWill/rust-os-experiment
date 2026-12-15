@@ -525,6 +525,22 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done step 6 written: docs/research/workflow-measurement/d-context-and-waits.md (D.1 to D.7) and its README row; D.1, D.2 and D.5 rows script-checked against the step 2, step 3 and step 6 RESULT entries (42 rows, 0 mismatches; 014's and 016's by-hand waits checked against "RESULT step 3 waits for the `metrics` gaps"); the total saving of a fresh start is not computed (no counterfactual in the logs), only the drop on the first request after each pause.
 - 2026-12-15 decision part D gives no percentage of the compaction threshold at the pauses: a first draft did, and a hand count of "within 10000 tokens" in it was wrong (it missed 013's review pause and 019's plan pause); figures not printed by a logged command were removed rather than logged after the fact.
 - 2026-12-15 lesson? a figure derived while writing (a ratio, a "within N of" count) is either computed by a logged command or left out; hand counts in prose drift from the tables they summarise even when every table row checks out.
+- 2026-12-15 done RESULT step 7 ci step shares: at HEAD ced630b382da5eeef3f45f1c5819141445d543ce (`git rev-parse HEAD`), from the 12 step rows of "RESULT step 3 `cargo xtask ci` time" (this log's lines 257 to 268 at that commit). Share = step time / sum of the 12 separately timed steps (12.98 s), not of the 10.00 s total. `sed -n 257,268p docs/chunks/024-measure-workflow/log.md | awk '{t=$NF; $NF=""; sub(/ +$/,""); n[NR]=$0; v[NR]=t; s+=t} END{for(i=1;i<=NR;i++) printf "%s\t%.2f\t%.1f%%\n", n[i], v[i], 100*v[i]/s; printf "sum\t%.2f\n", s}' | sort -t$'\t' -k2,2nr`, exit 0:
+    spike check                       3.86  29.7%
+    test --release --include-ignored  2.48  19.1%
+    test (nextest debug + doctests)   2.21  17.0%
+    deny                              1.18   9.1%
+    clippy (host and three triples)   0.56   4.3%
+    check-unsafe                      0.54   4.2%
+    fmt --check                       0.49   3.8%
+    check-docs                        0.44   3.4%
+    typos                             0.37   2.9%
+    doc                               0.32   2.5%
+    check-settings                    0.27   2.1%
+    check-workflows                   0.26   2.0%
+    sum                               12.98
+  Four slowest together: `... | awk '{print $NF}' | sort -nr | awk '{s+=$1; if(NR<=4)t+=$1; if($1<1)u++} END{printf "top4=%.2f top4_share=%.1f%% sum=%.2f under_1s=%d\n", t, 100*t/s, s, u}'` prints `top4=9.73 top4_share=75.0% sum=12.98 under_1s=8`.
+- 2026-12-15 done step 7 written: docs/research/workflow-measurement/e-ci-time-and-escapes.md (E.1 to E.7) and its README row; the 12 per-step rows checked by a script against "RESULT step 7 ci step shares" and 22 other figures against the step 3 entries (34 checks, 0 mismatches); escapes: 0 by the bounded search, 1 unattributed (#104), #131 and #99 not counted; `escaped-from` described as the convention step 8 adds, its command marked as not yet verified.
 
 ## Metrics
 

@@ -69,7 +69,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ### Step 7: `ci` time and escapes (R7, R11)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `e-ci-time-and-escapes.md`
 - **Test first:** no section gives `ci` total and per-step time.
 - **Change:** from step 3: total, slowest steps, the single-run and machine limits; the escape count by search (none by construction) and the retrospective, with the unattributed rows.
