@@ -22,7 +22,7 @@ The work is workflow configuration and evidence, so the main session does it; a 
 
 ### Step 2: draft pull request, first run, firmware (R1, R2)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/ci.yml` (and Rust only if the log shows a healthy but slow boot, `xtask/src/image.rs` `DEADLINE`, through a `builder`)
 - **Test first:** the first CI run is the test; a red job is the expected failure if firmware is not found, and it is read, not guessed.
 - **Change:** push; open a draft pull request from the template (assistant noted, `Closes #115`); read each `boot` job's log. Add the firmware-link step the log calls for (§4.2); raise `DEADLINE` only as §4.4 says. Stop and ask if apt's QEMU or firmware cannot boot an image (§4.2). Repeat until all three are green; one commit per fix.
