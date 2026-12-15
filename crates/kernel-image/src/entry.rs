@@ -21,8 +21,10 @@ _start:
 "#
 );
 
-// On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 with the MMU off and `x0` the
-// device-tree address (unverified against a manual; the boot checks it by observation). It
+// On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 with the MMU off. `x0` on
+// entry is NOT verified: for an ELF passed to `-kernel` QEMU boots it as bare metal and `x0` is
+// probably 0 (the device tree is then expected at the base of RAM, `0x4000_0000`; also
+// unverified). Nothing dereferences it; whoever first uses it must observe it first. The stub
 // parks, printing nothing, unless `CurrentEL` is EL1; passes `x0` on as the second argument;
 // computes the hart as `MPIDR_EL1.Aff0` (enough for `-smp 1`; not a core identifier on
 // multi-cluster machines); sets the stack, clears `.bss`, and jumps to `rust_entry(hart, dtb)`.

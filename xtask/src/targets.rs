@@ -140,6 +140,28 @@ pub(crate) fn triple_clippy_args(table: &[CoreCrate]) -> Vec<(&'static str, Vec<
 mod tests {
     use super::*;
 
+    /// Mutation: a variant left out of `Arch::ALL` or listed twice. The wildcard-free `match`
+    /// stops compiling when a variant is added, so `ALL` and the arm count are revisited.
+    #[test]
+    fn arch_all_lists_every_variant_once() {
+        let arms = |a: Arch| match a {
+            Arch::X86_64 => 0,
+            Arch::Aarch64 => 1,
+            Arch::Riscv64 => 2,
+        };
+        let mut seen = [false; 3];
+        for a in Arch::ALL {
+            let i = arms(a);
+            assert!(!seen[i], "{a:?} listed twice in Arch::ALL");
+            seen[i] = true;
+        }
+        assert!(
+            seen.iter().all(|&s| s),
+            "Arch::ALL misses a variant: {seen:?}"
+        );
+        assert_eq!(Arch::ALL.len(), seen.len());
+    }
+
     const FAKE: &[CoreCrate] = &[
         CoreCrate {
             name: "lib-one",

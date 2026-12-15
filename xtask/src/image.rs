@@ -310,7 +310,7 @@ mod tests {
 
     #[test]
     fn other_architectures_parse() {
-        // Mutation: the table lists only riscv64.
+        // Mutation: the table lists only riscv64 or lacks one of the other two.
         assert_eq!(
             parse(&["build", "--arch", "x86_64"]),
             Ok(Command::Build { arch: Arch::X86_64 })
@@ -347,7 +347,7 @@ mod tests {
 
     #[test]
     fn unbuilt_architectures_name_their_issue() {
-        // Mutation: the issue number wrong, or `Ok` for x86_64; aarch64 still refused.
+        // Mutation: the issue number wrong, or `Ok` for x86_64; aarch64 and riscv64 stay runnable.
         let x86 = super::check_runnable(Arch::X86_64).unwrap_err();
         assert!(x86.contains("#114"), "{x86}");
         assert!(!x86.contains("#113"), "{x86}");
