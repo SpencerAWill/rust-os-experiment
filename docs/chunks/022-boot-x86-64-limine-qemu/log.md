@@ -15,6 +15,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done lessons: xtask/src/**, crates/kernel-image/**, crates/hw/**, reference/**, docs/adr/**, docs/chunks/** -> xtask-14, xtask-15, xtask-10, xtask-3, xtask-4, xtask-5, xtask-6, xtask-8, xtask-13, specs-9, specs-6, specs-1, specs-2, specs-4, docs-8, docs-4, docs-2
 - 2026-12-15 decision (main session's call, from PROTOCOL.md "Base Revisions" and "x86-64" entry state) this image requests only base revision 6 and reads no response: COM1 is port I/O and `image at` comes from a linker symbol. So the response walk is not written here; the spec settles only where it will live (`kernel-image::entry`).
 
+- **decision** (main session's calls, grill cold read): `fat:<dir>` without `rw:` is already read-only (vvfat parses only `:rw:`), so no `rw=off`; `.limine_requests` sits in the RW segment as an `UnsafeCell` wrapper; the stale `report.rs` banner doc comment ("eight" digits) is updated in the plan.
+- **surprise**: sandbox allows only `github.com`; the release asset redirects to `release-assets.githubusercontent.com`, denied. `fetch-limine` cannot run sandboxed; asked the maintainer.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
