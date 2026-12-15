@@ -40,7 +40,7 @@ The sample is chunks 010 to 023 plus this chunk's own cost, if recorded before t
 - The Claude Code session logs under `~/.claude/projects/<this checkout>/`, read only through `jq` or a short command whose text is logged. The note holds counts and sizes only, never log text, prompts or paths from them (the logs hold private content).
 - One full `cargo xtask ci` on `main`, timed.
 
-The note states the sample's limits: chunks 010 to 023 are mostly process and research chunks, with no kernel code; the figures are for one maintainer and one machine; counts are small.
+The sample is 14 chunks: 8 of kind build (010, 011, 015 are process and `xtask` work; 019 to 023 are the workspace skeleton and the boots on three architectures, the first kernel code) and 6 of kind research (012, 013, 014, 016, 017, 018), by their specs' Kind lines. The note splits by declared Kind and marks 019 to 023 as the kernel-adjacent build chunks. It states the sample's limits: few kernel chunks, one maintainer, one machine, small counts. Outliers (014: 37 rounds and about 13.9M tokens; 016: 0 rounds recorded) stay in, are flagged, and per-kind summaries give the median and the range, with the mean shown with and without 014 (my call).
 
 ### 4.2 Review and findings
 
@@ -48,11 +48,11 @@ Per chunk: rounds per reviewer kind, findings by severity, `lesson_covered`, sim
 
 ### 4.3 Tokens and the headline metric
 
-Tokens per role and per chunk from the `[tokens]` tables. The headline metric is **tokens per chunk (main plus agents), split by kind (build, research)**, with wall-clock per chunk added where commit timestamps exist (my call: tokens per merged line is meaningless for a research chunk, and the tokens are recorded for 011 to 023, the timestamps mostly are not). The note says why, and shows the per-line figure for build chunks only as a secondary column.
+Tokens per role and per chunk from the `[tokens]` tables, with `metrics`' definition (input plus output plus cache create; cache reads left out), so every figure reproduces from a logged command. §4.4 counts cache reads too, since they are the context; where the two definitions order the chunks differently, the note says so (my call). Size, for item 3: the actual changed lines of each chunk's merged commit (`git show --shortstat`), next to the issue's Size field, so cost and findings can be set against it (my call). The headline metric is **tokens per chunk (main plus agents), split by kind (build, research)**, with wall-clock per chunk added where commit timestamps exist (my call: tokens per merged line is meaningless for a research chunk, and the tokens are recorded for 011 to 023, the timestamps mostly are not). The note says why, and shows the per-line figure for build chunks only as a secondary column.
 
 ### 4.4 Context growth
 
-For each sampled chunk's main session(s): the size of each request's context (input plus cache read plus cache create tokens) in order, summarised as the first, median and maximum, and where the stage boundaries and the two pauses fall. The question: does context at the plan pause and the review pause reach a size where a fresh start changes cost or quality, or does `/autocompact 200k` already cap it? The note answers from the numbers and says what it cannot show (quality).
+A chunk's sessions are those whose `gitBranch` is the chunk's branch, as `cargo xtask tokens` selects them; stage boundaries and the two pauses are placed by matching commit timestamps to request timestamps. The size of each request's context for each sampled chunk's main session(s): the size of each request's context (input plus cache read plus cache create tokens) in order, summarised as the first, median and maximum, and where the stage boundaries and the two pauses fall. The question: how large does context get before each pause, and what would a fresh start save in tokens? The repository holds no auto-compaction setting (`git grep -i autocompact` finds nothing outside this chunk), so the note does not cite one as a cap; it reports what the logs show, and where a session was compacted. It says what it cannot show (quality). If the logs for fewer than 6 of the 14 chunks remain, the verdict on item 5 is defer (my call).
 
 ### 4.5 `cargo xtask ci` time and the maintainer's waits
 
