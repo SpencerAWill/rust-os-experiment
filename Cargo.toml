@@ -17,6 +17,11 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/SpencerAWill/rust-os-experiment"
 publish = false
 
+[workspace.dependencies]
+abi = { path = "crates/abi" }
+kernel = { path = "crates/kernel" }
+hw = { path = "crates/hw" }
+
 [workspace.lints.rust]
 missing_docs = "warn"
 unreachable_pub = "warn"

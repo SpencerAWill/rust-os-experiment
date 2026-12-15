@@ -1,0 +1,25 @@
+# The allowlist for the core and guest crates (ADR 0011 decisions 1 and 4). Run by
+# `cargo xtask deny` as `cargo deny --locked --config deny-core.toml check bans`. An empty
+# allow list checks nothing, so each member is listed by name; with `allow-workspace = false`
+# an unlisted member or external crate fails. A crate from outside the workspace is added here
+# with one row in docs/dependencies.md.
+[graph]
+exclude = ["xtask"]
+exclude-dev = true
+
+[bans]
+allow-workspace = false
+allow = [
+    { crate = "abi", reason = "core and guest crate: the shared interface (ADR 0010 decision 2)" },
+    { crate = "kernel", reason = "core crate: the logic (ADR 0010 decision 3)" },
+    { crate = "hw", reason = "core crate: the hardware seam (ADR 0010 decision 4)" },
+    { crate = "kernel-image", reason = "core crate: the bootable binary (ADR 0010 decision 3)" },
+]
+
+[bans.build]
+allow-build-scripts = []
+executables = "deny"
+interpreted = "deny"
+
+[bans.workspace-dependencies]
+duplicates = "deny"

@@ -34,7 +34,7 @@ workspace = true
 [dependencies]
 iface = { path = "iface" }
 logic = { path = "logic" }
-hw = { path = "hw" }
+hw = { package = "hw-spike", path = "hw" }
 
 [[package.metadata.spike.run]]
 name = "aarch64-declared"

@@ -11,5 +11,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-abi = { path = "../abi" }
-kernel = { path = "../kernel" }
+abi.workspace = true
+kernel.workspace = true

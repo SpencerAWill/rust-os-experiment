@@ -6,7 +6,7 @@ version = 4
 name = "crate-layout"
 version = "0.1.0"
 dependencies = [
- "hw",
+ "hw-spike",
  "iface",
  "logic",
 ]
@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "hw"
+name = "hw-spike"
 version = "0.1.0"
 
 [[package]]

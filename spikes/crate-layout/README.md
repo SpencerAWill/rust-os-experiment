@@ -15,7 +15,7 @@ Status: Living (2026-12-13). A scratch workspace with the shape of the candidate
 - `src/main.rs`: the `no_main` binary; its `unsafe` attribute and its `unsafe` call to `hw::mmio::read_reg_or` sit in a module with the one `allow`.
 - `iface/`: the shared interface types; `no_std`, `forbid(unsafe_code)`.
 - `logic/`: safe core logic; `no_std`, `forbid(unsafe_code)`; the `interpose` feature stands for an interposition setting.
-- `hw/`: `no_std`, `deny(unsafe_code)` with one named `allow` module (`mmio`).
+- `hw/`: package `hw-spike` (renamed so the root `deny.toml` ban on the kernel crate `hw` does not hit it; the dependency keeps the name `hw`), `no_std`, `deny(unsafe_code)` with one named `allow` module (`mmio`).
 - `loader/`: the slot for the x86_64 UEFI fallback loader; a `no_std` library stand-in here; a `no_main` UEFI binary was built on a scratch copy (log "RESULT item 2").
 - `host/`: a `std` crate that depends on `iface` and `logic`, as a host test crate would.
 

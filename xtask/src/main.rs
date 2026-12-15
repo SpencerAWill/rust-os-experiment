@@ -197,6 +197,29 @@ fn parse(args: &[&str]) -> Result<Command, String> {
     }
 }
 
+/// The repository root: the parent of this crate's directory.
+fn repo_root() -> Result<std::path::PathBuf, String> {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map(std::path::Path::to_path_buf)
+        .ok_or_else(|| "cannot find the repository root".to_string())
+}
+
+/// The `cargo deny` runs of `cargo xtask deny`: the root file over everything, then the core
+/// allowlist file over the bans only. Both use `--locked`, so a stale lockfile fails.
+fn deny_invocations() -> Vec<Vec<String>> {
+    let core = repo_root().map_or_else(
+        |_| "deny-core.toml".to_string(),
+        |root| root.join("deny-core.toml").display().to_string(),
+    );
+    let to_strings =
+        |args: &[&str]| -> Vec<String> { args.iter().map(ToString::to_string).collect() };
+    vec![
+        to_strings(&["deny", "--locked", "check"]),
+        to_strings(&["deny", "--locked", "--config", &core, "check", "bans"]),
+    ]
+}
+
 fn run_tests(release: bool, include_ignored: bool) -> Result<(), String> {
     require_tool("cargo-nextest", "cargo install --locked cargo-nextest")?;
     let excludes = targets::host_excludes(targets::CORE_CRATES);
@@ -311,7 +334,11 @@ fn execute(command: &Command) -> Result<(), String> {
         ),
         Command::Deny => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
-            run("cargo", &["deny", "check"], &[])
+            for args in deny_invocations() {
+                let args: Vec<&str> = args.iter().map(String::as_str).collect();
+                run("cargo", &args, &[])?;
+            }
+            Ok(())
         }
         Command::Typos => {
             require_tool("typos", "cargo install --locked typos-cli")?;
@@ -360,6 +387,26 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deny_runs_two_locked_invocations() {
+        let root = repo_root().expect("the repository root");
+        let second = root.join("deny-core.toml").display().to_string();
+        assert_eq!(
+            deny_invocations(),
+            vec![
+                vec!["deny", "--locked", "check"],
+                vec![
+                    "deny",
+                    "--locked",
+                    "--config",
+                    second.as_str(),
+                    "check",
+                    "bans"
+                ],
+            ]
+        );
+    }
 
     #[test]
     fn parses_known_commands() {
