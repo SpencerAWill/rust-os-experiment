@@ -73,6 +73,8 @@ An issue never spans more than one pull request, so `Closes #N` is always right.
 
 **Definition of Ready.** An issue is Ready when its body states: the problem and what it costs; the outcome that would count as done; the verification (a command or a named check); dependencies by issue number; a Size below XL (XL is split first); and either no `needs-measurement` label or the measurement named as the first step. It does not need a design: the spec, grilled and approved, provides that.
 
+**Escapes.** A fix issue for a defect that reached `main` in a merged chunk carries a line `escaped-from: <chunk number>` at the start of a line in its body, naming the chunk that introduced it; a defect whose chunk cannot be named is left unattributed, with no such line. The count to date is `gh issue list --state all --limit 1000 --search 'escaped-from in:body' --json number,body --jq '[.[] | select(.body | test("(^|\n)escaped-from: [0-9]+"))] | length'`; the search alone also matches any issue that mentions the word, so the `--jq` filter is needed. There is no issue-form field; one is a follow-up once escapes are recorded. [`research/workflow-measurement/`](research/workflow-measurement/README.md) reports the count to chunk 023.
+
 **Triage while a long job runs.** `/triage` (`.claude/skills/triage/`) reads and writes GitHub only and never builds, tests or measures, so it can run while a long build, test or QEMU run is using the machine. It proposes a batch and writes only after the maintainer confirms.
 
 ## Research chunks
