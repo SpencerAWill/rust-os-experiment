@@ -135,9 +135,13 @@ Choices the spec leaves to implementation:
 - **Verify:** `cargo xtask ci` passes; each mutation fails its test; a scratch copy of the real tree with CRLF line endings passes `check-unsafe` (xtask-2); `cargo test --doc` still passes.
 - **Commit:** `fix: take the roots of check-unsafe from cargo metadata and close the raw-identifier, macro and doctest bypasses (#111)`
 
+### Step 15: review round 3 fixes to the code (done, 38a6f72)
+
+- [x] **Who:** builder; any `path` identifier among macro tokens in core crates, only cargo's `target_directory` skipped, `forbid` doctest attribute everywhere, a `main_root` test (spec §4.4, round 3).
+
 ### Step 14: review round 2 fixes to the documents
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `crates/README.md`, `crates/kernel-image/README.md`, `docs/chunks/019-workspace-skeleton/{log,spec}.md`
 - **Change:** the READMEs state the widened scope, the doctest attribute and the `target_os` gate; the log's R8 entry names the commit of the re-run of items (ii) to (iv) after step 13; the Done-when entry is re-run on the final code commit.
 - **Verify:** `cargo xtask check-docs`, `typos`, `cargo xtask ci`.

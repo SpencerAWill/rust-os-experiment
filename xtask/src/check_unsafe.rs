@@ -19,8 +19,8 @@
 //! 9. every other crate root needs the attributes of 2 as well. The roots are the targets of
 //!    `cargo metadata` (`[lib]`, `[[bin]]` and `build =` paths included), not a guess from the
 //!    default layout; a root outside the member's directory is a finding, and a library root
-//!    also needs the doctest level attribute (`#![doc(test(attr(forbid(unsafe_code))))]`, or
-//!    also in a `deny` crate), since doctests do not inherit the crate's attributes;
+//!    also needs the doctest level attribute (`#![doc(test(attr(forbid(unsafe_code))))]`, in
+//!    `deny` crates too), since doctests do not inherit the crate's attributes;
 //! 10. in a core crate, an identifier of the `include!` family anywhere (a `use … as` rename,
 //!     an attribute value) and `path` among macro tokens at any depth.
 //!

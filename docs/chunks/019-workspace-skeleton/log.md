@@ -84,6 +84,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision `fn include() {}` in a core crate is now a finding (spec: the identifier anywhere); `path` followed by `==` or `=>` in macro tokens is not counted as `path =`.
 - 2026-12-15 lesson? `cargo metadata` `src_path` can contain `..`: normalise before `strip_prefix`. Fixtures that pin line numbers break when a required attribute is added: put it on an existing line. `cargo xtask ci` from `xtask/` fails at `check-workflows` (issue #22): run from the root.
 - 2026-12-15 dispatched review round 3 (code, security) on b0e5fa3.
+- 2026-12-15 done review round 3 (HEAD b0e5fa3, code and security): code 2 should-fix, 2 nit; security 1 blocker, 3 should-fix, 1 nit. Maintainer's answer (stop-and-ask after two fix rounds): fix the mechanical four, record the two spec-widening ones. Fixed in step 15 (38a6f72): any `path` identifier among macro tokens, only cargo's `target_directory` skipped, `forbid` doctest attribute in `hw` too, a test for `main_root`. Recorded, follow-up issues: a non-member path package named like a core crate passes `deny-core.toml` (name match); `unsafe` in an exported `macro_rules!` body of one core crate is unseen in another. Full `cargo xtask ci` re-run by the main session at 38a6f72: exit 0.
+- 2026-12-15 done Done-when evidence re-run after the last code commit 38a6f72: R2 to R7 by `cargo xtask ci` (full) exit 0 with `check-unsafe: 0 problems`; R9 `cargo xtask check-docs` 0 problems; the three `hw` sections and R1, R8, R10 as recorded above. The PR's CI run installing the three triples is still unverified.
+- 2026-12-15 lesson? key a bypass check on the one token that cannot be avoided (`path`, `include`), not the syntax around it: each of rounds 1 to 3 found a new form of the same hole; a doctest level set with `deny` can be lifted from inside the doc text, only `forbid` holds; `load` is at clippy's `too_many_lines`, put metadata parsing in helpers.
 
 ## Metrics
 
@@ -91,28 +94,28 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 3
+security = 3
+docs = 2
+spec = 2
+conditional = 2
 sources = 0
 trial_replay = 0
 
 [findings.code]
-blocker = 0
-should_fix = 0
-nit = 0
+blocker = 1
+should_fix = 8
+nit = 8
 
 [findings.security]
-blocker = 0
-should_fix = 0
-nit = 0
+blocker = 6
+should_fix = 8
+nit = 2
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 6
+nit = 6
 
 [findings.spec]
 blocker = 0
@@ -121,8 +124,8 @@ nit = 0
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 5
 
 [findings.sources]
 blocker = 0
@@ -135,10 +138,10 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 6
+ids = ["specs-4", "specs-7", "xtask-1", "xtask-6", "xtask-8", "docs-5"]
 
 [simplify]
-files = 0
-lines = 0
+files = 1
+lines = 13
 ```
