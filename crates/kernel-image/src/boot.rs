@@ -2,8 +2,9 @@
 
 /// Prints the boot banner, then panics on purpose (`boot-panic`) or parks. Never returns.
 ///
-/// `dtb` is passed on, not read. On aarch64 it is `x0` on entry, unverified and probably 0 for an
-/// ELF under `-kernel`, and never dereferenced (see the comment on the aarch64 stub in `entry`).
+/// `dtb` is passed on, not read. On aarch64 it is `x0` on entry: measured as 0 for a bare ELF under
+/// `-M virt` in M0.4, not read back by this image, and never dereferenced (see the comment on the
+/// aarch64 stub in `entry`).
 ///
 /// # Panics
 ///

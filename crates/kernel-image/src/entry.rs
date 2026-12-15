@@ -21,10 +21,11 @@ _start:
 "#
 );
 
-// On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 with the MMU off. `x0` on
-// entry is NOT verified: for an ELF passed to `-kernel` QEMU boots it as bare metal and `x0` is
-// probably 0 (the device tree is then expected at the base of RAM, `0x4000_0000`; also
-// unverified). Nothing dereferences it; whoever first uses it must observe it first. The stub
+// On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 (observed: the stub parks
+// otherwise, and the banner printed) with the MMU presumed off (not read back). `x0` was
+// measured as 0 for a bare ELF under `-M virt` in M0.4 (`docs/chunks/004-spike-runner/log.md`,
+// `-cpu max`); this image does not read it back. The device tree is expected at `0x4000_0000`
+// (unverified). Nothing dereferences `x0`; whoever first uses it must observe it first. The stub
 // parks, printing nothing, unless `CurrentEL` is EL1; passes `x0` on as the second argument;
 // computes the hart as `MPIDR_EL1.Aff0` (enough for `-smp 1`; not a core identifier on
 // multi-cluster machines); sets the stack, clears `.bss`, and jumps to `rust_entry(hart, dtb)`.
@@ -79,8 +80,8 @@ pub(crate) fn image_start() -> usize {
 
 /// The first Rust function, reached from `_start` with the stack set and `.bss` cleared.
 ///
-/// On aarch64 `dtb` is `x0` on entry, unverified and probably 0 for an ELF under `-kernel`, and
-/// never dereferenced (see the comment on the aarch64 stub in `entry`).
+/// On aarch64 `dtb` is `x0` on entry: measured as 0 for a bare ELF under `-M virt` in M0.4, not
+/// read back by this image, and never dereferenced (see the comment on the aarch64 stub in `entry`).
 // SAFETY: `rust_entry` is the only symbol with this name in the image, so the unmangled name
 // cannot collide with another definition; it is called only from the assembly above.
 #[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
