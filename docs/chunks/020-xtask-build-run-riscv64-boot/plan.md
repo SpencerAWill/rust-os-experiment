@@ -31,7 +31,7 @@ Choices the spec leaves to implementation:
 
 ### Step 2: safe helpers in `kernel`: panic report and bounded poll (R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/lib.rs`, `crates/kernel/src/report.rs` (new), `crates/kernel/src/poll.rs` (new), `crates/kernel/README.md`
 - **Test first:** unit tests in each new file (host, `cargo nextest run -p kernel`): `panic_report` with a location gives exactly `panicked at crates/x.rs:12:5: boom\n`; without a location gives the `<unknown location>` form; into a writer that always returns `Err` it returns `Err` and does not panic; a fixed 64-byte buffer writer too small for the message returns `Err` after writing a prefix. `poll_until(3, f)` with `f` true on call 3 is true and calls `f` three times; false forever returns false after exactly `limit` calls; `limit = 0` returns false and calls nothing. `banner(7, 0x8020_0000, w)` writes exactly `kernel-image: riscv64 booted, hart 7, image at 0x80200000\n`. Mutation to check by hand once: an off-by-one in `poll_until`'s count must fail a test.
 - **Change:** the three functions, `#![no_std]`, no `alloc`, no `unsafe`; docs on every item. README Contents lists the modules.
@@ -107,3 +107,4 @@ Choices the spec leaves to implementation:
 ## 5. Deviations
 
 - Step 1: `Arch::triple` has no non-test caller until step 4, so it carries `#[cfg_attr(not(test), expect(dead_code, ...))]`; step 4 removes it. The separate stub stage of test-first was skipped (compile failure only).
+- Step 2: clippy pedantic needed `# Errors` docs, `writeln!`, and `#[allow(clippy::missing_panics_doc)]` on the two test modules; `lib.rs` gains `#[cfg(test)] extern crate std;`. The "prefix written" assertion in the 64-byte test is weak (checks only that something was written and matches the start).

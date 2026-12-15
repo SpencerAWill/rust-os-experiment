@@ -1,8 +1,14 @@
-//! The architecture-independent kernel logic, in safe code. Empty until the first kernel
-//! feature lands.
+//! The architecture-independent kernel logic, in safe code: the panic report and boot banner
+//! formatting ([`report`]) and the bounded poll ([`poll`]).
 #![no_std]
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
 // The edge to `abi` is declared before any code uses it.
 use abi as _;
+
+pub mod poll;
+pub mod report;
+
+#[cfg(test)]
+extern crate std;
