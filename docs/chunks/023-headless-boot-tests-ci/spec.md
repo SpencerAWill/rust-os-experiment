@@ -34,7 +34,7 @@ Non-goals:
 
 ### 4.2 QEMU and firmware on the runner
 
-The job installs QEMU with `apt-get` (no third-party action). `run` finds the EDK2 and OpenSBI files through `qemu-system-<arch> -L help` ([`find_firmware`](../../../xtask/src/doctor.rs)); on a runner those files may sit under other names or directories than Homebrew's. The chunk finds out what the installed packages provide and makes `run` find it, without a `brew`-only message: the hint of `find_firmware` names the platform's package. If the apt QEMU (10.2.1 on Ubuntu 26.04 per note §3.8, against 11.1.3 measured so far) or its firmware does not boot an image here, the chunk records that and stops to ask before switching tool (as chunk 022 did for EDK2).
+The job installs QEMU with `apt-get` (no third-party action) on `ubuntu-latest`, like the other jobs, and prints `qemu-system-<arch> --version` so the log records which QEMU ran. `run` finds the EDK2 and OpenSBI files through `qemu-system-<arch> -L help` ([`find_firmware`](../../../xtask/src/doctor.rs)); on a runner those files may sit under other names or directories than Homebrew's. If the apt packages leave them where `-L help` does not look, or under other names, a workflow step links them into a searched directory, with no Rust change *(main session's call: `run`'s firmware lookup and `doctor` stay as they are, since nothing but CI needs Linux paths; `find_firmware`'s `brew` hint is left as it is)*. If the apt QEMU (10.2.1 on Ubuntu 26.04 per note §3.8, against 11.1.3 measured so far) or its firmware does not boot an image here, the chunk records that and stops to ask before switching tool (as chunk 022 did for EDK2).
 
 ### 4.3 Limine in CI
 
@@ -42,11 +42,13 @@ The job installs QEMU with `apt-get` (no third-party action). `run` finds the ED
 
 ### 4.4 Timing and the nightly fallback
 
-The log records, for each job, its wall time and the install's share of it, from a pull request's run. "Much slower" means the three jobs together lengthen the slowest existing job's wall time (the `test` job) by more than half; if so, the slowest boot job moves to a scheduled workflow (`schedule`, read-only token), and the log says why. Otherwise all three stay on every pull request. (My call on the threshold; the issue leaves it open.)
+The log records, for each job, its wall time and the install's share of it, from the pull request's last run before review fixes and again from its final run (specs-4). The jobs run in parallel with the others, so a pull request's checks take as long as the slowest job. "Much slower" means the slowest boot job takes more than 1.5 times as long as the slowest other job (`test`, `macos` or another, as measured). If so, this is an amendment, grilled and approved like the spec: the slowest boot job moves to a scheduled workflow (`schedule`, read-only token), leaves `requiredChecks`, and R1 and R8 are amended for it. Otherwise all three stay on every pull request. *(Main session's call on the threshold and on the amendment; the issue leaves both open.)*
+
+`run`'s 20 s deadline (`DEADLINE` in `xtask/src/image.rs`) applies on the runner. If x86_64 under TCG needs longer there with a healthy boot (the log shows EDK2 and Limine still running), the chunk raises the constant for every architecture to a measured value and records it, since it only bounds a failing run *(main session's call)*; a boot that stops, panics or prints nothing is §4.2's stop-and-ask.
 
 ### 4.5 The failure proof
 
-A throwaway commit on this chunk's pull request breaks the banner text `run` waits for (one commit, so every architecture's image prints a different line). Push it, and record the run URLs where `boot (riscv64)`, `boot (aarch64)` and `boot (x86_64)` are red. The commit is then reverted in the same branch, and the final run is green. (Decision, maintainer, 2026-12-15.)
+Two throwaway commits on this chunk's pull request, each followed by its revert. The first breaks the banner text `run` waits for in `crates/kernel/src/report.rs`, so every architecture's first `run` step is red. The second breaks only the `panic!` text in `crates/kernel-image/src/boot.rs`, so the banner step is green and the `--panic` step is red. Push each, and record the run URLs where `boot (riscv64)`, `boot (aarch64)` and `boot (x86_64)` are red. The commit is then reverted in the same branch, and the final run is green. (Decision, maintainer, 2026-12-15.)
 
 ### 4.6 Required checks
 
@@ -60,12 +62,12 @@ The three job names are added to `requiredChecks` in `infra/github/index.ts`, wh
 - **023-R4** Only the x86_64 job MAY call `fetch-limine`; `run`, `build`, `test` and `ci` MUST NOT.
 - **023-R5** Each job MUST have `timeout-minutes`, so a hung QEMU or install cannot hold a runner for the default six hours.
 - **023-R6** `log.md` MUST record each job's measured wall time and the decision of §4.4 with its reason.
-- **023-R7** The failure proof of §4.5 MUST show all three jobs red on a broken image, with run URLs in `log.md`, and the merged branch MUST not contain the breaking change.
+- **023-R7** The failure proof of §4.5 MUST show all three jobs red on a broken banner, and all three red at the `--panic` step on a broken panic text, with run URLs in `log.md`, and the merged branch MUST not contain the breaking change.
 - **023-R8** The three job names MUST be in `requiredChecks` of `infra/github/index.ts`.
 
 ## 6. Cross-cutting concerns
 
-- **`unsafe`:** none; no Rust product code changes beyond the `find_firmware` hint and any firmware-name table (§4.2).
+- **`unsafe`:** none; no Rust product code changes except, if §4.4 requires it, the value of `DEADLINE`.
 - **Privilege and trust boundaries:** the job runs repository code with a read-only token on a pull request from a branch of this repository; the one download is pinned by SHA-256. A fork's pull request runs the same jobs without secrets (none are used).
 - **Architecture portability:** the matrix covers all three; the per-architecture difference is `fetch-limine` on x86_64 and the firmware package.
 - **Concurrency and memory ordering:** n/a, because no guest or host concurrency changes.
@@ -88,10 +90,10 @@ The three job names are added to `requiredChecks` in `infra/github/index.ts`, wh
 
 | Requirement | Verified by |
 |---|---|
-| 023-R1, R2 | The pull request's checks list three `boot` jobs, each green; §4.5's red runs |
+| 023-R1, R2 | The pull request's checks list three `boot` jobs, each green; §4.5's two sets of red runs |
 | 023-R3 | `cargo xtask check-workflows` in `cargo xtask ci` |
-| 023-R4 | A test or grep that only the x86_64 step names `fetch-limine`; the existing guard test `no_other_command_reaches_fetch_limine` |
-| 023-R5 | `timeout-minutes` present in each boot job (a test of the workflow text, or review) |
+| 023-R4 | `grep -n fetch-limine .github/workflows/ci.yml` (output in `log.md`) shows one step, conditioned on x86_64; the existing guard test `no_other_command_reaches_fetch_limine` covers the commands. No new xtask test: a name-based guard cost five review rounds in chunk 022 (xtask-8), and the workflow is one file *(main session's call)* |
+| 023-R5 | `grep -n timeout-minutes` in the same way, and `review-code` |
 | 023-R6 | `log.md` entries with the run URLs |
 | 023-R7 | §4.5's run URLs; `git diff main...HEAD` shows no break |
 | 023-R8 | `infra/github/index.ts` diff; review |
@@ -99,14 +101,14 @@ The three job names are added to `requiredChecks` in `infra/github/index.ts`, wh
 ## 9. Done when
 
 - [ ] CI runs the three boot tests on a pull request and they are green on the final commit.
-- [ ] §4.5's broken-image runs are red on all three, recorded in `log.md`.
+- [ ] §4.5's two sets of broken-image runs are red on all three, recorded in `log.md`.
 - [ ] Per-job times and the §4.4 decision are in `log.md`.
 - [ ] `requiredChecks` lists the three jobs; the `pulumi up` reminder is in the pull request.
 - [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-- Does the apt QEMU and its firmware boot all three images on `ubuntu-latest`? Answered by the first CI run (§4.2); not a question for the maintainer unless it fails.
+None. Whether the apt QEMU and its firmware boot all three images is answered by the first CI run (§4.2), and a failure there is a stop-and-ask.
 
 ## 11. Prior art and sources
 
