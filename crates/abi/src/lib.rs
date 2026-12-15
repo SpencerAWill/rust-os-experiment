@@ -2,3 +2,4 @@
 //! users. Empty until the first interface lands.
 #![no_std]
 #![forbid(unsafe_code)]
+#![doc(test(attr(forbid(unsafe_code))))]

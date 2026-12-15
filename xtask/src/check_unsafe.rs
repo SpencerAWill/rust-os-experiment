@@ -16,8 +16,15 @@
 //! 6. an `include!`-family macro in a core crate;
 //! 7. `path` as an attribute on any `mod`, also inside `cfg_attr`;
 //! 8. a symbolic link under a member's directory;
-//! 9. every other crate root (`src/main.rs` beside `lib.rs`, `src/bin`, `tests`, `examples`,
-//!    `benches`, `build.rs`) needs the attributes of 2 as well.
+//! 9. every other crate root needs the attributes of 2 as well. The roots are the targets of
+//!    `cargo metadata` (`[lib]`, `[[bin]]` and `build =` paths included), not a guess from the
+//!    default layout; a root outside the member's directory is a finding, and a library root
+//!    also needs the doctest level attribute (`#![doc(test(attr(forbid(unsafe_code))))]`, or
+//!    `deny` in a `deny` crate), since doctests do not inherit the crate's attributes;
+//! 10. in a core crate, an identifier of the `include!` family anywhere (a `use … as` rename,
+//!     an attribute value) and `path` followed by `=` among macro tokens at any depth.
+//!
+//! Identifiers are compared after `unraw()`, so `r#path` is `path`.
 //!
 //! Files are parsed with `syn`, so `unsafe_code` in a string, a comment or this file's own list
 //! is not a finding. The attributes of an item produced by a macro are not visible to it.
@@ -29,6 +36,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use proc_macro2::{TokenStream, TokenTree};
+use syn::ext::IdentExt;
 use syn::visit::Visit;
 
 use crate::targets;
@@ -89,6 +97,18 @@ const DENY_ATTRIBUTES: &[(&str, &str)] = &[
     ("deny", "clippy::missing_safety_doc"),
 ];
 
+/// The doctest level attribute a library root of a `Forbid` crate carries.
+const DOC_FORBID: (&str, &str) = ("doc", "test(attr(forbid(unsafe_code)))");
+/// The doctest level attribute a library root of a `Deny` crate carries.
+const DOC_DENY: (&str, &str) = ("doc", "test(attr(deny(unsafe_code)))");
+
+fn doc_attribute(level: Level) -> (&'static str, &'static str) {
+    match level {
+        Level::Forbid => DOC_FORBID,
+        Level::Deny => DOC_DENY,
+    }
+}
+
 /// One finding: the file, the 1-based line when there is one, and what is wrong.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Problem {
@@ -125,11 +145,33 @@ pub(crate) struct Member {
     dir: String,
 }
 
+/// What kind of target a crate root belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RootKind {
+    /// A library (`lib`, `rlib`, `cdylib`, `proc-macro`, ...): doctests apply.
+    Lib,
+    /// A binary.
+    Bin,
+    /// A test, example, benchmark or build script.
+    Other,
+}
+
+/// A crate root as `cargo metadata` gives it: the package, the target name, the kind and the
+/// path from the repository root with `/` separators (it can lie outside the member's directory).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Root {
+    member: String,
+    target: String,
+    kind: RootKind,
+    path: String,
+}
+
 /// What the check reads: the members, and the member manifests and `.rs` files as
 /// `(path from the repository root with / separators, contents)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Tree {
     members: Vec<Member>,
+    roots: Vec<Root>,
     files: Vec<(String, String)>,
     /// Paths (from the repository root, with `/` separators) of symbolic links found under a
     /// member's directory; the loader does not follow them.
@@ -143,6 +185,7 @@ pub(crate) fn check(tree: &Tree) -> Vec<Problem> {
         check_member(tree, member, &mut problems);
     }
     problems.sort();
+    problems.dedup();
     problems
 }
 
@@ -153,10 +196,9 @@ fn file<'a>(tree: &'a Tree, path: &str) -> Option<&'a str> {
         .map(|(_, text)| text.as_str())
 }
 
-fn check_member(tree: &Tree, member: &Member, problems: &mut Vec<Problem>) {
+/// Findings 1 and 2 about a member's manifest: it inherits the lints and is on the list.
+fn check_manifest(tree: &Tree, member: &Member, listed: bool, problems: &mut Vec<Problem>) {
     let manifest_path = format!("{}/Cargo.toml", member.dir);
-    let approved = APPROVED.iter().find(|a| a.krate == member.name);
-
     let inherits = file(tree, &manifest_path)
         .and_then(|text| text.parse::<toml::Table>().ok())
         .and_then(|t| t.get("lints")?.get("workspace")?.as_bool())
@@ -168,7 +210,7 @@ fn check_member(tree: &Tree, member: &Member, problems: &mut Vec<Problem>) {
             format!("member `{}` lacks `[lints] workspace = true`", member.name),
         ));
     }
-    if approved.is_none() {
+    if !listed {
         problems.push(Problem::new(
             &manifest_path,
             None,
@@ -178,20 +220,48 @@ fn check_member(tree: &Tree, member: &Member, problems: &mut Vec<Problem>) {
             ),
         ));
     }
+}
 
+/// The root whose `mod`s are the crate's modules: the library, else the binary of the package's
+/// name, else the first binary.
+fn main_root<'a>(roots: &[&'a Root], package: &str) -> Option<&'a Root> {
+    let find = |f: &dyn Fn(&Root) -> bool| roots.iter().copied().find(|r| f(r));
+    find(&|r| r.kind == RootKind::Lib)
+        .or_else(|| find(&|r| r.kind == RootKind::Bin && r.target == package))
+        .or_else(|| find(&|r| r.kind == RootKind::Bin))
+}
+
+fn check_member(tree: &Tree, member: &Member, problems: &mut Vec<Problem>) {
+    let approved = APPROVED.iter().find(|a| a.krate == member.name);
+    check_manifest(tree, member, approved.is_some(), problems);
     let modules: &[&str] = approved.map_or(&[], |a| a.modules);
-    let src = format!("{}/src/", member.dir);
     let prefix = format!("{}/", member.dir);
-    let root_path = ["lib.rs", "main.rs"]
-        .map(|name| format!("{src}{name}"))
-        .into_iter()
-        .find(|p| file(tree, p).is_some());
+    let roots: Vec<&Root> = tree
+        .roots
+        .iter()
+        .filter(|r| r.member == member.name)
+        .collect();
+    let main_root = main_root(&roots, &member.name);
+    let root_path = main_root.map(|r| r.path.as_str());
+    // A root's `mod`s are files beside it (or under it, for `mod.rs`).
+    let base = root_path.map_or_else(
+        || format!("{}/src/", member.dir),
+        |p| {
+            p.rsplit_once('/')
+                .map_or(String::new(), |(d, _)| format!("{d}/"))
+        },
+    );
+    for root in roots.iter().filter(|r| !r.path.starts_with(&prefix)) {
+        problems.push(Problem::new(&root.path, None, OUTSIDE));
+    }
     let is_core = targets::CORE_CRATES.iter().any(|c| c.name == member.name);
     let mut declared = BTreeSet::new();
     let mut files: Vec<&(String, String)> = tree
         .files
         .iter()
-        .filter(|(p, _)| p.starts_with(&prefix) && is_rust(p))
+        .filter(|(p, _)| {
+            (p.starts_with(&prefix) && is_rust(p)) || roots.iter().any(|r| r.path == *p)
+        })
         .collect();
     files.sort();
     for (path, text) in files {
@@ -206,13 +276,17 @@ fn check_member(tree: &Tree, member: &Member, problems: &mut Vec<Problem>) {
                 continue;
             }
         };
-        // `src/main.rs` beside `lib.rs` is a second root: its `mod`s are not the crate's modules.
-        let module =
-            if root_path.as_deref() != Some(path.as_str()) && *path == format!("{src}main.rs") {
-                None
-            } else {
-                module_of(path, &src)
-            };
+        let own_roots: Vec<&&Root> = roots.iter().filter(|r| r.path == *path).collect();
+        let is_root = !own_roots.is_empty();
+        let is_lib = own_roots.iter().any(|r| r.kind == RootKind::Lib);
+        // Another root (`src/main.rs` beside `lib.rs`, a test) is not the crate's module tree.
+        let module = if root_path == Some(path.as_str()) {
+            Some(Vec::new())
+        } else if is_root {
+            None
+        } else {
+            module_of(path, &base)
+        };
         let mut scan = Scan {
             path,
             approved: modules,
@@ -223,11 +297,15 @@ fn check_member(tree: &Tree, member: &Member, problems: &mut Vec<Problem>) {
             declared: &mut declared,
             problems,
         };
-        let is_root = is_crate_root(path, &member.dir);
         for attr in &syntax.attrs {
             let required = is_root
-                && approved.is_some_and(|a| a.level == Level::Deny)
-                && is_lint_attr(attr, "deny", "unsafe_code");
+                && approved.is_some_and(|a| {
+                    (a.level == Level::Deny && is_lint_attr(attr, "deny", "unsafe_code"))
+                        || (is_lib && {
+                            let (name, lint) = doc_attribute(a.level);
+                            is_lint_attr(attr, name, lint)
+                        })
+                });
             if !required {
                 scan.attribute(attr);
             }
@@ -236,7 +314,7 @@ fn check_member(tree: &Tree, member: &Member, problems: &mut Vec<Problem>) {
             scan.visit_item(item);
         }
         if let Some(approved) = approved.filter(|_| is_root) {
-            check_root_attributes(path, &syntax, approved, problems);
+            check_root_attributes(path, &syntax, approved, is_lib, problems);
         }
     }
     for link in tree.links.iter().filter(|l| l.starts_with(&prefix)) {
@@ -248,25 +326,7 @@ fn check_member(tree: &Tree, member: &Member, problems: &mut Vec<Problem>) {
     }
 
     if let Some(approved) = approved {
-        check_stale(member, approved, root_path.as_deref(), &declared, problems);
-    }
-}
-
-/// Whether `path` is the root file of a Cargo target of the member at `dir`: `src/lib.rs`,
-/// `src/main.rs`, `src/bin/*.rs` and `src/bin/*/main.rs`, `tests`, `examples` and `benches` in the
-/// same two forms, and `build.rs`.
-fn is_crate_root(path: &str, dir: &str) -> bool {
-    let Some(rest) = path.strip_prefix(dir).and_then(|r| r.strip_prefix('/')) else {
-        return false;
-    };
-    let parts: Vec<&str> = rest.split('/').collect();
-    match parts.as_slice() {
-        ["build.rs"]
-        | ["src", "lib.rs" | "main.rs"]
-        | ["src", "bin", _, "main.rs"]
-        | ["tests" | "examples" | "benches", _, "main.rs"] => true,
-        ["src", "bin", _] | ["tests" | "examples" | "benches", _] => is_rust(rest),
-        _ => false,
+        check_stale(member, approved, root_path, &declared, problems);
     }
 }
 
@@ -275,9 +335,11 @@ fn check_root_attributes(
     root: &str,
     syntax: &syn::File,
     approved: &Approved,
+    is_lib: bool,
     problems: &mut Vec<Problem>,
 ) {
-    for &(level, lint) in required_attributes(approved.level) {
+    let doc = is_lib.then(|| doc_attribute(approved.level));
+    for &(level, lint) in required_attributes(approved.level).iter().chain(&doc) {
         if !syntax.attrs.iter().any(|a| is_lint_attr(a, level, lint)) {
             problems.push(Problem::new(
                 root,
@@ -330,15 +392,12 @@ fn required_attributes(level: Level) -> &'static [(&'static str, &'static str)] 
     }
 }
 
-/// The module path of the file `path` as `Some(components)`: `src/lib.rs` and `src/main.rs`
-/// are the root, `src/a/b.rs` and `src/a/b/mod.rs` are `a::b`. A file outside `src/`, or under
-/// `src/bin/`, is not part of the crate's module tree: `None`.
-fn module_of(path: &str, src: &str) -> Option<Vec<String>> {
-    let rest = path.strip_prefix(src)?.strip_suffix(".rs")?;
+/// The module path of the file `path` below the directory `base` of the main crate root, as
+/// `Some(components)`: `a/b.rs` and `a/b/mod.rs` are `a::b`. A file outside `base`, or under
+/// `bin/`, is not part of the crate's module tree: `None`.
+fn module_of(path: &str, base: &str) -> Option<Vec<String>> {
+    let rest = path.strip_prefix(base)?.strip_suffix(".rs")?;
     let mut parts: Vec<String> = rest.split('/').map(str::to_string).collect();
-    if parts == ["lib"] || parts == ["main"] {
-        return Some(Vec::new());
-    }
     if parts.first().is_some_and(|p| p == "bin") {
         return None;
     }
@@ -357,7 +416,7 @@ fn is_lint_attr(attr: &syn::Attribute, level: &str, lint: &str) -> bool {
 /// The tokens of `attr` as text without spaces when it is a list attribute named `name`.
 fn lint_list(attr: &syn::Attribute, name: &str) -> Option<String> {
     match &attr.meta {
-        syn::Meta::List(list) if list.path.is_ident(name) => Some(
+        syn::Meta::List(list) if path_is(&list.path, name) => Some(
             list.tokens
                 .to_string()
                 .chars()
@@ -368,18 +427,27 @@ fn lint_list(attr: &syn::Attribute, name: &str) -> Option<String> {
     }
 }
 
-/// Whether any identifier in `tokens`, at any depth, is `unsafe_code`.
-fn tokens_name_unsafe_code(tokens: &TokenStream) -> bool {
+/// Whether the path is the single identifier `name`, raw or not.
+fn path_is(path: &syn::Path, name: &str) -> bool {
+    path.get_ident().is_some_and(|i| i.unraw() == name)
+}
+
+/// Whether any identifier in `tokens`, at any depth, satisfies `test`.
+fn any_ident(tokens: &TokenStream, test: &dyn Fn(&proc_macro2::Ident) -> bool) -> bool {
     tokens.clone().into_iter().any(|tree| match tree {
-        TokenTree::Ident(ident) => is_unsafe_code(&ident),
-        TokenTree::Group(group) => tokens_name_unsafe_code(&group.stream()),
+        TokenTree::Ident(ident) => test(&ident),
+        TokenTree::Group(group) => any_ident(&group.stream(), test),
         TokenTree::Punct(_) | TokenTree::Literal(_) => false,
     })
 }
 
+/// Whether any identifier in `tokens`, at any depth, is `unsafe_code`.
+fn tokens_name_unsafe_code(tokens: &TokenStream) -> bool {
+    any_ident(tokens, &is_unsafe_code)
+}
+
 fn is_unsafe_code(ident: &proc_macro2::Ident) -> bool {
-    let text = ident.to_string();
-    text.strip_prefix("r#").unwrap_or(&text) == "unsafe_code"
+    ident.unraw() == "unsafe_code"
 }
 
 /// Whether the attribute's path or tokens contain the identifier `unsafe_code`.
@@ -399,39 +467,44 @@ const INCLUDE: &str = "`include!`-family macro in a core crate: the file it read
 
 const PATH_ATTR: &str = "`#[path]` on a `mod`: the file it names is not found by its name";
 
+const PATH_EQ: &str = "`path =` among macro tokens: it may be a `#[path]` the check cannot see";
+
+const OUTSIDE: &str = "crate root outside the member directory";
+
 /// The macros that read another file into the crate.
 const INCLUDES: &[&str] = &["include", "include_str", "include_bytes"];
 
-/// Whether `tokens` hold, at any depth, one of [`INCLUDES`] followed by `!`.
-fn tokens_include(tokens: &TokenStream) -> bool {
+/// Whether `ident` is one of [`INCLUDES`], raw or not.
+fn is_include(ident: &proc_macro2::Ident) -> bool {
+    INCLUDES.contains(&ident.unraw().to_string().as_str())
+}
+
+/// Whether `tokens` hold, at any depth, an identifier `path` followed by `=` (not `==`, `=>`).
+fn tokens_path_eq(tokens: &TokenStream) -> bool {
     let trees: Vec<TokenTree> = tokens.clone().into_iter().collect();
     trees.iter().enumerate().any(|(i, tree)| match tree {
         TokenTree::Ident(ident) => {
-            INCLUDES.contains(&ident.to_string().as_str())
-                && matches!(trees.get(i + 1), Some(TokenTree::Punct(p)) if p.as_char() == '!')
+            ident.unraw() == "path"
+                && matches!(trees.get(i + 1), Some(TokenTree::Punct(p))
+                    if p.as_char() == '='
+                        && (p.spacing() == proc_macro2::Spacing::Alone
+                            || !matches!(trees.get(i + 2), Some(TokenTree::Punct(q))
+                                if q.as_char() == '=' || q.as_char() == '>')))
         }
-        TokenTree::Group(group) => tokens_include(&group.stream()),
+        TokenTree::Group(group) => tokens_path_eq(&group.stream()),
         TokenTree::Punct(_) | TokenTree::Literal(_) => false,
     })
 }
 
 /// Whether `attr` is `#[path]` or has the identifier `path` among its tokens (`cfg_attr`).
 fn names_path(attr: &syn::Attribute) -> bool {
-    if attr.path().is_ident("path") {
+    if path_is(attr.path(), "path") {
         return true;
     }
     match &attr.meta {
-        syn::Meta::List(list) => tokens_have_ident(&list.tokens, "path"),
+        syn::Meta::List(list) => any_ident(&list.tokens, &|i| i.unraw() == "path"),
         syn::Meta::Path(_) | syn::Meta::NameValue(_) => false,
     }
-}
-
-fn tokens_have_ident(tokens: &TokenStream, name: &str) -> bool {
-    tokens.clone().into_iter().any(|tree| match tree {
-        TokenTree::Ident(ident) => ident == name,
-        TokenTree::Group(group) => tokens_have_ident(&group.stream(), name),
-        TokenTree::Punct(_) | TokenTree::Literal(_) => false,
-    })
 }
 
 /// Walks one file's items and attributes.
@@ -469,6 +542,15 @@ impl Scan<'_> {
                  `#[allow(unsafe_code)]` on an approved module are allowed",
             );
         }
+        if self.core {
+            // An include in a value (`#![doc = include_str!(..)]`) or in a `cfg_attr` list.
+            syn::visit::visit_attribute(self, attr);
+            if let syn::Meta::List(list) = &attr.meta
+                && any_ident(&list.tokens, &is_include)
+            {
+                self.report(attr, INCLUDE);
+            }
+        }
     }
 
     /// A macro invocation or `macro_rules!` item: its tokens are not parsed as attributes, so any
@@ -479,13 +561,14 @@ impl Scan<'_> {
             self.problems
                 .push(Problem::new(self.path, line, MACRO_UNSAFE));
         }
-        let own = mac
-            .path
-            .segments
-            .last()
-            .is_some_and(|s| INCLUDES.contains(&s.ident.to_string().as_str()));
-        if self.core && (own || tokens_include(&mac.tokens)) {
-            self.problems.push(Problem::new(self.path, line, INCLUDE));
+        if self.core {
+            syn::visit::visit_path(self, &mac.path);
+            if any_ident(&mac.tokens, &is_include) {
+                self.problems.push(Problem::new(self.path, line, INCLUDE));
+            }
+            if tokens_path_eq(&mac.tokens) {
+                self.problems.push(Problem::new(self.path, line, PATH_EQ));
+            }
         }
     }
 
@@ -511,6 +594,13 @@ impl<'ast> Visit<'ast> for Scan<'_> {
         self.mac(mac);
     }
 
+    fn visit_ident(&mut self, ident: &'ast proc_macro2::Ident) {
+        if self.core && is_include(ident) {
+            let line = Some(ident.span().start().line);
+            self.problems.push(Problem::new(self.path, line, INCLUDE));
+        }
+    }
+
     fn visit_block(&mut self, block: &'ast syn::Block) {
         self.in_block += 1;
         syn::visit::visit_block(self, block);
@@ -518,7 +608,7 @@ impl<'ast> Visit<'ast> for Scan<'_> {
     }
 
     fn visit_item_mod(&mut self, item: &'ast syn::ItemMod) {
-        let name = item.ident.to_string();
+        let name = item.ident.unraw().to_string();
         let path = self.module_path(&name);
         let approved = path.as_deref().is_some_and(|p| self.approved.contains(&p));
         if let Some(path) = &path {
@@ -603,6 +693,7 @@ pub(crate) fn load(dir: &Path) -> Result<Tree, String> {
         .filter_map(serde_json::Value::as_str)
         .collect();
     let mut members = Vec::new();
+    let mut roots = Vec::new();
     let mut files = Vec::new();
     let mut links = Vec::new();
     for package in meta["packages"]
@@ -628,6 +719,39 @@ pub(crate) fn load(dir: &Path) -> Result<Tree, String> {
         let dir_text = relative_text(relative);
         files.push((format!("{dir_text}/Cargo.toml"), read(manifest)?));
         collect_rs(member_dir, &dir_text, &mut files, &mut links)?;
+        for target in package["targets"]
+            .as_array()
+            .ok_or("cargo metadata: no targets")?
+        {
+            let src = normalise(Path::new(target["src_path"].as_str().ok_or("no src_path")?));
+            let src = src.as_path();
+            let text = src
+                .strip_prefix(&root)
+                .map_or_else(|_| src.to_string_lossy().into_owned(), relative_text);
+            let kinds: Vec<&str> = target["kind"]
+                .as_array()
+                .map_or_else(Vec::new, |k| k.iter().filter_map(|k| k.as_str()).collect());
+            let kind = if kinds
+                .iter()
+                .any(|k| ["lib", "rlib", "dylib", "cdylib", "staticlib", "proc-macro"].contains(k))
+            {
+                RootKind::Lib
+            } else if kinds.contains(&"bin") {
+                RootKind::Bin
+            } else {
+                RootKind::Other
+            };
+            // A root that the walk of the member's directory does not reach.
+            if !files.iter().any(|(p, _)| *p == text) {
+                files.push((text.clone(), read(src)?));
+            }
+            roots.push(Root {
+                member: name.to_string(),
+                target: target["name"].as_str().unwrap_or_default().to_string(),
+                kind,
+                path: text,
+            });
+        }
         members.push(Member {
             name: name.to_string(),
             dir: dir_text,
@@ -637,11 +761,28 @@ pub(crate) fn load(dir: &Path) -> Result<Tree, String> {
     files.sort();
     files.dedup();
     links.sort();
+    roots.sort_by(|a, b| (&a.member, &a.path).cmp(&(&b.member, &b.path)));
     Ok(Tree {
         members,
+        roots,
         files,
         links,
     })
+}
+
+/// `path` without `.` and `..` components (lexically; a root can be `../outside/lib.rs`).
+fn normalise(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 fn relative_text(path: &Path) -> String {
@@ -655,11 +796,22 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("cannot read {}: {e}", path.display()))
 }
 
-/// Adds every `.rs` file under `dir` (`target` is skipped) to `files` as `<prefix>/<path below
-/// dir>`. A symbolic link is not followed; its path goes to `links`.
+/// Adds every `.rs` file under the member directory `dir` to `files` as `<prefix>/<path below
+/// dir>`; `target` is skipped directly under `dir` only (cargo's is at the workspace root, and a
+/// module may be called `target`). A symbolic link is not followed; its path goes to `links`.
 fn collect_rs(
     dir: &Path,
     prefix: &str,
+    files: &mut Vec<(String, String)>,
+    links: &mut Vec<String>,
+) -> Result<(), String> {
+    collect_dir(dir, prefix, true, files, links)
+}
+
+fn collect_dir(
+    dir: &Path,
+    prefix: &str,
+    top: bool,
     files: &mut Vec<(String, String)>,
     links: &mut Vec<String>,
 ) -> Result<(), String> {
@@ -671,8 +823,14 @@ fn collect_rs(
         if kind.is_symlink() {
             links.push(format!("{prefix}/{name}"));
         } else if kind.is_dir() {
-            if name != "target" {
-                collect_rs(&entry.path(), &format!("{prefix}/{name}"), files, links)?;
+            if !(top && name == "target") {
+                collect_dir(
+                    &entry.path(),
+                    &format!("{prefix}/{name}"),
+                    false,
+                    files,
+                    links,
+                )?;
             }
         } else if kind.is_file() && is_rust(&name) {
             files.push((format!("{prefix}/{name}"), read(&entry.path())?));
@@ -701,9 +859,12 @@ mod tests {
         .to_vec()
     }
 
+    const DOC_FORBID: &str = "#![doc(test(attr(forbid(unsafe_code))))]";
+    const DOC_DENY: &str = "#![doc(test(attr(deny(unsafe_code))))]";
+
     const MANIFEST: &str = "[package]\nname = \"x\"\n\n[lints]\nworkspace = true\n";
 
-    const HW_ROOT: &str = "#![no_std]\n#![deny(unsafe_code)]\n#![deny(unsafe_op_in_unsafe_fn)]\n\
+    const HW_ROOT: &str = "#![no_std] #![doc(test(attr(deny(unsafe_code))))]\n#![deny(unsafe_code)]\n#![deny(unsafe_op_in_unsafe_fn)]\n\
          #![deny(clippy::missing_safety_doc)]\n\n\
          #[allow(unsafe_code)]\npub mod x86_64;\n\n\
          #[allow(unsafe_code)]\npub mod aarch64 {\n    //! inline\n}\n\n\
@@ -723,8 +884,14 @@ mod tests {
              const A: &str = \"#[allow(unsafe_code)]\";\n\
              const B: &str = r#\"#![allow(unsafe_code)]\"#;\n",
         );
-        add("crates/abi/src/lib.rs", "#![forbid(unsafe_code)]\n");
-        add("crates/kernel/src/lib.rs", "#![forbid(unsafe_code)]\n");
+        add(
+            "crates/abi/src/lib.rs",
+            &format!("#![forbid(unsafe_code)] {DOC_FORBID}\n"),
+        );
+        add(
+            "crates/kernel/src/lib.rs",
+            &format!("#![forbid(unsafe_code)] {DOC_FORBID}\n"),
+        );
         add("crates/hw/src/lib.rs", HW_ROOT);
         add("crates/hw/src/x86_64.rs", "//! x86_64\n");
         add("crates/hw/src/riscv64.rs", "//! riscv64\n");
@@ -740,9 +907,45 @@ mod tests {
         files
     }
 
+    /// The roots of the default layout, as `cargo metadata` would report them for a package
+    /// without `[lib]`, `[[bin]]` or `build =`.
+    fn default_roots(files: &[(String, String)]) -> Vec<Root> {
+        let mut roots = Vec::new();
+        for m in members() {
+            for (path, _) in files {
+                let Some(rest) = path.strip_prefix(&format!("{}/", m.dir)) else {
+                    continue;
+                };
+                let parts: Vec<&str> = rest.split('/').collect();
+                let (kind, target) = match parts.as_slice() {
+                    ["src", "lib.rs"] => (RootKind::Lib, m.name.clone()),
+                    ["src", "main.rs"] => (RootKind::Bin, m.name.clone()),
+                    ["src", "bin", t] if is_rust(t) => (RootKind::Bin, (*t).to_string()),
+                    ["src", "bin", t, "main.rs"] => (RootKind::Bin, (*t).to_string()),
+                    ["build.rs"] => (RootKind::Other, "build-script-build".to_string()),
+                    ["tests" | "examples" | "benches", t] if is_rust(t) => {
+                        (RootKind::Other, (*t).to_string())
+                    }
+                    ["tests" | "examples" | "benches", t, "main.rs"] => {
+                        (RootKind::Other, (*t).to_string())
+                    }
+                    _ => continue,
+                };
+                roots.push(Root {
+                    member: m.name.clone(),
+                    target,
+                    kind,
+                    path: path.clone(),
+                });
+            }
+        }
+        roots
+    }
+
     fn tree_of(files: Vec<(String, String)>) -> Tree {
         Tree {
             members: members(),
+            roots: default_roots(&files),
             files,
             links: Vec::new(),
         }
@@ -833,7 +1036,10 @@ mod tests {
     #[test]
     fn check_unsafe_reports_a_root_without_forbid() {
         // Finding 2, `forbid` crate. Mutation: not looking at the root file.
-        let t = with("crates/abi/src/lib.rs", "#![no_std]\n");
+        let t = with(
+            "crates/abi/src/lib.rs",
+            &format!("#![no_std]\n{DOC_FORBID}\n"),
+        );
         assert_eq!(
             lines(&t),
             only(&["crates/abi/src/lib.rs: crate root lacks `#![forbid(unsafe_code)]`"])
@@ -844,7 +1050,10 @@ mod tests {
     fn check_unsafe_reports_deny_where_the_list_says_forbid() {
         // Mutation: treating `deny` as good enough for a `forbid` crate. The `deny` is also a
         // finding of 3 (only `forbid` is allowed anywhere), so both are listed.
-        let t = with("crates/abi/src/lib.rs", "#![deny(unsafe_code)]\n");
+        let t = with(
+            "crates/abi/src/lib.rs",
+            &format!("#![deny(unsafe_code)]\n{DOC_FORBID}\n"),
+        );
         assert_eq!(
             lines(&t),
             only(&[
@@ -859,7 +1068,7 @@ mod tests {
         // Mutation: accepting a `cfg_attr` that wraps `forbid(unsafe_code)` as the root attribute.
         let t = with(
             "crates/kernel/src/lib.rs",
-            "#![cfg_attr(all(), forbid(unsafe_code))]\n",
+            &format!("#![cfg_attr(all(), forbid(unsafe_code))]\n{DOC_FORBID}\n"),
         );
         assert_eq!(
             lines(&t),
@@ -886,7 +1095,7 @@ mod tests {
         for (skip, name) in names.iter().enumerate() {
             let kept: String = (0..3).filter(|&i| i != skip).map(|i| all[i]).collect();
             let root = format!(
-                "{kept}#[allow(unsafe_code)]\npub mod x86_64;\n\
+                "{DOC_DENY}\n{kept}#[allow(unsafe_code)]\npub mod x86_64;\n\
                 #[allow(unsafe_code)]\npub mod aarch64;\n#[allow(unsafe_code)]\npub mod riscv64;\n"
             );
             let t = with("crates/hw/src/lib.rs", &root);
@@ -1144,13 +1353,13 @@ mod tests {
                 "{text}"
             );
         }
-        // Control: `xtask` is not a core crate; and the word without `!` is not a use.
+        // Control: `xtask` is not a core crate; and another word is not one of the family.
         let t = with(
             "xtask/src/other.rs",
             "const A: &str = include_str!(\"x\");\n",
         );
         assert_eq!(lines(&t), Vec::<String>::new());
-        let t = with("crates/kernel/src/other.rs", "fn include() {}\n");
+        let t = with("crates/kernel/src/other.rs", "fn including() {}\n");
         assert_eq!(lines(&t), Vec::<String>::new());
     }
 
@@ -1266,6 +1475,281 @@ mod tests {
                 .iter()
                 .any(|l| l.contains("`riscv64` of `hw` is not declared")),
             "{found:?}"
+        );
+    }
+
+    /// The problem text of the item 7 finding, on `path`.
+    fn only_line(t: &Tree, path: &str, message: &str) {
+        let found = lines(t);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with(&format!("{path}:")) && found[0].ends_with(message),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn check_unsafe_unraws_path_attributes() {
+        // Round 2 (1). Mutation: comparing `r#path` with `path` as text.
+        for text in [
+            "#[r#path = \"e.rs\"]\nmod m;\n",
+            "#[cfg_attr(all(), r#path = \"e.rs\")]\nmod m;\n",
+        ] {
+            only_line(
+                &with("crates/abi/src/other.rs", text),
+                "crates/abi/src/other.rs",
+                PATH_ATTR,
+            );
+        }
+    }
+
+    #[test]
+    fn check_unsafe_unraws_module_names() {
+        // Round 2 (1). Mutation: keeping the `r#` in a module's name, so `r#riscv64` is stale.
+        let root = HW_ROOT.replace("pub mod riscv64;", "pub mod r#riscv64;");
+        assert_eq!(
+            lines(&with("crates/hw/src/lib.rs", &root)),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn check_unsafe_reports_every_spelling_of_an_include() {
+        // Round 2 (2), (3), (5). Mutation: matching `include` followed by `!` as plain text,
+        // looking only at macro invocations, or not looking inside attribute values.
+        for (text, line) in [
+            ("r#include!(\"x.rs\");\n", 1),
+            ("use core::include as inc;\ninc!(\"x.rs\");\n", 1),
+            ("use core::{include_str as s, include_bytes};\n", 1),
+            ("const A: &str = r#include_str!(\"x\");\n", 1),
+            ("#![doc = include_str!(\"../README.md\")]\n", 1),
+            ("#[doc = include_str!(\"x\")]\nfn f() {}\n", 1),
+            (
+                "#[cfg_attr(all(), doc = include_str!(\"x\"))]\nfn f() {}\n",
+                1,
+            ),
+            ("fn f() {\n    let _ = ::core::include_str!(\"x\");\n}\n", 2),
+        ] {
+            let t = with("crates/kernel/src/other.rs", text);
+            let found = lines(&t);
+            assert!(!found.is_empty(), "{text}");
+            assert!(
+                found.iter().all(|l| l
+                    .starts_with(&format!("crates/kernel/src/other.rs:{line}: "))
+                    && l.ends_with(INCLUDE)),
+                "{text}: {found:?}"
+            );
+        }
+        // Control: other crates are not core crates.
+        let t = with(
+            "xtask/src/other.rs",
+            "use core::include as inc;\nconst A: &str = r#include_str!(\"x\");\n",
+        );
+        assert_eq!(lines(&t), Vec::<String>::new());
+    }
+
+    #[test]
+    fn check_unsafe_reports_path_equals_in_macro_tokens() {
+        // Round 2 (4). Mutation: looking at `#[path]` on a `mod` only, or at the top level of the
+        // tokens only, or not unraw-ing.
+        for (text, line) in [
+            (
+                "macro_rules! m {\n    () => {\n        #[path = \"e.rs\"]\n        mod sneak;\n    };\n}\n",
+                1,
+            ),
+            (
+                "macro_rules! m {\n    ($a:meta) => {\n        #[$a]\n        mod sneak;\n    };\n}\nm!(path = \"sneak.txt\");\n",
+                7,
+            ),
+            ("m!(path = \"sneak.txt\");\n", 1),
+            ("m!(#[r#path = \"sneak.txt\"] mod x;);\n", 1),
+            ("fn f() {\n    m!({ ( [path = \"x\"] ) });\n}\n", 2),
+        ] {
+            let t = with("crates/abi/src/other.rs", text);
+            let found = lines(&t);
+            assert!(
+                !found.is_empty()
+                    && found.iter().all(|l| l.ends_with(PATH_EQ)
+                        && l.starts_with(&format!("crates/abi/src/other.rs:{line}: "))),
+                "{text}: {found:?}"
+            );
+        }
+        // Controls: `xtask` is not a core crate; `path` without `=`, `==` and `=>` are not it.
+        let t = with(
+            "xtask/src/other.rs",
+            "fn f() {\n    let _ = format!(\"{p}\", path = 1);\n}\n",
+        );
+        assert_eq!(lines(&t), Vec::<String>::new());
+        let t = with(
+            "crates/abi/src/other.rs",
+            "fn f(path: u8) {\n    assert!(path == 1);\n    m!(path, path);\n    m!(path => 1);\n}\n",
+        );
+        assert_eq!(lines(&t), Vec::<String>::new());
+    }
+
+    #[test]
+    fn check_unsafe_requires_the_doctest_level_in_library_roots() {
+        // Round 2 (8). Mutation: not requiring it, requiring the wrong level, or letting it be
+        // an exempt `unsafe_code` attribute anywhere.
+        let t = with("crates/abi/src/lib.rs", "#![forbid(unsafe_code)]\n");
+        assert_eq!(
+            lines(&t),
+            only(&[&lacks("crates/abi/src/lib.rs", DOC_FORBID)])
+        );
+        // The wrong level for the crate is a missing one (and the `deny` names `unsafe_code`).
+        let t = with(
+            "crates/abi/src/lib.rs",
+            &format!("#![forbid(unsafe_code)]\n{DOC_DENY}\n"),
+        );
+        assert_eq!(
+            lines(&t),
+            only(&[
+                &lacks("crates/abi/src/lib.rs", DOC_FORBID),
+                &not_allowed("crates/abi/src/lib.rs", 2),
+            ])
+        );
+        // A `deny` crate wants the `deny` form.
+        let root = HW_ROOT.replace(DOC_DENY, DOC_FORBID);
+        let found = lines(&with("crates/hw/src/lib.rs", &root));
+        assert!(
+            found.contains(&lacks("crates/hw/src/lib.rs", DOC_DENY)),
+            "{found:?}"
+        );
+        // It is only allowed in the root: an inner one in a module is a finding.
+        let t = with("crates/abi/src/other.rs", &format!("{DOC_FORBID}\n"));
+        assert_eq!(
+            lines(&t),
+            only(&[&not_allowed("crates/abi/src/other.rs", 1)])
+        );
+        // A binary root needs none.
+        let t = with("xtask/src/main.rs", "#![forbid(unsafe_code)]\n");
+        assert_eq!(lines(&t), Vec::<String>::new());
+    }
+
+    /// A scratch workspace with the member `abi` at `crates/abi`, its manifest ending in
+    /// `manifest_extra`, and the `(path below the member, text)` files; returns what `check`
+    /// says about it.
+    fn scratch_workspace(
+        case: &str,
+        package_extra: &str,
+        manifest_extra: &str,
+        files: &[(&str, &str)],
+    ) -> Vec<String> {
+        let base =
+            std::env::temp_dir().join(format!("check-unsafe-roots-{}-{case}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let member = base.join("crates/abi");
+        fs::create_dir_all(&member).unwrap();
+        fs::write(
+            base.join("Cargo.toml"),
+            "[workspace]\nmembers = [\"crates/abi\"]\nresolver = \"3\"\n\n[workspace.lints.rust]\n",
+        )
+        .unwrap();
+        fs::write(
+            member.join("Cargo.toml"),
+            format!(
+                "[package]\nname = \"abi\"\nversion = \"0.0.0\"\nedition = \"2024\"\n{package_extra}\n\
+                 [lints]\nworkspace = true\n\n{manifest_extra}"
+            ),
+        )
+        .unwrap();
+        for (path, text) in files {
+            let target = member.join(path);
+            fs::create_dir_all(target.parent().unwrap()).unwrap();
+            fs::write(target, text).unwrap();
+        }
+        let result = load(&base).map(|t| lines(&t));
+        fs::remove_dir_all(&base).unwrap();
+        result.expect("the scratch workspace loads")
+    }
+
+    const BARE: &str = "fn main() {}\n";
+
+    #[test]
+    fn check_unsafe_takes_the_roots_from_cargo_metadata() {
+        // Round 2 (6). Mutation: guessing the roots from the default layout.
+        let forbid = "#![forbid(unsafe_code)]\n";
+        // A `[lib] path`: the root lacks the attributes (it would pass as an unknown file).
+        let found = scratch_workspace(
+            "lib",
+            "",
+            "[lib]\npath = \"src/real.rs\"\n",
+            &[("src/real.rs", "pub fn f() {}\n")],
+        );
+        assert!(
+            found.contains(&lacks("crates/abi/src/real.rs", "#![forbid(unsafe_code)]")),
+            "{found:?}"
+        );
+        assert!(
+            found.contains(&lacks("crates/abi/src/real.rs", DOC_FORBID)),
+            "{found:?}"
+        );
+        // Control: with both attributes the same layout passes.
+        let both = format!("{forbid}{DOC_FORBID}\n");
+        let found = scratch_workspace(
+            "lib-ok",
+            "",
+            "[lib]\npath = \"src/real.rs\"\n",
+            &[("src/real.rs", &both)],
+        );
+        assert_eq!(found, Vec::<String>::new());
+        // `[[bin]] path` and `build =` move a root as well.
+        let found = scratch_workspace(
+            "bin",
+            "",
+            "[lib]\npath = \"src/real.rs\"\n\n[[bin]]\nname = \"b\"\npath = \"gen/b.rs\"\n",
+            &[("src/real.rs", &both), ("gen/b.rs", BARE)],
+        );
+        assert_eq!(
+            found,
+            only(&[&lacks("crates/abi/gen/b.rs", "#![forbid(unsafe_code)]")])
+        );
+        let found = scratch_workspace(
+            "build",
+            "build = \"gen/b.rs\"\n",
+            "",
+            &[("src/lib.rs", &both), ("gen/b.rs", BARE)],
+        );
+        assert_eq!(
+            found,
+            only(&[&lacks("crates/abi/gen/b.rs", "#![forbid(unsafe_code)]")])
+        );
+    }
+
+    #[test]
+    fn check_unsafe_reports_a_root_outside_the_member_directory() {
+        // Round 2 (6). Mutation: reading only the files under the member's directory.
+        let found = scratch_workspace(
+            "outside",
+            "",
+            "[lib]\npath = \"../outside/lib.rs\"\n",
+            &[("../outside/lib.rs", "pub fn f() {}\n")],
+        );
+        assert!(
+            found.contains(&format!("crates/outside/lib.rs: {OUTSIDE}")),
+            "{found:?}"
+        );
+        assert!(
+            found.contains(&lacks("crates/outside/lib.rs", "#![forbid(unsafe_code)]")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn check_unsafe_loader_skips_target_only_at_the_top_of_a_member() {
+        // Round 2 (7). Mutation: skipping every directory named `target`.
+        let base = std::env::temp_dir().join(format!("check-unsafe-target-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("src/target")).unwrap();
+        fs::create_dir_all(base.join("target/debug")).unwrap();
+        fs::write(base.join("src/target/mod.rs"), "fn f() {}\n").unwrap();
+        fs::write(base.join("target/debug/b.rs"), "fn f() {}\n").unwrap();
+        let (mut files, mut links) = (Vec::new(), Vec::new());
+        collect_rs(&base, "m", &mut files, &mut links).unwrap();
+        fs::remove_dir_all(&base).unwrap();
+        assert_eq!(
+            files.iter().map(|(p, _)| p.as_str()).collect::<Vec<_>>(),
+            ["m/src/target/mod.rs"]
         );
     }
 
