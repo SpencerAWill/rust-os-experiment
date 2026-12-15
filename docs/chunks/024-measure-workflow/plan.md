@@ -33,7 +33,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 ### Step 3: evidence from waits, `ci` time and escapes (R7, R8, R11)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `log.md` only
 - **Test first:** no `RESULT` entries for waits, `ci` time or escapes.
 - **Change:** log (a) the waits: `metrics --fetch` columns where present; elsewhere the timestamp gaps around each wait from the session logs (assistant's last message to the next user message, timestamps only), per chunk and wait; (b) one full `cargo xtask ci`, timed (`/usr/bin/time -p`), output to the scratchpad, then the total and each step's time from its own output, or each step's command timed separately if it prints none; machine, `rustc -V` and commit; (c) the escapes: `git log --grep '^fix' --oneline` after chunk 010's merge and the fix issues (`gh issue list --state all --search 'fix in:title' --limit 1000`, plain form), each attributed only where its body names a chunk or pull request, the rest listed as unattributed.
