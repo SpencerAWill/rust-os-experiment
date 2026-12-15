@@ -19,6 +19,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-15 done plan written; no lessons beyond stage 1's. CI runs on pull requests only, so step 2 opens a draft PR early.
 - 2026-12-15 done step 1: `boot` job (matrix riscv64/aarch64/x86_64, matrix value via `env: ARCH`) and three `boot (...)` entries in `requiredChecks`; `check-workflows` ok, `ci --quick` ok before the change.
+- 2026-12-15 surprise run 49585154197 on e421d3a (PR #134, runner ubuntu-26.04, apt QEMU 10.2.1 `1:10.2.1+ds-1ubuntu3.4`): `boot (aarch64)` green (1m0s); `boot (riscv64)` red, `qemu-system-riscv64: command not found` (package `qemu-system-misc` no longer ships it; `qemu-system-riscv` does); `boot (x86_64)` red, `edk2-x86_64-code.fd not found in 2 QEMU search directories`. Fix: install `qemu-system-riscv`, link ovmf's `OVMF_CODE_4M.fd` as the edk2 name (path a guess, the step lists the directories first).
 
 ## Metrics
 

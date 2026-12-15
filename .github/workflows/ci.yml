@@ -132,8 +132,15 @@ jobs:
           persist-credentials: false
       - run: rustup show
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-system-arm qemu-system-misc qemu-efi-aarch64 ovmf
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-system-arm qemu-system-riscv qemu-efi-aarch64 ovmf
       - run: qemu-system-"$ARCH" --version
+      # `run` looks for edk2-x86_64-code.fd in QEMU's search directories; Ubuntu's ovmf package
+      # installs the same code image under another name.
+      - if: matrix.arch == 'x86_64'
+        run: |
+          qemu-system-x86_64 -L help
+          ls -l /usr/share/OVMF /usr/share/qemu
+          sudo ln -s /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/qemu/edk2-x86_64-code.fd
       - if: matrix.arch == 'x86_64'
         run: cargo xtask fetch-limine
       - run: cargo xtask run --arch "$ARCH"
