@@ -141,4 +141,60 @@ ids = ["docs-8", "specs-4", "specs-4", "docs-5", "specs-6", "docs-5", "docs-5", 
 [simplify]
 files = 2
 lines = 59
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 126
+output = 32554
+cache_read = 2018118
+cache_create = 326312
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 10
+output = 6383
+cache_read = 63373
+cache_create = 40449
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 384
+output = 121406
+cache_read = 16172597
+cache_create = 584564
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 184
+output = 70779
+cache_read = 5624468
+cache_create = 351513
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 46
+output = 17596
+cache_read = 872764
+cache_create = 112660
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 20
+output = 3672
+cache_read = 207548
+cache_create = 45874
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 22
+output = 5167
+cache_read = 284714
+cache_create = 53477
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 32
+output = 11773
+cache_read = 437471
+cache_create = 100484
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 16
+output = 8744
+cache_read = 180594
+cache_create = 40237
 ```
+
+Tokens: a snapshot of the logs when `cargo xtask tokens 021` ran; sessions still open can add more.
