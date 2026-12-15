@@ -114,6 +114,46 @@ jobs:
       - run: cargo xtask deny
       - run: cargo xtask spike check
 
+  # Boots the kernel image under QEMU on each architecture: the banner, then the deliberate panic.
+  # Firmware comes from apt.
+  boot:
+    name: boot (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [riscv64, aarch64, x86_64]
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.arch }}
+      - run: sudo apt-get -o Acquire::Retries=3 update && sudo apt-get -o Acquire::Retries=3 install -y qemu-system-x86 qemu-system-arm qemu-system-riscv qemu-efi-aarch64 ovmf
+        timeout-minutes: 5
+      - run: qemu-system-"$ARCH" --version
+      # Links Ubuntu's OVMF_CODE_4M.fd (a different build of the same EDK2 firmware) where QEMU's
+      # search path expects the name `run` looks for, edk2-x86_64-code.fd.
+      - if: matrix.arch == 'x86_64'
+        run: |
+          test -f /usr/share/OVMF/OVMF_CODE_4M.fd
+          sudo ln -s /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/qemu/edk2-x86_64-code.fd
+      - if: matrix.arch == 'x86_64'
+        run: cargo xtask fetch-limine
+      - run: |
+          rm -f "target/run/$ARCH.log"
+          cargo xtask run --arch "$ARCH"
+      - run: |
+          rm -f "target/run/$ARCH.log"
+          cargo xtask run --arch "$ARCH" --panic
+      - if: failure()
+        run: tail -n 40 "target/run/$ARCH.log"
+
   # The maintainer develops on macOS; the other jobs run on Linux.
   macos:
     runs-on: macos-latest

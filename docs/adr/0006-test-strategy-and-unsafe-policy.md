@@ -53,6 +53,7 @@ M2 (the boot skeleton, "tested headless in CI") and every later crate depend on 
 ### What CI enforces
 
 14. **Now:** `clippy::undocumented_unsafe_blocks` is denied in `[workspace.lints.clippy]`, and `cargo xtask test` runs host tests. Nothing in CI starts QEMU today (note §3.8).
+   *(Annotation, 2026-12-15: no longer true: the `boot` jobs of [chunk 023](../chunks/023-headless-boot-tests-ci/spec.md), #115, run `cargo xtask run --arch <a>` and `--panic` under QEMU on each architecture; decision 15's boot-jobs item is done by them.)*
 15. **Later, each by the chunk named** (a new check is a stop-and-ask for that chunk, as [AGENTS.md](../../AGENTS.md) says of CI-enforced policy):
     - a check that lists every `allow(unsafe_code)` against an approved list, and that each kernel crate carries rule 2's attribute: M2's build-and-run tooling chunk, with the first kernel crate;
     - Miri on the host tests of confined modules: the first chunk that adds a confined `unsafe` module with host tests, at the earliest M2's serial chunk (note §5.2);
