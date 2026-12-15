@@ -31,7 +31,7 @@ The work is workflow configuration and evidence, so the main session does it; a 
 
 ### Step 3: failure proof, banner (R2, R7)
 
-- [ ] **Who:** `builder` for the break and the revert; main session for the log
+- [x] **Who:** `builder` for the break and the revert; main session for the log
 - **Files:** `crates/kernel/src/report.rs` (throwaway)
 - **Test first:** this step is the test: the break must turn all three jobs red at the first `run` step.
 - **Change:** change the banner text so `run`'s marker no longer appears; commit, push, read the three jobs; then `git revert` it.
