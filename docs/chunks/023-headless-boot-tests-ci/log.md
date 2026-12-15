@@ -15,6 +15,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-15 decision (main session's calls, grill cold read): firmware links by a CI step, no Rust change to `run` or `doctor`; the runner stays `ubuntu-latest` and the log records the QEMU version; the §4.4 threshold is slowest boot job > 1.5x the slowest other job, and tripping it is an amendment; `DEADLINE` may be raised to a measured value if x86_64 boots healthily but slowly; two failure proofs (banner, then panic text) so the `--panic` step is shown red too; R4 and R5 verified by grep and review, no new xtask test.
 
+- 2026-12-15 decision (maintainer) spec approved 2026-12-15.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

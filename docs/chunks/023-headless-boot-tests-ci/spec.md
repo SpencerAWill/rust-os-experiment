@@ -1,6 +1,6 @@
 # 023: headless boot tests for all three architectures in CI
 
-- **Status:** Draft (2026-12-15)
+- **Status:** Accepted (2026-12-15)
 - **Kind:** build · **Milestone:** M2 (one binary that boots under QEMU on three architectures and prints over serial) · **Depends on:** chunks 020, 021 and 022 (`cargo xtask run` on riscv64, aarch64 and x86_64, merged) · **Decides:** no ADR
 - **Issue:** #115, the chunk issue (the pull request closes it)
 - **Estimated size:** about 120 changed lines, excluding tests, lockfiles and generated files
