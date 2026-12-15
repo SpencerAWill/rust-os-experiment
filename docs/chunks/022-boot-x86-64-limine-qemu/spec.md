@@ -1,6 +1,6 @@
 # 022: boot x86_64 under QEMU through Limine with serial output and a panic handler
 
-- **Status:** Accepted (2026-12-15)
+- **Status:** Implemented (PR #133, 2026-12-15)
 - **Kind:** build · **Milestone:** M2 (one binary that boots under QEMU on three architectures and prints over serial) · **Depends on:** chunks 020 and 021 (xtask build/run, riscv64 and aarch64 boots, merged) and ADR 0011 (no external crate) · **Decides:** no ADR
 - **Issue:** #114, the chunk issue (the pull request closes it)
 - **Estimated size:** about 500 changed lines, excluding tests, lockfiles and generated files
@@ -140,7 +140,7 @@ If, after the checks in `doctor` and a reading of the serial log, the Limine boo
 - [x] `--panic` prints the panic location and exits 0; its output is in `log.md`.
 - [x] riscv64 and aarch64 still boot in both modes after the refactor.
 - [x] Layout, the FP search, the `fat:` answer and ADR 0005 decision 9 are in `log.md`; the ADRs are annotated.
-- [x] READMEs updated; `cargo xtask ci` passes (exit 0 on the commit before the close-out one).
+- [x] READMEs updated; `cargo xtask ci` passes (exit 0 on `2b1e9f6`, the last code commit; the close-out commit changes documents only).
 
 ## 10. Open questions
 

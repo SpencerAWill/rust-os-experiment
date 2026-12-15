@@ -1,6 +1,6 @@
 # 022 log: boot x86_64 under QEMU through Limine with serial output and a panic handler
 
-- **Status:** Living (2026-12-15)
+- **Status:** Historical: PR #133 (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -122,4 +122,58 @@ ids = ["xtask-6", "xtask-8", "xtask-10", "xtask-14", "xtask-15"]
 [simplify]
 files = 2
 lines = 22
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 254
+output = 91910
+cache_read = 6442637
+cache_create = 478417
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 14
+output = 6904
+cache_read = 106292
+cache_create = 25579
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 428
+output = 117609
+cache_read = 18681196
+cache_create = 540914
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 160
+output = 58628
+cache_read = 2870097
+cache_create = 275700
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 24
+output = 9197
+cache_read = 449763
+cache_create = 78098
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 38
+output = 10498
+cache_read = 446814
+cache_create = 110631
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 46
+output = 19089
+cache_read = 805324
+cache_create = 109488
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 30
+output = 6362
+cache_read = 606123
+cache_create = 67427
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 16
+output = 8739
+cache_read = 235640
+cache_create = 50852
 ```

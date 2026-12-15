@@ -1,6 +1,6 @@
 # 022 plan: boot x86_64 under QEMU through Limine with serial output and a panic handler
 
-- **Status:** Accepted (2026-12-15)
+- **Status:** Historical: executed in PR #133 (2026-12-15); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
@@ -67,3 +67,4 @@ xtask-14, xtask-15, xtask-10, xtask-3, xtask-4, xtask-5, xtask-6, xtask-8, xtask
 - Step 3: `xtask/src/image.rs` `build_args` gained `-C relocation-model=static` for x86_64 (rustc links `x86_64-unknown-none` as a static PIE by default; the plan allowed this flag, spec §4.1). It was done in step 3's builder session with a test, not in step 4.
 - Step 4: the first run showed QEMU rejects the plain `fat:` drive; a builder fix (commit c87fff9) changed it to `if=virtio,readonly=on` and spec §4.1 was amended, as spec §4.1 allowed. No stop-and-ask: EDK2 and Limine accepted the volume.
 - Step 5: `_typos.toml` gained `THR` and `THRE` (16550 register names); `CHANGELOG.md` and `docs/chunks/020-*/spec.md` §4.5 (an amendment note) were edited too. `reference/README.md` needed no change.
+- Review (stage 5): the guard test for R4 grew from a `limine::run` grep to a recursive scan of every module for the module path, the `FetchLimine` variant and the `"fetch-limine"` string, with exact exempt lines; `fetch-limine` refuses a symlinked `target` or `target/limine`; `require_limine` checks the archive digest; `drive_path` refuses `,` and `:`; the marker uses the banner's format. Details in `log.md`.
