@@ -1,6 +1,6 @@
-# <NNN> log: <title>
+# 022 log: boot x86_64 under QEMU through Limine with serial output and a panic handler
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-15)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -47,6 +47,11 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 surprise `.bss` is empty (size 0) in the x86_64 image (no static in it); `rep stosq` runs with count 0. `.stack` is NOLOAD 16 KiB in the RW segment (file size 0x170, memory size 0x4170). FP search (`llvm-objdump -d --no-show-raw-insn | grep -E -i 'xmm|ymm|zmm|st\(|mm[0-7]|fld|fst|movaps|movups|movdqa|movss|movsd|addss|pxor|cvt'`) on the hand-built static ELF: 0 matches.
 - 2026-12-15 lesson? `llvm-readobj`/`llvm-objdump` are not on PATH; they are in `~/.rustup/toolchains/<tc>/lib/rustlib/<host>/bin/`.
 - 2026-12-15 done PIE fix (builder): `build_args` adds `-C relocation-model=static` for x86_64 only (xtask/src/image.rs, test `only_x86_64_is_linked_static_not_pie`, seen failing with left 0 right 1). `cargo xtask build --arch x86_64` now gives EXEC, entry 0xffffffff80200000, 3 LOAD (R E, R, RW), no PT_DYNAMIC/.dynamic/relocation-section; `.got` (0x158 inside `.data`) remains. FP search on instruction text only (symbols stripped with `sed 's/<[^>]*>//g'`): 0. A first grep over whole lines gave 3 false hits, all the substring `mm1` in the symbol name `...numm13unchecked_add...`.
+
+- 2026-12-15 done review round 1 fixes (6a74604, 5744ce4): `fetch-limine` refuses a symlinked `target` or `target/limine`; `marker()` uses the banner's `{:#010x}`; `require_limine` also checks the archive digest and escapes the path; `qemu_args` refuses `,` and `:` in drive paths; `entry.rs` comments follow PROTOCOL.md for base revision 5 and up.
+- 2026-12-15 surprise the guard test `no_other_command_reaches_fetch_limine` grepped `limine::` in `image.rs`, which the pin check needs; the builder aliased the module to get past it. Replaced by a plain import and a guard on `limine::run`/`limine::fetch` only.
+- 2026-12-15 done on 5744ce4 (code identical to 6a74604): full `cargo xtask ci` exit 0 (563 and 568 tests passed); `cargo xtask run --arch <arch>` and `--panic` exit 0 on x86_64, aarch64 and riscv64 (markers `image at 0xffffffff80200000`, `image at 0x40200000`, `image at 0x80200000`, `: deliberate`).
+- 2026-12-15 lesson? a command run outside the sandbox (`! cargo xtask ...`) refuses a symlink at every directory on its write path, not only the final file name; a README row for a command is updated in the same commit as its behaviour; a success marker is built with the same format spec as the print it matches.
 
 ## Metrics
 
