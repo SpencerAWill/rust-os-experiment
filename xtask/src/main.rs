@@ -207,37 +207,101 @@ fn repo_root() -> Result<std::path::PathBuf, String> {
         .ok_or_else(|| "cannot find the repository root".to_string())
 }
 
-/// The `cargo deny` runs of `cargo xtask deny`: the root file over everything, then the core
-/// allowlist file over the bans only. Both use `--locked`, so a stale lockfile fails.
-fn deny_invocations() -> Vec<Vec<String>> {
-    let core = repo_root().map_or_else(
-        |_| "deny-core.toml".to_string(),
-        |root| root.join("deny-core.toml").display().to_string(),
-    );
+/// The repository root as git reports it for the current directory, so that a run from a
+/// subdirectory still reads the root's files.
+fn git_toplevel() -> Result<std::path::PathBuf, String> {
+    let out = std::process::Command::new("git")
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .map_err(|e| format!("failed to run git: {e}"))?;
+    if !out.status.success() {
+        return Err("git rev-parse --show-toplevel failed".to_string());
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    Ok(std::path::PathBuf::from(
+        text.trim_end_matches(['\n', '\r']),
+    ))
+}
+
+/// The `cargo deny` runs of `cargo xtask deny` at the repository `root`: the root file over
+/// everything, then the core allowlist file over the bans only. Both use `--locked`, so a stale
+/// lockfile fails, and both name the manifest and the config by absolute path, so the current
+/// directory does not change what is checked.
+fn deny_invocations(root: &std::path::Path) -> Vec<Vec<String>> {
+    let path = |name: &str| root.join(name).display().to_string();
     let to_strings =
         |args: &[&str]| -> Vec<String> { args.iter().map(ToString::to_string).collect() };
+    let manifest = path("Cargo.toml");
     vec![
-        to_strings(&["deny", "--locked", "check"]),
-        to_strings(&["deny", "--locked", "--config", &core, "check", "bans"]),
+        to_strings(&[
+            "deny",
+            "--locked",
+            "--manifest-path",
+            &manifest,
+            "--config",
+            &path("deny.toml"),
+            "check",
+        ]),
+        to_strings(&[
+            "deny",
+            "--locked",
+            "--manifest-path",
+            &manifest,
+            "--config",
+            &path("deny-core.toml"),
+            "check",
+            "bans",
+        ]),
     ]
+}
+
+/// The host clippy run: everything but the `no_main` crates.
+fn host_clippy_args() -> Vec<String> {
+    let mut args: Vec<String> = ["clippy", "--workspace", "--all-targets", "--all-features"]
+        .map(String::from)
+        .into();
+    args.extend(targets::host_excludes(targets::CORE_CRATES));
+    args.extend(["--", "-D", "warnings"].map(String::from));
+    args
+}
+
+/// The host nextest run: everything but the `no_main` crates.
+fn host_nextest_args(release: bool, include_ignored: bool) -> Vec<String> {
+    let mut args: Vec<String> = ["nextest", "run", "--workspace", "--all-features"]
+        .map(String::from)
+        .into();
+    if release {
+        args.push("--release".to_string());
+    }
+    if include_ignored {
+        args.extend(["--run-ignored", "all"].map(String::from));
+    }
+    args.extend(targets::host_excludes(targets::CORE_CRATES));
+    args
+}
+
+/// The host doctest run: everything but the `no_main` crates.
+fn host_doctest_args() -> Vec<String> {
+    let mut args: Vec<String> = ["test", "--doc", "--workspace", "--all-features"]
+        .map(String::from)
+        .into();
+    args.extend(targets::host_excludes(targets::CORE_CRATES));
+    args
+}
+
+fn as_strs(args: &[String]) -> Vec<&str> {
+    args.iter().map(String::as_str).collect()
 }
 
 fn run_tests(release: bool, include_ignored: bool) -> Result<(), String> {
     require_tool("cargo-nextest", "cargo install --locked cargo-nextest")?;
-    let excludes = targets::host_excludes(targets::CORE_CRATES);
-    let mut args = vec!["nextest", "run", "--workspace", "--all-features"];
-    if release {
-        args.push("--release");
-    }
-    if include_ignored {
-        args.extend(["--run-ignored", "all"]);
-    }
-    args.extend(excludes.iter().map(String::as_str));
-    run("cargo", &args, &[])?;
+    run(
+        "cargo",
+        &as_strs(&host_nextest_args(release, include_ignored)),
+        &[],
+    )?;
     if workspace_has_library()? {
-        let mut doc_args = vec!["test", "--doc", "--workspace", "--all-features"];
-        doc_args.extend(excludes.iter().map(String::as_str));
-        run("cargo", &doc_args, &[])
+        run("cargo", &as_strs(&host_doctest_args()), &[])
     } else {
         // `cargo test --doc` fails outright on a workspace with no library target.
         println!("no library targets yet: skipping doctests");
@@ -313,11 +377,7 @@ fn execute(command: &Command) -> Result<(), String> {
             run("cargo", &args, &[])
         }
         Command::Clippy => {
-            let excludes = targets::host_excludes(targets::CORE_CRATES);
-            let mut args = vec!["clippy", "--workspace", "--all-targets", "--all-features"];
-            args.extend(excludes.iter().map(String::as_str));
-            args.extend(["--", "-D", "warnings"]);
-            run("cargo", &args, &[])?;
+            run("cargo", &as_strs(&host_clippy_args()), &[])?;
             for (triple, triple_args) in targets::triple_clippy_args(targets::CORE_CRATES) {
                 println!("clippy for {triple}");
                 let triple_args: Vec<&str> = triple_args.iter().map(String::as_str).collect();
@@ -336,9 +396,8 @@ fn execute(command: &Command) -> Result<(), String> {
         ),
         Command::Deny => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
-            for args in deny_invocations() {
-                let args: Vec<&str> = args.iter().map(String::as_str).collect();
-                run("cargo", &args, &[])?;
+            for args in deny_invocations(&git_toplevel()?) {
+                run("cargo", &as_strs(&args), &[])?;
             }
             Ok(())
         }
@@ -392,22 +451,56 @@ mod tests {
 
     #[test]
     fn deny_runs_two_locked_invocations() {
-        let root = repo_root().expect("the repository root");
-        let second = root.join("deny-core.toml").display().to_string();
+        // xtask-1: the manifest and the config are absolute, so the current directory is moot.
+        let root = std::path::Path::new("/r");
         assert_eq!(
-            deny_invocations(),
+            deny_invocations(root),
             vec![
-                vec!["deny", "--locked", "check"],
                 vec![
                     "deny",
                     "--locked",
+                    "--manifest-path",
+                    "/r/Cargo.toml",
                     "--config",
-                    second.as_str(),
+                    "/r/deny.toml",
+                    "check"
+                ],
+                vec![
+                    "deny",
+                    "--locked",
+                    "--manifest-path",
+                    "/r/Cargo.toml",
+                    "--config",
+                    "/r/deny-core.toml",
                     "check",
                     "bans"
                 ],
             ]
         );
+    }
+
+    #[test]
+    fn host_runs_exclude_the_no_main_crate() {
+        // xtask-6. Mutation: dropping the excludes from any one of the three.
+        let has = |args: &[String]| {
+            args.windows(2)
+                .any(|w| w == ["--exclude".to_string(), "kernel-image".to_string()])
+        };
+        assert!(has(&host_clippy_args()));
+        assert!(has(&host_nextest_args(false, false)));
+        assert!(has(&host_nextest_args(true, true)));
+        assert!(has(&host_doctest_args()));
+        assert!(host_nextest_args(true, true).contains(&"--release".to_string()));
+        assert!(host_nextest_args(true, true).contains(&"all".to_string()));
+        assert_eq!(
+            host_clippy_args().last().map(String::as_str),
+            Some("warnings")
+        );
+    }
+
+    #[test]
+    fn git_toplevel_is_the_repository_root() {
+        assert_eq!(git_toplevel().unwrap(), repo_root().unwrap());
     }
 
     #[test]
