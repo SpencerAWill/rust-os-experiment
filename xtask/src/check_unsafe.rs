@@ -240,7 +240,7 @@ fn check_root(
 ) {
     match (root_path, file_syntax(tree, root_path)) {
         (Some(root), Some(syntax)) => {
-            for (level, lint) in required_attributes(approved.level) {
+            for &(level, lint) in required_attributes(approved.level) {
                 if !syntax.attrs.iter().any(|a| is_lint_attr(a, level, lint)) {
                     problems.push(Problem::new(
                         root,
@@ -281,10 +281,10 @@ fn file_syntax(tree: &Tree, path: Option<&str>) -> Option<syn::File> {
 }
 
 /// The inner attributes a crate root must carry at `level`.
-fn required_attributes(level: Level) -> Vec<(&'static str, &'static str)> {
+fn required_attributes(level: Level) -> &'static [(&'static str, &'static str)] {
     match level {
-        Level::Forbid => vec![("forbid", "unsafe_code")],
-        Level::Deny => DENY_ATTRIBUTES.to_vec(),
+        Level::Forbid => &[("forbid", "unsafe_code")],
+        Level::Deny => DENY_ATTRIBUTES,
     }
 }
 
@@ -864,10 +864,7 @@ mod tests {
         // Another crate's approved module is not approved here.
         let t = with(
             "crates/kernel-image/src/main.rs",
-            &format!(
-                "{}#[allow(unsafe_code)]\nmod x86_64;\n",
-                "#![deny(unsafe_code)]\n#![deny(unsafe_op_in_unsafe_fn)]\n#![deny(clippy::missing_safety_doc)]\n#[allow(unsafe_code)]\nmod entry;\n"
-            ),
+            "#![deny(unsafe_code)]\n#![deny(unsafe_op_in_unsafe_fn)]\n#![deny(clippy::missing_safety_doc)]\n#[allow(unsafe_code)]\nmod entry;\n#[allow(unsafe_code)]\nmod x86_64;\n",
         );
         assert_eq!(
             lines(&t),
