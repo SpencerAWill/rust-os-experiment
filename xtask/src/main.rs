@@ -581,19 +581,29 @@ mod tests {
     /// The one `limine` import `image.rs` may have: the pinned name and digest, no download.
     const EXEMPT_IMPORT: &str = "use crate::limine::{ARCHIVE, LIMINE_SHA256};";
 
-    /// The exempt lines of `main.rs`: the module declaration and the `fetch-limine` arm.
+    /// The exempt lines of `main.rs`: the module declaration and the `fetch-limine` arm, plus the
+    /// three that name the dispatcher variant: the enum variant, the `parse` line and the arm.
     const EXEMPT_MOD: &str = "mod limine;";
     const EXEMPT_ARM: &str = "Command::FetchLimine => limine::run(),";
+    const EXEMPT_VARIANT: &str = "FetchLimine,";
+    const EXEMPT_PARSE: &str = "\"fetch-limine\" => only(&[]).map(|()| Command::FetchLimine),";
 
-    /// Whether the code of `line` (strings and `//` comments removed) uses the identifier
-    /// `limine` as a whole word: by path, `use`, rename or `self as`. A word next to `-`, `.`,
-    /// `/` or `"` is a file or command name, and a local variable named `limine` (not on a `use`
-    /// or `mod` line, not by path, not first on its line) is not the module.
+    /// The text after `rest`, without leading white space.
     fn line_tail(rest: &[char]) -> String {
         rest.iter().collect::<String>().trim_start().to_string()
     }
 
-    fn code_mentions_limine(line: &str) -> bool {
+    /// Whether the code of `line` (strings and `//` comments removed) uses `target` as a whole
+    /// word. For `limine` that means the module: by path, `use`, rename or `self as`. A word next
+    /// to `-`, `.`, `/` or `"` is a file or command name, and a local variable named `limine`
+    /// (not on a `use` or `mod` line, not by path, not first on its line) is not the module.
+    /// For any other `target` (the `FetchLimine` variant) every whole-word use counts.
+    ///
+    /// Limits, all because the scan is line based: no raw strings, no block comments, no `'"'`
+    /// char literals; the cut at `mod tests` covers only the first `#[cfg(test)]\nmod tests`; a
+    /// `use` list with several names on a line and `limine` mid-line is missed, but using it
+    /// needs a `limine::` or `limine as`, which is caught.
+    fn code_mentions(line: &str, target: &str) -> bool {
         let chars: Vec<char> = line.chars().collect();
         let is_word = |c: char| c.is_alphanumeric() || c == '_';
         let (mut i, mut in_str) = (0, false);
@@ -617,6 +627,12 @@ mod tests {
                     i += 1;
                 }
                 let word: String = chars[start..i].iter().collect();
+                if word != target {
+                    continue;
+                }
+                if target != "limine" {
+                    return true;
+                }
                 let glued = |c: Option<&char>| matches!(c, Some('-' | '.' | '/' | '"'));
                 let prefix: String = chars[..start].iter().collect();
                 let (prefix, suffix) = (prefix.trim_end(), line_tail(&chars[i..]));
@@ -628,8 +644,7 @@ mod tests {
                     || ["use ", "pub use ", "mod ", "pub mod ", "pub(crate) use "]
                         .iter()
                         .any(|k| t.starts_with(k));
-                if word == "limine"
-                    && module_use
+                if module_use
                     && !glued(start.checked_sub(1).and_then(|k| chars.get(k)))
                     && !glued(chars.get(i))
                 {
@@ -643,16 +658,18 @@ mod tests {
     }
 
     /// The lines of non-test source `name` (a path under `src/`) that mention `limine` as code,
-    /// so a brace import, a rename or `self as l` cannot slip past. Only the exempt lines of
-    /// `main.rs` and `image.rs` pass.
+    /// so a brace import, a rename or `self as l` cannot slip past, or name the `FetchLimine`
+    /// variant, so `crate::execute(&Command::FetchLimine)` cannot either. Only the exempt lines
+    /// of `main.rs` and `image.rs` pass.
     fn limine_mentions<'a>(name: &str, production: &'a str) -> Vec<&'a str> {
         production
             .lines()
-            .filter(|l| code_mentions_limine(l))
+            .filter(|l| code_mentions(l, "limine") || code_mentions(l, "FetchLimine"))
             .filter(|l| {
                 let t = l.trim();
                 !(name == "image.rs" && t == EXEMPT_IMPORT
-                    || name == "main.rs" && (t == EXEMPT_MOD || t == EXEMPT_ARM))
+                    || name == "main.rs"
+                        && [EXEMPT_MOD, EXEMPT_ARM, EXEMPT_VARIANT, EXEMPT_PARSE].contains(&t))
             })
             .collect()
     }
@@ -689,6 +706,8 @@ mod tests {
             "use super::limine;",
             "    limine,",
             "use crate::{limine, refs};",
+            "    crate::execute(&crate::Command::FetchLimine)?;",
+            "Command::FetchLimine => run(),",
         ];
         for line in bad {
             assert_eq!(limine_mentions("image.rs", line), [line], "{line}");
@@ -700,7 +719,6 @@ mod tests {
             "root.join(\"target\").join(\"limine\")",
             "let p = \"target/limine\"; // limine::run",
             "if let Some((limine, _)) = &uefi_inputs {",
-            "Command::FetchLimine => run(),",
         ];
         let none: [&str; 0] = [];
         for line in fine {
@@ -708,12 +726,21 @@ mod tests {
         }
         assert_eq!(limine_mentions("image.rs", EXEMPT_IMPORT), none);
         assert_eq!(limine_mentions("main.rs", EXEMPT_MOD), none);
-        assert_eq!(limine_mentions("main.rs", EXEMPT_ARM), none);
+        for exempt in [EXEMPT_ARM, EXEMPT_VARIANT, EXEMPT_PARSE] {
+            assert_eq!(limine_mentions("main.rs", exempt), none, "{exempt}");
+        }
+        assert_eq!(
+            limine_mentions("main.rs", "    crate::execute(&Command::FetchLimine)?;").len(),
+            1
+        );
         // The exemption belongs to the named file only.
         for name in ["qemu.rs", "main.rs"] {
             assert_eq!(limine_mentions(name, EXEMPT_IMPORT), [EXEMPT_IMPORT]);
         }
         for name in ["qemu.rs", "image.rs"] {
+            for exempt in [EXEMPT_VARIANT, EXEMPT_PARSE] {
+                assert_eq!(limine_mentions(name, exempt), [exempt], "{name}");
+            }
             assert_eq!(limine_mentions(name, EXEMPT_ARM), [EXEMPT_ARM]);
             assert_eq!(limine_mentions(name, EXEMPT_MOD), [EXEMPT_MOD]);
         }
