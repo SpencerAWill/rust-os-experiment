@@ -1,6 +1,6 @@
 # xtask/
 
-Status: Living (2026-11-28). The task runner: `cargo xtask <command>` is the single entry point for CI and local runs.
+Status: Living (2026-12-15). The task runner: `cargo xtask <command>` is the single entry point for CI and local runs.
 
 ## When this applies
 
@@ -10,7 +10,7 @@ Status: Living (2026-11-28). The task runner: `cargo xtask <command>` is the sin
 ## Contents
 
 - `Cargo.toml`: the `xtask` package (not published).
-- `src/`: `main.rs` parses the command line and holds the `ci` steps; `cmd.rs` runs external tools; `check_docs.rs` (and `check_docs/`), `check_workflows.rs` and `guard_push.rs` are the checks ported from `rust-engine-experiment`, and `check_settings.rs` (M0.3) checks the agent settings; `doctor.rs` (and `doctor/`) and `refs.rs` check and set up the host; `qemu.rs` (M0.4) is the QEMU runner `doctor`, `refs` and `spike` share (deadline, kill guard, log, leftover sweep); `metrics.rs` (010) prints the per-chunk metrics table; `tokens.rs` (011) sums a chunk's tokens from the Claude Code session logs by role and model; `spike.rs` (and `spike/`) builds and boots spikes.
+- `src/`: `main.rs` parses the command line and holds the `ci` steps; `cmd.rs` runs external tools; `check_docs.rs` (and `check_docs/`), `check_workflows.rs` and `guard_push.rs` are the checks ported from `rust-engine-experiment`, and `check_settings.rs` (M0.3) checks the agent settings; `doctor.rs` (and `doctor/`) and `refs.rs` check and set up the host; `qemu.rs` (M0.4) is the QEMU runner `doctor`, `refs` and `spike` share (deadline, kill guard, log, leftover sweep); `metrics.rs` (010) prints the per-chunk metrics table; `tokens.rs` (011) sums a chunk's tokens from the Claude Code session logs by role and model; `spike.rs` (and `spike/`) builds and boots spikes; `image.rs` (020) builds the kernel image for an architecture and boots it under QEMU (`build`, `run`); `targets.rs` holds the crate-to-triple table and `Arch`.
 
 ## Commands
 
@@ -33,6 +33,8 @@ Every command rejects flags it does not know, and prints an install hint when a 
 | `tokens <NNN> [--branch <name>] [--logs <dir>]` | Sums a chunk's tokens (input, output, cache read, cache create) from the Claude Code session logs by role (`main` or the subagent's type) and model, and prints `[tokens."<role>"."<model>"]` TOML for the `## Metrics` block; the chunk's branch comes from the spec's `**Issue:**` line (`chunk/<issue>-`), `--branch` names it exactly, `--logs` names the logs directory (default `~/.claude/projects/<main checkout>`); a snapshot of the logs at the time it runs; reads only `*.jsonl` and `*.meta.json`, the spec and git |
 | `spike run <topic> [--arch aarch64\|riscv64]` | Builds `spikes/<topic>/` in its own directory and toolchain, boots each run its `Cargo.toml` declares under QEMU with a deadline (logs in `target/spike/<topic>/`); non-zero exit if a run did not print its marker ([spikes/README.md](../spikes/README.md)) |
 | `spike check` | Checks every spike's run metadata, builds it and runs `cargo deny` on it; boots nothing. Run by `ci` after `deny` |
+| `build --arch <x86_64\|aarch64\|riscv64>` | Builds `kernel-image` for the architecture's bare-metal triple with its link script (`crates/kernel-image/link/<arch>.ld`) through `cargo rustc`, in a cleaned environment (no inherited `RUSTFLAGS`, `RUSTC`, `CARGO_BUILD_*`, `CARGO_TARGET_*`, toolchain override), and prints the ELF's path. Only `riscv64` has an image; the other two name the issue that adds theirs (#113, #114) |
+| `run --arch <arch> [--panic]` | Builds, then boots the image under QEMU `virt` with OpenSBI, under the host-safety limits (256M, no NIC, no drives, a 20 s deadline, the child killed on every path), the serial output in `target/run/<arch>.log`. Exits 0 only if the last line of the banner (`image at 0x80200000`) appears; with `--panic` the image panics on purpose (feature `boot-panic`) and the exit is 0 only if `panicked at crates/kernel-image/src/<file>.rs:<line>:` was printed |
 | `guard-push` | The push guard behind `.claude/hooks/guard-push.sh`; reads a hook's JSON on stdin; also refuses `--exec`, `--receive-pack`, `--repo`, `--recurse-submodules` (any abbreviation) and a repository other than `origin` |
 
-Commands to build, run and test the kernels under QEMU arrive with M2.
+The `aarch64` and `x86_64` images arrive with M2's next chunks; until then `build` and `run` refuse them.

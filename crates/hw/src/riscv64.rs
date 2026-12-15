@@ -8,7 +8,7 @@ const UART_BASE: usize = 0x1000_0000;
 /// Offset of the line status register.
 const LSR: usize = 5;
 /// Line status bit: the transmit holding register is empty.
-const LSR_THRE: u8 = 1 << 5;
+const LSR_TX_EMPTY: u8 = 1 << 5;
 /// The most polls `write_byte` makes while waiting for the transmitter.
 const POLL_LIMIT: u32 = 1_000_000;
 
@@ -38,7 +38,7 @@ impl Uart {
             // `UART_BASE` and nothing else uses that range; the line status register is a
             // readable byte.
             let lsr = unsafe { ((UART_BASE + LSR) as *const u8).read_volatile() };
-            lsr & LSR_THRE != 0
+            lsr & LSR_TX_EMPTY != 0
         });
         if !ready {
             return Err(fmt::Error);
