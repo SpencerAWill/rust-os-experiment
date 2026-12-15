@@ -288,7 +288,13 @@ fn execute(command: &Command) -> Result<(), String> {
             let mut args = vec!["clippy", "--workspace", "--all-targets", "--all-features"];
             args.extend(excludes.iter().map(String::as_str));
             args.extend(["--", "-D", "warnings"]);
-            run("cargo", &args, &[])
+            run("cargo", &args, &[])?;
+            for (triple, triple_args) in targets::triple_clippy_args(targets::CORE_CRATES) {
+                println!("clippy for {triple}");
+                let triple_args: Vec<&str> = triple_args.iter().map(String::as_str).collect();
+                run("cargo", &triple_args, &[])?;
+            }
+            Ok(())
         }
         Command::Test {
             release,

@@ -31,6 +31,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-14 surprise `cargo build -p kernel-image` on the host fails ("unwinding panics are not supported without std"): why the table marks it `no_main`.
 - 2026-12-14 surprise cargo's `unused_dependencies` manifest warning fires for the stub crates; harmless under `-D warnings` today, gone once the crates use their dependencies.
 
+- 2026-12-14 done step 3: `triple_clippy_args`, the per-triple loop in `Command::Clippy`; `cargo xtask clippy` exits 0 over host plus three triples (re-run by the main session). Hand mutation: `pub unsafe fn f() {}` in `hw/src/x86_64.rs` failed the x86_64 run only (`missing_safety_doc`, `crates/hw/src/x86_64.rs:3:1`); reverted.
+- 2026-12-14 surprise the first per-triple run failed on `doc_markdown` in `hw`'s x86_64 and aarch64 modules: the host run never compiles cfg-gated modules. Fixed the doc lines (plan Deviations).
+- 2026-12-14 lesson? code cfg-gated by target is not linted by the host run; only a per-triple clippy run lints it.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

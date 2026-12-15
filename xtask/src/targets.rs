@@ -9,7 +9,6 @@ pub(crate) struct CoreCrate {
 }
 
 /// The bare-metal triples every core crate is built for.
-#[allow(dead_code)] // read by the per-triple clippy of a later step
 pub(crate) const TRIPLES: [&str; 3] = [
     "x86_64-unknown-none",
     "aarch64-unknown-none-softfloat",
@@ -45,6 +44,24 @@ pub(crate) fn host_excludes(table: &[CoreCrate]) -> Vec<String> {
         .collect()
 }
 
+/// The `cargo` arguments of the clippy run for each bare-metal triple, in order, with the triple.
+/// No `--all-targets`: a bare-metal target has no test harness.
+pub(crate) fn triple_clippy_args(table: &[CoreCrate]) -> Vec<(&'static str, Vec<String>)> {
+    TRIPLES
+        .iter()
+        .map(|&triple| {
+            let mut args = vec!["clippy".to_string()];
+            for c in table {
+                args.extend(["-p".to_string(), c.name.to_string()]);
+            }
+            args.extend(
+                ["--target", triple, "--all-features", "--", "-D", "warnings"].map(String::from),
+            );
+            (triple, args)
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,6 +80,43 @@ mod tests {
             no_main: false,
         },
     ];
+
+    /// Mutation: wrong triple order, a missing crate, `--all-targets` added, or the flags moved.
+    #[test]
+    fn triple_clippy_runs_each_triple_over_the_table_crates() {
+        let runs = triple_clippy_args(FAKE);
+        assert_eq!(runs.len(), TRIPLES.len());
+        for ((triple, args), expected) in runs.iter().zip(TRIPLES) {
+            assert_eq!(*triple, expected);
+            assert_eq!(
+                *args,
+                [
+                    "clippy",
+                    "-p",
+                    "lib-one",
+                    "-p",
+                    "bin-one",
+                    "-p",
+                    "lib-two",
+                    "--target",
+                    expected,
+                    "--all-features",
+                    "--",
+                    "-D",
+                    "warnings"
+                ]
+            );
+            assert!(!args.iter().any(|a| a == "--all-targets"));
+        }
+    }
+
+    /// Mutation: a fixed crate list instead of the table.
+    #[test]
+    fn triple_clippy_with_an_empty_table_names_no_package() {
+        for (_, args) in triple_clippy_args(&[]) {
+            assert!(!args.iter().any(|a| a == "-p"));
+        }
+    }
 
     /// Mutation: ignoring `no_main` (excluding nothing, or everything).
     #[test]

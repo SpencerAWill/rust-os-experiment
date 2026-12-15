@@ -38,7 +38,7 @@ Choices the spec leaves to implementation:
 
 ### Step 3: bare-metal clippy per crate and triple (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/targets.rs`, `xtask/src/main.rs`
 - **Test first:** a unit test that `triple_clippy_args(&table)` yields, for each triple in order, `["clippy", "-p", <each table crate>…, "--target", <triple>, "--all-features", "--", "-D", "warnings"]` and never contains `--all-targets`; run it before the function exists. Then a mutation check by hand: add `#[allow(unsafe_code)]`-free `unsafe {}` to `hw/src/x86_64.rs` in the working tree, see `cargo xtask clippy` fail on the x86_64 run only, revert (log the failing line).
 - **Change:** `Command::Clippy` runs the host run, then one invocation per triple. Print the triple before each run.
@@ -127,3 +127,4 @@ Choices the spec leaves to implementation:
 ## 5. Deviations
 
 - **Step 2:** `_start` is `pub(crate) extern "C"`, not `pub` as spec §4.2 says: `pub` trips `unreachable_pub` inside the private `entry` module. The symbol is `no_mangle` either way, so behaviour is the same; the spec's wording is a visibility detail, not a requirement (R1 to R3 do not name it).
+- **Step 3:** also edits `crates/hw/src/x86_64.rs` and `aarch64.rs` (doc comment: `` `x86_64` ``, `` `AArch64` ``), not in the step's file list: the first per-triple run found `clippy::doc_markdown` errors the host run never compiled, and the verify command could not pass otherwise.
