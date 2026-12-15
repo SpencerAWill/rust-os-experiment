@@ -111,7 +111,7 @@ Choices the spec leaves to implementation:
 
 ### Step 11: review round 1 fixes to the code (spec §4.2 and §4.4 amendments, R5, R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_unsafe.rs`, `xtask/src/main.rs`, `crates/kernel-image/src/main.rs`, `crates/kernel-image/src/panic.rs`, `crates/kernel-image/src/entry.rs`, `crates/hw/src/lib.rs`, `crates/kernel/src/lib.rs`
 - **Test first:** for each of §4.4 items 5 to 9 a test whose input is the bypass that review found (a `macro_rules!` body with `#[allow(unsafe_code)]`; `include!`; `#[cfg_attr(all(), path = "…")]` on an approved `mod`; a symlinked `.rs` file; `tests/t.rs` and `build.rs` in a `forbid` member without the attribute), seen failing for that reason; for `deny`, a unit test that both invocations carry `--manifest-path` and `--config` at the repository root (xtask-1); for R4, functions that build the host clippy, nextest and doctest arguments, with a test that `--exclude kernel-image` is in each (xtask-6). Check the `kernel-image` gate by `cargo check --workspace` on the host exiting 0.
 - **Change:** the check, the `deny` invocations and the argument functions as above; the §4.2 gate on `kernel-image`; `use abi as _;` style lines for the unused dependency edges in `kernel-image`, `hw` and `kernel`. A new root attribute the check requires goes on each existing `tests/`, `build.rs` and `src/bin` root of a member, if any.
@@ -120,7 +120,7 @@ Choices the spec leaves to implementation:
 
 ### Step 12: review round 1 fixes to the documents
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0006-test-strategy-and-unsafe-policy.md`, `docs/adr/0011-external-crate-dependencies.md`, `docs/dependencies.md`, `AGENTS.md`, `crates/README.md`, `docs/chunks/019-workspace-skeleton/{spec,log}.md`
 - **Change:** the decision 2 annotation names the inheritance check chosen; `AGENTS.md` names `check-unsafe`; ADR 0011 gets `deny-core.toml` by name and a pointer to the log's R8 entry; `crates/README.md` states the widened scope and the host gate, and shortens the `build.rs` paragraph; the Done-when evidence is re-run at the final code commit.
 - **Verify:** `cargo xtask check-docs`, `typos`, `cargo xtask ci`.

@@ -22,8 +22,8 @@ Status: Living (2026-12-14). The four crates of the core and the rules that keep
 
 ## What guards the shape
 
-- `cargo xtask check-unsafe`: each member has `[lints] workspace = true` and the root attributes its crate needs, and `unsafe_code` is allowed only in the modules of the approved list in `xtask/src/check_unsafe.rs`.
+- `cargo xtask check-unsafe`: each member has `[lints] workspace = true` and the root attributes its crate needs, and `unsafe_code` is allowed only in the modules of the approved list in `xtask/src/check_unsafe.rs`. Every crate root of a member carries those attributes (`src/main.rs` beside `lib.rs`, `src/bin`, `tests`, `examples`, `benches`, `build.rs`), and the check reports an `unsafe_code` token in a macro, `include!` in a core crate, any `#[path]` on a `mod` (also in `cfg_attr`) and a symlink. A root named by a manifest `[[bin]]` or `build =` path, outside the default layout, is not seen.
 - `cargo xtask clippy`: the host run and one run per triple over the crates built for it.
 - `cargo xtask deny`: runs `cargo deny` with `deny.toml` (the `wrappers` bans that keep `kernel` and `hw` from being used by the wrong crate) and with `deny-core.toml` (the allowlist: an unlisted member or external crate fails).
 
-A `build.rs` in a member is not caught by the empty `allow-build-scripts` of ADR 0011 decision 7 (measured in chunk 019's log); that ban holds for crates from outside the workspace only.
+`cargo deny` does not catch a member's own `build.rs` ([ADR 0011](../docs/adr/0011-external-crate-dependencies.md) decision 7); `check-unsafe` requires the member's level attributes on it, and review covers the rest.
