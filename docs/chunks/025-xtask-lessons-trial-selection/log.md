@@ -15,6 +15,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision spec accepted by the maintainer.
 - 2026-12-15 done plan written (six steps: expose readers, `lessons`, `trials`, README, R7 comparison, skill and workflow edits); added lesson xtask-12 (git-date fixtures) from the stage 1 candidates.
 
+- 2026-12-15 done step 1: `pub(crate)` readers `frontmatter::{applies_to, lesson_entries}`, `trials::{reads, recorded_from, is_safe_ref}`; `glob` fns, `tracked_files` and the three submodules widened; check-docs unchanged (575 tests pass, 0 problems).
+- 2026-12-15 lesson? new readers unused until steps 2 and 3: `#[cfg_attr(not(test), expect(dead_code, ...))]` marks them; steps 2 and 3 must remove it or clippy fails with "unfulfilled lint expectation". A bare `#[expect]` fails in the test build, where the unit tests use them.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

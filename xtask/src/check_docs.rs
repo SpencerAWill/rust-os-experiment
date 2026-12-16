@@ -13,13 +13,13 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-mod frontmatter;
-mod glob;
+pub(crate) mod frontmatter;
+pub(crate) mod glob;
 mod links;
 mod markdown;
 mod readme;
 mod recurrence;
-mod trials;
+pub(crate) mod trials;
 
 /// Where lesson files live (every `*.md` directly inside, except `README.md`).
 const LESSON_DIR: &str = "docs/lessons/";
@@ -140,7 +140,7 @@ pub(crate) fn is_markdown(path: &str) -> bool {
 
 /// The tracked files: `git ls-files --cached --others --exclude-standard`, without paths that
 /// are not on disk (`--cached` still lists a deleted file).
-fn tracked_files(root: &Path) -> Result<BTreeSet<String>, String> {
+pub(crate) fn tracked_files(root: &Path) -> Result<BTreeSet<String>, String> {
     let output = Command::new("git")
         .current_dir(root)
         .args([

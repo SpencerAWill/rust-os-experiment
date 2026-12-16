@@ -101,6 +101,59 @@ pub(super) fn check_rule(path: &str, text: &str, files: &BTreeSet<String>) -> Ve
     problems
 }
 
+/// The globs of the `applies_to:` list in the frontmatter of a lesson file, unquoted. Empty when
+/// there is no closed frontmatter or no such key; `check_lesson` reports those cases.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
+    )
+)]
+pub(crate) fn applies_to(text: &str) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.first() != Some(&"---") {
+        return Vec::new();
+    }
+    let Some(end) = lines.iter().skip(1).position(|l| *l == "---") else {
+        return Vec::new();
+    };
+    let mut under = false;
+    let mut globs = Vec::new();
+    for line in &lines[1..=end] {
+        if *line == "applies_to:" {
+            under = true;
+        } else if let Some(item) = line.strip_prefix("  - ") {
+            if let Some(glob) = under
+                .then(|| item.trim().strip_prefix('"')?.strip_suffix('"'))
+                .flatten()
+            {
+                globs.push(glob.to_string());
+            }
+        } else {
+            under = false;
+        }
+    }
+    globs
+}
+
+/// The lessons of the lesson file `stem` as `(id, bullet source)`, in file order, skipping the
+/// status line and bullets whose ID is malformed (`check_lesson` reports those).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
+    )
+)]
+pub(crate) fn lesson_entries(stem: &str, text: &str) -> Vec<(String, String)> {
+    markdown::parse(text)
+        .items
+        .into_iter()
+        .filter_map(|item| Some((lesson_id(&item.source, stem)?, item.source)))
+        .collect()
+}
+
 /// The ID of a lesson bullet (`**<stem>-<n>.**`), if it is well formed.
 fn lesson_id(source: &str, stem: &str) -> Option<String> {
     let id = source.strip_prefix("**")?.split_once(".**")?.0;
@@ -451,5 +504,46 @@ mod tests {
             &rule("Read docs/README.md.\n"),
             &[(RULE_PATH, "missing frontmatter")],
         );
+    }
+
+    #[test]
+    fn applies_to_lists_the_globs_of_a_lesson() {
+        let text =
+            "---\napplies_to:\n  - \"docs/**\"\n  - \"xtask/src/*.rs\"\n---\n# Lessons: demo\n";
+        assert_eq!(applies_to(text), ["docs/**", "xtask/src/*.rs"]);
+    }
+
+    #[test]
+    fn applies_to_is_empty_without_frontmatter_or_key() {
+        assert_eq!(applies_to("# Lessons: demo\n"), Vec::<String>::new());
+        assert_eq!(
+            applies_to("---\npaths:\n  - \"docs/**\"\n---\n"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn applies_to_stops_at_the_closing_line() {
+        let text = "---\napplies_to:\n  - \"a/**\"\n---\n  - \"b/**\"\n";
+        assert_eq!(applies_to(text), ["a/**"]);
+    }
+
+    #[test]
+    fn lesson_entries_pair_each_id_with_its_source() {
+        let entries = lesson_entries("demo", LESSON);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].0, "demo-1");
+        assert!(entries[0].1.starts_with("**demo-1.** Do x."), "{entries:?}");
+        assert!(entries[0].1.contains("*Why:* y."));
+    }
+
+    #[test]
+    fn lesson_entries_skip_the_status_line_and_malformed_ids() {
+        let text = format!("{LESSON}\n- **other-2.** Wrong stem. *Why:* z.\n- **demo-0.** Zero.\n");
+        let ids: Vec<String> = lesson_entries("demo", &text)
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect();
+        assert_eq!(ids, ["demo-1"]);
     }
 }

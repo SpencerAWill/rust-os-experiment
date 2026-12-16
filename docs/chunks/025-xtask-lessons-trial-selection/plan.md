@@ -11,7 +11,7 @@ One new module, `xtask/src/select.rs`, holds both commands as pure functions ove
 
 ### Step 1: expose the readers `check-docs` already has (R1, R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_docs.rs`, `xtask/src/check_docs/glob.rs`, `frontmatter.rs`, `trials.rs`
 - **Test first:** unit tests next to each reader for the new `pub(crate)` entry points: `glob::matches`/`validate` reachable from outside `check_docs`; `frontmatter::applies_to(text) -> Vec<String>` (the globs of a lesson file's frontmatter), `frontmatter::lesson_entries(stem, text) -> Vec<(id, source)>`; `trials::reads(text) -> Vec<String>`, `trials::recorded_from(text) -> Option<String>`, `trials::is_safe_ref`. They fail first by not compiling or by an unresolved name; run `cargo nextest run -p xtask --no-fail-fast <filter>` and read the reason.
 - **Change:** add the entry points and re-export `tracked_files` and `repository_root` as needed; no behaviour change to the checks.
@@ -73,4 +73,5 @@ xtask-1, xtask-6, xtask-10, xtask-11: followed (steps 2 and 3; xtask-10 as the r
 
 ## 5. Deviations
 
-None yet.
+- Step 1 has no test that `glob::matches` and `validate` are reachable from outside `check_docs`: a test inside the module compiles either way. Steps 2 and 3 exercise them from `select.rs`.
+- Step 1's new readers carry `#[cfg_attr(not(test), expect(dead_code, ...))]` until they have callers. Steps 2 and 3 must remove it from each reader they use, or clippy reports an unfulfilled lint expectation.

@@ -144,11 +144,62 @@ fn recorded_ref(value: &str) -> Option<&str> {
 
 /// A ref the main session can pass to `git fetch origin <ref>` as is: ASCII letters, digits,
 /// `.`, `_`, `/` and `-`, not starting with `-` (which `git` would read as an option).
-fn is_safe_ref(value: &str) -> bool {
+pub(crate) fn is_safe_ref(value: &str) -> bool {
     !value.starts_with('-')
         && value
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'/' | b'-'))
+}
+
+/// The header fields of the trial `text`: those before its first level-2 heading.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
+    )
+)]
+fn trial_header(text: &str) -> BTreeMap<&str, Field<'_>> {
+    let lines: Vec<&str> = text.lines().collect();
+    let doc = markdown::parse(text);
+    let end = doc
+        .headings
+        .iter()
+        .find(|h| h.level == 2)
+        .map_or(lines.len(), |h| h.line - 1);
+    header_fields(&lines, end)
+}
+
+/// The globs of the `**Reads:**` field of the trial `text`, unquoted; empty without the field.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
+    )
+)]
+pub(crate) fn reads(text: &str) -> Vec<String> {
+    trial_header(text).get("Reads").map_or_default(|f| {
+        f.value
+            .split(", ")
+            .filter_map(|entry| code_span(entry.trim()))
+            .map(str::to_string)
+            .collect()
+    })
+}
+
+/// The `from` ref of the `**Recorded:**` field of the trial `text`, as written (check it with
+/// [`is_safe_ref`] before use).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
+    )
+)]
+pub(crate) fn recorded_from(text: &str) -> Option<String> {
+    let header = trial_header(text);
+    recorded_ref(header.get("Recorded")?.value).map(str::to_string)
 }
 
 /// One header field: its 1-based line and its trimmed value.
@@ -1076,5 +1127,30 @@ None.
             &format!("{ALPHA_PATH}:23: "),
             "`G2` is used again",
         );
+    }
+
+    #[test]
+    fn reads_lists_the_globs_of_the_reads_field() {
+        assert_eq!(reads(ALPHA), ["docs/guide.md", "docs/notes/*.md"]);
+    }
+
+    #[test]
+    fn reads_is_empty_without_the_field_and_ignores_the_body() {
+        assert_eq!(reads(BETA), Vec::<String>::new());
+        let text = "# Trial: x\n\n- **Skill:** a · **Entry:** e\n\n## Brief\n\n- **Reads:** `docs/late.md`\n";
+        assert_eq!(reads(text), Vec::<String>::new());
+    }
+
+    #[test]
+    fn recorded_from_gives_the_ref_when_present() {
+        assert_eq!(recorded_from(ALPHA).as_deref(), Some("pull/14/head"));
+        assert_eq!(recorded_from(BETA), None);
+    }
+
+    #[test]
+    fn is_safe_ref_is_reachable_and_rejects_options() {
+        assert!(is_safe_ref("pull/14/head"));
+        assert!(!is_safe_ref("-x"));
+        assert!(!is_safe_ref("a b"));
     }
 }
