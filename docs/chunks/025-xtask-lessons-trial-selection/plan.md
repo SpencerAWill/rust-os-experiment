@@ -20,7 +20,7 @@ One new module, `xtask/src/select.rs`, holds both commands as pure functions ove
 
 ### Step 2: `cargo xtask lessons` (R1, R2, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/select.rs` (new), `xtask/src/main.rs` (`mod select;`, the `Lessons` variant, parse, dispatch, the exhaustive-command tests there)
 - **Test first:** in `select.rs`, tests over an in-memory tree (files list plus lesson texts): a path matching one lesson file; matching several; matching none (prints `no lessons apply`); a glob argument expanding to tracked files; a glob argument that only matches as text (`docs/chunks/**` against `docs/**`); an untracked literal path; summary cut at `*Why:*`; a long lesson cut at 160 characters on a char boundary; `README.md` skipped; no argument, an empty, absolute, `..`, `!`-, `{`- and `[`-leading argument each an error before any read; a malformed lesson file named in the error. Plus a `main.rs` parse test. They fail first because `lessons` is `unknown command`. Check each test against one plausible mutation (xtask-6), run with `cargo nextest run -p xtask --no-fail-fast lessons`: drop the text-match reading; match on the first glob only; cut at 160 bytes.
 - **Change:** `select::lessons(files, read, args) -> Result<String, String>` and the command, root found by `git rev-parse --show-toplevel` (xtask-1).
@@ -75,3 +75,5 @@ xtask-1, xtask-6, xtask-10, xtask-11: followed (steps 2 and 3; xtask-10 as the r
 
 - Step 1 has no test that `glob::matches` and `validate` are reachable from outside `check_docs`: a test inside the module compiles either way. Steps 2 and 3 exercise them from `select.rs`.
 - Step 1's new readers carry `#[cfg_attr(not(test), expect(dead_code, ...))]` until they have callers. Steps 2 and 3 must remove it from each reader they use, or clippy reports an unfulfilled lint expectation.
+- Step 2 has its own git helpers in `select.rs` (`git_command`, `root`, `tracked`, with the `GIT_*` local variables cleared, xtask-11) because `check_docs::{repository_root, tracked_files}` do not clear them; step 3 reuses them.
+- Argument validation uses `glob::validate`, so `{` and `[` are refused anywhere in an argument, not only leading. A lesson file with no `applies_to` globs, or an invalid one, counts as malformed and is named in the error.

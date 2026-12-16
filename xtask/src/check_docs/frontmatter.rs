@@ -103,13 +103,6 @@ pub(super) fn check_rule(path: &str, text: &str, files: &BTreeSet<String>) -> Ve
 
 /// The globs of the `applies_to:` list in the frontmatter of a lesson file, unquoted. Empty when
 /// there is no closed frontmatter or no such key; `check_lesson` reports those cases.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
-    )
-)]
 pub(crate) fn applies_to(text: &str) -> Vec<String> {
     let lines: Vec<&str> = text.lines().collect();
     if lines.first() != Some(&"---") {
@@ -139,13 +132,6 @@ pub(crate) fn applies_to(text: &str) -> Vec<String> {
 
 /// The lessons of the lesson file `stem` as `(id, bullet source)`, in file order, skipping the
 /// status line and bullets whose ID is malformed (`check_lesson` reports those).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
-    )
-)]
 pub(crate) fn lesson_entries(stem: &str, text: &str) -> Vec<(String, String)> {
     markdown::parse(text)
         .items

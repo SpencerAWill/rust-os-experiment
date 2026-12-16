@@ -17,6 +17,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-15 done step 1: `pub(crate)` readers `frontmatter::{applies_to, lesson_entries}`, `trials::{reads, recorded_from, is_safe_ref}`; `glob` fns, `tracked_files` and the three submodules widened; check-docs unchanged (575 tests pass, 0 problems).
 - 2026-12-15 lesson? new readers unused until steps 2 and 3: `#[cfg_attr(not(test), expect(dead_code, ...))]` marks them; steps 2 and 3 must remove it or clippy fails with "unfulfilled lint expectation". A bare `#[expect]` fails in the test build, where the unit tests use them.
+- 2026-12-15 done step 2: `xtask/src/select.rs` (`lessons`, `run`), `Command::Lessons` in `main.rs`; removed the dead_code expectation from `applies_to` and `lesson_entries`. 15 `select::` tests plus a parse test; mutations (drop literal/text reading, first glob only, cut at 160 bytes) each fail tests.
+- 2026-12-15 surprise: `check_docs::{repository_root, tracked_files}` do not clear the `GIT_*` local variables (xtask-11), so `select.rs` has its own `git_command`, `root` and `tracked` that do; step 3 should reuse them. `cargo nextest ... lessons` as a filter matches only the metrics tests, use `select::`.
+- 2026-12-15 lesson? clippy `case_sensitive_file_extension_comparisons` rejects `ends_with(".md")`; use `strip_suffix(".md")`.
 
 ## Metrics
 
