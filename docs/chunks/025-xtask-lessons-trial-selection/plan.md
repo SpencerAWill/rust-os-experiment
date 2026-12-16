@@ -29,7 +29,7 @@ One new module, `xtask/src/select.rs`, holds both commands as pure functions ove
 
 ### Step 3: `cargo xtask trials` (R4, R5, R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/select.rs`, `xtask/src/main.rs`
 - **Test first:** pure tests over an in-memory tree of trial files: a changed file under `.claude/skills/<skill>/`; a `**Reads:**` glob match; a non-match (another skill's file); a path matching only another skill's `Reads`; a trial-only edit selecting all of its skill's trials; a trial with a `from` ref printing `<path>\tfetch <ref>` and one without; an unsafe ref failing the whole run and naming the trial; no trial printing `no trials to replay`; output sorted; the argument rules of step 2 shared. A git test in `$TMPDIR` (xtask-11, xtask-12): a repository with `main` and a branch, no arguments selecting by `main...HEAD` (including a commit before the merge base that must not count), and a run with `GIT_DIR` pointing at another repository that must leave that repository's refs unchanged; a failing git (not a repository) is an error. They fail first because `trials` is `unknown command`. Mutations to check: compare against the skill directory without its trailing `/` (`skills/chunk-x` selecting `chunk`); use two dots instead of three; print the ref unchecked.
 - **Change:** `select::trials(files, read, paths) -> Result<String, String>` and the command, with the default paths from `git diff --no-renames --name-only main...HEAD` run from the root.
@@ -77,3 +77,5 @@ xtask-1, xtask-6, xtask-10, xtask-11: followed (steps 2 and 3; xtask-10 as the r
 - Step 1's new readers carry `#[cfg_attr(not(test), expect(dead_code, ...))]` until they have callers. Steps 2 and 3 must remove it from each reader they use, or clippy reports an unfulfilled lint expectation.
 - Step 2 has its own git helpers in `select.rs` (`git_command`, `root`, `tracked`, with the `GIT_*` local variables cleared, xtask-11) because `check_docs::{repository_root, tracked_files}` do not clear them; step 3 reuses them.
 - Argument validation uses `glob::validate`, so `{` and `[` are refused anywhere in an argument, not only leading. A lesson file with no `applies_to` globs, or an invalid one, counts as malformed and is named in the error.
+- Step 3's default range runs `git diff --no-renames --name-only -z main...HEAD` (`-z` so odd file names survive); a changed file whose name fails the argument rules fails the run, escaped. `select::trials` with empty paths prints `no trials to replay`; `run_trials` supplies the default. A trial with a malformed `**Reads:**` glob is an error naming the file.
+- Step 3's `GIT_DIR` test re-runs the test binary with the variable set (`set_var` is unsafe, so forbidden).

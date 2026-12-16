@@ -152,13 +152,6 @@ pub(crate) fn is_safe_ref(value: &str) -> bool {
 }
 
 /// The header fields of the trial `text`: those before its first level-2 heading.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
-    )
-)]
 fn trial_header(text: &str) -> BTreeMap<&str, Field<'_>> {
     let lines: Vec<&str> = text.lines().collect();
     let doc = markdown::parse(text);
@@ -171,13 +164,6 @@ fn trial_header(text: &str) -> BTreeMap<&str, Field<'_>> {
 }
 
 /// The globs of the `**Reads:**` field of the trial `text`, unquoted; empty without the field.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
-    )
-)]
 pub(crate) fn reads(text: &str) -> Vec<String> {
     trial_header(text).get("Reads").map_or_default(|f| {
         f.value
@@ -190,13 +176,6 @@ pub(crate) fn reads(text: &str) -> Vec<String> {
 
 /// The `from` ref of the `**Recorded:**` field of the trial `text`, as written (check it with
 /// [`is_safe_ref`] before use).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the lessons and trials commands, chunk 025 steps 2 and 3"
-    )
-)]
 pub(crate) fn recorded_from(text: &str) -> Option<String> {
     let header = trial_header(text);
     recorded_ref(header.get("Recorded")?.value).map(str::to_string)

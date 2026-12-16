@@ -20,6 +20,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done step 2: `xtask/src/select.rs` (`lessons`, `run`), `Command::Lessons` in `main.rs`; removed the dead_code expectation from `applies_to` and `lesson_entries`. 15 `select::` tests plus a parse test; mutations (drop literal/text reading, first glob only, cut at 160 bytes) each fail tests.
 - 2026-12-15 surprise: `check_docs::{repository_root, tracked_files}` do not clear the `GIT_*` local variables (xtask-11), so `select.rs` has its own `git_command`, `root` and `tracked` that do; step 3 should reuse them. `cargo nextest ... lessons` as a filter matches only the metrics tests, use `select::`.
 - 2026-12-15 lesson? clippy `case_sensitive_file_extension_comparisons` rejects `ends_with(".md")`; use `strip_suffix(".md")`.
+- 2026-12-15 done step 3: `cargo xtask trials` (`select::trials`, `changed_paths`, `run_trials`; `Command::Trials` in main.rs); removed the dead_code expectations from `reads`, `recorded_from`, `trial_header`. Mutations caught: skill dir without `/` (`{skill}*/**`), `main..HEAD`, unchecked ref, `GIT_DIR` not cleared.
+- 2026-12-15 decision the default range runs `git diff --no-renames --name-only -z main...HEAD` (`-z` added so odd file names survive); a changed file whose name fails the argument rules (for example contains `..`, `[`, `{`) fails the run, escaped, as an explicit argument would.
+- 2026-12-15 lesson? a test that needs `GIT_DIR` set in the child cannot call `set_var` (unsafe, forbidden): re-run the test binary with `--exact <child test> --nocapture` and the variable in its environment; the child test returns at once when its probe variable is unset.
 
 ## Metrics
 

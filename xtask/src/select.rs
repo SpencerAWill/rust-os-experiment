@@ -7,10 +7,13 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use crate::check_docs::trials::{is_safe_ref, reads, recorded_from};
 use crate::check_docs::{frontmatter, glob};
 
 const USAGE: &str = "usage: cargo xtask lessons <paths...>";
 const SUMMARY_CHARS: usize = 160;
+/// Where skills live: `<SKILLS><skill>/SKILL.md` and `<SKILLS><skill>/trials/<name>.md`.
+const SKILLS: &str = ".claude/skills/";
 
 /// Checks one argument and returns it, or an error with the argument escaped (xtask-10).
 fn check_argument(arg: &str) -> Result<&str, String> {
@@ -185,6 +188,97 @@ pub(crate) fn run(paths: &[String]) -> Result<(), String> {
     let root = root()?;
     let files = tracked(&root)?;
     let text = lessons(
+        &files,
+        &|p| std::fs::read_to_string(root.join(p)).map_err(|e| e.to_string()),
+        &args,
+    )?;
+    println!("{text}");
+    Ok(())
+}
+
+/// The skill of a trial file `.claude/skills/<skill>/trials/<name>.md`, or `None` for any other path.
+fn trial_skill(path: &str) -> Option<&str> {
+    let (skill, rest) = path.strip_prefix(SKILLS)?.split_once('/')?;
+    let stem = rest.strip_prefix("trials/")?.strip_suffix(".md")?;
+    (!skill.is_empty() && !stem.is_empty() && !stem.contains('/')).then_some(skill)
+}
+
+/// The trials a change to `paths` calls for, one per line sorted, `<path>\tfetch <ref>` for a
+/// trial recorded `from <ref>`; or `no trials to replay`. An unsafe ref in a selected trial is
+/// an error and prints no list.
+pub(crate) fn trials(
+    files: &BTreeSet<String>,
+    read: &dyn Fn(&str) -> Result<String, String>,
+    paths: &[&str],
+) -> Result<String, String> {
+    let args = paths
+        .iter()
+        .map(|a| check_argument(a))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut out = Vec::new();
+    for path in files {
+        let Some(skill) = trial_skill(path) else {
+            continue;
+        };
+        let shown = path.escape_debug();
+        let text = read(path).map_err(|e| format!("{shown}: cannot read: {}", e.escape_debug()))?;
+        let mut globs = reads(&text);
+        if let Some(why) = globs.iter().find_map(|g| glob::validate(g).err()) {
+            return Err(format!("{shown}: bad `**Reads:**` glob: {why}"));
+        }
+        // The trailing `/` keeps `skills/chunk-x/` out of `skills/chunk/`.
+        globs.push(format!("{SKILLS}{skill}/**"));
+        if !args.iter().any(|a| selects(a, &globs, files)) {
+            continue;
+        }
+        match recorded_from(&text) {
+            Some(r) if !is_safe_ref(&r) => {
+                return Err(format!(
+                    "{shown}: `from` ref `{}` is not a safe ref (letters, digits, `.`, `_`, `/`, `-`, not starting with `-`)",
+                    r.escape_debug()
+                ));
+            }
+            Some(r) => out.push(format!("{path}\tfetch {r}")),
+            None => out.push(path.clone()),
+        }
+    }
+    if out.is_empty() {
+        Ok("no trials to replay".to_string())
+    } else {
+        Ok(out.join("\n"))
+    }
+}
+
+/// The files changed on this branch since it left `main`: `main...HEAD` (three dots: from the
+/// merge base), run in `root`.
+fn changed_paths(root: &Path) -> Result<Vec<String>, String> {
+    let out = git_stdout(
+        root,
+        &["diff", "--no-renames", "--name-only", "-z", "main...HEAD"],
+    )?;
+    Ok(String::from_utf8_lossy(&out)
+        .split('\0')
+        .filter(|p| !p.is_empty())
+        .map(ToString::to_string)
+        .collect())
+}
+
+/// `cargo xtask trials [<paths...>]`: prints the selection; with no path, the files changed
+/// since `main`.
+pub(crate) fn run_trials(paths: &[String]) -> Result<(), String> {
+    let mut args: Vec<&str> = paths.iter().map(String::as_str).collect();
+    // Refuse a malformed argument before the first git call or read.
+    for arg in &args {
+        check_argument(arg)?;
+    }
+    let root = root()?;
+    let changed;
+    if args.is_empty() {
+        changed = changed_paths(&root)?;
+        args = changed.iter().map(String::as_str).collect();
+    }
+    let files = tracked(&root)?;
+    let text = trials(
         &files,
         &|p| std::fs::read_to_string(root.join(p)).map_err(|e| e.to_string()),
         &args,
@@ -405,5 +499,302 @@ mod tests {
         for var in &local {
             assert!(removed.contains(var), "{var} is not cleared");
         }
+    }
+
+    // ---- trials ----
+
+    use std::path::Path;
+
+    fn trial_text(skill: &str, reads: &str, from: Option<&str>) -> String {
+        let from = from.map_or(String::new(), |r| format!(", from `{r}`"));
+        format!(
+            "# Trial: t\n\n- **Skill:** {skill} · **Entry:** `e`\n- **Recorded:** 2026-12-05, against 2224d28{from}\n- **Reads:** {reads}\n\n## Brief\n\nb\n"
+        )
+    }
+
+    const CHUNK_NEXT: &str = ".claude/skills/chunk/trials/next.md";
+    const CHUNK_OTHER: &str = ".claude/skills/chunk/trials/other.md";
+    const GRILL_DRAFT: &str = ".claude/skills/grill/trials/draft.md";
+
+    /// A tree of trials: `chunk` has two (one reading `docs/workflow.md`), `grill` one.
+    fn trial_tree(extra: &[(&str, String)]) -> Vec<(String, String)> {
+        let mut entries = vec![
+            (
+                CHUNK_NEXT.to_string(),
+                trial_text("chunk", "`docs/workflow.md`", Some("pull/70/head")),
+            ),
+            (
+                CHUNK_OTHER.to_string(),
+                trial_text("chunk", "`docs/maintainers.md`, `a/*/b.rs`", None),
+            ),
+            (
+                GRILL_DRAFT.to_string(),
+                trial_text("grill", "`docs/grill.md`", None),
+            ),
+            (".claude/skills/chunk/SKILL.md".to_string(), String::new()),
+            (".claude/skills/chunk-x/SKILL.md".to_string(), String::new()),
+        ];
+        for (path, text) in extra {
+            entries.retain(|(p, _)| p != path);
+            entries.push(((*path).to_string(), text.clone()));
+        }
+        entries
+    }
+
+    fn select_trials(
+        entries: &[(String, String)],
+        tracked: &[&str],
+        args: &[&str],
+    ) -> Result<String, String> {
+        let mut files: BTreeSet<String> = entries.iter().map(|(p, _)| p.clone()).collect();
+        files.extend(tracked.iter().map(|p| (*p).to_string()));
+        trials(
+            &files,
+            &|p| {
+                entries
+                    .iter()
+                    .find(|(k, _)| k == p)
+                    .map(|(_, t)| t.clone())
+                    .ok_or_else(|| format!("no such file {p}"))
+            },
+            args,
+        )
+    }
+
+    const CHUNK_LINES: &str = ".claude/skills/chunk/trials/next.md\tfetch pull/70/head\n.claude/skills/chunk/trials/other.md";
+
+    #[test]
+    fn a_changed_skill_file_selects_its_trials_sorted() {
+        let t = trial_tree(&[]);
+        assert_eq!(
+            select_trials(&t, &[], &[".claude/skills/chunk/SKILL.md"]).unwrap(),
+            CHUNK_LINES
+        );
+    }
+
+    #[test]
+    fn a_skill_whose_name_extends_another_is_not_selected() {
+        // Compared without the trailing `/`, `chunk-x` would select `chunk`.
+        let t = trial_tree(&[]);
+        assert_eq!(
+            select_trials(&t, &[], &[".claude/skills/chunk-x/SKILL.md"]).unwrap(),
+            "no trials to replay"
+        );
+    }
+
+    #[test]
+    fn a_reads_match_selects_only_that_trial() {
+        let t = trial_tree(&[]);
+        assert_eq!(
+            select_trials(&t, &[], &["docs/workflow.md"]).unwrap(),
+            ".claude/skills/chunk/trials/next.md\tfetch pull/70/head"
+        );
+    }
+
+    #[test]
+    fn a_path_matching_only_another_skills_reads_selects_that_skill() {
+        let t = trial_tree(&[]);
+        assert_eq!(
+            select_trials(&t, &[], &["docs/grill.md"]).unwrap(),
+            GRILL_DRAFT
+        );
+    }
+
+    #[test]
+    fn a_non_matching_path_selects_nothing() {
+        let t = trial_tree(&[]);
+        assert_eq!(
+            select_trials(&t, &[], &["xtask/src/main.rs", "docs/other.md"]).unwrap(),
+            "no trials to replay"
+        );
+    }
+
+    #[test]
+    fn a_trial_only_edit_selects_all_of_its_skills_trials() {
+        let t = trial_tree(&[]);
+        assert_eq!(select_trials(&t, &[], &[CHUNK_OTHER]).unwrap(), CHUNK_LINES);
+    }
+
+    #[test]
+    fn several_paths_print_each_trial_once_sorted() {
+        let t = trial_tree(&[]);
+        assert_eq!(
+            select_trials(&t, &[], &["docs/grill.md", "docs/workflow.md", CHUNK_OTHER]).unwrap(),
+            format!("{CHUNK_LINES}\n{GRILL_DRAFT}")
+        );
+    }
+
+    #[test]
+    fn a_glob_argument_expands_to_tracked_files_for_reads() {
+        let t = trial_tree(&[]);
+        assert_eq!(
+            select_trials(&t, &["a/x/b.rs"], &["a/*/b.rs"]).unwrap(),
+            CHUNK_OTHER
+        );
+        // As text: the argument is itself a glob inside the skill directory.
+        assert_eq!(
+            select_trials(&t, &[], &[".claude/skills/grill/**"]).unwrap(),
+            GRILL_DRAFT
+        );
+    }
+
+    #[test]
+    fn no_path_prints_no_trials() {
+        let t = trial_tree(&[]);
+        assert_eq!(select_trials(&t, &[], &[]).unwrap(), "no trials to replay");
+    }
+
+    #[test]
+    fn an_unsafe_ref_fails_the_run_naming_the_trial_escaped() {
+        let bad = trial_text("grill", "`docs/grill.md`", Some("a\u{1b}[31m;b"));
+        let t = trial_tree(&[(GRILL_DRAFT, bad)]);
+        let err = select_trials(&t, &[], &["docs/grill.md", "docs/workflow.md"]).unwrap_err();
+        assert!(err.contains(GRILL_DRAFT), "{err}");
+        assert!(!err.contains('\u{1b}'), "{err:?}");
+        assert!(err.contains("\\u{1b}"), "{err:?}");
+        // The unsafe trial is not selected: no error.
+        assert_eq!(
+            select_trials(&t, &[], &["docs/workflow.md"]).unwrap(),
+            ".claude/skills/chunk/trials/next.md\tfetch pull/70/head"
+        );
+        // An option-looking ref is unsafe too.
+        let dash = trial_text("grill", "`docs/grill.md`", Some("-x"));
+        let t = trial_tree(&[(GRILL_DRAFT, dash)]);
+        assert!(select_trials(&t, &[], &["docs/grill.md"]).is_err());
+    }
+
+    #[test]
+    fn trials_share_the_argument_rules() {
+        let t = trial_tree(&[]);
+        for arg in ["", "/abs", "a/../b", "!x", "{a,b}", "[a]"] {
+            assert!(select_trials(&t, &[], &[arg]).is_err(), "{arg:?}");
+        }
+        let err = select_trials(&t, &[], &["a\n/../b"]).unwrap_err();
+        assert!(!err.contains('\n'), "{err:?}");
+        assert!(err.contains("\\n"), "{err:?}");
+    }
+
+    #[test]
+    fn a_malformed_reads_glob_is_named() {
+        let bad = trial_text("grill", "`{a,b}`", None);
+        let t = trial_tree(&[(GRILL_DRAFT, bad)]);
+        let err = select_trials(&t, &[], &["docs/x"]).unwrap_err();
+        assert!(err.contains(GRILL_DRAFT), "{err}");
+    }
+
+    // ---- git ----
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("xtask-select-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create the scratch directory");
+        dir
+    }
+
+    /// Runs git in `dir` with the repository variables cleared (xtask-11) and a fixed identity.
+    fn git(dir: &Path, args: &[&str]) -> String {
+        let mut full = vec![
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "commit.gpgsign=false",
+        ];
+        full.extend_from_slice(args);
+        let out = git_command(dir, &full).output().expect("run git");
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    }
+
+    fn commit(dir: &Path, file: &str, message: &str) {
+        let path = dir.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, message).unwrap();
+        git(dir, &["add", file]);
+        git(dir, &["commit", "-m", message]);
+    }
+
+    /// `main`: before-base, base, then (after the branch point) later; `work` adds one file.
+    fn fixture(name: &str) -> PathBuf {
+        let dir = scratch(name);
+        git(&dir, &["init", "-b", "main"]);
+        commit(
+            &dir,
+            ".claude/skills/grill/before.md",
+            "before the merge base",
+        );
+        commit(&dir, "base.txt", "base");
+        git(&dir, &["switch", "-c", "work"]);
+        commit(&dir, ".claude/skills/chunk/SKILL.md", "branch change");
+        git(&dir, &["switch", "main"]);
+        commit(&dir, ".claude/skills/triage/later.md", "main moved on");
+        git(&dir, &["switch", "work"]);
+        dir
+    }
+
+    #[test]
+    fn the_default_range_is_the_three_dot_diff_from_the_merge_base() {
+        let dir = fixture("range");
+        // Not the commit before the merge base, nor what main gained since the branch point.
+        assert_eq!(
+            changed_paths(&dir).unwrap(),
+            vec![".claude/skills/chunk/SKILL.md".to_string()]
+        );
+    }
+
+    #[test]
+    fn a_failing_git_is_an_error() {
+        let dir = scratch("not-a-repository");
+        assert!(changed_paths(&dir).is_err());
+        // A repository without `main` fails too.
+        let other = scratch("no-main");
+        git(&other, &["init", "-b", "other"]);
+        commit(&other, "a.txt", "a");
+        assert!(changed_paths(&other).is_err());
+    }
+
+    /// Run only by `a_repository_environment_does_not_redirect_git`, as a child process.
+    #[test]
+    fn child_probe_changed_paths() {
+        let Some(dir) = std::env::var_os("XTASK_SELECT_PROBE_DIR") else {
+            return;
+        };
+        println!("PROBE {:?}", changed_paths(Path::new(&dir)));
+    }
+
+    #[test]
+    fn a_repository_environment_does_not_redirect_git() {
+        let dir = fixture("env-inner");
+        let outer = fixture("env-outer");
+        let refs = |d: &Path| {
+            format!(
+                "{}{}",
+                git(d, &["for-each-ref"]),
+                git(d, &["rev-parse", "HEAD"])
+            )
+        };
+        let before = refs(&outer);
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "select::tests::child_probe_changed_paths",
+                "--nocapture",
+            ])
+            .env("XTASK_SELECT_PROBE_DIR", &dir)
+            .env("GIT_DIR", outer.join(".git"))
+            .env("GIT_WORK_TREE", &outer)
+            .output()
+            .expect("run the test binary");
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            stdout.contains("PROBE Ok([\".claude/skills/chunk/SKILL.md\"])"),
+            "{stdout}"
+        );
+        assert_eq!(refs(&outer), before);
     }
 }

@@ -48,6 +48,9 @@ enum Command {
     Lessons {
         paths: Vec<String>,
     },
+    Trials {
+        paths: Vec<String>,
+    },
     Doctor,
     FetchLimine,
     Refs {
@@ -170,7 +173,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, lessons <paths...>, doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -197,6 +200,9 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
         "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
         "lessons" => Ok(Command::Lessons {
+            paths: flags.iter().map(ToString::to_string).collect(),
+        }),
+        "trials" => Ok(Command::Trials {
             paths: flags.iter().map(ToString::to_string).collect(),
         }),
         "doctor" => only(&[]).map(|()| Command::Doctor),
@@ -422,6 +428,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckDocs => check_docs::run(),
         Command::CheckUnsafe => check_unsafe::run(),
         Command::Lessons { paths } => select::run(paths),
+        Command::Trials { paths } => select::run_trials(paths),
         Command::Doctor => doctor::run(),
         Command::FetchLimine => limine::run(),
         Command::Refs { fetch } => refs::run(*fetch),
@@ -544,6 +551,21 @@ mod tests {
         assert_eq!(
             parse(&["lessons"]),
             Ok(Command::Lessons { paths: Vec::new() })
+        );
+    }
+
+    #[test]
+    fn trials_takes_optional_paths() {
+        assert_eq!(
+            parse(&["trials", "a/b.rs"]),
+            Ok(Command::Trials {
+                paths: vec!["a/b.rs".to_string()]
+            })
+        );
+        // With no path, `select::run_trials` diffs against `main`.
+        assert_eq!(
+            parse(&["trials"]),
+            Ok(Command::Trials { paths: Vec::new() })
         );
     }
 
