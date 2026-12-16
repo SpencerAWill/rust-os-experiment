@@ -27,6 +27,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done R7, chunk 021 (run on commit 44c18fe): `cargo xtask lessons` on the paths of its `lessons:` line printed every ID the agent returned except the known loss, the topic picks spikes-1, spikes-2, spikes-3 and spikes-10 (their file's `applies_to` is `spikes/**` and `docs/research/**`, matched by no path of the line).
 - 2026-12-15 done R7, chunk 022 (run on commit 44c18fe): every one of the agent's 17 IDs printed; nothing missing.
 - 2026-12-15 done R7, chunk 023 (run on commit 44c18fe): every one of the agent's 11 IDs printed; nothing missing. The command also prints many more lessons than the agent picked (the whole files, as spec 4.1 decided).
+- 2026-12-15 done step 6: skill, stages 1, 3 and 5, workflow, lessons README and plan template use `cargo xtask lessons` and `trials`; `lessons-researcher.md` deleted; the R8 grep prints nothing; `check-docs` 0 problems.
+- 2026-12-15 surprise the sandbox denies the main session writes under `.claude/skills` and `.claude/agents`; the maintainer ran the step's edit script.
 
 ## Metrics
 

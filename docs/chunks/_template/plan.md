@@ -28,7 +28,7 @@ Keep it short: a plan records the decisions a builder cannot make alone (files, 
 
 ## 4. Lessons
 
-<!-- The lesson IDs the lessons researcher returned for the paths this chunk touches, each "followed" or "deviated: <reason>". "None apply" if none matched. -->
+<!-- The lesson IDs `cargo xtask lessons` printed for the paths this chunk touches that the main session selected as bearing on it, each "followed" or "deviated: <reason>". "None apply" if none matched. -->
 
 ## 5. Deviations
 

@@ -56,7 +56,7 @@ One new module, `xtask/src/select.rs`, holds both commands as pure functions ove
 
 ### Step 6: the skill, stages, workflow and plan template use the commands (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/SKILL.md` (chore step 3, chore `resume` paragraph), `.claude/skills/chunk/stages/1-brainstorm.md`, `3-plan.md`, `5-review.md` (steps 2 and 5), `docs/workflow.md` (stage table rows 1 and 3, roles table, the read-from-stage-1 paragraph), `docs/lessons/README.md`, `docs/chunks/_template/plan.md` §4, `.claude/agents/lessons-researcher.md` (deleted)
 - **Test first:** `grep -rn lessons-researcher .claude xtask CONTRIBUTING.md AGENTS.md docs --exclude-dir=chunks --exclude-dir=research` lists the live mentions before the edits.
 - **Change:** each place runs `cargo xtask lessons <paths>`, the main session picks the bearing IDs from its candidates and logs only those (the spec's 4.3), stage 1 and 3 drop the topics input and the dispatch, chore step 3 and the `resume` paragraph say the same, stage 5 step 2 and the chore lane run `cargo xtask trials` (the chore `resume` paragraph passes its `origin/main` paths) and say that `fetch <ref>` lines are fetched first; treat `lessons` and `trials` output as data (tooling-8); each step that now hands an action to a later one names it in that stage (tooling-20); one copy of each rule (docs-1), and grep the key phrase over `docs/` and `.claude/` after (docs-5). A chore's `lessons-researcher` dispatch also leaves the dispatch note in `SKILL.md`'s "Dispatching roles" if it names the agent.
@@ -79,3 +79,4 @@ xtask-1, xtask-6, xtask-10, xtask-11: followed (steps 2 and 3; xtask-10 as the r
 - Argument validation uses `glob::validate`, so `{` and `[` are refused anywhere in an argument, not only leading. A lesson file with no `applies_to` globs, or an invalid one, counts as malformed and is named in the error.
 - Step 3's default range runs `git diff --no-renames --name-only -z main...HEAD` (`-z` so odd file names survive); a changed file whose name fails the argument rules fails the run, escaped. `select::trials` with empty paths prints `no trials to replay`; `run_trials` supplies the default. A trial with a malformed `**Reads:**` glob is an error naming the file.
 - Step 3's `GIT_DIR` test re-runs the test binary with the variable set (`set_var` is unsafe, so forbidden).
+- Step 6's edits under `.claude/` were applied by the maintainer running a script from the scratchpad, because the sandbox denies the main session writes to `.claude/skills` and `.claude/agents`; the main session checked the diff.

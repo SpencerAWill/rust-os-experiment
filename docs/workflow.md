@@ -8,9 +8,9 @@ Each chunk goes through seven stages, and the next chunk starts in a new session
 
 | Stage | Done by | Model | Produces | Waits for the maintainer |
 |---|---|---|---|---|
-| 1. Brainstorm | main session, with the maintainer; `lessons-researcher` | Opus; Haiku | `spec.md` (Draft), `log.md` | no (the maintainer is in the conversation) |
+| 1. Brainstorm | main session, with the maintainer | Opus | `spec.md` (Draft), `log.md` | no (the maintainer is in the conversation) |
 | 2. Grill | main session, with the maintainer; `spec-reader` | Opus | spec edits, `log.md` entries | **yes: spec approval, at its end** |
-| 3. Plan | main session; `lessons-researcher` | Opus; Haiku | `plan.md` | **yes: a pause after the plan commit, to clear the context** |
+| 3. Plan | main session | Opus | `plan.md` | **yes: a pause after the plan commit, to clear the context** |
 | 4. Work | `builder`, one per plan step | Sonnet | one commit per step | **yes: a pause before review, to clear the context** |
 | 5. Review | `builder` runs `/simplify`; then the reviewers; `builder` for fixes | Sonnet; see [Roles](#roles) | a simplify commit; the PR's Reviews section | no |
 | 6. Compound | main session | Sonnet | edits to `docs/lessons/` and other docs | no |
@@ -99,7 +99,6 @@ Agent files in [`.claude/agents/`](../.claude/agents/) pin each role's model and
 | Conditional reviewer: interfaces and ABI, architecture portability, concurrency and memory ordering, performance | `review-conditional.md` | Opus | no |
 | Documentation reviewer | `review-docs.md` | Sonnet | no |
 | Spec conformance reviewer | `review-spec.md` | Sonnet | no |
-| Lessons researcher | `lessons-researcher.md` | Haiku | no |
 | Cold reader for the grill | `spec-reader.md` | Opus | no |
 | Trial replayer: replays a changed skill's saved trials | `trial-replay.md` | Opus | no |
 | Researcher: research steps of a research chunk | `researcher.md` | Opus | yes (`docs/research/`, the chunk folder) |
@@ -125,7 +124,7 @@ Agents get killed and sessions end; what is not on disk is lost.
 
 - **Written** in stage 6, from the `lesson?` entries in `log.md`, as single-bullet edits in the chunk's own pull request, listed in its Lessons section. Prefer a test or check over a lesson whenever one can enforce it.
 - **Traced** in stage 6 from each review `blocker` and `should-fix`: the template, skill step, agent file or check that should have prevented it is edited, a lesson is written, a lesson that already covered it gets a `*Recurred:*` entry (enforced, or given a reason, from its second), or the log says `none: <reason>`; the Lessons section lists each outcome ([stage 6](../.claude/skills/chunk/stages/6-compound.md)).
-- **Read** from stage 1: before the spec is written, `lessons-researcher` returns the lessons whose `applies_to` matches the paths the draft spec touches plus `docs/chunks/**`, and `log.md` records the IDs; the grill's cold read gets them. Stage 3 extends the list for paths the accepted spec or the plan adds. The plan lists each as followed or deviated from, with the reason; reviewers get the same list.
+- **Read** from stage 1: before the spec is written, `cargo xtask lessons` prints the lessons whose `applies_to` matches the paths the draft spec touches plus `docs/chunks/**`, the main session selects the ones that bear on the chunk, and `log.md` records those IDs; the grill's cold read gets them. Stage 3 extends the list for paths the accepted spec or the plan adds. The plan lists each as followed or deviated from, with the reason; reviewers get the same list.
 - **In a chore**, which has no log: its builder gets the lessons for the paths its issue names and those the change will touch, and before the pull request its reports' `lesson?` lines and review findings go through stage 6's gate and trace ([chore steps 3 and 6](../.claude/skills/chunk/SKILL.md#chore-n)).
 - **Kept current** by `/lessons-refresh` at each milestone boundary.
 
