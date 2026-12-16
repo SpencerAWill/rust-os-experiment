@@ -140,7 +140,7 @@ pub(crate) fn is_markdown(path: &str) -> bool {
 
 /// The tracked files: `git ls-files --cached --others --exclude-standard`, without paths that
 /// are not on disk (`--cached` still lists a deleted file).
-pub(crate) fn tracked_files(root: &Path) -> Result<BTreeSet<String>, String> {
+fn tracked_files(root: &Path) -> Result<BTreeSet<String>, String> {
     let output = Command::new("git")
         .current_dir(root)
         .args([
@@ -186,7 +186,7 @@ pub(crate) fn repository_root() -> Result<std::path::PathBuf, String> {
 
 /// The paths of the NUL-separated `listing` that are regular files under `root`. A symlink is
 /// dropped (not followed), and so is a path that is not on disk.
-fn existing_files(root: &Path, listing: &str) -> BTreeSet<String> {
+pub(crate) fn existing_files(root: &Path, listing: &str) -> BTreeSet<String> {
     listing
         .split('\0')
         .filter(|p| !p.is_empty() && fs::symlink_metadata(root.join(p)).is_ok_and(|m| m.is_file()))

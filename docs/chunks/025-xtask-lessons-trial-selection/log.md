@@ -29,6 +29,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done R7, chunk 023 (run on commit 44c18fe): every one of the agent's 11 IDs printed; nothing missing. The command also prints many more lessons than the agent picked (the whole files, as spec 4.1 decided).
 - 2026-12-15 done step 6: skill, stages 1, 3 and 5, workflow, lessons README and plan template use `cargo xtask lessons` and `trials`; `lessons-researcher.md` deleted; the R8 grep prints nothing; `check-docs` 0 problems.
 - 2026-12-15 surprise the sandbox denies the main session writes under `.claude/skills` and `.claude/agents`; the maintainer ran the step's edit script.
+- 2026-12-15 done stage 5 simplify pass (builder): `select.rs` reuses `check_docs::existing_files` and `trials::{SKILLS, trial_parts}`; `tracked_files` back to private; 12 insertions, 23 deletions in 3 files.
+- 2026-12-15 decision simplify left `select::{git_command, root, tracked}` apart from the `check_docs` git calls, which do not clear the repository variables (xtask-11).
 
 ## Metrics
 

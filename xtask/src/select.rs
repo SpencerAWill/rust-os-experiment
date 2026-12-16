@@ -7,13 +7,11 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::check_docs::trials::{is_safe_ref, reads, recorded_from};
-use crate::check_docs::{frontmatter, glob};
+use crate::check_docs::trials::{SKILLS, is_safe_ref, reads, recorded_from, trial_parts};
+use crate::check_docs::{existing_files, frontmatter, glob};
 
 const USAGE: &str = "usage: cargo xtask lessons <paths...>";
 const SUMMARY_CHARS: usize = 160;
-/// Where skills live: `<SKILLS><skill>/SKILL.md` and `<SKILLS><skill>/trials/<name>.md`.
-const SKILLS: &str = ".claude/skills/";
 
 /// Checks one argument and returns it, or an error with the argument escaped (xtask-10).
 fn check_argument(arg: &str) -> Result<&str, String> {
@@ -166,13 +164,7 @@ fn tracked(root: &Path) -> Result<BTreeSet<String>, String> {
             "--exclude-standard",
         ],
     )?;
-    Ok(String::from_utf8_lossy(&out)
-        .split('\0')
-        .filter(|p| {
-            !p.is_empty() && std::fs::symlink_metadata(root.join(p)).is_ok_and(|m| m.is_file())
-        })
-        .map(ToString::to_string)
-        .collect())
+    Ok(existing_files(root, &String::from_utf8_lossy(&out)))
 }
 
 /// `cargo xtask lessons <paths...>`: prints the selection.
@@ -198,8 +190,8 @@ pub(crate) fn run(paths: &[String]) -> Result<(), String> {
 
 /// The skill of a trial file `.claude/skills/<skill>/trials/<name>.md`, or `None` for any other path.
 fn trial_skill(path: &str) -> Option<&str> {
-    let (skill, rest) = path.strip_prefix(SKILLS)?.split_once('/')?;
-    let stem = rest.strip_prefix("trials/")?.strip_suffix(".md")?;
+    let (skill, name) = trial_parts(path)?;
+    let stem = name.strip_suffix(".md")?;
     (!skill.is_empty() && !stem.is_empty() && !stem.contains('/')).then_some(skill)
 }
 
@@ -290,7 +282,6 @@ pub(crate) fn run_trials(paths: &[String]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::collections::BTreeSet;
 
     use super::*;
 
@@ -480,7 +471,7 @@ mod tests {
     #[test]
     fn git_runs_without_the_callers_repository_variables() {
         // xtask-11: ask git which variables are local to a repository.
-        let out = std::process::Command::new("git")
+        let out = Command::new("git")
             .args(["rev-parse", "--local-env-vars"])
             .output()
             .expect("run git");
@@ -490,7 +481,7 @@ mod tests {
             .map(str::to_string)
             .collect();
         assert!(local.iter().any(|v| v == "GIT_DIR"), "{local:?}");
-        let cmd = git_command(std::path::Path::new("."), &["status"]);
+        let cmd = git_command(Path::new("."), &["status"]);
         let removed: Vec<String> = cmd
             .get_envs()
             .filter(|(_, v)| v.is_none())
@@ -502,8 +493,6 @@ mod tests {
     }
 
     // ---- trials ----
-
-    use std::path::Path;
 
     fn trial_text(skill: &str, reads: &str, from: Option<&str>) -> String {
         let from = from.map_or(String::new(), |r| format!(", from `{r}`"));
@@ -779,7 +768,7 @@ mod tests {
             )
         };
         let before = refs(&outer);
-        let out = std::process::Command::new(std::env::current_exe().unwrap())
+        let out = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
                 "select::tests::child_probe_changed_paths",

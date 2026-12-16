@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::{Problem, glob, markdown};
 
 /// Where skills live: `<SKILLS><skill>/SKILL.md` and `<SKILLS><skill>/trials/<name>.md`.
-const SKILLS: &str = ".claude/skills/";
+pub(crate) const SKILLS: &str = ".claude/skills/";
 
 /// Where the format is described, for the fix in a message.
 const FORMAT: &str = "the format of .claude/README.md \"Skill trials\"";
@@ -80,7 +80,7 @@ pub(super) fn check(files: &BTreeSet<String>, texts: &BTreeMap<String, String>) 
 
 /// The skill and the path inside its `trials/` directory, when `path` is under
 /// `.claude/skills/<skill>/trials/`.
-fn trial_parts(path: &str) -> Option<(&str, &str)> {
+pub(crate) fn trial_parts(path: &str) -> Option<(&str, &str)> {
     let (skill, rest) = path.strip_prefix(SKILLS)?.split_once('/')?;
     Some((skill, rest.strip_prefix("trials/")?))
 }
