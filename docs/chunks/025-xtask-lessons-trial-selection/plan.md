@@ -47,7 +47,7 @@ One new module, `xtask/src/select.rs`, holds both commands as pure functions ove
 
 ### Step 5: compare with the agent on chunks 021 to 023 (R7)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md`
 - **Test first:** the three `lessons:` lines in the logs of 021, 022 and 023 (`grep -n "lessons" docs/chunks/02[123]-*/log.md`), the agent's IDs before the run.
 - **Change:** run `cargo xtask lessons <each line's paths>`; for each chunk, check every ID the agent returned that still exists is printed unless its file matches none of the line's paths; list the ones that are not as the known loss. Log one `done` line per chunk with the commit the run was on (specs-4).

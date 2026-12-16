@@ -24,6 +24,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision the default range runs `git diff --no-renames --name-only -z main...HEAD` (`-z` added so odd file names survive); a changed file whose name fails the argument rules (for example contains `..`, `[`, `{`) fails the run, escaped, as an explicit argument would.
 - 2026-12-15 lesson? a test that needs `GIT_DIR` set in the child cannot call `set_var` (unsafe, forbidden): re-run the test binary with `--exact <child test> --nocapture` and the variable in its environment; the child test returns at once when its probe variable is unset.
 - 2026-12-15 done step 4: `xtask/README.md` rows for `lessons` and `trials`; `check-docs` 0 problems.
+- 2026-12-15 done R7, chunk 021 (run on commit 44c18fe): `cargo xtask lessons` on the paths of its `lessons:` line printed every ID the agent returned except the known loss, the topic picks spikes-1, spikes-2, spikes-3 and spikes-10 (their file's `applies_to` is `spikes/**` and `docs/research/**`, matched by no path of the line).
+- 2026-12-15 done R7, chunk 022 (run on commit 44c18fe): every one of the agent's 17 IDs printed; nothing missing.
+- 2026-12-15 done R7, chunk 023 (run on commit 44c18fe): every one of the agent's 11 IDs printed; nothing missing. The command also prints many more lessons than the agent picked (the whole files, as spec 4.1 decided).
 
 ## Metrics
 
