@@ -23,6 +23,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 done step 3: `cargo xtask trials` (`select::trials`, `changed_paths`, `run_trials`; `Command::Trials` in main.rs); removed the dead_code expectations from `reads`, `recorded_from`, `trial_header`. Mutations caught: skill dir without `/` (`{skill}*/**`), `main..HEAD`, unchecked ref, `GIT_DIR` not cleared.
 - 2026-12-15 decision the default range runs `git diff --no-renames --name-only -z main...HEAD` (`-z` added so odd file names survive); a changed file whose name fails the argument rules (for example contains `..`, `[`, `{`) fails the run, escaped, as an explicit argument would.
 - 2026-12-15 lesson? a test that needs `GIT_DIR` set in the child cannot call `set_var` (unsafe, forbidden): re-run the test binary with `--exact <child test> --nocapture` and the variable in its environment; the child test returns at once when its probe variable is unset.
+- 2026-12-15 done step 4: `xtask/README.md` rows for `lessons` and `trials`; `check-docs` 0 problems.
 
 ## Metrics
 

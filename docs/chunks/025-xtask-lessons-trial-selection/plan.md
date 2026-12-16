@@ -38,7 +38,7 @@ One new module, `xtask/src/select.rs`, holds both commands as pure functions ove
 
 ### Step 4: document the commands (R1, R4)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md`
 - **Test first:** `cargo xtask check-docs` already requires the README's Contents to resolve; before the change `grep -n "xtask lessons" xtask/README.md` prints nothing.
 - **Change:** two command rows (arguments, output, exit behaviour, the `main...HEAD` default).
