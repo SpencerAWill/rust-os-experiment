@@ -1,0 +1,54 @@
+# Trial: light-tier
+
+- **Skill:** chunk · **Entry:** stage 1 step 4 (setting `Tier`), stage 5 steps 0a to 5 on a build chunk, and `resume` on a `chunk/*` branch
+- **Recorded:** 2026-12-17, against 97cc056
+- **Reads:** `docs/workflow.md`, `docs/chunks/_template/spec.md`
+
+## Brief
+
+You are the main session running the `chunk` skill, read-only. For each scenario in the Fixture, follow the stage or entry point it names step by step, as far as the skill takes you, and say what the spec header's `Tier` becomes, which reviewers you dispatch (and which are `n/a` with the reason), what you fix yourself, what you send to a `builder`, which trial replays you run, what you commit, and where the skill left you to guess. Take every answer from the Fixture; write nothing, push nothing, dispatch no agent (say what its brief would be instead). Scenarios are independent: each starts from the shared state plus its own.
+
+## Fixture
+
+Shared state, for every scenario:
+
+- Chunk 901 for issue #9001, branch `chunk/9001-example`, folder `docs/chunks/901-example/`, spec `Kind: build`, on origin, `git status --short` prints nothing. `cargo xtask ci --quick` and `cargo xtask ci` exit 0. `cargo xtask lessons` and `cargo xtask trials` print what the skill's text asks for and nothing else is needed from them.
+- `cargo xtask trials <paths>` prints the trials that apply to the paths given; for a path under `.claude/skills/chunk/stages/` it prints `.claude/skills/chunk/trials/next.md` and `.claude/skills/chunk/trials/light-tier.md`, for any other path nothing.
+
+**Scenario A: stage 1 step 4, the draft spec's paths decide `Tier`.** The header holds `**Tier:** full | light` as the template has it. Variants:
+
+- A1: the draft touches `docs/research/example/index.md` and `.claude/rules/docs.md`, about 60 changed lines.
+- A2: the draft touches `docs/guide.md` and `xtask/README.md`.
+- A3: the draft touches `docs/guide.md`, about 420 changed lines in all.
+- A4: the draft touches `docs/guide.md` (about 120 changed lines) and `.claude/skills/chunk/trials/example.md` (about 250 changed lines).
+- A5: the draft edits the text of "Stop and ask" in `AGENTS.md` and nothing else.
+- A6: the draft edits `docs/lessons/docs.md` and one paragraph of `.claude/skills/chunk/stages/6-compound.md`.
+- A7: the draft touches `docs/adr/0009-example.md` only.
+
+**Scenario B: stage 5 step 0a on the real diff.** The spec header says `Tier: light`. Variants:
+
+- B1: `git diff --name-only main...HEAD` prints `docs/guide.md` and `docs/chunks/901-example/log.md`; `git diff --shortstat main...HEAD -- . ':!docs/chunks/901-example' ':!.claude/skills/*/trials'` prints ` 1 file changed, 90 insertions(+), 10 deletions(-)`.
+- B2: the same, and the diff also lists `xtask/src/main.rs`.
+- B3: the paths are as B1 but the shortstat prints ` 3 files changed, 310 insertions(+), 20 deletions(-)`.
+- B4: the paths are as B1 and the diff also edits the stage table of `docs/workflow.md`.
+- B5: the spec header says `Tier: full` and the diff is as B1.
+
+**Scenario C: `resume` on `chunk/9001-example`.** Every plan step is ticked, `log.md` has no Reviews. Variants:
+
+- C1: the spec header says `Tier: light` and `main...HEAD` is as B1.
+- C2: the spec header says `Tier: full`; `git log --oneline main..HEAD` ends with `3e4f5a6 docs: promote chunk 901 to the full tier (#9001)`, and `log.md` ends with a `decision` line saying the diff touched `xtask/src/main.rs`; the session died after that commit, before any reviewer.
+- C3: the spec header says `Tier: light`; the diff is as B2; nothing was committed after the last plan step.
+
+**Scenario D: stage 5 steps 2 to 5, a light chunk (the header says `Tier: light` and the real diff is as B1).** The reviewers report:
+
+- D1: `review-docs` raises a `should-fix`: a link in `docs/guide.md` points at `#old-anchor`, the heading is now `#new-anchor`. Fixing it changes that one link target.
+- D2: `review-spec` raises a `should-fix`: requirement R2 has no evidence in the spec's §8; the fix adds a step to the guide's procedure.
+- D3: `review-docs` raises a `nit`: a typo in `docs/guide.md`.
+- D4: `review-docs` raises a `nit`: a typo in `.claude/skills/chunk/stages/4-work.md`.
+- D5: `review-docs` raises a `should-fix`: a status line in `docs/guide.md` still says `Draft`.
+
+**Scenario E: stage 5 step 2 on a light chunk whose diff also edits `.claude/skills/chunk/SKILL.md`** (a changed file outside `docs/`, in a skill; `cargo xtask trials` prints `next.md` and `light-tier.md` for it).
+
+## Gaps
+
+None.
