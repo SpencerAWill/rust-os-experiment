@@ -45,6 +45,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-17 lesson? `str::escape_debug` also escapes `'`, `"` and `\`: not for text that carries shell commands; escape control and format characters only.
 - 2026-12-17 lesson? a command that takes file names from git output keeps them apart from user arguments: a legal name (`notes[1].md`) must not fail the user-argument rules.
 - 2026-12-17 lesson? a skill step that passes repository paths or globs to a command says to single-quote each and stop on `'` or a control character (zsh expands or rejects an unquoted glob and a name with `$(...)` runs).
+- 2026-12-17 decision spec 4.1 and 4.2 edited to match the build (argument rules; diff paths literal, `-z`; a leading `-` rejected): the maintainer is asked to agree to these amendments in the merge go-ahead message.
+- 2026-12-17 lesson? when a review round reverses an accepted-spec decision, edit the spec section and the README row in the same fix commit, not only the plan's Deviations.
 
 ## Metrics
 
