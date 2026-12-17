@@ -35,6 +35,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-17 done step 5: deletion-pass item in `docs/maintainers.md` after `/lessons-refresh`.
 
+- 2026-12-17 done step 6, first fresh replay of `light-tier` at c314d3f: 8 skill gaps and one fixture error; all fixed in d40bd01 and recorded as G1 to G9 (Deviations in the plan).
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->

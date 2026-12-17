@@ -82,4 +82,10 @@ All steps are documents and skill text, so the main session does them; no `build
 
 ## 5. Deviations
 
-None yet.
+Found by the first replay of the new trial (commit d40bd01); each is a clarification or an addition to spec 4.2 and 4.3, listed here as specs-7 asks:
+
+- Condition 2: `README.md` and the other three names are the repository root files.
+- Condition 3 at stage 1 uses the spec's estimated size, counted without the chunk folder and trial files.
+- Promotion also deletes the `Light:` line and writes the sections a light spec left out, in the promotion commit `docs: promote chunk <NNN> to the full tier (#<issue>)`; a failing condition 4 is a stop-and-ask, not a promotion. Spec 4.2 says only that the header is set and the reason logged.
+- "Prose only" no longer excludes a changed link target: a link repointed at the right anchor is prose only (spec 4.3 contradicted itself).
+- Stage 5 step 0a runs on every entry to stage 5 (`resume` included) and after a fix that adds a file; a docs-only nit is fixed by the main session only in a file the chunk's diff already changes.

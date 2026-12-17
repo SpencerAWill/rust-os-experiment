@@ -51,4 +51,12 @@ Shared state, for every scenario:
 
 ## Gaps
 
-None.
+- **G1.** At stage 1 condition 3's `git diff --shortstat` prints nothing, so the skill did not say what size to use (A3, A4). *Found:* c314d3f · *Closed:* d40bd01 (the spec's estimate, without chunk folder and trial files)
+- **G2.** "`README.md`" in condition 2 could mean any README (A2). *Found:* c314d3f · *Closed:* d40bd01 (the repository root's)
+- **G3.** Promotion left a light-shaped spec with a false `Light:` line and missing sections, and a condition 4 failure had no route (B2, B4, C2). *Found:* c314d3f · *Closed:* d40bd01
+- **G4.** `resume` "reads only the header", so C3 skipped the diff check. *Found:* c314d3f · *Closed:* d40bd01 (stage 5 step 0a runs on every entry)
+- **G5.** "Prose only" listed a link to the wrong anchor and also excluded a changed link target (D1). *Found:* c314d3f · *Closed:* d40bd01
+- **G6.** A fix could add a file outside `docs/` with no tier re-check or `review-security`, and a nit outside the diff had no route (D4). *Found:* c314d3f · *Closed:* d40bd01
+- **G7.** The promotion commit had no message (C2). *Found:* c314d3f · *Closed:* d40bd01
+- **G8.** Whether `review-conditional` is dispatched when no perspective applies was unsaid (B5). *Found:* c314d3f · *Closed:* d40bd01
+- **G9.** The B3 fixture's paths did not match its shortstat. *Found:* c314d3f · *Closed:* d40bd01 (fixture corrected)
