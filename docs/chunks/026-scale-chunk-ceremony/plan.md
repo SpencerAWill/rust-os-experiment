@@ -29,7 +29,7 @@ All steps are documents and skill text, so the main session does them; no `build
 
 ### Step 3: the panel's other copies (R4a)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `CONTRIBUTING.md`, and `.claude/agents/review-*.md` only if one says a reviewer always runs in a way the light tier contradicts
 - **Test first:** `git grep -n "Always (build" CONTRIBUTING.md` prints the heading with no mention of a light chunk.
 - **Change:** one sentence under "Always (build chunks)" saying a light chunk's panel is the one in the workflow, linked. Read each `review-*.md`; edit one only if it contradicts spec 4.3 (the agents take their scope from the brief, so none is expected to change); say in `log.md` which were read.
