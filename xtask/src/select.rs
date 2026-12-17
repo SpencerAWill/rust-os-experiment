@@ -9,7 +9,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::check_docs::trials::{SKILLS, is_kebab, is_safe_ref, reads, recorded_from, trial_parts};
+use crate::check_docs::trials::{
+    SKILLS, check_trial, is_kebab, is_safe_ref, reads, recorded_from, trial_parts,
+};
 use crate::check_docs::{existing_files, frontmatter, glob};
 
 const USAGE: &str = "usage: cargo xtask lessons <paths...>";
@@ -45,7 +47,8 @@ fn show(text: &str) -> String {
     let format_char = |c: char| {
         matches!(c,
             '\u{ad}' | '\u{61c}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}'
-            | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206f}' | '\u{feff}')
+            | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206f}' | '\u{180e}' | '\u{feff}'
+            | '\u{fff9}'..='\u{fffb}' | '\u{e0000}'..='\u{e007f}')
     };
     text.chars()
         .flat_map(|c| {
@@ -249,7 +252,7 @@ fn trial_skill(path: &str) -> Result<Option<&str>, String> {
 
 /// The trials a change to `paths` calls for, one per line sorted, `<path>\tfetch <ref>` for a
 /// trial recorded `from <ref>`, or `no trials to replay`. `literal` paths (from the diff) are
-/// never globs and are not checked. An unsafe ref in a selected trial is an error and prints no
+/// never globs and are not checked. A malformed trial file is an error, and so is an unsafe ref in a selected trial, and prints no
 /// list.
 pub(crate) fn trials(
     files: &BTreeSet<String>,
@@ -268,6 +271,16 @@ pub(crate) fn trials(
         };
         let shown = show(path);
         let text = read(path).map_err(|e| format!("{shown}: cannot read: {}", show(&e)))?;
+        // The same checks as `check-docs`, so nothing it rejects is selected or skipped silently.
+        if let Some((_, name)) = trial_parts(path) {
+            let stem = name.strip_suffix(".md").unwrap_or(name);
+            if let Some(problem) = check_trial(path, skill, stem, &text, files).first() {
+                return Err(format!(
+                    "{shown}: malformed trial file: {}",
+                    show(&problem.to_string())
+                ));
+            }
+        }
         let mut globs = reads(&text);
         if let Some(why) = globs.iter().find_map(|g| glob::validate(g).err()) {
             return Err(format!("{shown}: bad `**Reads:**` glob: {why}"));
@@ -600,10 +613,11 @@ mod tests {
 
     // ---- trials ----
 
-    fn trial_text(skill: &str, reads: &str, from: Option<&str>) -> String {
+    /// A trial that `check-docs` accepts when `reads` match tracked files (`TRACKED`).
+    fn trial_text(stem: &str, skill: &str, reads: &str, from: Option<&str>) -> String {
         let from = from.map_or(String::new(), |r| format!(", from `{r}`"));
         format!(
-            "# Trial: t\n\n- **Skill:** {skill} · **Entry:** `e`\n- **Recorded:** 2026-12-05, against 2224d28{from}\n- **Reads:** {reads}\n\n## Brief\n\nb\n"
+            "# Trial: {stem}\n\n- **Skill:** {skill} · **Entry:** `e`\n- **Recorded:** 2026-12-05, against 2224d28{from}\n- **Reads:** {reads}\n\n## Brief\n\nb\n\n## Fixture\n\nf\n\n## Gaps\n\nNone.\n"
         )
     }
 
@@ -611,20 +625,28 @@ mod tests {
     const CHUNK_OTHER: &str = ".claude/skills/chunk/trials/other.md";
     const GRILL_DRAFT: &str = ".claude/skills/grill/trials/draft.md";
 
+    /// The files the trials of `trial_tree` read.
+    const TRACKED: [&str; 4] = [
+        "docs/workflow.md",
+        "docs/maintainers.md",
+        "a/x/b.rs",
+        "docs/grill.md",
+    ];
+
     /// A tree of trials: `chunk` has two (one reading `docs/workflow.md`), `grill` one.
     fn trial_tree(extra: &[(&str, String)]) -> Vec<(String, String)> {
         let mut entries = vec![
             (
                 CHUNK_NEXT.to_string(),
-                trial_text("chunk", "`docs/workflow.md`", Some("pull/70/head")),
+                trial_text("next", "chunk", "`docs/workflow.md`", Some("pull/70/head")),
             ),
             (
                 CHUNK_OTHER.to_string(),
-                trial_text("chunk", "`docs/maintainers.md`, `a/x/b.rs`", None),
+                trial_text("other", "chunk", "`docs/maintainers.md`, `a/x/b.rs`", None),
             ),
             (
                 GRILL_DRAFT.to_string(),
-                trial_text("grill", "`docs/grill.md`", None),
+                trial_text("draft", "grill", "`docs/grill.md`", None),
             ),
             (".claude/skills/chunk/SKILL.md".to_string(), String::new()),
             (".claude/skills/chunk-x/SKILL.md".to_string(), String::new()),
@@ -642,6 +664,7 @@ mod tests {
         args: &[&str],
     ) -> Result<String, String> {
         let mut files: BTreeSet<String> = entries.iter().map(|(p, _)| p.clone()).collect();
+        files.extend(TRACKED.iter().map(|p| (*p).to_string()));
         files.extend(tracked.iter().map(|p| (*p).to_string()));
         trials(
             &files,
@@ -742,19 +765,16 @@ mod tests {
 
     #[test]
     fn an_unsafe_ref_fails_the_run_naming_the_trial_escaped() {
-        let bad = trial_text("grill", "`docs/grill.md`", Some("a\u{1b}[31m;b"));
+        let bad = trial_text("draft", "grill", "`docs/grill.md`", Some("a\u{1b}[31m;b"));
         let t = trial_tree(&[(GRILL_DRAFT, bad)]);
         let err = select_trials(&t, &[], &["docs/grill.md", "docs/workflow.md"]).unwrap_err();
         assert!(err.contains(GRILL_DRAFT), "{err}");
         assert!(!err.contains('\u{1b}'), "{err:?}");
         assert!(err.contains("\\u{1b}"), "{err:?}");
-        // The unsafe trial is not selected: no error.
-        assert_eq!(
-            select_trials(&t, &[], &["docs/workflow.md"]).unwrap(),
-            ".claude/skills/chunk/trials/next.md\tfetch pull/70/head"
-        );
+        // `check-docs` rejects the file, so it fails the run even when it is not selected.
+        assert!(select_trials(&t, &[], &["docs/workflow.md"]).is_err());
         // An option-looking ref is unsafe too.
-        let dash = trial_text("grill", "`docs/grill.md`", Some("-x"));
+        let dash = trial_text("draft", "grill", "`docs/grill.md`", Some("-x"));
         let t = trial_tree(&[(GRILL_DRAFT, dash)]);
         assert!(select_trials(&t, &[], &["docs/grill.md"]).is_err());
     }
@@ -775,10 +795,35 @@ mod tests {
 
     #[test]
     fn a_malformed_reads_glob_is_named() {
-        let bad = trial_text("grill", "`{a,b}`", None);
+        let bad = trial_text("draft", "grill", "`{a,b}`", None);
         let t = trial_tree(&[(GRILL_DRAFT, bad)]);
         let err = select_trials(&t, &[], &["docs/x"]).unwrap_err();
         assert!(err.contains(GRILL_DRAFT), "{err}");
+    }
+
+    #[test]
+    fn a_trial_that_check_docs_rejects_fails_the_run_naming_it_escaped() {
+        // The first `**Reads:**` entry is not backticked; `check-docs` rejects it.
+        let bad = trial_text("draft", "grill", "docs/grill.md, `docs/workflow.md`", None);
+        let t = trial_tree(&[(GRILL_DRAFT, bad)]);
+        let err = select_trials(&t, &[], &["docs/maintainers.md"]).unwrap_err();
+        assert!(err.contains(GRILL_DRAFT), "{err}");
+        assert!(err.contains("Reads"), "{err}");
+        // A `from` ref with a trailing period is rejected too, and so is a bad heading.
+        let bad = trial_text("draft", "grill", "`docs/grill.md`", Some("pull/70/head"))
+            .replace("head`\n", "head`.\n");
+        let t = trial_tree(&[(GRILL_DRAFT, bad)]);
+        let err = select_trials(&t, &[], &["docs/maintainers.md"]).unwrap_err();
+        assert!(err.contains(GRILL_DRAFT), "{err}");
+        let bad = trial_text("other", "grill", "`docs/grill.md`", None);
+        let t = trial_tree(&[(GRILL_DRAFT, bad)]);
+        assert!(select_trials(&t, &[], &["docs/maintainers.md"]).is_err());
+        // The problem text is escaped.
+        let bad = trial_text("draft", "grill", "`docs/grill.md`", Some("a\u{1b}b"))
+            .replace("b`\n", "b`.\n");
+        let t = trial_tree(&[(GRILL_DRAFT, bad)]);
+        let err = select_trials(&t, &[], &["docs/maintainers.md"]).unwrap_err();
+        assert!(!err.contains('\u{1b}'), "{err:?}");
     }
 
     #[test]
@@ -790,7 +835,7 @@ mod tests {
             ".claude/skills/ch\nunk/trials/a.md",
             ".claude/skills/chunk/trials/a_b.md",
         ] {
-            let t = trial_tree(&[(bad, trial_text("chunk", "`x`", None))]);
+            let t = trial_tree(&[(bad, trial_text("a", "chunk", "`x`", None))]);
             let err = select_trials(&t, &[], &["docs/workflow.md"]).unwrap_err();
             assert!(!err.contains(['\n', '\t']), "{err:?}");
             assert!(err.contains("kebab"), "{err:?}");
@@ -838,6 +883,16 @@ mod tests {
     }
 
     #[test]
+    fn other_invisible_format_characters_are_escaped() {
+        assert_eq!(
+            show("a\u{180e}b\u{fff9}c\u{fffb}d\u{e0000}e\u{e0041}f\u{e007f}g"),
+            "a\\u{180e}b\\u{fff9}c\\u{fffb}d\\u{e0000}e\\u{e0041}f\\u{e007f}g"
+        );
+        // The neighbours stay as they are.
+        assert_eq!(show("\u{fffc}\u{e0080}"), "\u{fffc}\u{e0080}");
+    }
+
+    #[test]
     fn lesson_summaries_are_printed_escaped() {
         let evil = ALPHA
             .replace("alpha", "evil")
@@ -880,7 +935,7 @@ mod tests {
         let path = dir.join(file);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, message).unwrap();
-        git(dir, &["add", file]);
+        git(dir, &["add", "--", file]);
         git(dir, &["commit", "-m", message]);
     }
 
@@ -919,7 +974,7 @@ mod tests {
         commit(
             &dir,
             ".claude/skills/grill/trials/draft.md",
-            &trial_text("grill", "`docs/**`", None),
+            &trial_text("draft", "grill", "`docs/**`", None),
         );
         commit(&dir, "base.txt", "base");
         git(&dir, &["switch", "-c", "work"]);
@@ -935,14 +990,23 @@ mod tests {
         commit(
             &dir,
             ".claude/skills/grill/trials/draft.md",
-            &trial_text("grill", "`docsy/**`", None),
+            &trial_text("draft", "grill", "`docsy/**`", None),
         );
         commit(&dir, "docsy/x.md", "tracked");
         git(&dir, &["switch", "-c", "work"]);
         commit(&dir, "docs*/x.md", "n");
         assert_eq!(trials_in(&dir, &[]).unwrap(), "no trials to replay");
-        // A diff path starting with `-` stays a literal.
-        commit(&dir, "docsy/-x.md", "n");
+        // A diff path starting with `-` stays a literal (a root-level `-x.md`, under `*.md`).
+        let dir = scratch("literal-dash");
+        git(&dir, &["init", "-b", "main"]);
+        commit(
+            &dir,
+            ".claude/skills/grill/trials/draft.md",
+            &trial_text("draft", "grill", "`*.md`", None),
+        );
+        commit(&dir, "base.md", "base");
+        git(&dir, &["switch", "-c", "work"]);
+        commit(&dir, "-x.md", "n");
         assert_eq!(
             trials_in(&dir, &[]).unwrap(),
             ".claude/skills/grill/trials/draft.md"

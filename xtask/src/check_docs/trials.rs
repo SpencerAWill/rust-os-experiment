@@ -314,7 +314,7 @@ fn check_header(
 }
 
 /// The problems of one trial file at `path`, named `stem`, in the skill `skill`.
-fn check_trial(
+pub(crate) fn check_trial(
     path: &str,
     skill: &str,
     stem: &str,
