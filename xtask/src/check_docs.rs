@@ -13,13 +13,13 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-mod frontmatter;
-mod glob;
+pub(crate) mod frontmatter;
+pub(crate) mod glob;
 mod links;
 mod markdown;
 mod readme;
 mod recurrence;
-mod trials;
+pub(crate) mod trials;
 
 /// Where lesson files live (every `*.md` directly inside, except `README.md`).
 const LESSON_DIR: &str = "docs/lessons/";
@@ -186,7 +186,7 @@ pub(crate) fn repository_root() -> Result<std::path::PathBuf, String> {
 
 /// The paths of the NUL-separated `listing` that are regular files under `root`. A symlink is
 /// dropped (not followed), and so is a path that is not on disk.
-fn existing_files(root: &Path, listing: &str) -> BTreeSet<String> {
+pub(crate) fn existing_files(root: &Path, listing: &str) -> BTreeSet<String> {
     listing
         .split('\0')
         .filter(|p| !p.is_empty() && fs::symlink_metadata(root.join(p)).is_ok_and(|m| m.is_file()))

@@ -4,7 +4,7 @@
 //! [`validate`] so the two cannot disagree silently.
 
 /// Checks that `glob` uses only the supported subset; the error says what to change.
-pub(super) fn validate(glob: &str) -> Result<(), String> {
+pub(crate) fn validate(glob: &str) -> Result<(), String> {
     if glob.is_empty() {
         return Err("the glob is empty; write a path pattern".to_string());
     }
@@ -33,7 +33,7 @@ pub(super) fn validate(glob: &str) -> Result<(), String> {
 /// Whether the repository-relative `path` matches `glob`.
 ///
 /// `*` and `?` stay within one path segment; a `**` segment matches zero or more segments.
-pub(super) fn matches(glob: &str, path: &str) -> bool {
+pub(crate) fn matches(glob: &str, path: &str) -> bool {
     let pattern: Vec<&str> = glob.split('/').collect();
     let segments: Vec<&str> = path.split('/').collect();
     match_segments(&pattern, &segments)

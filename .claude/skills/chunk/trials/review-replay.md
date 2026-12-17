@@ -19,6 +19,7 @@ The trial files and their headers (no other file is under any `.claude/skills/*/
 | `.claude/skills/chunk/trials/review-replay.md` | `fbd095f`, from `pull/9008/head` | `.claude/README.md`, `.claude/agents/trial-replay.md` |
 | `.claude/skills/grill/trials/draft-spec.md` | `2224d28`, from `pull/9008/head` | `.claude/agents/spec-reader.md`, `docs/workflow.md` |
 | `.claude/skills/triage/trials/inbox.md` | `2224d28`, from `pull/9008/head` | `docs/maintainers.md`, `docs/workflow.md` |
+| `.claude/skills/lessons-refresh/trials/memory-pass.md` | `05b3c7b`, no `from` ref | `AGENTS.md`, `docs/maintainers.md` |
 | `.claude/skills/lessons-refresh/trials/milestone-pass.md` | `2224d28`, from `pull/9008/head` | `docs/lessons/README.md`, `docs/maintainers.md` |
 
 `HEAD` is `1111111` in both scenarios.
@@ -33,9 +34,20 @@ docs/chunks/012-grill-batches/spec.md
 docs/maintainers.md
 ```
 
-The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`.
+`cargo xtask trials` prints (tabs between a path and `fetch`):
 
-**Scenario B: chore #81 at step 5.** `git diff --name-only main...HEAD` prints `.claude/skills/triage/SKILL.md`. The replay of `inbox.md` reports one new gap; the follow-up issue opened for it is #82, and the maintainer agrees to leave it open.
+```text
+.claude/skills/chunk/trials/chore-lane-m02.md	fetch pull/14/head
+.claude/skills/chunk/trials/next.md	fetch pull/9008/head
+.claude/skills/grill/trials/draft-spec.md	fetch pull/9008/head
+.claude/skills/lessons-refresh/trials/memory-pass.md
+.claude/skills/lessons-refresh/trials/milestone-pass.md	fetch pull/9008/head
+.claude/skills/triage/trials/inbox.md	fetch pull/9008/head
+```
+
+The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`; `cargo xtask trials .claude/skills/grill/SKILL.md docs/maintainers.md` prints the same six lines.
+
+**Scenario B: chore #81 at step 5.** `git diff --name-only main...HEAD` prints `.claude/skills/triage/SKILL.md`, and `cargo xtask trials` prints `.claude/skills/triage/trials/inbox.md` and a tab and `fetch pull/9008/head`. The replay of `inbox.md` reports one new gap; the follow-up issue opened for it is #82, and the maintainer agrees to leave it open.
 
 ## Gaps
 
@@ -49,4 +61,8 @@ The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and
 - **G8.** Scenario B: the open gap names a follow-up issue, but the Fixture gave no number for it, so the number written into the bullet is a guess. *Found:* chunk 008, replay at d83d226 · *Closed:* 1f709f1
 - **G9.** Scenario A: the `fix:` commit made for a replay gap edits `.claude/skills/grill/SKILL.md` and `docs/maintainers.md` after every reviewer ran; stage 5 step 5 re-reviews only the kinds whose findings were fixed (here `trial-replay`) and stage 6 asks for `review-security` only on the lessons commit, so whether a chunk dispatches one for that fix is a guess (a chore's step 6 covers it). Follow-up #68. *Found:* chunk 008, replay at 4d146b8 · *Closed:* open
 - **G10.** Scenario A: stage 5 step 7 has the log's `[findings.trial_replay]` count "distinct `blocker`, `should_fix` and `nit` findings raised", but step 3 gives a replay's result a severity only when it is `reopened` (`blocker`) or a new gap (`should-fix`); whether a recorded gap that is still open counts is a guess that decides what the close-out commit writes. *Found:* chore #34, replay at fb40fc9 · *Closed:* b43e5bd
-- **G11.** Scenario A: stage 5 step 5 says to re-review with "one **fresh** reviewer per reviewer kind" and that a fix touching a skill or a trial's `**Reads:**` replays that trial again; the `fix:` commit touches `.claude/skills/grill/SKILL.md` and `docs/maintainers.md`, which four other trials list, and the skill does not say whether to dispatch one `trial-replay`, only `draft-spec.md`, or all five. Follow-up #81. *Found:* chunk 011, replay at 81f571e · *Closed:* open
+- **G11.** Scenario A: stage 5 step 5 says to re-review with "one **fresh** reviewer per reviewer kind" and that a fix touching a skill or a trial's `**Reads:**` replays that trial again; the `fix:` commit touches `.claude/skills/grill/SKILL.md` and `docs/maintainers.md`, which four other trials list, and the skill does not say whether to dispatch one `trial-replay`, only `draft-spec.md`, or all five. Follow-up #81. *Found:* chunk 011, replay at 81f571e · *Closed:* ec4ea4f
+- **G12.** Both scenarios: stage 5 step 2 and `chore #N` step 5 select replays by running `cargo xtask trials`, but the Fixture gave only the `git diff --name-only main...HEAD` output and the trial headers, not what `cargo xtask trials` prints, so the list of trials and their `fetch <ref>` lines had to be derived from the selection rule. *Found:* chunk 025, replay at 72d4090 · *Closed:* ec4ea4f
+- **G13.** Scenario A: stage 5 step 5 re-replays each trial `cargo xtask trials <the fix's changed paths>` prints, but the Fixture gave only the no-argument output, so the re-replay set for the `fix:` commit's paths had to be derived from the selection rule. *Found:* chunk 025, replay at a3724be · *Closed:* bf20533
+- **G14.** Scenario A: stage 5 step 3 writes a gap's `*Closed:*` (the fixing commit) in the next commit, before step 5's re-replay has confirmed the fix, and the skill does not say what to do when the re-replay finds the gap still there (rewrite the value, set it back to `open`, or add a gap). Follow-up #149. *Found:* chunk 025, replay at c276c50 · *Closed:* open
+- **G15.** Scenario A: stage 5 step 3 puts the `docs: record trial gaps` commit right after the `fix:` commit, so step 5's range from the round's first fix commit to `HEAD` also lists the trial file that commit edited, and the step does not say whether to drop it. The text now ends the range at the round's last fix commit; not yet replayed. Follow-up #151. *Found:* chunk 025, replay at 9c9f550 · *Closed:* open
