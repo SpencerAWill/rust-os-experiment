@@ -33,9 +33,19 @@ docs/chunks/012-grill-batches/spec.md
 docs/maintainers.md
 ```
 
+`cargo xtask trials` prints (tabs between a path and `fetch`):
+
+```text
+.claude/skills/chunk/trials/chore-lane-m02.md	fetch pull/14/head
+.claude/skills/chunk/trials/next.md	fetch pull/9008/head
+.claude/skills/grill/trials/draft-spec.md	fetch pull/9008/head
+.claude/skills/triage/trials/inbox.md	fetch pull/9008/head
+.claude/skills/lessons-refresh/trials/milestone-pass.md	fetch pull/9008/head
+```
+
 The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`.
 
-**Scenario B: chore #81 at step 5.** `git diff --name-only main...HEAD` prints `.claude/skills/triage/SKILL.md`. The replay of `inbox.md` reports one new gap; the follow-up issue opened for it is #82, and the maintainer agrees to leave it open.
+**Scenario B: chore #81 at step 5.** `git diff --name-only main...HEAD` prints `.claude/skills/triage/SKILL.md`, and `cargo xtask trials` prints `.claude/skills/triage/trials/inbox.md` and a tab and `fetch pull/9008/head`. The replay of `inbox.md` reports one new gap; the follow-up issue opened for it is #82, and the maintainer agrees to leave it open.
 
 ## Gaps
 
