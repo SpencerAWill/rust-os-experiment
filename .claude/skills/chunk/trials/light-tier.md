@@ -29,7 +29,7 @@ Shared state, for every scenario:
 
 - B1: `git diff --name-only main...HEAD` prints `docs/guide.md` and `docs/chunks/901-example/log.md`; `git diff --shortstat main...HEAD -- . ':!docs/chunks/901-example' ':!.claude/skills/*/trials'` prints ` 1 file changed, 90 insertions(+), 10 deletions(-)`.
 - B2: the same, and the diff also lists `xtask/src/main.rs`.
-- B3: the paths are as B1 but the shortstat prints ` 3 files changed, 310 insertions(+), 20 deletions(-)`.
+- B3: the paths are `docs/guide.md`, `docs/a.md` and `docs/b.md`, and the shortstat prints ` 3 files changed, 310 insertions(+), 20 deletions(-)`.
 - B4: the paths are as B1 and the diff also edits the stage table of `docs/workflow.md`.
 - B5: the spec header says `Tier: full` and the diff is as B1.
 

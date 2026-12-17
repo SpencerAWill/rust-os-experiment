@@ -83,7 +83,7 @@ Reconstruct state from disk only; do not trust memory of earlier conversation.
    - spec `Draft`: stage 1 or 2 (continue the grill if `log.md` records rounds);
    - spec `Accepted`, no plan: stage 3;
    - plan with unticked steps: stage 4, from the first unticked step;
-   - all steps ticked, no Reviews recorded in `log.md`: stage 5, with the `Tier` read from the spec header (a promotion to `full` committed before the session died is already there; [workflow](../../../docs/workflow.md#light-chunks));
+   - all steps ticked, no Reviews recorded in `log.md`: stage 5, with the `Tier` read from the spec header (a promotion to `full` committed before the session died is already there, and stage 5 step 0a runs again on the diff; [workflow](../../../docs/workflow.md#light-chunks));
    - reviews recorded, no PR: stage 6 then 7;
    - PR open: stage 7 (close-out commit, or waiting for the go-ahead);
    - PR merged: stage 7 step 5 (step 2 above).
