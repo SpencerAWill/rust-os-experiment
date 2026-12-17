@@ -37,6 +37,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-16 lesson? a fixture that adds a file already in the base tree is shadowed by the first match, so the test passes or fails for the wrong reason: use a new name.
 - 2026-12-16 lesson? an env-redirect test must make the outer repository's result differ from the inner one's, or it passes with the clearing removed (xtask-6, xtask-11).
 - 2026-12-16 lesson? a command whose output a skill turns into a later shell command validates or escapes every printed field, paths included, not only the field the spec names (tooling-8, xtask-10).
+- 2026-12-16 done R7 repeated on HEAD by review-docs and review-spec: chunks 022 and 023 print every ID the agent returned, as on 44c18fe (the simplify commit came after).
+- 2026-12-16 done trial gaps: review-replay G12 closed by ec4ea4f; new open gaps grill G2 (#145) and lessons-refresh G7 (#146), to be agreed in the merge go-ahead message (stage 5 step 3).
 
 ## Metrics
 
