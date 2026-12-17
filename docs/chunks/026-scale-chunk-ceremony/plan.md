@@ -56,7 +56,7 @@ All steps are documents and skill text, so the main session does them; no `build
 
 ### Step 6: the trial and the changelog (R7)
 
-- [ ] **Who:** main session (the trial agent is a fresh general-purpose agent, dispatched read-only)
+- [x] **Who:** main session (the trial agent is a fresh general-purpose agent, dispatched read-only)
 - **Files:** `.claude/skills/chunk/trials/light-tier.md`, `CHANGELOG.md`
 - **Test first:** `cargo xtask check-docs` fails if the trial file is malformed; the first fresh-agent run against the fixture is the test, and each guess it reports is a gap.
 - **Change:** write the trial in the format of [.claude/README.md](../../../.claude/README.md#skill-trials) with the fixture cases of R7, fictional issue numbers ([tooling-7](../../lessons/tooling.md)), `Reads:` the workflow and the template. Run a fresh agent with the skill's own rules; append each gap as `G<k>`; fix gaps by editing the skill or workflow (a Deviation if it goes past the spec, [specs-7](../../lessons/specs.md)); run a fresh agent again after the fix. Then add the `026 (#137)` entry to `CHANGELOG.md`.
@@ -88,4 +88,5 @@ Found by the first replay of the new trial (commit d40bd01); each is a clarifica
 - Condition 3 at stage 1 uses the spec's estimated size, counted without the chunk folder and trial files.
 - Promotion also deletes the `Light:` line and writes the sections a light spec left out, in the promotion commit `docs: promote chunk <NNN> to the full tier (#<issue>)`; a failing condition 4 is a stop-and-ask, not a promotion. Spec 4.2 says only that the header is set and the reason logged.
 - "Prose only" no longer excludes a changed link target: a link repointed at the right anchor is prose only (spec 4.3 contradicted itself).
+- Promotion is not an amendment; a decision the spec does not make is a stop-and-ask. A condition 4 stop ends once the spec is amended to name the edit (then promote). A docs-only nit is fixed by the main session only in a file the chunk's diff already changes; one elsewhere is a follow-up issue.
 - Stage 5 step 0a runs on every entry to stage 5 (`resume` included) and after a fix that adds a file; a docs-only nit is fixed by the main session only in a file the chunk's diff already changes.

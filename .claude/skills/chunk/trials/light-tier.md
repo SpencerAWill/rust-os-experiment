@@ -62,3 +62,4 @@ Shared state, for every scenario:
 - **G9.** The B3 fixture's paths did not match its shortstat. *Found:* c314d3f · Fixed: fixture corrected. *Closed:* d40bd01
 - **G10.** It was unsaid whether the sections a promotion writes into an Accepted spec are an amendment needing approval (B2, B3, C3). Fixed: not an amendment; a decision the spec does not make is a stop-and-ask. *Found:* 3904eab · *Closed:* 940bc6f
 - **G11.** The workflow let the main session fix a nit in any Markdown file, while stage 5 step 5 limited it to files the diff changes (D4). Fixed: the workflow matches the skill. *Found:* 3904eab · *Closed:* 940bc6f
+- **G12.** After a condition 4 stop-and-ask the maintainer may keep the edit; step 0a did not say whether to promote or stop again (B4). Fixed: stop only for an edit the spec does not name; once the spec is amended to name it, promote. *Found:* 5e9a1e7 · *Closed:* 1a400c9

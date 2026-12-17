@@ -37,6 +37,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-17 done step 6, first fresh replay of `light-tier` at c314d3f: 8 skill gaps and one fixture error; all fixed in d40bd01 and recorded as G1 to G9 (Deviations in the plan).
 
+- 2026-12-17 done step 6: three fresh replays of `light-tier` (c314d3f: G1 to G9; 3904eab: G10, G11; 5e9a1e7: G12); every gap closed by a fix commit. The last fix (1a400c9, G12) is not replayed yet: stage 5 replays this trial fresh, which is its confirming run. CHANGELOG entry added.
+- 2026-12-17 lesson? a trial's first run found 12 gaps in text I had just written; each fix opened a new edge in the next run. Tighten skill text on the first draft by running the trial once before the plan step is called done (tooling-7 already says trial; the cost is in the number of rounds).
+- 2026-12-17 surprise a `&&` chain around `check-docs` did not gate a commit (I ran `check-docs; git commit`-style with `&&` after a `tail`, whose exit is 0); the bad commit ca8ac07 was fixed in 3904eab. Gate on the grep of the output, as later commits do.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
