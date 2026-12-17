@@ -11,7 +11,7 @@ All steps are documents and skill text, so the main session does them; no `build
 
 ### Step 1: the light tier in the workflow (R1, R2)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/workflow.md`
 - **Test first:** `grep -c "light tier\|Tier" docs/workflow.md` prints 0.
 - **Change:** a `### Light chunks` subsection after the simplify bullet in "The loop": the four conditions of spec 4.2 (with the pathspec, the file set and the rule-text list), promotion and no demotion, the table of 4.3 as prose or a table, the docs-only nit rule of 4.4 (replays unchanged), the #135 evidence of 4.1 (F.1: 13 of 14 M; 300 is provisional and re-read at the deletion pass), and that a research chunk and a chore are never light chunks. Status line amended: `chunk 026 (2026-12-17)`. The four waits, table and pause bullets are untouched (diff shows no changed line there).

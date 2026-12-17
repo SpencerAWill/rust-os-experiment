@@ -1,6 +1,6 @@
 # Workflow
 
-- **Status:** Accepted (2026-11-17), from [M0.0](chunks/000-foundations/spec.md), ported from the workflow of `rust-engine-experiment` and brought up to date with it in [M0.2](chunks/002-process-sync/spec.md) (2026-11-27); amended by #20 (2026-11-28), #43 (2026-12-04) and [chunk 006](chunks/006-chunk-sequence-numbers/spec.md) (2026-12-05). How one chunk goes from idea to merge, for people and agents. The rules a change must meet are in [CONTRIBUTING.md](../CONTRIBUTING.md); what is scheduled is on GitHub ([below](#from-issue-to-chunk)), and the milestone goals are in the [roadmap](roadmap.md).
+- **Status:** Accepted (2026-11-17), from [M0.0](chunks/000-foundations/spec.md), ported from the workflow of `rust-engine-experiment` and brought up to date with it in [M0.2](chunks/002-process-sync/spec.md) (2026-11-27); amended by #20 (2026-11-28), #43 (2026-12-04) and [chunk 006](chunks/006-chunk-sequence-numbers/spec.md) (2026-12-05) and [chunk 026](chunks/026-scale-chunk-ceremony/spec.md) (2026-12-17). How one chunk goes from idea to merge, for people and agents. The rules a change must meet are in [CONTRIBUTING.md](../CONTRIBUTING.md); what is scheduled is on GitHub ([below](#from-issue-to-chunk)), and the milestone goals are in the [roadmap](roadmap.md).
 
 ## The loop
 
@@ -26,6 +26,30 @@ In Claude Code, `/chunk next` starts stage 1 for the next chunk, `/chunk resume`
 - **The simplify pass** (behaviour-preserving cleanups: reuse, simplification, efficiency; `/simplify` in Claude Code) runs once over the whole chunk's diff, before any reviewer, and is committed on its own (`refactor: simplify (#<issue>)`), so reviewers can see what it changed.
 - **The walkthrough** helps the maintainer explain how the code works (goal role 1 of [ADR 0003](adr/0003-goals-and-minimum-hardware.md)). A pull request whose diff against `main` has any `.rs` file (spikes, tests, `xtask` and chores included) has a Walkthrough section in the format of the [pull request template](../.github/PULL_REQUEST_TEMPLATE.md); otherwise the section says "None". It is updated if that code changes before the merge, whoever changes it. At the merge stop the main session points to it and answers questions. It asks the maintainer nothing, they may skip it or change any code themselves, and it adds no stop.
 - **After the merge go-ahead**, in the same turn, the main session squash-merges the commit the required checks passed on (`gh pr merge --squash --delete-branch --match-head-commit <sha>`, never `--admin`), reminds the maintainer to run `pulumi preview` and `pulumi up` if `infra/github/` changed and was not rolled out before the go-ahead, names the chunk that comes next, and stops. The maintainer starts it with `/chunk next` in a new session, so each chunk begins with a clean context. If a check fails after the go-ahead, it fixes the failure as in stage 5 and asks again.
+
+### Light chunks
+
+A build chunk is **light** or **full**; the spec header's `Tier` field holds which ([template](chunks/_template/spec.md)), and it is the one copy. Light is for documentation and process changes, chosen by what the diff touches, with changed lines as a second limit. A chunk is light when all of these hold, checked on the draft spec's paths in stage 1 and again on the real diff at the start of stage 5:
+
+1. `Kind: build`. A research chunk and a chore are never light chunks (a chore has its own lane).
+2. Every changed file is Markdown under `docs/` (not `docs/adr/`), `.claude/skills/`, `.claude/agents/` or `.claude/rules/`, or is `AGENTS.md`, `CONTRIBUTING.md`, `README.md` or `CHANGELOG.md`.
+3. At most **300 changed lines** outside the chunk's own folder and the skill trial files: `git diff --shortstat main...HEAD -- . ':!docs/chunks/<NNN>-<slug>' ':!.claude/skills/*/trials'`. A trial is evidence the rules demand for any skill change, so it does not count.
+4. It edits none of these rule texts: the stage table and the two pause bullets above; "Stop and ask" and "Rules that fail CI" in `AGENTS.md`; "What CI enforces" in `CONTRIBUTING.md`. Lessons, `.claude/rules/`, skill text and trials may be edited.
+
+**Promotion.** If the real diff fails a condition at the start of stage 5, the main session sets the header to `Tier: full`, logs why in the same commit and runs the full panel. **No demotion:** a chunk that is full at stage 1 stays full. `resume` reads only the header.
+
+| Stage | Full | Light |
+|---|---|---|
+| 1 to 2 | spec from the template | the same, with §3, §6, §7 and §11 left out except one §6 line: `Light: <the paths>; no policy, wait or ADR change`. The grill and the approval are unchanged |
+| 3 to 4 | plan, work, both pauses | the same; a plan of one step is allowed |
+| 5 simplify | one pass over the diff | none |
+| 5 reviewers | `review-code`, `review-security`, `review-docs`, `review-spec`, `review-conditional` | `review-docs` and `review-spec`; `review-security` only if a changed file is outside `docs/`; `review-code` and `review-conditional` are `n/a: Markdown-only diff`, as in the chore lane. Trial replays as for any change to a skill or a file a trial reads |
+| 5 re-review | one fresh reviewer per kind per round for each fixed `blocker` and `should-fix` | none for a fixed finding that is **prose only** (no claim, step, rule or link target added or changed: a typo, wording, a link to the wrong anchor, a status line, a stale count), checked by the main session with `git diff` and `cargo xtask check-docs`. Any other fixed `blocker` or `should-fix` gets one fresh reviewer of the kind that raised it |
+| 6 to 7 | unchanged | unchanged |
+
+**Docs-only nits, in every build chunk and chore.** The main session fixes a `nit` in a Markdown file itself, checks it with `git diff` and `cargo xtask check-docs`, and does not send it to a `builder` or a reviewer. A fix to a skill or a file a trial reads still replays each trial `cargo xtask trials` names for it, in every tier.
+
+**Why risk, not Size.** [The workflow measurement note](research/workflow-measurement/f-recommendations.md#f1-item-3-scale-ceremony-to-size-defer) (F.1) found Size cannot be the key: 13 of 14 sampled chunks read M, the one L is smaller than three M chunks, and per-batch findings are not recorded. Outside sources route review depth by risk and reversibility more than by size (secondary and vendor sources, figures unverified). The 300-line figure comes from the review-size literature, not from the note; it is provisional and is re-read at the milestone's [deletion pass](maintainers.md#when-a-milestone-completes).
 
 ### When to stop and ask
 
