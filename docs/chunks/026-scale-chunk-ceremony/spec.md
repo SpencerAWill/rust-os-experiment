@@ -1,6 +1,6 @@
 # 026: scale the chunk loop's ceremony to risk
 
-- **Status:** Draft (2026-12-17)
+- **Status:** Accepted (2026-12-17)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** #135 (merged) · **Decides:** no ADR
 - **Issue:** #137, the chunk issue (required; the pull request closes it)
 - **Estimated size:** about 150 changed lines, excluding tests, lockfiles and generated files

@@ -18,6 +18,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-17 decision maintainer, batch of two independent questions (one sets which reviewers a light chunk skips, the other one number): `review-code` and `review-conditional` are `n/a: Markdown-only diff` for a light chunk, as in the chore lane; the ceiling is 300 changed lines, provisional, re-read at the deletion pass. Spec §10 is now empty.
 - 2026-12-17 surprise I wrote an unchecked item ("`xtask/README.md` tables") into condition 4's list; removed it before the commit (specs-6).
 
+- 2026-12-17 decision maintainer approved the spec; set Accepted (2026-12-17).
+
+- 2026-12-17 done stage 3 lessons: `.claude/agents/*.md`, `.claude/skills/chunk/trials/light-tier.md` -> added docs-4 (typos over the chunk folder), tooling-22 (the stage 1 text will pass a pathspec to `git`); no other new IDs.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
