@@ -10,7 +10,7 @@ use super::{Problem, glob, markdown, recurrence};
 
 /// Checks a `docs/lessons/*.md` file: frontmatter with `applies_to:`, then the heading, status
 /// line and lessons of `docs/lessons/README.md`.
-pub(super) fn check_lesson(path: &str, text: &str, files: &BTreeSet<String>) -> Vec<Problem> {
+pub(crate) fn check_lesson(path: &str, text: &str, files: &BTreeSet<String>) -> Vec<Problem> {
     let mut problems = Vec::new();
     if !check_frontmatter(path, text, "applies_to", files, &mut problems) {
         return problems;

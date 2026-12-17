@@ -112,6 +112,13 @@ pub(crate) fn lessons(
             return Err(format!("{shown}: lesson file name is not kebab case"));
         }
         let text = read(path).map_err(|e| format!("{shown}: cannot read: {}", show(&e)))?;
+        // The same checks as `check-docs`, so nothing it rejects is skipped silently here.
+        if let Some(problem) = frontmatter::check_lesson(path, &text, files).first() {
+            return Err(format!(
+                "{shown}: malformed lesson file: {}",
+                show(&problem.to_string())
+            ));
+        }
         let globs = frontmatter::applies_to(&text);
         if globs.is_empty() {
             return Err(format!("{shown}: no `applies_to` globs in its frontmatter"));
@@ -368,6 +375,17 @@ mod tests {
     fn run(extra: &[(&str, &str)], tracked: &[&str], args: &[&str]) -> Result<String, String> {
         let (mut files, texts) = tree(extra);
         files.extend(tracked.iter().map(|p| (*p).to_string()));
+        // check_lesson wants every `applies_to` glob to match a tracked file.
+        for anchor in [
+            "xtask/src/anchor.rs",
+            "crates/foo/lib.rs",
+            "crates/anchor.rs",
+            "a/anchor",
+            "b/anchor",
+            "long/anchor",
+        ] {
+            files.insert(anchor.to_string());
+        }
         lessons(
             &files,
             &|p| {
@@ -454,7 +472,7 @@ mod tests {
     #[test]
     fn a_long_lesson_is_cut_at_160_characters() {
         let long = format!(
-            "---\napplies_to:\n  - \"long/**\"\n---\n# Lessons: long\n\n- Status: Living (2026-12-15)\n- **long-1.** {} *Why:* w.\n",
+            "---\napplies_to:\n  - \"long/**\"\n---\n# Lessons: long\n\n- Status: Living (2026-12-15)\n- **long-1.** {} *Why:* w. *From:* x · *Confirmed:* y\n",
             "é".repeat(200)
         );
         let out = run(&[("docs/lessons/long.md", &long)], &[], &["long/a"]).unwrap();
@@ -531,6 +549,29 @@ mod tests {
         let bad_glob = "---\napplies_to:\n  - \"{a,b}\"\n---\n# Lessons: bad\n";
         let err = run(&[("docs/lessons/bad.md", bad_glob)], &[], &["x"]).unwrap_err();
         assert!(err.contains("docs/lessons/bad.md"), "{err}");
+    }
+
+    #[test]
+    fn what_check_docs_rejects_fails_lessons_too() {
+        // An unquoted glob line is skipped by the glob reader; `lessons` must not read past it.
+        let unquoted = "---\napplies_to:\n  - xtask/src/**\n---\n# Lessons: bad\n\n- Status: Living (2026-12-15)\n- **bad-1.** R. *Why:* w. *From:* x · *Confirmed:* y\n";
+        let err = run(
+            &[("docs/lessons/bad.md", unquoted)],
+            &[],
+            &["xtask/src/main.rs"],
+        )
+        .unwrap_err();
+        assert!(err.contains("docs/lessons/bad.md"), "{err}");
+        // A bullet with a malformed ID is dropped by the entry reader.
+        let bullet = "---\napplies_to:\n  - \"xtask/src/**\"\n---\n# Lessons: bad\n\n- Status: Living (2026-12-15)\n- **bad1.** R. *Why:* w. *From:* x · *Confirmed:* y\n";
+        let err = run(
+            &[("docs/lessons/bad.md", bullet)],
+            &[],
+            &["xtask/src/main.rs"],
+        )
+        .unwrap_err();
+        assert!(err.contains("docs/lessons/bad.md"), "{err}");
+        assert!(err.contains("lesson ID"), "{err}");
     }
 
     #[test]
