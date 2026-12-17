@@ -38,7 +38,7 @@ All steps are documents and skill text, so the main session does them; no `build
 
 ### Step 4: the chunk skill (R4)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/stages/1-brainstorm.md`, `.claude/skills/chunk/stages/5-review.md`, `.claude/skills/chunk/SKILL.md`
 - **Test first:** `grep -c "Tier\|light" ` over the three files prints 0 for each.
 - **Change:** stage 1: after step 4's path list, set `Tier` from the paths and the four conditions (the pathspec single-quoted, [tooling-22](../../lessons/tooling.md)); say a research chunk is never light. Stage 5: a new step 0a (after the research paragraph) re-checks the tier on `main...HEAD`, promotes by editing the header and logging in one commit, never demotes; step 1 skips the simplify pass for a light chunk; step 2's reviewer list gets the light panel (`n/a: Markdown-only diff` for `review-code` and `review-conditional`, `review-security` only outside `docs/`); step 5 gets the prose-only re-review rule; the docs-only nit is fixed by the main session, replays unchanged. `SKILL.md`: `resume` step 4 reads `Tier` from the header when it decides stage 5 and says a promotion committed before the session died is already in the header; `chore` step 5 points at the nit rule. Each rule is a link to `docs/workflow.md`, not a copy ([tooling-20](../../lessons/tooling.md): stage 1 sets, stage 5 re-checks, each names the other).

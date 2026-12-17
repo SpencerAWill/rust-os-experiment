@@ -30,6 +30,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 - 2026-12-17 done step 3: one sentence in `CONTRIBUTING.md` under "Always (build chunks)" linking the workflow. Read `.claude/agents/review-*.md` (code, conditional, docs, security, sources, spec): none says a reviewer runs on every chunk in a way the light tier contradicts (the agents take scope from the brief), so none changed.
 
+- 2026-12-17 done step 4: stage 1 sets `Tier`, stage 5 step 0a re-checks and promotes, light panel and prose-only re-review and docs-only nit in stage 5, `SKILL.md` `resume` and `chore` link the rule. `cargo xtask trials` after step 4 names `chore-lane-m02`, `next`, `grill/draft-spec`, `triage/inbox` (replayed at stage 5, with the new `light-tier` trial from step 6).
+- 2026-12-17 surprise Bash cannot write under `.claude/skills` (sandbox deny within allow); the Edit tool can, as `.claude/README.md` says, so step 4 used it.
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
