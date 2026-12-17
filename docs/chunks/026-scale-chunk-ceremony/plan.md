@@ -47,7 +47,7 @@ All steps are documents and skill text, so the main session does them; no `build
 
 ### Step 5: the deletion pass (R5)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/maintainers.md`
 - **Test first:** `grep -n "delete" docs/maintainers.md` prints nothing under "When a milestone completes".
 - **Change:** the checklist item of spec 4.5, after the `/lessons-refresh` item: what to read (`cargo xtask metrics`, each chunk's tier from its spec header, its changed lines from `git show --shortstat`), the candidates (pauses, chunk and tier sizing including the 300-line figure, review kinds, enforcement), that each becomes an issue and nothing is deleted without the maintainer.
