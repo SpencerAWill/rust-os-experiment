@@ -1,10 +1,16 @@
-# <NNN> log: <title>
+# 026 log: scale the chunk loop's ceremony to risk
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-17). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-17 done claimed chunk 026 for #137 (branch `chunk/137-scale-chunk-ceremony`, pushed).
+- 2026-12-17 surprise #135's own verdict on item 3 (scale ceremony to Size) is **defer** (`docs/research/workflow-measurement/f-recommendations.md` F.1): 13 of 14 sampled chunks read Size M, and per-batch findings are not recorded, so the issue's "use the numbers of #135 to set the thresholds" cannot be met by Size.
+- 2026-12-17 done web research on better keys (standard searches, secondary and vendor sources, so thresholds are unverified): review depth is routed by risk and reversibility more than by size (Cortex, Qodo, Rust lang-team "narrow impact, uncontroversial", ITIL "standard change"); larger patches get less effective review (Cisco/SmartBear 200-400 lines, vendor; Baum et al. 2019); Google has no fast path.
+- 2026-12-17 decision maintainer chose **risk class as the key, changed lines secondary** (over changed lines only, and over rules-only with no thresholds). Size stays the chunk/chore split.
+- 2026-12-17 done lessons: `docs/workflow.md`, `docs/maintainers.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.claude/skills/chunk/SKILL.md`, `.claude/skills/chunk/stages/*.md`, `.claude/skills/chunk/trials/*.md`, `docs/chunks/**` -> docs-1, docs-2, docs-5, specs-6, specs-7, tooling-7, tooling-14, tooling-20
 
 ## Metrics
 

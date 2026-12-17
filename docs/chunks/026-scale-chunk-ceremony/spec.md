@@ -1,75 +1,120 @@
-# <NNN>: <title>
+# 026: scale the chunk loop's ceremony to risk
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
-
-Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+- **Status:** Draft (2026-12-17)
+- **Kind:** build · **Milestone:** M3 (Exokernel core) · **Depends on:** #135 (merged) · **Decides:** no ADR
+- **Issue:** #137, the chunk issue (required; the pull request closes it)
+- **Estimated size:** about 150 changed lines, excluding tests, lockfiles and generated files
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+Every chunk runs the same seven stages and the same reviewer panel, so a +14/-11 line process change (#37) costs as much review as a kernel change, and chunk 007 took three review rounds and five trials. This chunk adds a **light tier** to the loop for documentation and process changes, chosen by what the diff touches (risk class) with changed lines as a second limit, and a deletion pass to the milestone checklist. At the end the rule, its evidence and its thresholds are in `docs/workflow.md`, the chunk skill follows it, its trial replays, and `docs/maintainers.md` has the pass.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- A rule for when a build chunk is **light**, and what it saves, written once in `docs/workflow.md`.
+- The chunk skill and the spec template follow the rule.
+- Docs-only nits are fixed by the main session and not re-reviewed, in every build chunk and chore.
+- A "what can we delete?" pass in the milestone checklist.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals (the issue's, plus mine):
+
+- No change to the four waits, to any CI-enforced policy, to `xtask/`, to `.claude/settings.json`, or to an ADR. A tier does not change what CI gates on.
+- No change to research chunks (always the full panel, [workflow](../../workflow.md#research-chunks)), to chores (already a light lane) or to the review panel for code or `unsafe`.
+- No removal of a reviewer kind from the loop: a kind is `n/a` for a diff that cannot hold what it checks, as in the chore lane. Whether a kind should go at all is decided on the data of #135 and #138, separately.
+- No change to what #135 recommended deferring (Size as the key, the pauses, stage removal).
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Why risk class, not Size
+
+[#135 Part F.1](../../research/workflow-measurement/f-recommendations.md#f1-item-3-scale-ceremony-to-size-defer) found the Size field cannot be the key: 13 of 14 sampled chunks read M, the one L (2076 changed lines) is smaller than three M chunks, and per-batch findings are not recorded. Outside sources route review depth by risk and reversibility more than by size (log, 2026-12-17; secondary and vendor sources, so their numbers are unverified). Size stays what splits a chunk from a chore.
+
+### 4.2 The light tier
+
+A build chunk is **light** when all of these hold, checked on the draft spec's paths in stage 1 and again on the real diff at the start of stage 5:
+
+1. `Kind: build` (a research chunk is never light).
+2. Every changed file is Markdown under `docs/` (not `docs/adr/`), `.claude/skills/`, `.claude/agents/` or `.claude/rules/`, or is `AGENTS.md`, `CONTRIBUTING.md`, `README.md` or `CHANGELOG.md`.
+3. At most **300 changed lines** outside the chunk's own folder (`git diff --shortstat main...HEAD -- . ':!docs/chunks/<NNN>-<slug>'`).
+4. It changes none of the four waits and no CI-enforced policy (AGENTS.md, "Stop and ask"), and touches no ADR.
+
+Any other build chunk is **full**. A diff that fails a condition at stage 5 is full from then on: the main session logs it and runs the full panel (promotion).
+
+*My call:* the file set in 2 and the figure in 3. #135 holds no figure that sets a line threshold (the smallest sampled chunk, 023, is 410 lines of code and the process chunks are 1525 to 5844); 300 is taken from the review-size literature (Cisco/SmartBear, a vendor study, unverified) and is provisional until the deletion pass of 4.5 re-reads it against the Metrics blocks.
+
+### 4.3 What a light chunk gets
+
+| Stage | Full | Light |
+|---|---|---|
+| 1 to 2 | spec from the template | the same, with §3, §6, §7 and §11 left out except one §6 line: `Light: <the paths>; no policy, wait or ADR change`. The grill and the approval wait are unchanged |
+| 3 | plan and pause | the same; a plan of one step is allowed |
+| 4 | work and pause | the same |
+| 5 simplify | one pass over the diff | none (nothing it applies to is code) |
+| 5 reviewers | `review-code`, `review-security`, `review-docs`, `review-spec`, `review-conditional` (named perspectives or `n/a`) | `review-docs`, `review-spec`; `review-security` only if a changed file is outside `docs/` (the chore rule); `review-code` and `review-conditional` are `n/a: Markdown-only diff`. Trial replays as for any change to a skill or a file a trial reads |
+| 5 re-review | one fresh reviewer per kind per round for fixed `blocker` and `should-fix` | none for a fixed finding that is prose only (a typo, link, wording, status line or stale count); a fixed `blocker`, or a fix that changes what a rule says ([specs-7](../../lessons/specs.md)), gets one fresh reviewer of the kind that raised it |
+| 6 to 7 | unchanged | unchanged |
+
+The spec header gets `· **Tier:** full | light` after **Kind**, in `docs/chunks/_template/spec.md` only ([docs-2](../../lessons/docs.md)); the skill reads it from there on `resume`.
+
+### 4.4 Docs-only nits, every build chunk and chore
+
+A `nit` finding in a Markdown file is fixed by the main session itself, checked by it (`git diff`, `cargo xtask check-docs`) and never re-reviewed. Stage 5 step 5 already has the main session check fixed nits; the change is that it fixes a docs-only nit directly instead of sending it to a `builder`.
+
+### 4.5 The deletion pass
+
+`docs/maintainers.md`, "When a milestone completes", gets one item: list, from `cargo xtask metrics` and the milestone's Metrics blocks, what the loop did that did not pay for itself (a pause, a chunk size or tier threshold, a review kind, an enforcement); each candidate becomes an issue, and nothing is deleted without the maintainer. It re-reads the 300-line figure of 4.2 first.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **026-R1** `docs/workflow.md` MUST define the light tier with the four conditions of 4.2, the promotion rule, and the evidence of 4.1, in one place that the skill and the template link to.
+- **026-R2** `docs/workflow.md` MUST state what a light chunk gets as in 4.3, and the docs-only nit rule of 4.4.
+- **026-R3** `docs/chunks/_template/spec.md` MUST carry the `Tier` field and say which sections a light spec leaves out; no other file restates the format ([docs-2](../../lessons/docs.md)).
+- **026-R4** The chunk skill MUST follow R1 to R2: stage 1 sets the tier, stage 5 re-checks it on the diff and applies 4.3 and 4.4, `resume` reads it from the spec, and the chore lane's nit handling matches 4.4. Every rule the skill states about waits, escalations and the review panel stays as it was.
+- **026-R5** `docs/maintainers.md` MUST have the deletion pass of 4.5.
+- **026-R6** The change MUST NOT touch `xtask/`, `.claude/settings.json`, `.claude/hooks/`, `.github/`, an ADR, or the four waits.
+- **026-R7** Each saved trial that `cargo xtask trials` names for the diff MUST replay with no reopened gap, and a new trial MUST cover the tier decision at stage 1 and the stage 5 re-check, with a fixture of at least a light diff, a diff that fails condition 2, one that fails condition 3, and a resume ([tooling-7](../../lessons/tooling.md), [tooling-14](../../lessons/tooling.md)).
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
-
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
-
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **`unsafe`:** n/a, no code.
+- **Privilege and trust boundaries:** n/a. The skill reads the tier from the spec in the repository and the changed paths from `git`, not from issue text.
+- **Architecture portability, concurrency, interfaces and ABI:** n/a, no code.
+- **Goals and scenarios (ADR 0003):** no effect, because only the loop's documents change.
+- **Hardware and specification assumptions:** none.
+- **Testing level:** documents and a skill trial; no host tests.
+- **Performance:** the cost it targets is measured by #135 (tokens per chunk, reviewer runs). This chunk makes no performance claim; its effect shows in later chunks' Metrics blocks.
+- **Documentation:** the files in 4.2 to 4.5 and `CHANGELOG.md`.
+- **Policy changes:** none. A tier changes which reviewers run on a diff, not what CI gates on; the "n/a for a Markdown-only diff" rows copy the chore lane's existing rule.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1, R2 | `cargo xtask check-docs`; `review-docs` and `review-spec` read the section against 4.2 and 4.3 |
+| R3 | `cargo xtask check-docs`; `grep -rn "Tier" docs/ .claude/` shows the format only in the template, and links elsewhere |
+| R4 | the new trial and each replayed trial (R7) |
+| R5 | `grep -n "delete" docs/maintainers.md` finds the item under "When a milestone completes" |
+| R6 | `git diff --name-only main...HEAD` lists none of the paths of R6 |
+| R7 | `cargo xtask trials` output, one `trial-replay` per trial it names, results in `log.md` |
+
+Also `cargo xtask ci` on the final commit.
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] The light tier, its thresholds and the #135 evidence are in `docs/workflow.md`.
+- [ ] The template, the chunk skill and `docs/maintainers.md` follow it.
+- [ ] The new trial is saved and every trial `cargo xtask trials` names replays with no reopened gap.
+- [ ] `cargo xtask ci` passes on the final commit.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+- Is `n/a: Markdown-only diff` for `review-code` and `review-conditional` "removing a reviewer kind" (the issue's non-goal), or the existing chore rule applied to a chunk? (For the grill.)
+- Is 300 changed lines the right provisional threshold? (For the grill.)
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+- [#135's note, Part F.1](../../research/workflow-measurement/f-recommendations.md#f1-item-3-scale-ceremony-to-size-defer) and Parts B and C for the figures.
+- The chore lane of the chunk skill, which already skips `review-code` for a Markdown-only diff and `review-security` for a diff under `docs/`.
+- Risk-based review routing and fast paths: [Cortex](https://www.cortex.io/post/risk-based-code-review), [Qodo](https://www.qodo.ai/blog/building-an-adaptive-router-for-code-review-depth/), the [Rust lang-team guide](https://lang-team.rust-lang.org/how_to/propose.html), ITIL standard changes ([ServiceNow](https://www.servicenow.com/docs/r/it-service-management/change-management/change-types.html)). Review size: [Baum et al.](https://jserd.springeropen.com/articles/10.1186/s40411-018-0058-0). Read as ideas only; no text or code copied (ADR 0001).
