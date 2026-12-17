@@ -21,6 +21,9 @@ fn check_argument(arg: &str) -> Result<&str, String> {
     if arg.is_empty() {
         return bad("empty; give a repository-relative path or glob");
     }
+    if arg.starts_with('-') {
+        return bad("flags are not supported; give a path");
+    }
     if arg.starts_with('/') {
         return bad("absolute; give a repository-relative path");
     }
@@ -474,6 +477,10 @@ mod tests {
             &["{a,b}"],
             &["[a]"],
             &["ok", "bad/.."],
+            &["--quick"],
+            &["--help"],
+            &["-x.md"],
+            &["ok", "-x"],
         ] {
             let result = lessons(
                 &files,
@@ -706,7 +713,9 @@ mod tests {
     #[test]
     fn trials_share_the_argument_rules() {
         let t = trial_tree(&[]);
-        for arg in ["", "/abs", "a/../b", "!x", "{a,b}", "[a]"] {
+        for arg in [
+            "", "/abs", "a/../b", "!x", "{a,b}", "[a]", "--quick", "--help", "-x.md",
+        ] {
             assert!(select_trials(&t, &[], &[arg]).is_err(), "{arg:?}");
         }
         let err = select_trials(&t, &[], &["a\n/../b"]).unwrap_err();
@@ -861,11 +870,27 @@ mod tests {
             ".claude/skills/grill/trials/draft.md"
         );
         // A path with `*` is not expanded against the other tracked files.
-        commit(&dir, "other/x*y.md", "n");
+        let dir = scratch("literal-star");
+        git(&dir, &["init", "-b", "main"]);
+        commit(
+            &dir,
+            ".claude/skills/grill/trials/draft.md",
+            &trial_text("grill", "`docsy/**`", None),
+        );
+        commit(&dir, "docsy/x.md", "tracked");
+        git(&dir, &["switch", "-c", "work"]);
+        commit(&dir, "docs*/x.md", "n");
+        assert_eq!(trials_in(&dir, &[]).unwrap(), "no trials to replay");
+        // A diff path starting with `-` stays a literal.
+        commit(&dir, "docsy/-x.md", "n");
         assert_eq!(
             trials_in(&dir, &[]).unwrap(),
             ".claude/skills/grill/trials/draft.md"
         );
+        let dir = scratch("literal");
+        git(&dir, &["init", "-b", "main"]);
+        commit(&dir, "base.txt", "base");
+        git(&dir, &["switch", "-c", "work"]);
         // An explicit argument keeps the rules.
         assert!(trials_in(&dir, &["docs/notes[1].md"]).is_err());
         assert!(trials_in(&dir, &["docs/a..b.md"]).is_err());
