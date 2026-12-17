@@ -19,6 +19,7 @@ The trial files and their headers (no other file is under any `.claude/skills/*/
 | `.claude/skills/chunk/trials/review-replay.md` | `fbd095f`, from `pull/9008/head` | `.claude/README.md`, `.claude/agents/trial-replay.md` |
 | `.claude/skills/grill/trials/draft-spec.md` | `2224d28`, from `pull/9008/head` | `.claude/agents/spec-reader.md`, `docs/workflow.md` |
 | `.claude/skills/triage/trials/inbox.md` | `2224d28`, from `pull/9008/head` | `docs/maintainers.md`, `docs/workflow.md` |
+| `.claude/skills/lessons-refresh/trials/memory-pass.md` | `05b3c7b`, no `from` ref | `AGENTS.md`, `docs/maintainers.md` |
 | `.claude/skills/lessons-refresh/trials/milestone-pass.md` | `2224d28`, from `pull/9008/head` | `docs/lessons/README.md`, `docs/maintainers.md` |
 
 `HEAD` is `1111111` in both scenarios.
@@ -39,8 +40,9 @@ docs/maintainers.md
 .claude/skills/chunk/trials/chore-lane-m02.md	fetch pull/14/head
 .claude/skills/chunk/trials/next.md	fetch pull/9008/head
 .claude/skills/grill/trials/draft-spec.md	fetch pull/9008/head
-.claude/skills/triage/trials/inbox.md	fetch pull/9008/head
+.claude/skills/lessons-refresh/trials/memory-pass.md
 .claude/skills/lessons-refresh/trials/milestone-pass.md	fetch pull/9008/head
+.claude/skills/triage/trials/inbox.md	fetch pull/9008/head
 ```
 
 The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`.
