@@ -31,7 +31,7 @@ Non-goals:
 - Finds the repository root itself ([xtask-1](../../lessons/xtask.md)), reads each `docs/lessons/*.md` except `README.md`, and takes its `applies_to` globs.
 - An argument is a repository-relative path or a glob in the `check-docs` subset (`*`, `?`, `**`). A file matches when any argument matches any of its globs, as a literal path (so a new, untracked file matches) or, for an argument with a glob character, when any tracked file it expands to does (`git ls-files`) or its own text matches the lesson glob (`docs/chunks/**` against `docs/**`). My call: both readings, because specs list new files and globs.
 - Output, in file-name order: a line with the lesson file's path, then one line per lesson in it, `<id>: <summary>`, where the summary is the lesson text after its ID, cut at its first `*Why:*` or at 160 characters, whichever comes first (*main session's call*; no sentence splitting, since lesson text holds `.` in code spans and file names). With no match, the single line `no lessons apply`. Exit 0 on any run that read the lessons; a malformed lesson file or no argument is an error naming the file or the usage.
-- Argument text is data: an argument is never run, and a malformed one (empty, absolute, containing `..`, starting with `!` or `-`, or containing `[`, `]`, `{`, `}` or `**` inside a segment) is an error before anything is read.
+- Argument text is data: an argument is never run, and a malformed one (empty, absolute, containing `..`, containing a `.` segment, starting with `!` or `-`, or containing `[`, `]`, `{`, `}` or `**` inside a segment) is an error before anything is read.
 
 ### 4.2 `cargo xtask trials [<paths...>]`
 
@@ -51,7 +51,7 @@ Non-goals:
 - **025-R2** `lessons` MUST match an argument that is a glob as 4.1 says and an untracked literal path as a path.
 - **025-R3** `lessons` MUST print `no lessons apply` and exit 0 when nothing matches, and MUST fail with a message when given no argument, a malformed argument, or a malformed lesson file.
 - **025-R4** `trials` MUST select a trial when a path is under its skill's directory or matches a `**Reads:**` glob, and MUST NOT select any other.
-- **025-R5** `trials` with no argument MUST use `git diff --no-renames --name-only main...HEAD` from the repository root, and MUST fail with a message if git fails.
+- **025-R5** `trials` with no argument MUST use `git diff --no-renames --name-only -z main...HEAD` from the repository root, taking its paths as literal names (4.2), and MUST fail with a message if git fails.
 - **025-R6** `trials` MUST print `fetch <ref>` for a trial with a `from` ref, and MUST fail without printing a list when a selected trial's ref is not a safe ref.
 - **025-R7** On the paths of chunks 021, 022 and 023 (the `lessons:` lines in their logs), `lessons` MUST print every lesson ID that exists today among those the agent returned for the chunk whose file's `applies_to` matches a path on that line. IDs the agent picked by topic alone (chunk 021's spikes-1, -2, -3 and -10, whose files match no path of its line) are the known loss of dropping the topic filter, and `log.md` lists them.
 - **025-R8** The skill, stages, README files and workflow document MUST NOT dispatch or name `lessons-researcher`; historical records (`docs/chunks/**`, `docs/research/**` and `CHANGELOG.md`) keep their mentions; the agent file MUST NOT exist.
