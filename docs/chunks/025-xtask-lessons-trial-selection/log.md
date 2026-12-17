@@ -47,6 +47,14 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-17 lesson? a skill step that passes repository paths or globs to a command says to single-quote each and stop on `'` or a control character (zsh expands or rejects an unquoted glob and a name with `$(...)` runs).
 - 2026-12-17 decision spec 4.1 and 4.2 edited to match the build (argument rules; diff paths literal, `-z`; a leading `-` rejected): the maintainer is asked to agree to these amendments in the merge go-ahead message.
 - 2026-12-17 lesson? when a review round reverses an accepted-spec decision, edit the spec section and the README row in the same fix commit, not only the plan's Deviations.
+- 2026-12-17 done stage 5 rounds 3 to 6: fixes for non-ASCII and quoted paths in skill text (stage 1 step 4 single-sources the quoting rule), `-` and `.` argument segments, `lessons` failing on a lesson file `check-docs` rejects (fa8ff0d), `trials` running `check_trial` on every trial file and `show()` escaping more invisible characters (db06457); review-code round 6 found 1 should-fix and 3 nits, all fixed; no round 7 (maintainer asked why it took so many rounds; the remaining new trial gaps are recorded open with follow-ups, not fixed).
+- 2026-12-17 decision the Metrics findings counts are not recorded: the per-round counts of rounds 3 to 5 were not written to this log as the reviews reported, and rebuilding them would be a guess; only the rounds, simplify size and trial gaps are recorded.
+- 2026-12-17 decision trial gaps left open, follow-ups opened: grill G2 #145, lessons-refresh G7 #146, review-replay G14 #149 and G15 #151, chore-lane G15 #150 and G16/G17 #152; the stage 5 step 5 range text (ends at the round's last fix commit) was not replayed.
+- 2026-12-17 lesson? a selector that reuses a checker's readers also runs the checker's validation, so nothing the checker rejects is dropped silently (`lessons` fa8ff0d, `trials` db06457: the second time in this chunk).
+- 2026-12-17 lesson? `check_lesson` requires every `applies_to` glob to match a tracked file, so select-test fixtures need an anchor tracked file per glob.
+- 2026-12-17 lesson? a test helper that runs `git add <file>` needs `--` for a name starting with `-`.
+- 2026-12-17 decision stage 6 lessons: xtask-10 edited and recurred 025 (unvalidated printed fields; `escape_debug`), xtask-6 recurred 025 (tests that could not fail; follow-up #54 stays, comment added), docs-9 recurred 025 (spec, README row and R5 not edited together after a reversed decision), xtask-12 edited (fixture new-name and `git add --` points), xtask-16, xtask-17 and tooling-22 added; the `check_lesson` anchor-file line is dropped: a check-docs error says it at once.
+- 2026-12-17 decision trace of blocker and should-fix findings: forged `fetch` line and unescaped printed fields -> recurred xtask-10; tests that could not fail -> recurred xtask-6; spec, README and R5 out of step -> recurred docs-9; diff paths run through argument rules -> xtask-17; unquoted paths and non-ASCII names in skill text -> tooling-22; `lessons` and `trials` skipping files check-docs rejects -> xtask-16; skill and fixture gaps found by trial replays -> recorded as trial gaps (G-numbers above), not lessons.
 
 ## Metrics
 
@@ -54,54 +62,13 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
-sources = 0
-trial_replay = 0
-
-[findings.code]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.security]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.docs]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.spec]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.conditional]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.sources]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[findings.trial_replay]
-blocker = 0
-should_fix = 0
-nit = 0
-
-[lesson_covered]
-count = 0
-ids = []
+code = 6
+security = 4
+docs = 5
+spec = 1
+trial_replay = 5
 
 [simplify]
-files = 0
-lines = 0
+files = 3
+lines = 35
 ```
