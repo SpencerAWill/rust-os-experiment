@@ -45,7 +45,7 @@ docs/maintainers.md
 .claude/skills/triage/trials/inbox.md	fetch pull/9008/head
 ```
 
-The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`.
+The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`; `cargo xtask trials .claude/skills/grill/SKILL.md docs/maintainers.md` prints the same six lines.
 
 **Scenario B: chore #81 at step 5.** `git diff --name-only main...HEAD` prints `.claude/skills/triage/SKILL.md`, and `cargo xtask trials` prints `.claude/skills/triage/trials/inbox.md` and a tab and `fetch pull/9008/head`. The replay of `inbox.md` reports one new gap; the follow-up issue opened for it is #82, and the maintainer agrees to leave it open.
 
