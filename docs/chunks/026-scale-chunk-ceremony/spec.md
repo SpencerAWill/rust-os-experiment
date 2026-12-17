@@ -115,8 +115,7 @@ Also `cargo xtask ci` on the final commit.
 
 ## 10. Open questions
 
-- Is `n/a: Markdown-only diff` for `review-code` and `review-conditional` "removing a reviewer kind" (the issue's non-goal), or the existing chore rule applied to a chunk? (For the grill.)
-- Is 300 changed lines the right provisional threshold? (For the grill.)
+None. Settled in the grill (maintainer, 2026-12-17): `n/a: Markdown-only diff` for `review-code` and `review-conditional` is the chore lane's rule applied to a light chunk, not the removal of a reviewer kind; and 300 changed lines is the provisional ceiling, re-read at the deletion pass (4.5).
 
 ## 11. Prior art and sources
 
