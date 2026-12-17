@@ -17,7 +17,7 @@ const SUMMARY_CHARS: usize = 160;
 
 /// Checks one argument and returns it, or an error with the argument escaped (xtask-10).
 fn check_argument(arg: &str) -> Result<&str, String> {
-    let bad = |why: &str| Err(format!("bad argument `{}`: {why}", arg.escape_debug()));
+    let bad = |why: &str| Err(format!("bad argument `{}`: {why}", show(arg)));
     if arg.is_empty() {
         return bad("empty; give a repository-relative path or glob");
     }
@@ -31,6 +31,28 @@ fn check_argument(arg: &str) -> Result<&str, String> {
         Ok(()) => Ok(arg),
         Err(why) => bad(&why),
     }
+}
+
+/// `text` with control and format (bidi, zero-width) characters escaped and everything else,
+/// quotes and backslashes included, unchanged, so a quoted shell command stays readable.
+fn show(text: &str) -> String {
+    let format_char = |c: char| {
+        matches!(c,
+            '\u{ad}' | '\u{61c}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}'
+            | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206f}' | '\u{feff}')
+    };
+    text.chars()
+        .flat_map(|c| {
+            let escape = c.is_control() || format_char(c);
+            let mut out = String::new();
+            if escape {
+                out.extend(c.escape_debug());
+            } else {
+                out.push(c);
+            }
+            out.chars().collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 fn has_glob_char(arg: &str) -> bool {
@@ -79,31 +101,24 @@ pub(crate) fn lessons(
         else {
             continue;
         };
-        let shown = path.escape_debug();
+        let shown = show(path);
         if !is_kebab(stem) {
             return Err(format!("{shown}: lesson file name is not kebab case"));
         }
-        let text = read(path).map_err(|e| format!("{shown}: cannot read: {}", e.escape_debug()))?;
+        let text = read(path).map_err(|e| format!("{shown}: cannot read: {}", show(&e)))?;
         let globs = frontmatter::applies_to(&text);
         if globs.is_empty() {
             return Err(format!("{shown}: no `applies_to` globs in its frontmatter"));
         }
         if let Some(why) = globs.iter().find_map(|g| glob::validate(g).err()) {
-            return Err(format!(
-                "{shown}: bad `applies_to` glob: {}",
-                why.escape_debug()
-            ));
+            return Err(format!("{shown}: bad `applies_to` glob: {}", show(&why)));
         }
         if !args.iter().any(|a| selects(a, &globs, files)) {
             continue;
         }
         out.push(path.clone());
         for (id, source) in frontmatter::lesson_entries(stem, &text) {
-            out.push(format!(
-                "{}: {}",
-                id.escape_debug(),
-                summary(&source).escape_debug()
-            ));
+            out.push(format!("{}: {}", show(&id), show(&summary(&source))));
         }
     }
     if out.is_empty() {
@@ -150,9 +165,7 @@ fn git_stdout(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
         Err(format!(
             "`git {}` failed: {}",
             args.join(" "),
-            String::from_utf8_lossy(&output.stderr)
-                .trim()
-                .escape_debug()
+            show(String::from_utf8_lossy(&output.stderr).trim())
         ))
     }
 }
@@ -216,18 +229,19 @@ fn trial_skill(path: &str) -> Result<Option<&str>, String> {
     } else {
         Err(format!(
             "{}: trial skill and file name must be kebab case",
-            path.escape_debug()
+            show(path)
         ))
     }
 }
 
 /// The trials a change to `paths` calls for, one per line sorted, `<path>\tfetch <ref>` for a
-/// trial recorded `from <ref>`; or `no trials to replay`. An unsafe ref in a selected trial is
+/// trial recorded `from <ref>`; `literal` paths (from the diff) are never globs or checked; or `no trials to replay`. An unsafe ref in a selected trial is
 /// an error and prints no list.
 pub(crate) fn trials(
     files: &BTreeSet<String>,
     read: &dyn Fn(&str) -> Result<String, String>,
     paths: &[&str],
+    literal: &[&str],
 ) -> Result<String, String> {
     let args = paths
         .iter()
@@ -238,22 +252,26 @@ pub(crate) fn trials(
         let Some(skill) = trial_skill(path)? else {
             continue;
         };
-        let shown = path.escape_debug();
-        let text = read(path).map_err(|e| format!("{shown}: cannot read: {}", e.escape_debug()))?;
+        let shown = show(path);
+        let text = read(path).map_err(|e| format!("{shown}: cannot read: {}", show(&e)))?;
         let mut globs = reads(&text);
         if let Some(why) = globs.iter().find_map(|g| glob::validate(g).err()) {
             return Err(format!("{shown}: bad `**Reads:**` glob: {why}"));
         }
         // The trailing `/` keeps `skills/chunk-x/` out of `skills/chunk/`.
         globs.push(format!("{SKILLS}{skill}/**"));
-        if !args.iter().any(|a| selects(a, &globs, files)) {
+        if !args.iter().any(|a| selects(a, &globs, files))
+            && !literal
+                .iter()
+                .any(|p| globs.iter().any(|g| glob::matches(g, p)))
+        {
             continue;
         }
         match recorded_from(&text) {
             Some(r) if !is_safe_ref(&r) => {
                 return Err(format!(
                     "{shown}: `from` ref `{}` is not a safe ref (letters, digits, `.`, `_`, `/`, `-`, not starting with `-`)",
-                    r.escape_debug()
+                    show(&r)
                 ));
             }
             Some(r) => out.push(format!("{path}\tfetch {r}")),
@@ -284,25 +302,31 @@ fn changed_paths(root: &Path) -> Result<Vec<String>, String> {
 /// `cargo xtask trials [<paths...>]`: prints the selection; with no path, the files changed
 /// since `main`.
 pub(crate) fn run_trials(paths: &[String]) -> Result<(), String> {
-    let mut args: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let args: Vec<&str> = paths.iter().map(String::as_str).collect();
     // Refuse a malformed argument before the first git call or read.
     for arg in &args {
         check_argument(arg)?;
     }
-    let root = root()?;
+    println!("{}", trials_in(&root()?, &args)?);
+    Ok(())
+}
+
+/// The selection for `args` in the repository at `root`; with none, for the changed paths.
+fn trials_in(root: &Path, args: &[&str]) -> Result<String, String> {
     let changed;
-    if args.is_empty() {
-        changed = changed_paths(&root)?;
-        args = changed.iter().map(String::as_str).collect();
-    }
-    let files = tracked(&root)?;
-    let text = trials(
+    let (args, literal) = if args.is_empty() {
+        changed = changed_paths(root)?;
+        (Vec::new(), changed.iter().map(String::as_str).collect())
+    } else {
+        (args.to_vec(), Vec::new())
+    };
+    let files = tracked(root)?;
+    trials(
         &files,
         &|p| std::fs::read_to_string(root.join(p)).map_err(|e| e.to_string()),
         &args,
-    )?;
-    println!("{text}");
-    Ok(())
+        &literal,
+    )
 }
 
 #[cfg(test)]
@@ -440,7 +464,7 @@ mod tests {
     #[test]
     fn malformed_arguments_fail_before_any_read() {
         let reads = Cell::new(0);
-        let files = BTreeSet::new();
+        let files: BTreeSet<String> = ["docs/lessons/alpha.md".to_string()].into();
         for args in [
             &[][..],
             &[""],
@@ -455,7 +479,7 @@ mod tests {
                 &files,
                 &|_| {
                     reads.set(reads.get() + 1);
-                    Ok(String::new())
+                    Ok(ALPHA.to_string())
                 },
                 args,
             );
@@ -540,7 +564,7 @@ mod tests {
             ),
             (
                 CHUNK_OTHER.to_string(),
-                trial_text("chunk", "`docs/maintainers.md`, `a/*/b.rs`", None),
+                trial_text("chunk", "`docs/maintainers.md`, `a/x/b.rs`", None),
             ),
             (
                 GRILL_DRAFT.to_string(),
@@ -573,6 +597,7 @@ mod tests {
                     .ok_or_else(|| format!("no such file {p}"))
             },
             args,
+            &[],
         )
     }
 
@@ -714,13 +739,6 @@ mod tests {
     }
 
     #[test]
-    fn printed_trial_paths_are_kebab_case_text() {
-        let t = trial_tree(&[]);
-        let out = select_trials(&t, &[], &["docs/grill.md", "docs/workflow.md"]).unwrap();
-        assert!(!out.contains(|c: char| c.is_control() && c != '\n' && c != '\t'));
-    }
-
-    #[test]
     fn a_lesson_file_that_is_not_kebab_case_fails_the_run_escaped() {
         for bad in [
             "docs/lessons/a\nb.md",
@@ -731,6 +749,23 @@ mod tests {
             assert!(!err.contains('\n'), "{err:?}");
             assert!(err.contains("kebab"), "{err:?}");
         }
+    }
+
+    #[test]
+    fn quotes_and_backslashes_in_a_summary_are_unchanged() {
+        let text = ALPHA.replace("alpha", "quote").replace(
+            "Do the thing.",
+            "Run `sed -E -i '' \"x\" a\\b` \u{1b}[31m \u{202e}.",
+        );
+        let out = run(
+            &[("docs/lessons/quote.md", &text)],
+            &[],
+            &["xtask/src/a.rs"],
+        )
+        .unwrap();
+        assert!(out.contains("sed -E -i '' \"x\" a\\b"), "{out}");
+        assert!(out.contains("\\u{1b}[31m \\u{202e}."), "{out}");
+        assert!(!out.contains(['\u{1b}', '\u{202e}']), "{out:?}");
     }
 
     #[test]
@@ -806,6 +841,34 @@ mod tests {
             changed_paths(&dir).unwrap(),
             vec![".claude/skills/chunk/SKILL.md".to_string()]
         );
+    }
+
+    #[test]
+    fn diff_paths_are_literals_not_arguments() {
+        let dir = scratch("literal");
+        git(&dir, &["init", "-b", "main"]);
+        commit(
+            &dir,
+            ".claude/skills/grill/trials/draft.md",
+            &trial_text("grill", "`docs/**`", None),
+        );
+        commit(&dir, "base.txt", "base");
+        git(&dir, &["switch", "-c", "work"]);
+        commit(&dir, "docs/notes[1].md", "n");
+        commit(&dir, "docs/a..b.md", "n");
+        assert_eq!(
+            trials_in(&dir, &[]).unwrap(),
+            ".claude/skills/grill/trials/draft.md"
+        );
+        // A path with `*` is not expanded against the other tracked files.
+        commit(&dir, "other/x*y.md", "n");
+        assert_eq!(
+            trials_in(&dir, &[]).unwrap(),
+            ".claude/skills/grill/trials/draft.md"
+        );
+        // An explicit argument keeps the rules.
+        assert!(trials_in(&dir, &["docs/notes[1].md"]).is_err());
+        assert!(trials_in(&dir, &["docs/a..b.md"]).is_err());
     }
 
     #[test]

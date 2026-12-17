@@ -13,7 +13,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 decision grill cold read, main session's calls written into the spec: summary cut at `*Why:*` or 160 characters; `trials` shares `lessons`' argument rules; an unsafe `from` ref fails the whole `trials` run; R7 counts only path matches (chunk 021's spikes-1, -2, -3, -10 were topic picks: the known loss); R8's grep excludes `docs/chunks`, `docs/research` and `CHANGELOG.md` as historical; the chore resume paragraph passes its paths to `trials` explicitly (it diffs `origin/main`).
 - 2026-12-15 decision grill: the main session selects the bearing IDs from `lessons`' candidates; only those go in the log line, plan, and briefs (maintainer's choice over carrying every ID or file names).
 - 2026-12-15 decision spec accepted by the maintainer.
-- 2026-12-15 done plan written (six steps: expose readers, `lessons`, `trials`, README, R7 comparison, skill and workflow edits); added lesson xtask-12 (git-date fixtures) from the stage 1 candidates.
+- 2026-12-15 done plan written (six steps: expose readers, `lessons`, `trials`, README, R7 comparison, skill and workflow edits); xtask-12 (git-date fixtures, an existing lesson) was selected from the stage 1 candidates.
 
 - 2026-12-15 done step 1: `pub(crate)` readers `frontmatter::{applies_to, lesson_entries}`, `trials::{reads, recorded_from, is_safe_ref}`; `glob` fns, `tracked_files` and the three submodules widened; check-docs unchanged (575 tests pass, 0 problems).
 - 2026-12-15 lesson? new readers unused until steps 2 and 3: `#[cfg_attr(not(test), expect(dead_code, ...))]` marks them; steps 2 and 3 must remove it or clippy fails with "unfulfilled lint expectation". A bare `#[expect]` fails in the test build, where the unit tests use them.
@@ -39,6 +39,12 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-16 lesson? a command whose output a skill turns into a later shell command validates or escapes every printed field, paths included, not only the field the spec names (tooling-8, xtask-10).
 - 2026-12-16 done R7 repeated on HEAD by review-docs and review-spec: chunks 022 and 023 print every ID the agent returned, as on 44c18fe (the simplify commit came after).
 - 2026-12-16 done trial gaps: review-replay G12 closed by ec4ea4f; new open gaps grill G2 (#145) and lessons-refresh G7 (#146), to be agreed in the merge go-ahead message (stage 5 step 3).
+- 2026-12-17 done stage 5 round 2: review-code (4 should-fix, 3 nits), review-security (2 should-fix, 1 nit), review-docs (2 should-fix, 3 nits), trial replays of the three `chunk` trials at 305250c (new gap review-replay G13 only).
+- 2026-12-17 decision reversed the round 1 call on diff paths: two reviewers raised it independently, so `trials` takes the diff's paths as literals (no argument check, no expansion); the plan's Deviations says so.
+- 2026-12-17 done fix (builder): `show()` escapes only control and format characters (`escape_debug` also escaped `'`, `"` and `\`, which broke the shell commands quoted in lessons, tooling-21); diff paths literal; two tests that could not fail now do (mutations: argument check moved after the loop, tracked-file expansion removed); one test that could not fail deleted.
+- 2026-12-17 lesson? `str::escape_debug` also escapes `'`, `"` and `\`: not for text that carries shell commands; escape control and format characters only.
+- 2026-12-17 lesson? a command that takes file names from git output keeps them apart from user arguments: a legal name (`notes[1].md`) must not fail the user-argument rules.
+- 2026-12-17 lesson? a skill step that passes repository paths or globs to a command says to single-quote each and stop on `'` or a control character (zsh expands or rejects an unquoted glob and a name with `$(...)` runs).
 
 ## Metrics
 
