@@ -1,6 +1,6 @@
 # 025 log: xtask lessons and trial selection
 
-- **Status:** Living (2026-12-15). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Historical: PR #153 (2026-12-17). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -71,4 +71,58 @@ trial_replay = 5
 [simplify]
 files = 3
 lines = 35
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 284
+output = 90974
+cache_read = 6241074
+cache_create = 680071
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 12
+output = 6836
+cache_read = 91542
+cache_create = 36794
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 558
+output = 134824
+cache_read = 20958161
+cache_create = 806880
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 210
+output = 95382
+cache_read = 5620341
+cache_create = 501756
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 106
+output = 25321
+cache_read = 1367274
+cache_create = 230474
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 90
+output = 30954
+cache_read = 1351007
+cache_create = 211051
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 14
+output = 3668
+cache_read = 149930
+cache_create = 35885
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 20
+output = 7502
+cache_read = 256400
+cache_create = 43087
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 184
+output = 97729
+cache_read = 1675100
+cache_create = 655572
 ```

@@ -1,6 +1,6 @@
 # 025 plan: xtask lessons and trial selection
 
-- **Status:** Accepted (2026-12-15)
+- **Status:** Historical: executed in PR #153 (2026-12-17); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
@@ -80,3 +80,4 @@ xtask-1, xtask-6, xtask-10, xtask-11: followed (steps 2 and 3; xtask-10 as the r
 - Step 3's default range runs `git diff --no-renames --name-only -z main...HEAD` (`-z` so odd file names survive); the diff's paths are taken as literals (round 2 of stage 5: not checked as arguments, not expanded), so a legal name such as `notes[1].md` does not fail the run; explicit arguments keep the rules. `select::trials` with empty paths prints `no trials to replay`; `run_trials` supplies the default. A trial with a malformed `**Reads:**` glob is an error naming the file.
 - Step 3's `GIT_DIR` test re-runs the test binary with the variable set (`set_var` is unsafe, so forbidden).
 - Step 6's edits under `.claude/` were applied by the maintainer running a script from the scratchpad, because the sandbox denies the main session writes to `.claude/skills` and `.claude/agents`; the main session checked the diff.
+- Review rounds 5 and 6: `lessons` and `trials` run `check_lesson` and `check_trial` on each file they read and fail naming it (spec R3); `show()` also escapes U+180E, U+FFF9..=U+FFFB and the tag characters. Spec 4.1, 4.2 and R5 were amended in stage 5 (argument rules; diff paths literal, `-z`).

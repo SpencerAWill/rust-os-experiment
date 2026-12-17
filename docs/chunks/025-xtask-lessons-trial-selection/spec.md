@@ -1,6 +1,6 @@
 # 025: xtask lessons and trial selection
 
-- **Status:** Accepted (2026-12-15)
+- **Status:** Implemented (PR #153, 2026-12-17)
 - **Kind:** build · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #136
 - **Estimated size:** about 300 changed lines of Rust, excluding tests, and about 60 of Markdown
@@ -90,11 +90,11 @@ Non-goals:
 
 ## 9. Done when
 
-- [ ] Both commands exist, are tested first, and are documented in `xtask/README.md`.
-- [ ] The R7 comparison is in `log.md`.
-- [ ] The skill and stages use the commands, and `lessons-researcher` is gone from everything but historical records.
-- [ ] The `chunk` skill's trials replay with no new gap, or gaps recorded.
-- [ ] `cargo xtask ci` passes.
+- [x] Both commands exist, are tested first, and are documented in `xtask/README.md` (select tests, mutation-checked; README rows).
+- [x] The R7 comparison is in `log.md` (chunks 021, 022, 023; the 021 loss of spikes-1, -2, -3 and -10 is known).
+- [x] The skill and stages use the commands, and `lessons-researcher` is gone from everything but historical records (the R8 grep prints nothing).
+- [x] The `chunk` skill's trials replay with no new gap, or gaps recorded (new gaps are open, with follow-up issues listed in the pull request).
+- [ ] `cargo xtask ci` passes (passed locally at 8ecf545; the required checks run on the pull request).
 
 ## 10. Open questions
 
