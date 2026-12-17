@@ -30,6 +30,9 @@ fn check_argument(arg: &str) -> Result<&str, String> {
     if arg.contains("..") {
         return bad("contains `..`; give a path inside the repository");
     }
+    if arg.split('/').any(|segment| segment == ".") {
+        return bad("contains a `.` segment; give the path without it");
+    }
     match glob::validate(arg) {
         Ok(()) => Ok(arg),
         Err(why) => bad(&why),
@@ -41,7 +44,7 @@ fn check_argument(arg: &str) -> Result<&str, String> {
 fn show(text: &str) -> String {
     let format_char = |c: char| {
         matches!(c,
-            '\u{ad}' | '\u{61c}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}'
+            '\u{ad}' | '\u{61c}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}'
             | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206f}' | '\u{feff}')
     };
     text.chars()
@@ -238,8 +241,9 @@ fn trial_skill(path: &str) -> Result<Option<&str>, String> {
 }
 
 /// The trials a change to `paths` calls for, one per line sorted, `<path>\tfetch <ref>` for a
-/// trial recorded `from <ref>`; `literal` paths (from the diff) are never globs or checked; or `no trials to replay`. An unsafe ref in a selected trial is
-/// an error and prints no list.
+/// trial recorded `from <ref>`, or `no trials to replay`. `literal` paths (from the diff) are
+/// never globs and are not checked. An unsafe ref in a selected trial is an error and prints no
+/// list.
 pub(crate) fn trials(
     files: &BTreeSet<String>,
     read: &dyn Fn(&str) -> Result<String, String>,
@@ -473,6 +477,10 @@ mod tests {
             &[""],
             &["/abs"],
             &["a/../b"],
+            &["./xtask/src/a.rs"],
+            &["a/./b"],
+            &["."],
+            &["a/."],
             &["!x"],
             &["{a,b}"],
             &["[a]"],
@@ -714,7 +722,8 @@ mod tests {
     fn trials_share_the_argument_rules() {
         let t = trial_tree(&[]);
         for arg in [
-            "", "/abs", "a/../b", "!x", "{a,b}", "[a]", "--quick", "--help", "-x.md",
+            "", "/abs", "a/../b", "./a.rs", "a/./b", "a/.", ".", "!x", "{a,b}", "[a]", "--quick",
+            "--help", "-x.md",
         ] {
             assert!(select_trials(&t, &[], &[arg]).is_err(), "{arg:?}");
         }
@@ -775,6 +784,16 @@ mod tests {
         assert!(out.contains("sed -E -i '' \"x\" a\\b"), "{out}");
         assert!(out.contains("\\u{1b}[31m \\u{202e}."), "{out}");
         assert!(!out.contains(['\u{1b}', '\u{202e}']), "{out:?}");
+    }
+
+    #[test]
+    fn line_and_paragraph_separators_are_escaped() {
+        // A summary is split on whitespace, which already folds them, so check `show` and an
+        // argument error, which print them verbatim otherwise.
+        assert_eq!(show("a\u{2028}b\u{2029}c"), "a\\u{2028}b\\u{2029}c");
+        let err = run(&[], &[], &["a\u{2028}/../b"]).unwrap_err();
+        assert!(err.contains("\\u{2028}"), "{err:?}");
+        assert!(!err.contains(['\u{2028}', '\u{2029}']), "{err:?}");
     }
 
     #[test]
