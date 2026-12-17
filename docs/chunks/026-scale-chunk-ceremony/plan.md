@@ -20,7 +20,7 @@ All steps are documents and skill text, so the main session does them; no `build
 
 ### Step 2: the template's `Tier` field (R3)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/_template/spec.md`
 - **Test first:** `grep -c "Tier" docs/chunks/_template/spec.md` prints 0.
 - **Change:** `· **Tier:** full | light` after **Kind** in the header, and one sentence in the opening paragraph: a light spec leaves out §3, §6 (except the one line of spec 4.3), §7 and §11, and links to the workflow's rule; no restated conditions.
