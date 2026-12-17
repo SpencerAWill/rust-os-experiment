@@ -1,4 +1,6 @@
-//! `cargo xtask lessons <paths...>`: the lessons that apply to the paths a change touches.
+//! `cargo xtask lessons <paths...>`: the lessons that apply to the paths a change touches;
+//! `cargo xtask trials [<paths...>]`: the skill trials to replay for them, with no path for the
+//! files changed since `main` (the three-dot diff `main...HEAD`).
 //!
 //! The selection is a pure function over the tracked files, a reader and the arguments;
 //! [`run`] finds the root and reads the tree, as `check-docs` does.
@@ -7,7 +9,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::check_docs::trials::{SKILLS, is_safe_ref, reads, recorded_from, trial_parts};
+use crate::check_docs::trials::{SKILLS, is_kebab, is_safe_ref, reads, recorded_from, trial_parts};
 use crate::check_docs::{existing_files, frontmatter, glob};
 
 const USAGE: &str = "usage: cargo xtask lessons <paths...>";
@@ -77,20 +79,31 @@ pub(crate) fn lessons(
         else {
             continue;
         };
-        let text = read(path).map_err(|e| format!("{path}: cannot read: {}", e.escape_debug()))?;
+        let shown = path.escape_debug();
+        if !is_kebab(stem) {
+            return Err(format!("{shown}: lesson file name is not kebab case"));
+        }
+        let text = read(path).map_err(|e| format!("{shown}: cannot read: {}", e.escape_debug()))?;
         let globs = frontmatter::applies_to(&text);
         if globs.is_empty() {
-            return Err(format!("{path}: no `applies_to` globs in its frontmatter"));
+            return Err(format!("{shown}: no `applies_to` globs in its frontmatter"));
         }
         if let Some(why) = globs.iter().find_map(|g| glob::validate(g).err()) {
-            return Err(format!("{path}: bad `applies_to` glob: {why}"));
+            return Err(format!(
+                "{shown}: bad `applies_to` glob: {}",
+                why.escape_debug()
+            ));
         }
         if !args.iter().any(|a| selects(a, &globs, files)) {
             continue;
         }
         out.push(path.clone());
         for (id, source) in frontmatter::lesson_entries(stem, &text) {
-            out.push(format!("{id}: {}", summary(&source)));
+            out.push(format!(
+                "{}: {}",
+                id.escape_debug(),
+                summary(&source).escape_debug()
+            ));
         }
     }
     if out.is_empty() {
@@ -188,11 +201,24 @@ pub(crate) fn run(paths: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// The skill of a trial file `.claude/skills/<skill>/trials/<name>.md`, or `None` for any other path.
-fn trial_skill(path: &str) -> Option<&str> {
-    let (skill, name) = trial_parts(path)?;
-    let stem = name.strip_suffix(".md")?;
-    (!skill.is_empty() && !stem.is_empty() && !stem.contains('/')).then_some(skill)
+/// The skill of a trial file `.claude/skills/<skill>/trials/<stem>.md`: `Ok(None)` for any other
+/// path, an error (path escaped) when the skill or the stem is not kebab case, so that a printed
+/// path cannot forge a line.
+fn trial_skill(path: &str) -> Result<Option<&str>, String> {
+    let Some((skill, name)) = trial_parts(path) else {
+        return Ok(None);
+    };
+    let Some(stem) = name.strip_suffix(".md").filter(|s| !s.contains('/')) else {
+        return Ok(None);
+    };
+    if is_kebab(skill) && is_kebab(stem) {
+        Ok(Some(skill))
+    } else {
+        Err(format!(
+            "{}: trial skill and file name must be kebab case",
+            path.escape_debug()
+        ))
+    }
 }
 
 /// The trials a change to `paths` calls for, one per line sorted, `<path>\tfetch <ref>` for a
@@ -209,7 +235,7 @@ pub(crate) fn trials(
         .collect::<Result<Vec<_>, _>>()?;
     let mut out = Vec::new();
     for path in files {
-        let Some(skill) = trial_skill(path) else {
+        let Some(skill) = trial_skill(path)? else {
             continue;
         };
         let shown = path.escape_debug();
@@ -671,6 +697,52 @@ mod tests {
         assert!(err.contains(GRILL_DRAFT), "{err}");
     }
 
+    #[test]
+    fn a_trial_path_that_is_not_kebab_case_fails_the_run_escaped() {
+        for bad in [
+            ".claude/skills/chunk/trials/a\tfetch --upload-pack=evil.md",
+            ".claude/skills/chunk/trials/a\nb.md",
+            ".claude/skills/chunk/trials/A.md",
+            ".claude/skills/ch\nunk/trials/a.md",
+            ".claude/skills/chunk/trials/a_b.md",
+        ] {
+            let t = trial_tree(&[(bad, trial_text("chunk", "`x`", None))]);
+            let err = select_trials(&t, &[], &["docs/workflow.md"]).unwrap_err();
+            assert!(!err.contains(['\n', '\t']), "{err:?}");
+            assert!(err.contains("kebab"), "{err:?}");
+        }
+    }
+
+    #[test]
+    fn printed_trial_paths_are_kebab_case_text() {
+        let t = trial_tree(&[]);
+        let out = select_trials(&t, &[], &["docs/grill.md", "docs/workflow.md"]).unwrap();
+        assert!(!out.contains(|c: char| c.is_control() && c != '\n' && c != '\t'));
+    }
+
+    #[test]
+    fn a_lesson_file_that_is_not_kebab_case_fails_the_run_escaped() {
+        for bad in [
+            "docs/lessons/a\nb.md",
+            "docs/lessons/A.md",
+            "docs/lessons/a_b.md",
+        ] {
+            let err = run(&[(bad, ALPHA)], &[], &["xtask/src/a.rs"]).unwrap_err();
+            assert!(!err.contains('\n'), "{err:?}");
+            assert!(err.contains("kebab"), "{err:?}");
+        }
+    }
+
+    #[test]
+    fn lesson_summaries_are_printed_escaped() {
+        let evil = ALPHA
+            .replace("alpha", "evil")
+            .replace("Do the thing.", "Do\u{1b}[31m the thing.");
+        let out = run(&[("docs/lessons/evil.md", &evil)], &[], &["xtask/src/a.rs"]).unwrap();
+        assert!(!out.contains('\u{1b}'), "{out:?}");
+        assert!(out.contains("\\u{1b}"), "{out:?}");
+    }
+
     // ---- git ----
 
     fn scratch(name: &str) -> PathBuf {
@@ -760,6 +832,10 @@ mod tests {
     fn a_repository_environment_does_not_redirect_git() {
         let dir = fixture("env-inner");
         let outer = fixture("env-outer");
+        // The outer repository's diff names a different path from the inner one's.
+        git(&outer, &["switch", "-c", "other", "main"]);
+        commit(&outer, "outer-only.txt", "outer");
+        git(&outer, &["switch", "-C", "work", "other"]);
         let refs = |d: &Path| {
             format!(
                 "{}{}",

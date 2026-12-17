@@ -31,6 +31,12 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-15 surprise the sandbox denies the main session writes under `.claude/skills` and `.claude/agents`; the maintainer ran the step's edit script.
 - 2026-12-15 done stage 5 simplify pass (builder): `select.rs` reuses `check_docs::existing_files` and `trials::{SKILLS, trial_parts}`; `tracked_files` back to private; 12 insertions, 23 deletions in 3 files.
 - 2026-12-15 decision simplify left `select::{git_command, root, tracked}` apart from the `check_docs` git calls, which do not clear the repository variables (xtask-11).
+- 2026-12-16 done stage 5 round 1: review-code (1 should-fix, 4 nits), review-security (1 blocker, 2 should-fix, 1 nit), review-docs (2 should-fix, 1 nit), review-spec (none), conditional n/a (no interface, ABI, portability, concurrency or performance change); six trial replays at 72d4090.
+- 2026-12-16 done fix (builder): `trials` fails on a non-kebab skill or stem (path escaped), `lessons` fails on a non-kebab lesson file and prints IDs and summaries escaped, the `GIT_DIR` test now differs between inner and outer repo, module doc names both commands. Mutation: removing the summary escape and the `GIT_DIR` clearing each fail tests.
+- 2026-12-16 decision security nit 4 not fixed: changed paths in the default range keep going through the argument rules (decision of 2026-12-15); a name with `..`, `[` or `{` fails the run loudly and no tracked file has one.
+- 2026-12-16 lesson? a fixture that adds a file already in the base tree is shadowed by the first match, so the test passes or fails for the wrong reason: use a new name.
+- 2026-12-16 lesson? an env-redirect test must make the outer repository's result differ from the inner one's, or it passes with the clearing removed (xtask-6, xtask-11).
+- 2026-12-16 lesson? a command whose output a skill turns into a later shell command validates or escapes every printed field, paths included, not only the field the spec names (tooling-8, xtask-10).
 
 ## Metrics
 

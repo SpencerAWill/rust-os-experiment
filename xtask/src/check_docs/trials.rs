@@ -86,7 +86,7 @@ pub(crate) fn trial_parts(path: &str) -> Option<(&str, &str)> {
 }
 
 /// Lowercase ASCII letters and digits in words joined by single `-`.
-fn is_kebab(name: &str) -> bool {
+pub(crate) fn is_kebab(name: &str) -> bool {
     name.split('-').all(|word| {
         !word.is_empty()
             && word
