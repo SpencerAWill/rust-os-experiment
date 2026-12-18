@@ -526,7 +526,7 @@ fn ensure_plain_dir(dir: &Path) -> Result<(), String> {
 
 /// Reads the file at `path` under an exclusive lock held across the read and the write
 /// (027-R3), and replaces its text with what `edit` returns. When `edit` fails nothing is written.
-fn edit_locked(
+pub(crate) fn edit_locked(
     path: &Path,
     edit: impl FnOnce(&str) -> Result<String, String>,
 ) -> Result<(), String> {

@@ -31,7 +31,7 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 ### Step 3: `close-out` (R4, R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/close_out.rs` (new), `xtask/src/main.rs`, `xtask/src/log.rs` (visibility), `xtask/README.md`
 - **Test first:** pure tests for the three status strings and for idempotence (a second run with the same `--pr` and a later date leaves each line unchanged; a different `--pr` rewrites it); report tests for an unticked done-when item without a note, a `CHANGELOG.md` without the `- <NNN> (#<issue>)` line, an empty Deviations section, and a trial whose `**Recorded:**` commit is in the branch and lacks `from pull/<n>/head`; a scratch-repo test that the diff of the three files is one line each; a symlinked folder and a symlinked `spec.md` are refused with nothing written; exit non-zero when a status line is missing. Fail: module missing.
 - **Change:** `close_out::run(chunk, pr)`; the date is today UTC (`log::format_stamp` date part); reports are printed as `todo:` lines and do not change the exit status (R5).
@@ -106,3 +106,4 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 - Step 1: the plan's verify form `cargo xtask test -- <filter>` is rejected (`unknown flag '--' for 'test'`). Steps 1 to 4 verify with `cargo test -p xtask --bin xtask <filter>` instead; the same applies to their verify lines.
 - Step 2: `chunk status` also prints a `gh:` line (the command, as its own key), prints `origin: unknown (...)` when `git ls-remote` fails (it does in the sandbox), and treats a plan step without a checkbox line as an error.
+- Step 3: `close_out::run` takes `&Args` (a testable `close_out_in(root, args, today)` underneath). A done-when item has a note when it holds a non-empty `( ... )` group. A status line already holding this PR keeps its date only if it matches the exact shape with a `YYYY-MM-DD` date. All three files are checked before any is written. A malformed trial fails the run after the statuses are set. `chunk_status.rs` helpers made `pub(crate)` for reuse.

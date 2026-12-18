@@ -15,6 +15,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T20:57Z surprise cargo xtask test does not accept '-- log'; ran cargo test -p xtask --bin xtask log instead; empty review text needed an explicit check since the prefix made it non-empty
 - 2026-12-18T21:01Z done step 2: chunk status (xtask/src/chunk_status.rs, 23 tests); tests failed first with E0425 cannot find type Facts / fn escape; log.rs visibility: REVIEW_AGENTS, reject_symlink, read_locked, repo_top now pub(crate)
 - 2026-12-18T21:01Z surprise chunk status origin: git ls-remote fails in the sandbox (Proxy CONNECT aborted), so origin prints 'unknown (...)' there, not 'not pushed'
+- 2026-12-18T21:06Z done step 3 close-out built: xtask/src/close_out.rs (+ pub(crate) on chunk_status escape/status_line/git/issue_and_tier and log::edit_locked); 21 close_out tests, 723 xtask tests pass, 5 mutations caught; ran on a scratch repo copy of HEAD (027 closed): idempotent for --pr 160, --pr 999 rewrites 3 lines
 
 ## Metrics
 

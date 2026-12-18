@@ -100,7 +100,7 @@ fn infer_stage(facts: &Facts) -> String {
 
 /// `text` with control and format characters (bidi marks, zero-width characters) written as
 /// `\u{xxxx}`. Not `str::escape_debug`, which also escapes quotes and backslashes (xtask-10).
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         let format_char = matches!(c as u32,
@@ -189,7 +189,7 @@ struct Plan {
 }
 
 /// The text of the first `- **Status:**` line of `text`.
-fn status_line(text: &str) -> Option<String> {
+pub(crate) fn status_line(text: &str) -> Option<String> {
     text.lines().find_map(|l| {
         l.trim_end_matches('\r')
             .strip_prefix("- **Status:**")
@@ -282,7 +282,7 @@ fn tag_path(plan: &Plan, path: &str) -> String {
 
 /// Runs git in `root` (the caller's repository variables cleared, xtask-11); its stdout, or the
 /// first line of its stderr.
-fn git(root: &Path, args: &[&str]) -> Result<String, String> {
+pub(crate) fn git(root: &Path, args: &[&str]) -> Result<String, String> {
     let args: Vec<String> = args.iter().map(|a| (*a).to_string()).collect();
     let out = git_command(root, &args)
         .output()
@@ -315,7 +315,7 @@ fn read_optional(path: &Path) -> Result<Option<String>, String> {
 }
 
 /// The issue number (digits after `#`) and the tier word of the spec header.
-fn issue_and_tier(spec: &str) -> (Option<String>, Option<String>) {
+pub(crate) fn issue_and_tier(spec: &str) -> (Option<String>, Option<String>) {
     let issue = header_line(spec, "Issue").and_then(|l| {
         let rest = l.strip_prefix('#')?;
         let n = rest.bytes().take_while(u8::is_ascii_digit).count();
