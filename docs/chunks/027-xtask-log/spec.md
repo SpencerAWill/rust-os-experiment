@@ -1,77 +1,99 @@
-# <NNN>: <title>
+# 027: cargo xtask log
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+- **Status:** Draft (2026-12-18)
+- **Kind:** build · **Tier:** full · **Milestone:** M3 · **Depends on:** none · **Decides:** no ADR
+- **Issue:** #147, the chunk issue (the pull request closes it)
+- **Estimated size:** about 500 changed lines, excluding tests, lockfiles and generated files (one xtask module of about 350, prompt and doc edits of about 150)
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+Add `cargo xtask log`, which appends to, reads and edits the Metrics block of a chunk's `log.md` without the caller reading the file whole. Agents now append with the Edit tool, which needs a full read first, and logs reach 70 to 118 KB, so one `done` line can cost 18 to 30k tokens; resume, `review-spec` and stage 6 also read logs whole. At the end, prompts tell agents to use the command, and `log show` reads existing logs unchanged.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+**Goals:** an append that validates the entry format and keeps "Metrics last"; filtered reads; Metrics edits by key; prompts, template and docs changed to use them; `Bash(cargo xtask log *)` allowed.
 
-## 3. Guide-level explanation (optional for a small chunk)
-
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+**Non-goals:** changing existing logs, the PR's Reviews section or the log format; per-entry files; rotating or summarizing old logs; making reviewers write (they stay read-only and report back; the main session logs their results); a `log` command for `plan.md`; reading `log.md` from `cargo xtask metrics` differently.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Finding the chunk
+
+The chunk folder is the one whose `spec.md` the current branch added (`git diff --find-renames --name-only --diff-filter=A origin/main...HEAD -- 'docs/chunks/*/spec.md'`, as `resume` finds it). Zero or several is an error naming the count; `--chunk <NNN>` overrides it for the main session (for example after a squash merge, on `main`). The root is `git rev-parse --show-toplevel` (xtask-1), and git runs with the `GIT_*` environment cleared (xtask-11).
+
+### 4.2 Commands
+
+- `log <tag> "<text>"` appends `- <YYYY-MM-DD> <tag> <text>` (local date) as the last entry, above the `## Metrics` heading, with one blank line kept before that heading. Tags are `done`, `decision`, `surprise`, `dead-end`, `lesson?`. Text is one line, non-empty, at most 600 bytes, with no control character; otherwise an error that says to use `--attach`. A log with no `## Metrics` heading is an error (nothing is written).
+- `log <tag> "<text>" --attach <file>` copies the file into `<chunk folder>/attachments/<file name>` (a regular file, not a symlink; the name is a plain file name of `[A-Za-z0-9._-]`; an existing attachment of that name is an error), then appends the entry with ` (see attachments/<name>)` added. The combined line obeys the length limit.
+- `log show [--tag <t>[,<t>...]] [--tail <n>] [--full]` prints entries in file order: an entry is a line starting `- <date> <tag> ` with a known tag; by default only that line. `--full` adds the continuation lines (up to the next blank line or entry). `--tail n` keeps the last n entries after the tag filter. Text before the first entry, the Status line, the template comment, the Metrics block and entries with an unknown tag are never printed. Old logs are not rewritten.
+- `log metrics set <key> <n>` and `log metrics add <key> <n>` edit one integer in the Metrics TOML block in place (a line edit, so comments and layout stay). `<key>` is `table.key` or `table.sub.key` (`rounds.code`, `findings.code.should_fix`, `simplify.lines`), `n` a non-negative integer, and the key MUST already be in the block (a closed set: no key is created, so a typo is an error). `add` adds to the current value and checks overflow. Non-integer keys (`lesson_covered.ids`) are not edited by this command (see §10).
+
+### 4.3 Writing safely
+
+Every write holds an exclusive advisory lock (`std::fs::File::lock`, released when the process dies) on `log.md`, reads the current text under the lock, and writes the whole new text in one step, so two simultaneous appends both land. A failed validation writes nothing. *(My call: lock the file itself rather than a sidecar lock file or a temp-and-rename, so no stray file reaches `git status`; see §10.)*
+
+### 4.4 Prompt, skill and doc changes
+
+The `builder` and `researcher` agent files, the chunk skill (its Always rule; `resume` reads `log show --tag decision,surprise,lesson? --tail 15` and the plan, not the whole log), stages 4 to 7 (stage 6 reads `log show --tag lesson?`; stage 5 step 7 and stage 7 step 3 write Metrics with `log metrics`), the grill skill's `decision` lines and the log template's comment say: log with `cargo xtask log`; never read or edit `log.md` directly; put long output in an attachment. `review-spec` is told it gets `log show` output, not the file. `xtask/README.md` and `docs/workflow.md` describe the command, in one place each (docs-1). Lines of `lesson?` are quoted in prompts so zsh does not expand the `?`.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **027-R1** `log <tag> "<text>"` MUST append exactly one entry line above `## Metrics`, with today's date, and change nothing else in the file.
+- **027-R2** It MUST reject an unknown tag, empty text, text over 600 bytes, text with a control character (newline included) and a log with no `## Metrics` heading, write nothing, and for over-length or multi-line text say to use `--attach`.
+- **027-R3** Concurrent appends from separate processes MUST all be present afterwards, each once, in some order.
+- **027-R4** `--attach` MUST copy the file into `attachments/` and log a pointer to it, and MUST reject a symlink, a non-regular file, a name outside `[A-Za-z0-9._-]` and an existing destination, without writing the entry.
+- **027-R5** `log show` MUST print only entries with a known tag, filtered by `--tag`, limited by `--tail`, and MUST read every existing `docs/chunks/*/log.md` without error.
+- **027-R6** `log metrics set` and `add` MUST change only the named integer, MUST reject an absent key, a non-integer value, a negative number and an overflow, and MUST leave comments and other lines byte for byte.
+- **027-R7** The chunk folder MUST be found from the branch as in §4.1; zero or several candidates, and a `chore/` branch, are errors that write nothing.
+- **027-R8** The agent files, skills, stages and the template MUST tell agents to use the command and not to read or edit `log.md` directly (checked by grep, §8).
+- **027-R9** `.claude/settings.json` MUST allow `Bash(cargo xtask log *)` and `cargo xtask check-settings` MUST still pass (the maintainer makes the edit).
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none; `xtask` keeps its crate attributes.
+- **Privilege and trust boundaries:** text and file names come from agents and are data: validated as above, never passed to a shell or used as a path beyond the checked attachment name; `--attach` reads one named file and writes only under the chunk folder. The allow rule covers the whole subcommand, so no flag may run a program (tooling-3).
+- **Architecture portability:** n/a, host tool.
+- **Concurrency and memory ordering:** the advisory file lock of §4.3; tested with processes, not threads.
+- **Interfaces and ABI:** the entry format `- <date> <tag> <text>` is the existing one; `metrics.rs` keeps reading the Metrics block.
+- **Goals and scenarios (ADR 0003):** no effect: process tooling, no kernel code.
+- **Hardware and specification assumptions:** none; `File::lock` needs the pinned toolchain (1.100.0 has it).
+- **Testing level:** host unit and process tests, written first (xtask-6): CRLF logs (xtask-2), a log with a quirk of the real logs, the rejection cases, the concurrent test.
+- **Performance:** measured after the next chunk runs with it: tokens on `log.md` against the chunk 024 baseline (`cargo xtask tokens <NNN>`) and the largest `log.md`.
+- **Documentation:** `xtask/README.md`, `docs/workflow.md`, the template comment, the changed prompts.
+- **Policy changes:** adds `Bash(cargo xtask log *)` to `.claude/settings.json` allow (maintainer edit; `check-settings` unchanged).
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- Telling agents to read only the tail: the Edit tool still needs a full read.
+- Per-entry files: changes the layout of 20+ logs and the PR's Reviews section.
+- Rotating or summarizing old logs: does not stop new logs growing.
+- A sidecar lock file or temp-and-rename: leaves a file in the tree or loses the lock on rename.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1, R2 | unit tests on the append function, one per rejection |
+| R3 | a test that spawns N `xtask log` processes at one log and counts N entries |
+| R4 | tests with a symlink, a directory, a bad name and an existing destination |
+| R5 | unit tests on `show` over a fixture with quirks, and a test that runs it over every real `log.md` |
+| R6 | unit tests, one per rejection, and a byte-for-byte check on the template block |
+| R7 | tests of the folder finder on a temporary git repository (xtask-11, xtask-12) |
+| R8 | `grep -r` of `log.md` in `.claude/` and the template, listing the remaining mentions (specs-1) |
+| R9 | `cargo xtask check-settings` after the maintainer's edit |
+| Skills | `cargo xtask trials` for the changed skills, each replayed, gaps recorded |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] Every requirement has its test or check and `cargo xtask ci` passes.
+- [ ] The replays `cargo xtask trials` selects are recorded.
+- [ ] The maintainer has added the allow rule.
+- [ ] Existing logs are unchanged (`git diff main...HEAD -- 'docs/chunks/0*/log.md'` empty apart from this chunk's).
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
-
-## 11. Prior art and sources (optional for a small chunk)
-
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+1. `lesson_covered.ids` is a list of strings: edit it with the command (`log metrics ids add <id>`), or by hand?
+2. Lock the log file itself (§4.3), or write through a temp file under a sidecar lock?
+3. The 600-byte limit: right for entries such as the long `done` lines of chunk 024?

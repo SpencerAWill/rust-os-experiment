@@ -1,10 +1,15 @@
-# <NNN> log: <title>
+# 027 log: cargo xtask log
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-18)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md). -->
+
+- 2026-12-18 done claimed chunk 027 for #147 on chunk/147-xtask-log; the issue was Inbox with no milestone, so scheduled it first on the maintainer's request (M3, Scheduled, Size M, Order 1; no other Scheduled item).
+- 2026-12-18 done lessons: xtask/src/**, .claude/agents/**, .claude/skills/**, docs/workflow.md, docs/chunks/**, .claude/settings.json, xtask/README.md -> xtask-1, xtask-2, xtask-6, xtask-11, xtask-12, tooling-3, tooling-7, docs-1, docs-9, specs-1
+- 2026-12-18 decision tier: full, condition 2 fails (xtask Rust code and `.claude/settings.json` are outside the Markdown set).
+- 2026-12-18 decision (my calls in the draft) 600-byte entry limit, `attachments/` folder, lock on `log.md` itself, `--full` for continuation lines, closed key set for `metrics`; listed in spec §10 for the grill.
 
 ## Metrics
 
