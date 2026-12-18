@@ -58,7 +58,7 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 ### Step 6: docs (R8, in part)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md` (one row in the commands table), `docs/workflow.md` (one description of the command, in the log paragraph; other places link), `docs/chunks/_template/log.md` (the comment: entry format with time, use `cargo xtask log`, never edit directly)
 - **Test first:** `grep -rn "xtask log" xtask/README.md docs/workflow.md docs/chunks/_template/log.md` prints nothing.
 - **Change:** as the files above; lesson docs-1 (one copy) and docs-9 (the README row lists every flag).
@@ -105,3 +105,4 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 - Steps 1 to 4 verify with `cargo xtask test log`, which is not valid (`test` takes only `--release` and `--include-ignored`). Use `cargo nextest run -p xtask --no-fail-fast log` (and `metrics` in step 4) plus `cargo xtask test`.
 - Step 3: the attachment name is the last component of the `--attach` path (so `out/x.txt` works); a name like `a/b` is not a rejection case. "Already at `attachments/<name>`" means the source canonicalizes to the destination.
 - Step 5: the plan's own text held the probe's misspelled words, which the spell-check flagged in `plan.md`; the words are no longer written there.
+- Step 6: `xtask/README.md` also gained a `tests/` Contents entry and a `log.rs` mention in the `src/` line (`check-docs` requires the entry for step 1's `xtask/tests/`).

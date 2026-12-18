@@ -30,6 +30,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T16:18Z done step 4: log metrics set/add/ids add/tokens and log status (R6, R10) implemented in xtask/src/log.rs; usage string updated; 23 edit tests, mutation-checked (table match, token skip)
 - 2026-12-18T16:18Z surprise template comment contains the text [tokens."<role>"...], so a test counting "[tokens." in a whole log must count "\n[tokens." or stay inside the block
 - 2026-12-18T16:18Z done step 5: probe attachment with misspelled words failed cargo xtask typos before the exclusion and passed after it; probe removed, not committed; reworded the plan's probe text, which the spell-check also flagged
+- 2026-12-18T16:19Z done step 6 docs: README row (every flag) and a tests/ Contents entry that check-docs required for step 1's xtask/tests, workflow log bullet (the one description), template comment; check-docs and typos pass
 
 ## Metrics
 
