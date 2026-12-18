@@ -20,6 +20,7 @@ pub(crate) enum Args {
     Show(Show),
     Metrics(MetricsArgs),
     Status(StatusArgs),
+    Review(Review),
 }
 
 /// One edit of the Metrics block (`log metrics ...`).
@@ -42,6 +43,27 @@ pub(crate) struct MetricsArgs {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct StatusArgs {
     pub(crate) text: String,
+    pub(crate) chunk: Option<String>,
+}
+
+/// The agents `log review` names: the file names of `.claude/agents/` that review or replay.
+const REVIEW_AGENTS: [&str; 7] = [
+    "review-code",
+    "review-security",
+    "review-docs",
+    "review-spec",
+    "review-conditional",
+    "review-sources",
+    "trial-replay",
+];
+
+/// `log review <agent> <b>/<s>/<n> ["<text>"] [--chunk <NNN>]` (028-R1).
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Review {
+    pub(crate) agent: String,
+    /// Blockers, should-fix and nits: three decimal counts joined by `/`.
+    pub(crate) counts: String,
+    pub(crate) text: Option<String>,
     pub(crate) chunk: Option<String>,
 }
 
@@ -69,6 +91,7 @@ pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
         Some((&"show", rest)) => parse_show(rest).map(Args::Show),
         Some((&"metrics", rest)) => parse_metrics(rest).map(Args::Metrics),
         Some((&"status", rest)) => parse_status(rest).map(Args::Status),
+        Some((&"review", rest)) => parse_review(rest).map(Args::Review),
         _ => parse_append(args).map(Args::Append),
     }
 }
@@ -195,6 +218,56 @@ fn parse_show(args: &[&str]) -> Result<Show, String> {
         }
     }
     Ok(show)
+}
+
+/// Parses what follows `log review`.
+fn parse_review(args: &[&str]) -> Result<Review, String> {
+    const USAGE: &str = "log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>]";
+    let (words, chunk) = words_and_chunk(args, "log review")?;
+    let (agent, counts, text) = match words.as_slice() {
+        [agent, counts] => (*agent, *counts, None),
+        [agent, counts, text] => (*agent, *counts, Some((*text).to_string())),
+        [] | [_] => return Err(format!("`log review` needs an agent and counts: {USAGE}")),
+        [_, _, _, extra, ..] => {
+            return Err(format!(
+                "`log review` takes one text, got `{extra}` too (quote the text): {USAGE}"
+            ));
+        }
+    };
+    if !REVIEW_AGENTS.contains(&agent) {
+        return Err(format!(
+            "unknown review agent {agent:?} (one of {})",
+            REVIEW_AGENTS.join(", ")
+        ));
+    }
+    let parts: Vec<&str> = counts.split('/').collect();
+    let decimal = |p: &&str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+    if parts.len() != 3 || !parts.iter().all(decimal) {
+        return Err(format!(
+            "the counts must be <blockers>/<should-fix>/<nits>, three decimal numbers, got {counts:?}"
+        ));
+    }
+    Ok(Review {
+        agent: agent.to_string(),
+        counts: counts.to_string(),
+        text,
+        chunk,
+    })
+}
+
+/// The `done` text of a review: `review <agent> <b>/<s>/<n>` and `: <text>` if given. Checked
+/// as `log done` is.
+fn review_entry(review: &Review) -> Result<String, String> {
+    let mut text = format!("review {} {}", review.agent, review.counts);
+    if let Some(extra) = &review.text {
+        if strip_cr(extra).is_empty() {
+            return Err("the text is empty".to_string());
+        }
+        text.push_str(": ");
+        text.push_str(extra);
+    }
+    validate_entry("done", &text)?;
+    Ok(text)
 }
 
 /// Parses what follows `log` for an append. A word starting `--` is a flag; any other word is
@@ -600,7 +673,18 @@ pub(crate) fn run(args: &Args) -> Result<(), String> {
         Args::Show(show) => run_show(show),
         Args::Metrics(metrics) => run_metrics(metrics),
         Args::Status(status) => run_status(status),
+        Args::Review(review) => run_review(review),
     }
+}
+
+fn run_review(args: &Review) -> Result<(), String> {
+    let text = review_entry(args)?;
+    run_append(&Append {
+        tag: "done".to_string(),
+        text,
+        chunk: args.chunk.clone(),
+        attach: None,
+    })
 }
 
 fn run_append(args: &Append) -> Result<(), String> {
@@ -2405,5 +2489,123 @@ mod edit_tests {
         ] {
             assert!(parse(bad).is_err(), "{bad:?}");
         }
+    }
+}
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+
+    const LOG: &str = "# 028 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only. -->\n\n- 2026-12-18 done first\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
+
+    fn review(agent: &str, counts: &str, text: Option<&str>, chunk: Option<&str>) -> Args {
+        Args::Review(Review {
+            agent: agent.into(),
+            counts: counts.into(),
+            text: text.map(String::from),
+            chunk: chunk.map(String::from),
+        })
+    }
+
+    #[test]
+    fn parse_accepts_the_documented_forms() {
+        assert_eq!(
+            parse(&["review", "review-code", "0/2/3"]),
+            Ok(review("review-code", "0/2/3", None, None))
+        );
+        assert_eq!(
+            parse(&["review", "review-conditional", "10/0/0", "perf pass"]),
+            Ok(review(
+                "review-conditional",
+                "10/0/0",
+                Some("perf pass"),
+                None
+            ))
+        );
+        let with_chunk = review("trial-replay", "0/0/0", Some("clean"), Some("028"));
+        assert_eq!(
+            parse(&["review", "trial-replay", "0/0/0", "clean", "--chunk", "028"]),
+            Ok(with_chunk)
+        );
+        assert_eq!(
+            parse(&["review", "--chunk", "028", "review-spec", "1/1/1"]),
+            Ok(review("review-spec", "1/1/1", None, Some("028")))
+        );
+        for agent in REVIEW_AGENTS {
+            assert!(parse(&["review", agent, "0/0/0"]).is_ok(), "{agent}");
+        }
+        assert_eq!(REVIEW_AGENTS.len(), 7);
+    }
+
+    #[test]
+    fn parse_rejects_the_rest() {
+        for args in [
+            &["review"][..],
+            &["review", "review-code"],
+            &["review", "reviewer", "0/2/3"],
+            &["review", "review-code", "0/2"],
+            &["review", "review-code", "a/b/c"],
+            &["review", "review-code", "0/2/3/4"],
+            &["review", "review-code", "-1/0/0"],
+            &["review", "review-code", "0/+1/0"],
+            &["review", "review-code", "0//1"],
+            &["review", "review-code", "0/2/3", "a", "b"],
+            &["review", "review-code", "0/2/3", "--attach", "f"],
+            &["review", "review-code", "0/2/3", "t", "--chunk"],
+            &["review", "review-code", "0/2/3", "t", "--chunk", "1"],
+        ] {
+            assert!(parse(args).is_err(), "{args:?}");
+        }
+    }
+
+    fn entry(args: &[&str]) -> Result<String, String> {
+        match parse(args)? {
+            Args::Review(r) => review_entry(&r),
+            other => panic!("not a review: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn review_entry_builds_the_done_text() {
+        assert_eq!(
+            entry(&["review", "review-code", "0/2/3"]).as_deref(),
+            Ok("review review-code 0/2/3")
+        );
+        assert_eq!(
+            entry(&["review", "review-code", "0/2/3", "found two"]).as_deref(),
+            Ok("review review-code 0/2/3: found two")
+        );
+    }
+
+    #[test]
+    fn review_entry_applies_the_log_limits() {
+        assert!(entry(&["review", "review-code", "0/0/0", "a\nb"]).is_err());
+        assert!(entry(&["review", "review-code", "0/0/0", "a\u{1b}b"]).is_err());
+        assert!(entry(&["review", "review-code", "0/0/0", ""]).is_err());
+        assert!(entry(&["review", "review-code", "0/0/0", &"a".repeat(1000)]).is_err());
+        assert!(entry(&["review", "review-code", "0/0/0", &"a".repeat(900)]).is_ok());
+    }
+
+    #[test]
+    fn a_review_appends_one_done_line_and_a_rejected_one_writes_nothing() {
+        let dir = std::env::temp_dir().join(format!("xtask-log-review-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let path = dir.join("log.md");
+        std::fs::write(&path, LOG).expect("write");
+        let text = entry(&["review", "review-code", "0/2/3", "ok"]).expect("entry");
+        append_to_file(&path, "done", &text, 1_797_629_520).expect("append");
+        let after = std::fs::read_to_string(&path).expect("read");
+        assert_eq!(
+            after,
+            LOG.replace(
+                "first\n\n## Metrics",
+                "first\n- 2026-12-18T21:32Z done review review-code 0/2/3: ok\n\n## Metrics"
+            )
+        );
+        assert!(entry(&["review", "nobody", "0/2/3"]).is_err());
+        assert!(entry(&["review", "review-code", "0/2/3", "a\nb"]).is_err());
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), after);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

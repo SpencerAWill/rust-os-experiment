@@ -13,7 +13,7 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 ### Step 1: `log review` (R1)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/log.rs`, `xtask/README.md` (the `log` row)
 - **Test first:** in `log.rs` tests: `parse_accepts` a `log review review-code 0/2/3` and with text and `--chunk`; `parse_rejects` an unknown agent, `0/2`, `a/b/c`, `0/2/3/4`, a negative count, a missing counts argument, `--attach`; `review_entry` returns the `done` text `review review-code 0/2/3: <text>`; a run against a scratch chunk appends exactly one line and a rejected call writes nothing. Fails: no `review` subcommand (compile error, then wrong text).
 - **Change:** `Args::Review(Review { agent, counts, text, chunk })`; `parse_review`; `review_entry` builds the text and goes through `validate_entry("done", ..)`; `run_review` appends with `append_to_file`. The seven agent names are one `const REVIEW_AGENTS`.
@@ -104,4 +104,4 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 ## 5. Deviations
 
-None yet.
+- Step 1: the plan's verify form `cargo xtask test -- <filter>` is rejected (`unknown flag '--' for 'test'`). Steps 1 to 4 verify with `cargo test -p xtask --bin xtask <filter>` instead; the same applies to their verify lines.
