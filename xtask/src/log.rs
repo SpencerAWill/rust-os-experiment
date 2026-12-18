@@ -18,6 +18,31 @@ const MAX_TEXT: usize = 1000;
 pub(crate) enum Args {
     Append(Append),
     Show(Show),
+    Metrics(MetricsArgs),
+    Status(StatusArgs),
+}
+
+/// One edit of the Metrics block (`log metrics ...`).
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum MetricsOp {
+    Set { key: String, value: String },
+    Add { key: String, value: String },
+    IdsAdd(String),
+    Tokens,
+}
+
+/// `log metrics <op> [--chunk <NNN>]`.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct MetricsArgs {
+    pub(crate) op: MetricsOp,
+    pub(crate) chunk: Option<String>,
+}
+
+/// `log status "<text>" [--chunk <NNN>]`.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct StatusArgs {
+    pub(crate) text: String,
+    pub(crate) chunk: Option<String>,
 }
 
 /// `log <tag> "<text>" [--attach <file>] [--chunk <NNN>]`.
@@ -42,6 +67,8 @@ pub(crate) struct Show {
 pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
     match args.split_first() {
         Some((&"show", rest)) => parse_show(rest).map(Args::Show),
+        Some((&"metrics", rest)) => parse_metrics(rest).map(Args::Metrics),
+        Some((&"status", rest)) => parse_status(rest).map(Args::Status),
         _ => parse_append(args).map(Args::Append),
     }
 }
@@ -52,6 +79,62 @@ fn chunk_value(value: Option<&&str>) -> Result<String, String> {
         Some(&n) if n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()) => Ok(n.to_string()),
         Some(&n) => Err(format!("`--chunk` needs three digits, got `{n}`")),
         None => Err("`--chunk` needs a chunk number (three digits)".to_string()),
+    }
+}
+
+/// Splits `args` into words and the value of `--chunk` (any other flag is an error).
+fn words_and_chunk<'a>(
+    args: &[&'a str],
+    command: &str,
+) -> Result<(Vec<&'a str>, Option<String>), String> {
+    let mut words = Vec::new();
+    let mut chunk = None;
+    let mut rest = args.iter();
+    while let Some(&arg) = rest.next() {
+        if arg == "--chunk" {
+            if chunk.is_some() {
+                return Err("`--chunk` given twice".to_string());
+            }
+            chunk = Some(chunk_value(rest.next())?);
+        } else if arg.starts_with("--") {
+            return Err(format!("unknown flag `{arg}` for `{command}`"));
+        } else {
+            words.push(arg);
+        }
+    }
+    Ok((words, chunk))
+}
+
+/// Parses what follows `log metrics`.
+fn parse_metrics(args: &[&str]) -> Result<MetricsArgs, String> {
+    const USAGE: &str = "log metrics set <key> <n> | add <key> <n> | ids add <lesson-id> | tokens (stdin) [--chunk <NNN>]";
+    let (words, chunk) = words_and_chunk(args, "log metrics")?;
+    let op = match words.as_slice() {
+        ["set", key, value] => MetricsOp::Set {
+            key: (*key).to_string(),
+            value: (*value).to_string(),
+        },
+        ["add", key, value] => MetricsOp::Add {
+            key: (*key).to_string(),
+            value: (*value).to_string(),
+        },
+        ["ids", "add", id] => MetricsOp::IdsAdd((*id).to_string()),
+        ["tokens"] => MetricsOp::Tokens,
+        _ => return Err(format!("`log metrics` needs one of: {USAGE}")),
+    };
+    Ok(MetricsArgs { op, chunk })
+}
+
+/// Parses what follows `log status`.
+fn parse_status(args: &[&str]) -> Result<StatusArgs, String> {
+    const USAGE: &str = "log status \"<text>\" [--chunk <NNN>]";
+    let (words, chunk) = words_and_chunk(args, "log status")?;
+    match words.as_slice() {
+        [text] => Ok(StatusArgs {
+            text: (*text).to_string(),
+            chunk,
+        }),
+        _ => Err(format!("`log status` takes one quoted text: {USAGE}")),
     }
 }
 
@@ -304,11 +387,12 @@ pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<Path
     }
 }
 
-/// Appends an entry stamped `secs` to the log at `path`, under an exclusive lock held across the
-/// read and the write (027-R3). Nothing is written when validation fails.
-fn append_to_file(path: &Path, tag: &str, text: &str, secs: i64) -> Result<(), String> {
-    validate_entry(tag, text)?;
-    let line = format!("- {} {tag} {}", format_stamp(secs), strip_cr(text));
+/// Reads the file at `path` under an exclusive lock held across the read and the write
+/// (027-R3), and replaces its text with what `edit` returns. When `edit` fails nothing is written.
+fn edit_locked(
+    path: &Path,
+    edit: impl FnOnce(&str) -> Result<String, String>,
+) -> Result<(), String> {
     let describe = |what: &str, e: std::io::Error| format!("{what} {}: {e}", path.display());
     let mut file = std::fs::OpenOptions::new()
         .read(true)
@@ -319,13 +403,21 @@ fn append_to_file(path: &Path, tag: &str, text: &str, secs: i64) -> Result<(), S
     let mut current = String::new();
     file.read_to_string(&mut current)
         .map_err(|e| describe("cannot read", e))?;
-    let new = append_entry(&current, &line)?;
+    let new = edit(&current)?;
     file.set_len(0).map_err(|e| describe("cannot write", e))?;
     file.seek(SeekFrom::Start(0))
         .map_err(|e| describe("cannot write", e))?;
     file.write_all(new.as_bytes())
         .map_err(|e| describe("cannot write", e))?;
     Ok(())
+}
+
+/// Appends an entry stamped `secs` to the log at `path`. Nothing is written when validation
+/// fails.
+fn append_to_file(path: &Path, tag: &str, text: &str, secs: i64) -> Result<(), String> {
+    validate_entry(tag, text)?;
+    let line = format!("- {} {tag} {}", format_stamp(secs), strip_cr(text));
+    edit_locked(path, |current| append_entry(current, &line))
 }
 
 /// The file name of an attachment: the last component of `path`, only `[A-Za-z0-9._-]` (027-R4).
@@ -444,6 +536,8 @@ pub(crate) fn run(args: &Args) -> Result<(), String> {
     match args {
         Args::Append(append) => run_append(append),
         Args::Show(show) => run_show(show),
+        Args::Metrics(metrics) => run_metrics(metrics),
+        Args::Status(status) => run_status(status),
     }
 }
 
@@ -468,6 +562,44 @@ fn run_append(args: &Append) -> Result<(), String> {
     Ok(())
 }
 
+/// Applies `edit` to the chunk's `log.md` and says which file changed.
+fn run_edit(
+    chunk: Option<&str>,
+    edit: impl FnOnce(&str) -> Result<String, String>,
+) -> Result<(), String> {
+    let top = repo_top()?;
+    let log = find_chunk_folder(&top, chunk)?.join("log.md");
+    edit_locked(&log, edit)?;
+    println!(
+        "updated {}",
+        log.strip_prefix(&top).unwrap_or(&log).display()
+    );
+    Ok(())
+}
+
+fn run_metrics(args: &MetricsArgs) -> Result<(), String> {
+    let chunk = args.chunk.as_deref();
+    match &args.op {
+        MetricsOp::Set { key, value } => run_edit(chunk, |log| set_metric(log, key, value)),
+        MetricsOp::Add { key, value } => run_edit(chunk, |log| add_metric(log, key, value)),
+        MetricsOp::IdsAdd(id) => run_edit(chunk, |log| add_lesson_id(log, id)),
+        MetricsOp::Tokens => {
+            // At most 1 MiB: the tables of a chunk are a few hundred bytes.
+            let mut input = String::new();
+            std::io::stdin()
+                .lock()
+                .take(1 << 20)
+                .read_to_string(&mut input)
+                .map_err(|e| format!("cannot read standard input: {e}"))?;
+            run_edit(chunk, |log| replace_tokens(log, &input))
+        }
+    }
+}
+
+fn run_status(args: &StatusArgs) -> Result<(), String> {
+    run_edit(args.chunk.as_deref(), |log| set_status(log, &args.text))
+}
+
 fn run_show(args: &Show) -> Result<(), String> {
     let top = repo_top()?;
     let log = find_chunk_folder(&top, args.chunk.as_deref())?.join("log.md");
@@ -477,6 +609,324 @@ fn run_show(args: &Show) -> Result<(), String> {
         println!("{line}");
     }
     Ok(())
+}
+
+// ---- edits of the Metrics block and the Status line (027-R6, 027-R10) ----
+
+/// Byte offsets of the body of the first `toml` block under `## Metrics`: from the line after
+/// the opening fence to the start of the closing fence line. The same blocks `metrics_block`
+/// reads, with the same errors.
+fn block_span(log: &str) -> Result<(usize, usize), String> {
+    let mut offset = 0;
+    let mut stage = 0;
+    let mut start = 0;
+    for raw in log.split_inclusive('\n') {
+        let line = raw.trim_end();
+        match stage {
+            0 if line == "## Metrics" => stage = 1,
+            1 if line == "```toml" => {
+                stage = 2;
+                start = offset + raw.len();
+            }
+            2 if line == "```" => return Ok((start, offset)),
+            _ => {}
+        }
+        offset += raw.len();
+    }
+    Err(match stage {
+        0 => "no `## Metrics` heading".to_string(),
+        1 => "no toml block under `## Metrics`".to_string(),
+        _ => "the toml block under `## Metrics` is not closed".to_string(),
+    })
+}
+
+/// A line of the block without its line break, and where it starts in the log.
+fn block_lines(log: &str) -> Result<Vec<(usize, &str)>, String> {
+    let (start, end) = block_span(log)?;
+    let mut offset = start;
+    let mut lines = Vec::new();
+    for raw in log[start..end].split_inclusive('\n') {
+        lines.push((offset, raw.trim_end_matches(['\r', '\n'])));
+        offset += raw.len();
+    }
+    Ok(lines)
+}
+
+/// The lines of the table `[header]` (those after the header up to the next table header).
+fn table_lines<'a>(log: &'a str, header: &str) -> Result<Vec<(usize, &'a str)>, String> {
+    let want = format!("[{header}]");
+    let mut inside = false;
+    let mut found = false;
+    let mut out = Vec::new();
+    for (at, line) in block_lines(log)? {
+        if line.trim_start().starts_with('[') {
+            inside = line.trim_end() == want;
+            found |= inside;
+        } else if inside {
+            out.push((at, line));
+        }
+    }
+    if found {
+        Ok(out)
+    } else {
+        Err(format!("`{header}` is not in the Metrics block"))
+    }
+}
+
+fn absent(key: &str) -> String {
+    format!("`{key}` is not in the Metrics block (the keys are fixed; none is created)")
+}
+
+/// Parses the number of `metrics set|add`: digits only (027-R6).
+fn parse_count(value: &str) -> Result<u64, String> {
+    if let Some(rest) = value.strip_prefix('-')
+        && !rest.is_empty()
+        && rest.bytes().all(|b| b.is_ascii_digit())
+    {
+        return Err(format!("`{value}` is negative; counts are not"));
+    }
+    if value.is_empty() || !value.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(format!("`{value}` is not a whole number (digits only)"));
+    }
+    value
+        .parse()
+        .map_err(|_| format!("`{value}` is too large (over {})", u64::MAX))
+}
+
+/// Edits the integer at `key` (`table.key` or `table.sub.key`) in place: only its digits change.
+fn edit_integer(
+    log: &str,
+    key: &str,
+    value: &str,
+    combine: fn(u64, u64) -> Result<u64, String>,
+) -> Result<String, String> {
+    let n = parse_count(value)?;
+    let segments: Vec<&str> = key.split('.').collect();
+    let valid = (2..=3).contains(&segments.len())
+        && segments
+            .iter()
+            .all(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'));
+    if !valid {
+        return Err(format!(
+            "`{key}` is not a key: use table.key or table.sub.key (lowercase and `_`)"
+        ));
+    }
+    let (leaf, table) = segments.split_last().ok_or_else(|| absent(key))?;
+    block_span(log)?;
+    let lines = table_lines(log, &table.join(".")).map_err(|_| absent(key))?;
+    for (at, line) in lines {
+        let Some((name, rest)) = line.split_once('=') else {
+            continue;
+        };
+        if name.trim() != *leaf {
+            continue;
+        }
+        let value = rest.trim_start();
+        let digits = value.bytes().take_while(u8::is_ascii_digit).count();
+        let after = value[digits..].chars().next();
+        if digits == 0 || !matches!(after, None | Some('#' | ' ' | '\t')) {
+            return Err(format!("`{key}` is not an integer in the block"));
+        }
+        let from = at + name.len() + 1 + (rest.len() - value.len());
+        let current: u64 = value[..digits]
+            .parse()
+            .map_err(|_| format!("the value of `{key}` is too large"))?;
+        let new = combine(current, n).map_err(|e| format!("`{key}`: {e}"))?;
+        return Ok(format!("{}{new}{}", &log[..from], &log[from + digits..]));
+    }
+    Err(absent(key))
+}
+
+/// Sets the integer at `key` to `value`.
+pub(crate) fn set_metric(log: &str, key: &str, value: &str) -> Result<String, String> {
+    edit_integer(log, key, value, |_, n| Ok(n))
+}
+
+/// Adds `value` to the integer at `key`.
+pub(crate) fn add_metric(log: &str, key: &str, value: &str) -> Result<String, String> {
+    edit_integer(log, key, value, |current, n| {
+        current
+            .checked_add(n)
+            .ok_or_else(|| format!("{current} + {n} would overflow"))
+    })
+}
+
+/// A lesson ID as `docs/lessons/` names them: `[a-z]+-[0-9]+`.
+fn is_lesson_id(id: &str) -> bool {
+    id.split_once('-').is_some_and(|(area, n)| {
+        !area.is_empty()
+            && area.bytes().all(|b| b.is_ascii_lowercase())
+            && !n.is_empty()
+            && n.bytes().all(|b| b.is_ascii_digit())
+    })
+}
+
+/// Appends `id` to `lesson_covered.ids`, once, keeping the list on its one line.
+pub(crate) fn add_lesson_id(log: &str, id: &str) -> Result<String, String> {
+    if !is_lesson_id(id) {
+        return Err(format!(
+            "`{id}` is not a lesson ID (like `xtask-6`: lowercase area, `-`, digits)"
+        ));
+    }
+    let key = "lesson_covered.ids";
+    block_span(log)?;
+    for (at, line) in table_lines(log, "lesson_covered").map_err(|_| absent(key))? {
+        let Some((name, rest)) = line.split_once('=') else {
+            continue;
+        };
+        if name.trim() != "ids" {
+            continue;
+        }
+        let value = rest.trim_start();
+        let open = at + name.len() + 1 + (rest.len() - value.len());
+        let close = value
+            .find(']')
+            .filter(|_| value.starts_with('['))
+            .ok_or("`lesson_covered.ids` is not a one-line list")?;
+        let inner = &value[1..close];
+        let mut items = Vec::new();
+        for item in inner.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+            let quoted = item
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .ok_or("`lesson_covered.ids` holds an item that is not a quoted string")?;
+            items.push(quoted);
+        }
+        if items.contains(&id) {
+            return Err(format!("`{id}` is already in `lesson_covered.ids`"));
+        }
+        let new_inner = if items.is_empty() {
+            format!("\"{id}\"")
+        } else {
+            format!("{}, \"{id}\"", inner.trim_end().trim_end_matches(','))
+        };
+        return Ok(format!(
+            "{}{new_inner}{}",
+            &log[..=open],
+            &log[open + 1 + inner.len()..]
+        ));
+    }
+    Err(absent(key))
+}
+
+/// Checks that `input` is `[tokens."<role>"."<model>"]` tables with the four counts each, and
+/// returns its lines without blank lines at either end.
+fn check_tokens(input: &str) -> Result<Vec<&str>, String> {
+    let bad = |why: &str| format!("tokens input is not `cargo xtask tokens` output: {why}");
+    let mut lines: Vec<&str> = input.lines().collect();
+    while lines.last().is_some_and(|l| l.trim().is_empty()) {
+        lines.pop();
+    }
+    let lead = lines.iter().take_while(|l| l.trim().is_empty()).count();
+    lines.drain(..lead);
+    if lines.is_empty() {
+        return Err(bad("it is empty"));
+    }
+    for line in &lines {
+        let ok = if line.starts_with('[') {
+            line.starts_with("[tokens.\"") && line.ends_with("\"]")
+        } else if let Some((name, n)) = line.split_once(" = ") {
+            ["input", "output", "cache_read", "cache_create"].contains(&name)
+                && !n.is_empty()
+                && n.bytes().all(|b| b.is_ascii_digit())
+        } else {
+            line.is_empty()
+        };
+        if !ok {
+            return Err(bad(&format!("unexpected line {line:?}")));
+        }
+    }
+    let parsed: toml::Table = lines.join("\n").parse().map_err(|e| bad(&format!("{e}")))?;
+    let tokens = (parsed.len() == 1)
+        .then(|| parsed.get("tokens").and_then(toml::Value::as_table))
+        .flatten()
+        .ok_or_else(|| bad("only `[tokens.\"role\".\"model\"]` tables belong here"))?;
+    for models in tokens.values() {
+        let models = models
+            .as_table()
+            .ok_or_else(|| bad("a role is not a table"))?;
+        for counts in models.values() {
+            let counts = counts
+                .as_table()
+                .ok_or_else(|| bad("a model is not a table"))?;
+            let complete = counts.len() == 4
+                && ["input", "output", "cache_read", "cache_create"]
+                    .iter()
+                    .all(|k| counts.get(*k).is_some_and(toml::Value::is_integer));
+            if !complete {
+                return Err(bad(
+                    "each table needs input, output, cache_read and cache_create",
+                ));
+            }
+        }
+    }
+    Ok(lines)
+}
+
+/// Replaces every `[tokens."<role>"."<model>"]` table of the block with those in `input`, or adds
+/// them at the end of the block when there are none.
+pub(crate) fn replace_tokens(log: &str, input: &str) -> Result<String, String> {
+    let new_lines = check_tokens(input)?;
+    let (start, end) = block_span(log)?;
+    let eol = if log.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut rendered = new_lines.join(eol);
+    rendered.push_str(eol);
+    let mut kept: Vec<&str> = Vec::new();
+    let mut at = None;
+    let mut skipping = false;
+    for raw in log[start..end].split_inclusive('\n') {
+        let line = raw.trim_end();
+        if line.starts_with('[') {
+            skipping = line.starts_with("[tokens.");
+            if skipping && at.is_none() {
+                at = Some(kept.len());
+            }
+        }
+        if !skipping {
+            kept.push(raw);
+        }
+    }
+    let blank = |l: &&str| l.trim().is_empty();
+    let at = if let Some(i) = at {
+        i
+    } else {
+        while kept.last().is_some_and(blank) {
+            kept.pop();
+        }
+        kept.len()
+    };
+    let mut block = kept[..at].concat();
+    if at > 0 && !blank(&kept[at - 1]) {
+        block.push_str(eol);
+    }
+    block.push_str(&rendered);
+    if at < kept.len() {
+        block.push_str(eol);
+        block.push_str(&kept[at..].concat());
+    }
+    Ok(format!("{}{block}{}", &log[..start], &log[end..]))
+}
+
+/// Replaces the text of the first `- **Status:**` line.
+pub(crate) fn set_status(log: &str, text: &str) -> Result<String, String> {
+    let text = strip_cr(text);
+    if !(text.starts_with("Living (") || text.starts_with("Historical: PR #")) {
+        return Err("the status text must start `Living (` or `Historical: PR #`".to_string());
+    }
+    validate_entry("done", text)?;
+    let mut offset = 0;
+    for raw in log.split_inclusive('\n') {
+        if raw.starts_with("- **Status:**") {
+            let eol = &raw[raw.trim_end_matches(['\r', '\n']).len()..];
+            return Ok(format!(
+                "{}- **Status:** {text}{eol}{}",
+                &log[..offset],
+                &log[offset + raw.len()..]
+            ));
+        }
+        offset += raw.len();
+    }
+    Err("the log has no `- **Status:**` line".to_string())
 }
 
 /// The tag word of an entry line `- <date> <tag> <text>`, the date being `YYYY-MM-DD` or
@@ -826,14 +1276,14 @@ mod tests {
     fn ok(args: &[&str]) -> Append {
         match parse(args).expect("parses") {
             Args::Append(append) => append,
-            Args::Show(show) => panic!("expected an append, got {show:?}"),
+            other => panic!("expected an append, got {other:?}"),
         }
     }
 
     fn ok_show(args: &[&str]) -> Show {
         match parse(args).expect("parses") {
             Args::Show(show) => show,
-            Args::Append(append) => panic!("expected show, got {append:?}"),
+            other => panic!("expected show, got {other:?}"),
         }
     }
 
@@ -1293,5 +1743,470 @@ mod tests {
         assert_eq!(tree(&folder), before);
         std::fs::write(folder.join("log.md"), "no heading\n").expect("write");
         attach_rejected(&folder, &file, "## Metrics");
+    }
+}
+
+#[cfg(test)]
+mod edit_tests {
+    use super::*;
+    use crate::metrics::parse_log;
+    use crate::tokens::{Counts, Totals, render};
+
+    /// The chunk log template, the real block the commands edit.
+    fn template() -> String {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/chunks/_template/log.md");
+        std::fs::read_to_string(&path).expect("read the template")
+    }
+
+    /// Asserts `new` differs from `old` in exactly one line, and returns `(old line, new line)`.
+    fn one_line_changed(old: &str, new: &str) -> (String, String) {
+        let a: Vec<&str> = old.split_inclusive('\n').collect();
+        let b: Vec<&str> = new.split_inclusive('\n').collect();
+        assert_eq!(a.len(), b.len(), "line count changed");
+        let diff: Vec<usize> = (0..a.len()).filter(|&i| a[i] != b[i]).collect();
+        assert_eq!(diff.len(), 1, "changed lines {diff:?}");
+        (a[diff[0]].to_string(), b[diff[0]].to_string())
+    }
+
+    fn totals(rows: &[(&str, &str, u64)]) -> Totals {
+        let mut t = Totals::new();
+        for (role, model, n) in rows {
+            t.insert(
+                ((*role).to_string(), (*model).to_string()),
+                Counts {
+                    input: *n,
+                    output: n + 1,
+                    cache_read: n + 2,
+                    cache_create: n + 3,
+                },
+            );
+        }
+        t
+    }
+
+    // ---- set and add (027-R6) ----
+
+    #[test]
+    fn set_changes_only_the_named_integer_at_two_and_three_segments() {
+        let t = template();
+        let new = set_metric(&t, "rounds.code", "3").expect("set");
+        assert_eq!(
+            one_line_changed(&t, &new),
+            ("code = 0\n".to_string(), "code = 3\n".to_string())
+        );
+        let new = set_metric(&t, "findings.code.should_fix", "7").expect("set");
+        assert_eq!(
+            one_line_changed(&t, &new),
+            (
+                "should_fix = 0\n".to_string(),
+                "should_fix = 7\n".to_string()
+            )
+        );
+        let new = set_metric(&t, "simplify.lines", "120").expect("set");
+        assert_eq!(
+            one_line_changed(&t, &new),
+            ("lines = 0\n".to_string(), "lines = 120\n".to_string())
+        );
+    }
+
+    #[test]
+    fn set_picks_the_table_not_the_first_key_of_that_name() {
+        let t = template();
+        let new = set_metric(&t, "findings.security.nit", "5").expect("set");
+        let (_, line) = one_line_changed(&t, &new);
+        assert_eq!(line, "nit = 5\n");
+        let at = new.find("nit = 5").expect("present");
+        assert!(new[..at].contains("[findings.security]"));
+        assert!(!new[..at].contains("[findings.docs]"));
+        // `rounds.code` and `findings.code.nit` share no table with `simplify`.
+        assert!(set_metric(&t, "simplify.code", "1").is_err());
+    }
+
+    #[test]
+    fn set_keeps_a_trailing_comment_and_the_line_ending() {
+        let log = "## Metrics\r\n\r\n```toml\r\n[rounds]\r\ncode = 4 # note\r\n```\r\n";
+        let new = set_metric(log, "rounds.code", "9").expect("set");
+        assert_eq!(
+            new,
+            "## Metrics\r\n\r\n```toml\r\n[rounds]\r\ncode = 9 # note\r\n```\r\n"
+        );
+    }
+
+    fn rejects(result: Result<String, String>, needle: &str) {
+        let err = result.expect_err("must be rejected");
+        assert!(err.contains(needle), "{err:?} lacks {needle:?}");
+    }
+
+    #[test]
+    fn set_rejects_an_absent_key() {
+        let t = template();
+        rejects(
+            set_metric(&t, "rounds.nope", "1"),
+            "not in the Metrics block",
+        );
+        rejects(set_metric(&t, "nope.code", "1"), "not in the Metrics block");
+        rejects(
+            set_metric(&t, "findings.code.nope", "1"),
+            "not in the Metrics block",
+        );
+        rejects(
+            set_metric(&t, "tokens.main.input", "1"),
+            "not in the Metrics block",
+        );
+        // Malformed shapes are refused as well, and nothing is created.
+        for key in [
+            "rounds",
+            "",
+            "a.b.c.d",
+            "rounds.",
+            ".code",
+            "rounds..code",
+            "Rounds.code",
+        ] {
+            assert!(set_metric(&t, key, "1").is_err(), "{key:?}");
+        }
+    }
+
+    #[test]
+    fn set_rejects_a_value_that_is_not_a_non_negative_integer() {
+        let t = template();
+        rejects(set_metric(&t, "rounds.code", "-1"), "negative");
+        for bad in ["", "1.5", "abc", "1e3", "+1", "0x10", " 1", "1 ", "1_0"] {
+            rejects(set_metric(&t, "rounds.code", bad), "whole number");
+        }
+        rejects(
+            set_metric(&t, "rounds.code", "18446744073709551616"),
+            "too large",
+        );
+        assert!(set_metric(&t, "rounds.code", "18446744073709551615").is_ok());
+    }
+
+    #[test]
+    fn set_rejects_a_line_that_is_not_an_integer() {
+        let t = template();
+        rejects(set_metric(&t, "lesson_covered.ids", "1"), "not an integer");
+    }
+
+    #[test]
+    fn add_adds_to_the_current_value() {
+        let t = template();
+        let once = add_metric(&t, "findings.code.nit", "2").expect("add");
+        let twice = add_metric(&once, "findings.code.nit", "3").expect("add");
+        assert_eq!(one_line_changed(&t, &twice).1, "nit = 5\n");
+        assert_eq!(add_metric(&t, "rounds.code", "0").expect("add"), t);
+    }
+
+    #[test]
+    fn add_rejects_overflow_an_absent_key_and_bad_values() {
+        let t = template();
+        let top = set_metric(&t, "rounds.code", "18446744073709551615").expect("set");
+        rejects(add_metric(&top, "rounds.code", "1"), "overflow");
+        assert!(add_metric(&top, "rounds.code", "0").is_ok());
+        rejects(
+            add_metric(&t, "rounds.nope", "1"),
+            "not in the Metrics block",
+        );
+        rejects(add_metric(&t, "rounds.code", "-1"), "negative");
+        rejects(add_metric(&t, "rounds.code", "x"), "whole number");
+    }
+
+    #[test]
+    fn an_edit_without_a_metrics_block_is_an_error() {
+        rejects(set_metric("# x\n", "rounds.code", "1"), "Metrics");
+        rejects(
+            set_metric(
+                "## Metrics\n\n```toml\n[rounds]\ncode = 0\n",
+                "rounds.code",
+                "1",
+            ),
+            "not closed",
+        );
+    }
+
+    #[test]
+    fn an_edited_log_still_parses() {
+        let t = template();
+        let new = set_metric(&t, "rounds.code", "3").expect("set");
+        let new = add_metric(&new, "findings.code.blocker", "2").expect("add");
+        let m = parse_log(&new);
+        assert_eq!(m.rounds, Some(3));
+        assert_eq!(m.blocker, Some(2));
+    }
+
+    // ---- ids add (027-R10) ----
+
+    #[test]
+    fn ids_add_appends_once_in_the_one_line_form() {
+        let t = template();
+        let one = add_lesson_id(&t, "xtask-6").expect("add");
+        assert_eq!(
+            one_line_changed(&t, &one),
+            (
+                "ids = []\n".to_string(),
+                "ids = [\"xtask-6\"]\n".to_string()
+            )
+        );
+        let two = add_lesson_id(&one, "docs-1").expect("add");
+        assert_eq!(
+            one_line_changed(&one, &two).1,
+            "ids = [\"xtask-6\", \"docs-1\"]\n"
+        );
+        rejects(add_lesson_id(&two, "xtask-6"), "already");
+        rejects(add_lesson_id(&two, "docs-1"), "already");
+        assert_eq!(parse_log(&two).lesson_covered, Some(0));
+    }
+
+    #[test]
+    fn ids_add_rejects_a_malformed_id() {
+        let t = template();
+        for bad in [
+            "",
+            "xtask",
+            "xtask-",
+            "-1",
+            "1-2",
+            "Xtask-1",
+            "xtask-1x",
+            "xtask--1",
+            "xtask-1-2",
+            "a b-1",
+            "x\"y-1",
+            "xtask-1\n",
+        ] {
+            rejects(add_lesson_id(&t, bad), "lesson ID");
+        }
+    }
+
+    #[test]
+    fn ids_add_rejects_a_block_without_the_ids_line() {
+        let log = "## Metrics\n\n```toml\n[lesson_covered]\ncount = 0\n```\n";
+        rejects(add_lesson_id(log, "xtask-6"), "not in the Metrics block");
+        rejects(
+            add_lesson_id("## Metrics\n\n```toml\n```\n", "xtask-6"),
+            "not in the Metrics block",
+        );
+    }
+
+    // ---- tokens (027-R10) ----
+
+    #[test]
+    fn tokens_are_added_at_the_end_of_the_block_when_none_exist() {
+        let t = template();
+        let input = render(&totals(&[("main", "opus", 10), ("builder", "sonnet", 20)]));
+        let new = replace_tokens(&t, &input).expect("tokens");
+        let fence = t.rfind("```\n").expect("fence");
+        assert_eq!(
+            &new[..fence - 1],
+            &t[..fence - 1],
+            "bytes before the end of the block"
+        );
+        assert_eq!(
+            &new[fence - 1..],
+            format!("\n\n{input}```\n"),
+            "block end and fence"
+        );
+        // The real shape: header line then four counts.
+        assert!(new.contains("[tokens.\"builder\".\"sonnet\"]\ninput = 20\noutput = 21\n"));
+        let m = parse_log(&new);
+        assert_eq!(m.rounds, Some(0));
+        assert!(m.tok_main.is_some());
+    }
+
+    #[test]
+    fn tokens_replace_existing_tables() {
+        let t = template();
+        let first = replace_tokens(
+            &t,
+            &render(&totals(&[("main", "opus", 10), ("old", "gone", 1)])),
+        )
+        .expect("tokens");
+        let b = render(&totals(&[("main", "opus", 99)]));
+        let second = replace_tokens(&first, &b).expect("tokens");
+        assert_eq!(second, replace_tokens(&t, &b).expect("tokens"));
+        assert!(!second.contains("gone"));
+        assert!(second.contains("input = 99"));
+        assert!(!second.contains("input = 10"));
+        assert_eq!(second.matches("\n[tokens.").count(), 1);
+    }
+
+    #[test]
+    fn tokens_replace_in_the_middle_and_keep_what_follows() {
+        let log = "## Metrics\n\n```toml\n[rounds]\ncode = 1\n\n[tokens.\"a\".\"b\"]\ninput = 1\noutput = 1\ncache_read = 1\ncache_create = 1\n\n[simplify]\nlines = 2\n```\nafter\n";
+        let input = render(&totals(&[("x", "y", 5)]));
+        let new = replace_tokens(log, &input).expect("tokens");
+        assert_eq!(
+            new,
+            format!(
+                "## Metrics\n\n```toml\n[rounds]\ncode = 1\n\n{input}\n[simplify]\nlines = 2\n```\nafter\n"
+            )
+        );
+    }
+
+    #[test]
+    fn tokens_keep_the_text_after_the_closing_fence() {
+        let log = format!("{}\ntrailing text\n", template());
+        let new = replace_tokens(&log, &render(&totals(&[("m", "o", 1)]))).expect("tokens");
+        assert!(new.ends_with("```\n\ntrailing text\n"), "{new}");
+    }
+
+    #[test]
+    fn tokens_reject_input_that_is_not_token_tables() {
+        let t = template();
+        let good = render(&totals(&[("m", "o", 1)]));
+        let cases: Vec<(&str, String)> = vec![
+            ("empty", String::new()),
+            ("blank", "\n\n".to_string()),
+            ("prose", "hello\n".to_string()),
+            ("other table", "[rounds]\ncode = 1\n".to_string()),
+            ("one segment", "[tokens.\"a\"]\ninput = 1\noutput = 1\ncache_read = 1\ncache_create = 1\n".to_string()),
+            ("missing key", "[tokens.\"a\".\"b\"]\ninput = 1\noutput = 1\ncache_read = 1\n".to_string()),
+            ("extra key", format!("{good}extra = 1\n")),
+            ("negative", "[tokens.\"a\".\"b\"]\ninput = -1\noutput = 1\ncache_read = 1\ncache_create = 1\n".to_string()),
+            ("text value", "[tokens.\"a\".\"b\"]\ninput = \"1\"\noutput = 1\ncache_read = 1\ncache_create = 1\n".to_string()),
+            ("duplicate table", format!("{good}\n{good}")),
+            ("key before table", format!("input = 1\n{good}")),
+            ("trailing prose", format!("{good}done\n")),
+            ("bare table", "[tokens]\n".to_string()),
+            ("fence in input", format!("{good}```\n")),
+        ];
+        for (name, input) in cases {
+            let err = replace_tokens(&t, &input).expect_err(name);
+            assert!(err.contains("tokens"), "{name}: {err}");
+        }
+    }
+
+    // ---- status (027-R10) ----
+
+    const LOG: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\ntext\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
+
+    #[test]
+    fn status_replaces_only_the_text_of_the_status_line() {
+        let new = set_status(LOG, "Historical: PR #12 (2026-12-19)").expect("status");
+        assert_eq!(
+            one_line_changed(LOG, &new),
+            (
+                "- **Status:** Living (2026-12-18)\n".to_string(),
+                "- **Status:** Historical: PR #12 (2026-12-19)\n".to_string()
+            )
+        );
+        let t = template();
+        let new = set_status(&t, "Living (2026-12-18)").expect("status");
+        assert_eq!(
+            one_line_changed(&t, &new).1,
+            "- **Status:** Living (2026-12-18)\n"
+        );
+        let crlf = LOG.replace('\n', "\r\n");
+        let new = set_status(&crlf, "Living (2026-12-20)").expect("status");
+        assert!(
+            new.contains("- **Status:** Living (2026-12-20)\r\n"),
+            "{new:?}"
+        );
+    }
+
+    #[test]
+    fn status_rejects_bad_text() {
+        for bad in [
+            "",
+            "Template (2026-12-05)",
+            "Living",
+            "living (x)",
+            "Historical: PR 12",
+            "Historical: PR#12",
+            " Living (x)",
+            "Living (x)\nmore",
+            "Living (\u{7}x)",
+        ] {
+            assert!(set_status(LOG, bad).is_err(), "{bad:?}");
+        }
+        let long = format!("Living ({})", "a".repeat(1000));
+        rejects(set_status(LOG, &long), "--attach");
+        assert!(set_status(LOG, "Living (x)").is_ok());
+    }
+
+    #[test]
+    fn status_rejects_a_log_without_a_status_line() {
+        rejects(set_status("# x\n\n## Metrics\n", "Living (x)"), "Status");
+    }
+
+    // ---- parsing the forms ----
+
+    fn parsed(args: &[&str]) -> Args {
+        parse(args).expect("parse")
+    }
+
+    fn metrics(op: MetricsOp, chunk: Option<&str>) -> Args {
+        Args::Metrics(MetricsArgs {
+            op,
+            chunk: chunk.map(String::from),
+        })
+    }
+
+    #[test]
+    fn the_new_forms_parse() {
+        assert_eq!(
+            parsed(&["metrics", "set", "rounds.code", "3"]),
+            metrics(
+                MetricsOp::Set {
+                    key: "rounds.code".into(),
+                    value: "3".into()
+                },
+                None
+            )
+        );
+        assert_eq!(
+            parsed(&[
+                "metrics",
+                "add",
+                "findings.code.nit",
+                "-1",
+                "--chunk",
+                "027"
+            ]),
+            metrics(
+                MetricsOp::Add {
+                    key: "findings.code.nit".into(),
+                    value: "-1".into()
+                },
+                Some("027")
+            )
+        );
+        assert_eq!(
+            parsed(&["metrics", "ids", "add", "xtask-6"]),
+            metrics(MetricsOp::IdsAdd("xtask-6".into()), None)
+        );
+        assert_eq!(
+            parsed(&["metrics", "tokens", "--chunk", "027"]),
+            metrics(MetricsOp::Tokens, Some("027"))
+        );
+        assert_eq!(
+            parsed(&["status", "Living (x)", "--chunk", "027"]),
+            Args::Status(StatusArgs {
+                text: "Living (x)".into(),
+                chunk: Some("027".into())
+            })
+        );
+    }
+
+    #[test]
+    fn the_new_forms_reject_wrong_shapes() {
+        for bad in [
+            &["metrics"][..],
+            &["metrics", "set", "rounds.code"],
+            &["metrics", "set", "rounds.code", "1", "2"],
+            &["metrics", "add"],
+            &["metrics", "ids"],
+            &["metrics", "ids", "add"],
+            &["metrics", "ids", "remove", "x-1"],
+            &["metrics", "tokens", "extra"],
+            &["metrics", "bogus"],
+            &["metrics", "set", "a.b", "1", "--wat"],
+            &["metrics", "set", "a.b", "1", "--chunk"],
+            &["metrics", "set", "a.b", "1", "--chunk", "1"],
+            &["status"],
+            &["status", "a", "b"],
+            &["status", "Living (x)", "--attach", "f"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?}");
+        }
     }
 }

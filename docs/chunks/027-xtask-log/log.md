@@ -27,6 +27,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T16:11Z lesson? xtask/src/main.rs usage string still lists only the append form of log; step 1/2 left it since the step names log.rs only
 - 2026-12-18T16:13Z done Step 3 --attach done: attach_and_append copies via temp + hard_link (no overwrite), prechecks entry, heading, symlinks; 11 tests
 - 2026-12-18T16:13Z surprise Step 3 test list had 'a/b' as a bad name but attach_name takes the last path component (out/x.txt must work); dropped it
+- 2026-12-18T16:18Z done step 4: log metrics set/add/ids add/tokens and log status (R6, R10) implemented in xtask/src/log.rs; usage string updated; 23 edit tests, mutation-checked (table match, token skip)
+- 2026-12-18T16:18Z surprise template comment contains the text [tokens."<role>"...], so a test counting "[tokens." in a whole log must count "\n[tokens." or stay inside the block
 
 ## Metrics
 

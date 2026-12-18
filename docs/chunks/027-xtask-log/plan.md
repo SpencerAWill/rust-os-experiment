@@ -40,7 +40,7 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 ### Step 4: metrics set, add, ids add, tokens, and status (R6, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/log.rs`
 - **Test first:** unit tests on `set_metric`, `add_metric`, `add_lesson_id`, `replace_tokens`, `set_status`, each against the template's block (`docs/chunks/_template/log.md`, read by the test): byte-for-byte unchanged outside the edited line; one test per rejection (absent key, non-integer, negative, overflow on `add`, duplicate lesson ID, malformed lesson ID, tokens input that is not `[tokens."r"."m"]` tables, status not starting `Living (` or `Historical: PR #`); `replace_tokens` replaces existing token tables and adds them at the end of the block when none exist, with the real output shape from `tokens::render`; the block's last fence line and trailing text survive. Keys with two and three segments (`rounds.code`, `findings.code.should_fix`).
 - **Change:** the five operations, reading standard input for `log metrics tokens`. Use `crate::metrics` helpers where they fit (`metrics_block`), without changing its behaviour; `parse_log` over the edited text must still parse (assert it in the tests).
