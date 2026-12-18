@@ -14,7 +14,8 @@
       "Bash(cargo xtask check-settings)",
       "Bash(cargo xtask check-docs)",
       "Bash(cargo xtask doctor)",
-      "Bash(cargo xtask refs)"
+      "Bash(cargo xtask refs)",
+      "Bash(cargo xtask log *)"
     ],
     "deny": [
       "Bash(sudo *)",
