@@ -26,7 +26,7 @@ The chunk folder is the one whose `spec.md` the current branch added (`git diff 
 ### 4.2 Commands
 
 - `log <tag> "<text>"` appends `- <YYYY-MM-DD>T<HH:MM>Z <tag> <text>` (UTC, to the minute, written by the command) as the last entry, above the `## Metrics` heading, with one blank line kept before that heading. Tags are `done`, `decision`, `surprise`, `dead-end`, `lesson?`. Text is one line, non-empty, at most 1000 bytes, with no control character; otherwise an error that says to use `--attach`. A log with no `## Metrics` heading is an error (nothing is written).
-- `log <tag> "<text>" --attach <file>` copies the file into `<chunk folder>/attachments/<file name>` (a regular file, not a symlink; the name is a plain file name of `[A-Za-z0-9._-]`; an existing attachment of that name is an error), then appends the entry with ` (see attachments/<name>)` added. The combined line obeys the length limit.
+- `log <tag> "<text>" --attach <file>` copies the file into `<chunk folder>/attachments/<file name>` (a regular file, not a symlink; the name is a plain file name of `[A-Za-z0-9._-]`; an existing attachment of that name is an error, except that a file already at `attachments/<name>` in the chunk folder is not copied and only gets the pointer *(main session's call)*), then appends the entry with ` (see attachments/<name>)` added. The combined line obeys the length limit.
 - `log show [--tag <t>[,<t>...]] [--tail <n>] [--full]` prints entries in file order: an entry is a line starting `- <date> <tag> ` or `- <date>T<HH:MM>Z <tag> ` with a known tag; by default only that line. `--full` adds the continuation lines (up to the next blank line or entry). `--tail n` keeps the last n entries after the tag filter. Text before the first entry, the Status line, the template comment, the Metrics block and entries with an unknown tag are never printed. Old logs are not rewritten.
 - `log metrics set <key> <n>` and `log metrics add <key> <n>` edit one integer in the Metrics TOML block in place (a line edit, so comments and layout stay). `<key>` is `table.key` or `table.sub.key` (`rounds.code`, `findings.code.should_fix`, `simplify.lines`), `n` a non-negative integer, and the key MUST already be in the block (a closed set: no key is created, so a typo is an error). `add` adds to the current value and checks overflow. - `log metrics ids add <lesson-id>` appends the ID (a lesson ID as `docs/lessons/` names them, `[a-z]+-[0-9]+`) to `lesson_covered.ids` in the block, once (an ID already present is an error); the list stays one line in the block's existing form.
 - `log metrics tokens` reads `cargo xtask tokens <NNN>` output from standard input and replaces every `[tokens."<role>"."<model>"]` table in the Metrics block with the tables it reads (none present: it adds them at the end of the block). Input that does not parse as those tables is an error and writes nothing.
@@ -51,6 +51,7 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 - **027-R10** `log metrics ids add`, `log metrics tokens` and `log status` MUST change only what §4.2 says they change, and reject the invalid inputs §4.2 lists, writing nothing.
 - **027-R7** The chunk folder MUST be found from the branch as in §4.1; zero or several candidates, and a `chore/` branch, are errors that write nothing.
 - **027-R8** The agent files, skills, stages and the template MUST tell agents to use the command and not to read or edit `log.md` directly (checked by grep, §8).
+- **027-R11** `_typos.toml` MUST exclude `docs/chunks/*/attachments/`, and `cargo xtask typos` MUST pass with a file containing a non-word in such a folder.
 - **027-R9** `.claude/settings.json` MUST allow `Bash(cargo xtask log *)` and `cargo xtask check-settings` MUST still pass (the maintainer makes the edit).
 
 ## 6. Cross-cutting concerns
@@ -65,7 +66,7 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 - **Testing level:** host unit and process tests, written first (xtask-6): CRLF logs (xtask-2), a log with a quirk of the real logs, the rejection cases, the concurrent test.
 - **Performance:** measured after the next chunk runs with it: tokens on `log.md` against the chunk 024 baseline (`cargo xtask tokens <NNN>`) and the largest `log.md`.
 - **Documentation:** `xtask/README.md`, `docs/workflow.md`, the template comment, the changed prompts.
-- **Policy changes:** adds `Bash(cargo xtask log *)` to `.claude/settings.json` allow (maintainer edit; `check-settings` unchanged).
+- **Policy changes:** adds `Bash(cargo xtask log *)` to `.claude/settings.json` allow (maintainer edit; `check-settings` unchanged); adds `docs/chunks/*/attachments/` to `extend-exclude` in `_typos.toml`, with a comment, because an attachment is raw command output kept as evidence and never edited (it is committed, so docs-3 and specs-4 evidence survives the scratchpad).
 
 ## 7. Alternatives considered
 
@@ -85,6 +86,7 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 | R5 | unit tests on `show` over a fixture with quirks, and a test that runs it over every real `log.md` |
 | R6 | unit tests, one per rejection, and a byte-for-byte check on the template block |
 | R10 | unit tests per rejection; `tokens` against the real output of `cargo xtask tokens` for a finished chunk |
+| R11 | `cargo xtask typos` over a temporary attachment holding a non-word, removed afterwards |
 | R7 | tests of the folder finder on a temporary git repository (xtask-11, xtask-12) |
 | R8 | `grep -r` of `log.md` in `.claude/` and the template, listing the remaining mentions (specs-1) |
 | R9 | `cargo xtask check-settings` after the maintainer's edit |
