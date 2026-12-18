@@ -61,6 +61,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T21:35Z done review review-code 1/0/2: round 2b at 543a4b7: typos failed on a cut word in the hunk header of skill-edits-3.patch (fixed); two nits as the security review's (fixed)
 - 2026-12-18T21:35Z done review review-security 0/0/2: round 2c on bd9bae3 (third skill patch): command safe and in plain form; nits: branch name check not stated for resume step 3, step 4 never checks headRefOid; not fixed here (each needs a skill patch), one follow-up at close-out
 - 2026-12-18T21:35Z decision round 2c nits on SKILL.md resume step 3 (branch name check not named; PR-open case does not check headRefOid against HEAD) left for a follow-up issue: both need a maintainer patch and the exposure predates this chunk (step 2's Merged command)
+- 2026-12-18T21:36Z done review review-security 0/0/1: round 2d at 543a4b7..bc6d1ac: GH-n closed in every output path; nit: is_format_char comment does not name the unassigned code points its ranges also cover (left as is: the every-Cf claim holds)
+- 2026-12-18T21:36Z decision metrics: lesson_covered counts only the covered: lines of round 2 reports (6 findings: tooling-8 three times, xtask-10, tooling-20, specs-4); round 1 reports' covered lines were not logged, so the count is a lower bound
+- 2026-12-18T21:37Z decision stage 6 lessons: tooling-8 edited (allowlist, GH-n, entities) and recurred: 028 (denylist rounds: ampersand, GH-5, www); xtask-18 edited (all fallible checks before the first write) and recurred: 028 (close-out wrote then failed); xtask-10 edited (one shared format-character set) and recurred: 028, now two entries so *Not enforced:* with a reason written; specs-4 recurred: 028 (R9 runs predated fix commits), comment on #53 owed; tooling-20 recurred: 028 (resume step 3 pointed at a command step 2 lacks); xtask-20 and specs-11 added
 
 ## Metrics
 
@@ -68,33 +71,33 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 3
+security = 5
+docs = 2
+spec = 2
 conditional = 0
 sources = 0
-trial_replay = 0
+trial_replay = 2
 
 [findings.code]
-blocker = 0
-should_fix = 0
-nit = 0
+blocker = 1
+should_fix = 8
+nit = 9
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 10
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 4
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 6
+nit = 5
 
 [findings.conditional]
 blocker = 0
@@ -108,14 +111,14 @@ nit = 0
 
 [findings.trial_replay]
 blocker = 0
-should_fix = 0
+should_fix = 3
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 6
+ids = ["tooling-8", "xtask-10", "tooling-20", "specs-4"]
 
 [simplify]
-files = 0
-lines = 0
+files = 5
+lines = 115
 ```
