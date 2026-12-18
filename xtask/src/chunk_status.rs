@@ -159,7 +159,7 @@ fn is_review_text(text: &str) -> bool {
 }
 
 /// The `review` entries of a log, as their text (without the date and the tag), in order.
-fn review_lines(log: &str) -> Vec<String> {
+pub(crate) fn review_lines(log: &str) -> Vec<String> {
     show(log, &["done".to_string()], None, false)
         .iter()
         .filter_map(|line| {
@@ -296,7 +296,7 @@ pub(crate) fn git(root: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// The line of a `- **<key>:**` header of the spec, trimmed.
-fn header_line(text: &str, key: &str) -> Option<String> {
+pub(crate) fn header_line(text: &str, key: &str) -> Option<String> {
     let prefix = format!("- **{key}:**");
     text.lines().find_map(|l| {
         l.trim_end_matches('\r')

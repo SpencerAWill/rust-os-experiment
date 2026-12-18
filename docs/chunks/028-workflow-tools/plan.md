@@ -40,7 +40,7 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 ### Step 4: `pr-body` (R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/pr_body.rs` (new), `xtask/src/main.rs`, `xtask/README.md`
 - **Test first:** pure tests: `reviews(log_lines)` keeps only `review` entries (a `done` line that merely contains the word does not count) and escapes a control and a bidi character in `<text>`; `lessons(commit_bodies)` keeps the ID or file and the outcome word of a `Lesson-outcome:` trailer, lists an unparsable one as `<hash> unparsed`, and never prints an `@` or `Closes #` from a trailer; the header lines come from the spec header. Fail: module missing.
 - **Change:** prints Markdown to standard output: `Chunk`, `Kind`, `Spec`, `Plan`, flat `Reviews`, `Lessons`, and a placeholder comment for Walkthrough and Follow-ups. Trailers are read from `git log --format=%H%x1f%B%x1e main..HEAD`.
@@ -107,3 +107,4 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 - Step 1: the plan's verify form `cargo xtask test -- <filter>` is rejected (`unknown flag '--' for 'test'`). Steps 1 to 4 verify with `cargo test -p xtask --bin xtask <filter>` instead; the same applies to their verify lines.
 - Step 2: `chunk status` also prints a `gh:` line (the command, as its own key), prints `origin: unknown (...)` when `git ls-remote` fails (it does in the sandbox), and treats a plan step without a checkbox line as an error.
 - Step 3: `close_out::run` takes `&Args` (a testable `close_out_in(root, args, today)` underneath). A done-when item has a note when it holds a non-empty `( ... )` group. A status line already holding this PR keeps its date only if it matches the exact shape with a `YYYY-MM-DD` date. All three files are checked before any is written. A malformed trial fails the run after the statuses are set. `chunk_status.rs` helpers made `pub(crate)` for reuse.
+- Step 4: the builder wrote tests and code in one pass, so the tests were never seen failing first; it mutation-checked them instead (five mutations caught, one added test case after a survivor). The Chunk line reads `- Chunk: <folder> (issue N)`; the author adds `Closes`.
