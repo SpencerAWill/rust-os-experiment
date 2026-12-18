@@ -33,6 +33,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T16:19Z done step 6 docs: README row (every flag) and a tests/ Contents entry that check-docs required for step 1's xtask/tests, workflow log bullet (the one description), template comment; check-docs and typos pass
 - 2026-12-18T16:19Z done step 7 test first: every log.md mention in .claude/agents, skills SKILL.md files and chunk stages, before the edits (see attachments/step7-grep-before.txt)
 - 2026-12-18T16:21Z decision step 7 remaining log.md mentions (after-grep attached), none an instruction to read or edit the file: reviewer files (do not read it before forming a view), template copy at claim, commit-the-log and status-description lines, chore no-log notes, tier and resume state descriptions, and the stage 1 heading fill-in (by hand once, stated) (see attachments/step7-grep-after.txt)
+- 2026-12-18T16:21Z done step 8: before the appends, show --tag decision --tail 3 mixed date-only and timed entries; a 1001-byte append was rejected with the --attach hint; full log unit-test run attached (see attachments/log-tests-run.txt)
 
 ## Metrics
 

@@ -1,0 +1,78 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+────────────
+ Nextest run ID b0207229-aed0-48ed-91d6-1aa891c6caeb with nextest profile: default
+    Starting 72 tests across 2 binaries (605 tests skipped)
+        PASS [   0.009s] ( 1/72) xtask::bin/xtask image::tests::log_path_is_under_target_run
+        PASS [   0.011s] ( 2/72) xtask::bin/xtask log::edit_tests::ids_add_rejects_a_block_without_the_ids_line
+        PASS [   0.012s] ( 3/72) xtask::bin/xtask log::edit_tests::an_edit_without_a_metrics_block_is_an_error
+        PASS [   0.012s] ( 4/72) xtask::bin/xtask log::edit_tests::set_picks_the_table_not_the_first_key_of_that_name
+        PASS [   0.012s] ( 5/72) xtask::bin/xtask log::edit_tests::add_rejects_overflow_an_absent_key_and_bad_values
+        PASS [   0.012s] ( 6/72) xtask::bin/xtask log::edit_tests::set_changes_only_the_named_integer_at_two_and_three_segments
+        PASS [   0.013s] ( 7/72) xtask::bin/xtask log::edit_tests::set_keeps_a_trailing_comment_and_the_line_ending
+        PASS [   0.014s] ( 8/72) xtask::bin/xtask log::edit_tests::ids_add_appends_once_in_the_one_line_form
+        PASS [   0.014s] ( 9/72) xtask::bin/xtask log::edit_tests::an_edited_log_still_parses
+        PASS [   0.015s] (10/72) xtask::bin/xtask log::edit_tests::set_rejects_a_line_that_is_not_an_integer
+        PASS [   0.016s] (11/72) xtask::bin/xtask log::edit_tests::ids_add_rejects_a_malformed_id
+        PASS [   0.007s] (12/72) xtask::bin/xtask log::edit_tests::set_rejects_a_value_that_is_not_a_non_negative_integer
+        PASS [   0.018s] (13/72) xtask::bin/xtask log::edit_tests::add_adds_to_the_current_value
+        PASS [   0.006s] (14/72) xtask::bin/xtask log::edit_tests::status_rejects_a_log_without_a_status_line
+        PASS [   0.007s] (15/72) xtask::bin/xtask log::edit_tests::set_rejects_an_absent_key
+        PASS [   0.007s] (16/72) xtask::bin/xtask log::edit_tests::the_new_forms_parse
+        PASS [   0.008s] (17/72) xtask::bin/xtask log::edit_tests::status_rejects_bad_text
+        PASS [   0.008s] (18/72) xtask::bin/xtask log::edit_tests::status_replaces_only_the_text_of_the_status_line
+        PASS [   0.008s] (19/72) xtask::bin/xtask log::edit_tests::the_new_forms_reject_wrong_shapes
+        PASS [   0.009s] (20/72) xtask::bin/xtask log::edit_tests::tokens_are_added_at_the_end_of_the_block_when_none_exist
+        PASS [   0.008s] (21/72) xtask::bin/xtask log::edit_tests::tokens_reject_input_that_is_not_token_tables
+        PASS [   0.007s] (22/72) xtask::bin/xtask log::edit_tests::tokens_replace_existing_tables
+        PASS [   0.010s] (23/72) xtask::bin/xtask log::edit_tests::tokens_keep_the_text_after_the_closing_fence
+        PASS [   0.009s] (24/72) xtask::bin/xtask log::edit_tests::tokens_replace_in_the_middle_and_keep_what_follows
+        PASS [   0.007s] (25/72) xtask::bin/xtask log::tests::a_metrics_look_alike_line_is_not_the_heading
+        PASS [   0.008s] (26/72) xtask::bin/xtask log::tests::a_newline_is_rejected_with_the_attach_hint
+        PASS [   0.007s] (27/72) xtask::bin/xtask log::tests::an_unknown_tag_is_rejected
+        PASS [   0.008s] (28/72) xtask::bin/xtask log::tests::a_tab_and_a_trailing_cr_are_accepted
+        PASS [   0.008s] (29/72) xtask::bin/xtask log::tests::another_control_character_is_rejected
+        PASS [   0.008s] (30/72) xtask::bin/xtask log::tests::append_puts_one_line_above_metrics_and_changes_nothing_else
+        PASS [   0.008s] (31/72) xtask::bin/xtask log::tests::append_to_a_crlf_log_writes_a_crlf_line
+        PASS [   0.008s] (32/72) xtask::bin/xtask log::tests::append_keeps_one_blank_line_before_the_heading
+        PASS [   0.007s] (33/72) xtask::bin/xtask log::tests::append_without_a_metrics_heading_is_an_error
+        PASS [   0.008s] (34/72) xtask::bin/xtask log::tests::append_to_file_writes_one_entry_and_a_bad_one_writes_nothing
+        PASS [   0.019s] (35/72) xtask::bin/xtask log::tests::attach_resolves_a_relative_path_against_the_working_directory
+        PASS [   0.024s] (36/72) xtask::bin/xtask log::tests::attach_rejects_a_directory_and_a_missing_file
+        PASS [   0.026s] (37/72) xtask::bin/xtask log::tests::attach_copies_the_file_and_logs_a_pointer
+        PASS [   0.022s] (38/72) xtask::bin/xtask log::tests::attach_rejects_a_symlink
+        PASS [   0.028s] (39/72) xtask::bin/xtask log::tests::attach_applies_the_line_limit_to_the_entry_with_its_pointer
+        PASS [   0.022s] (40/72) xtask::bin/xtask log::tests::attach_rejects_an_existing_destination_that_is_another_file
+        PASS [   0.022s] (41/72) xtask::bin/xtask log::tests::attach_rejects_an_attachments_folder_that_is_a_symlink
+        PASS [   0.026s] (42/72) xtask::bin/xtask log::tests::attach_rejects_a_dangling_symlink_as_the_destination
+        PASS [   0.026s] (43/72) xtask::bin/xtask log::tests::attach_of_a_file_already_in_attachments_only_logs_the_pointer
+        PASS [   0.023s] (44/72) xtask::bin/xtask log::tests::attach_rejects_a_name_outside_the_allowed_characters
+        PASS [   0.008s] (45/72) xtask::bin/xtask log::tests::empty_text_is_rejected
+        PASS [   0.007s] (46/72) xtask::bin/xtask log::tests::parse_rejects_the_rest
+        PASS [   0.010s] (47/72) xtask::bin/xtask log::tests::attach_with_a_bad_tag_or_a_log_without_a_heading_writes_nothing
+        PASS [   0.009s] (48/72) xtask::bin/xtask log::tests::every_known_tag_is_accepted
+        PASS [   0.008s] (49/72) xtask::bin/xtask log::tests::parse_show_accepts_the_documented_forms
+        PASS [   0.008s] (50/72) xtask::bin/xtask log::tests::parse_show_rejects_the_rest
+        PASS [   0.009s] (51/72) xtask::bin/xtask log::tests::parse_accepts_the_documented_forms
+        PASS [   0.012s] (52/72) xtask::bin/xtask log::tests::show_full_adds_continuation_lines_up_to_a_blank_line_or_the_next_entry
+        PASS [   0.011s] (53/72) xtask::bin/xtask log::tests::show_reads_a_crlf_log_without_carriage_returns
+        PASS [   0.013s] (54/72) xtask::bin/xtask log::tests::show_filters_by_tag
+        PASS [   0.014s] (55/72) xtask::bin/xtask log::tests::show_prints_known_entries_in_both_date_forms_only
+        PASS [   0.014s] (56/72) xtask::bin/xtask log::tests::show_stops_at_the_metrics_heading
+        PASS [   0.013s] (57/72) xtask::bin/xtask log::tests::stamps_are_utc_to_the_minute
+        PASS [   0.014s] (58/72) xtask::bin/xtask log::tests::text_is_limited_to_1000_bytes
+        PASS [   0.028s] (59/72) xtask::bin/xtask log::tests::show_reads_every_real_log
+        PASS [   0.019s] (60/72) xtask::bin/xtask log::tests::show_tail_counts_entries_after_the_filter
+        PASS [   0.042s] (61/72) xtask::bin/xtask log::tests::git_runs_without_the_callers_repository_variables
+        PASS [   0.012s] (62/72) xtask::bin/xtask qemu::tests::marker_found_in_a_cursor_and_the_log_holds_the_bytes
+        PASS [   0.012s] (63/72) xtask::bin/xtask spike::tests::log_tail_is_cut_at_64_kib_and_says_so
+        PASS [   0.011s] (64/72) xtask::bin/xtask tokens::tests::default_logs_dir_missing_names_the_logs_option
+        PASS [   0.011s] (65/72) xtask::bin/xtask tokens::tests::logs_dir_mangles_the_main_checkout_root
+        PASS [   0.212s] (66/72) xtask::bin/xtask log::tests::chunk_with_no_folder_or_two_is_an_error
+        PASS [   0.276s] (67/72) xtask::bin/xtask log::tests::a_chore_branch_is_an_error_even_with_an_added_spec
+        PASS [   0.265s] (68/72) xtask::bin/xtask log::tests::zero_added_specs_is_an_error_naming_the_count
+        PASS [   0.327s] (69/72) xtask::bin/xtask log::tests::a_file_named_like_a_flag_is_found_as_a_literal
+        PASS [   0.292s] (70/72) xtask::bin/xtask log::tests::chunk_overrides_the_branch
+        PASS [   0.304s] (71/72) xtask::bin/xtask log::tests::several_added_specs_is_an_error_naming_the_count
+        PASS [   0.297s] (72/72) xtask::bin/xtask log::tests::the_folder_is_the_one_spec_the_branch_added
+────────────
+     Summary [   0.374s] 72 tests run: 72 passed, 605 skipped

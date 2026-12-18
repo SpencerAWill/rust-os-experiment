@@ -76,7 +76,7 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 ### Step 8: use it and measure the command on this chunk (R1 to R6 end to end)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/027-xtask-log/log.md`, `docs/chunks/027-xtask-log/attachments/` (one real attachment)
 - **Test first:** `cargo xtask log show --tag decision --tail 3 --chunk 027` is run on this chunk's own log (which mixes date-only entries and, after the first append, timed ones); its output is the expected-before record, and an append with a 1001-byte text is run once and must be rejected with the `--attach` hint.
 - **Change:** log the step's lines with the command, attach one real output (`cargo xtask test log` summary), run `cargo xtask log show --tag decision --tail 3`, and `cargo xtask log metrics add rounds.code 0`; note any surprise.
