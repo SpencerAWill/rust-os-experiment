@@ -19,6 +19,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18 decision grill Q6: attachments are committed and `docs/chunks/*/attachments/` is excluded in `_typos.toml` (maintainer agreed); my call: a file already in the chunk's `attachments/` is referenced, not copied.
 - 2026-12-18 decision grill, main session's calls: lock `log.md` itself and write through the locked handle; `--full` for continuation lines; closed key set for `metrics`; `attachments/` folder; a file already in `attachments/` is referenced, not copied. Tier re-checked on the final paths: full.
 - 2026-12-18 decision spec approved by the maintainer; status Accepted.
+- 2026-12-18 done plan written: 8 steps (4 builder steps for xtask/src/log.rs, 4 main-session steps for typos, docs, prompts and a use-it check); no lesson IDs added to stage 1's list; R9 is the maintainer's settings edit before the merge.
 
 ## Metrics
 
