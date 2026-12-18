@@ -9,9 +9,10 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use crate::check_docs::trials::{check_trial, is_kebab};
-use crate::chunk_status::{escape, git, issue_and_tier, status_line};
+use crate::chunk_status::{escape, git, is_chunk_number, issue_and_tier, status_line};
 use crate::log::{
-    edit_locked, find_chunk_folder, format_stamp, read_locked, reject_symlink, repo_top,
+    edit_locked, find_chunk_folder, format_stamp, read_locked, reject_symlink, replace_status_line,
+    repo_top,
 };
 
 /// `close-out <NNN> --pr <n>`.
@@ -53,7 +54,7 @@ pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
             return Err(format!(
                 "`close-out` takes one chunk number, got `{arg}` too: {USAGE}"
             ));
-        } else if arg.len() == 3 && arg.bytes().all(|b| b.is_ascii_digit()) {
+        } else if is_chunk_number(arg) {
             chunk = Some(arg.to_string());
         } else {
             return Err(format!(
@@ -132,19 +133,7 @@ fn new_status(file: File, current: &str, pr: u32, date: &str) -> String {
 
 /// Replaces the text of the first `- **Status:**` line, keeping its line ending.
 fn set_status_line(text: &str, status: &str) -> Result<String, String> {
-    let mut offset = 0;
-    for raw in text.split_inclusive('\n') {
-        if raw.starts_with("- **Status:**") {
-            let eol = &raw[raw.trim_end_matches(['\r', '\n']).len()..];
-            return Ok(format!(
-                "{}- **Status:** {status}{eol}{}",
-                &text[..offset],
-                &text[offset + raw.len()..]
-            ));
-        }
-        offset += raw.len();
-    }
-    Err("it has no `- **Status:**` line".to_string())
+    replace_status_line(text, status).ok_or_else(|| "it has no `- **Status:**` line".to_string())
 }
 
 /// The lines of the first `## ` section whose heading contains `word`, up to the next `## `.
@@ -310,7 +299,7 @@ fn trial_todos(root: &Path, pr: u32) -> Result<Vec<String>, String> {
 /// Nothing is written unless all three lines can be set.
 fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, String> {
     let folder = find_chunk_folder(root, Some(&args.chunk))?;
-    let mut texts = Vec::new();
+    let (mut spec, mut plan_text) = (String::new(), String::new());
     let mut plan: Vec<(File, std::path::PathBuf, String, String)> = Vec::new();
     for file in File::ALL {
         let path = folder.join(file.name());
@@ -320,11 +309,10 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
             .ok_or_else(|| format!("{}: it has no `- **Status:**` line", path.display()))?;
         let status = new_status(file, &current, args.pr, today);
         set_status_line(&text, &status).map_err(|e| format!("{}: {e}", path.display()))?;
-        if file.name() == "spec.md" {
-            texts.push(text.clone());
-        }
-        if file.name() == "plan.md" {
-            texts.push(text);
+        match file {
+            File::Spec => spec = text,
+            File::Plan => plan_text = text,
+            File::Log => {}
         }
         plan.push((file, path, current, status));
     }
@@ -337,8 +325,7 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
             out.push(format!("{}: set to {}", file.name(), escape(status)));
         }
     }
-    let (spec, plan_text) = (&texts[0], &texts[1]);
-    match unticked_without_note(spec) {
+    match unticked_without_note(&spec) {
         None => out.push("todo: spec.md has no done-when section".to_string()),
         Some(items) => out.extend(items.iter().map(|i| {
             format!(
@@ -347,7 +334,7 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
             )
         })),
     }
-    match issue_and_tier(spec).0 {
+    match issue_and_tier(&spec).0 {
         None => out.push(
             "todo: spec.md has no readable `**Issue:**` number, so CHANGELOG.md is unchecked"
                 .to_string(),
@@ -367,7 +354,7 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
             }
         }
     }
-    match deviations_empty(plan_text) {
+    match deviations_empty(&plan_text) {
         None => out.push("todo: plan.md has no Deviations section".to_string()),
         Some(true) => out.push(
             "todo: plan.md Deviations section is empty (write `None` if nothing differed)"

@@ -5,6 +5,7 @@
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
+use crate::chunk_status::is_chunk_number;
 use crate::metrics::git_command;
 
 /// The tags an entry may carry.
@@ -99,7 +100,7 @@ pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
 /// The value of `--chunk`: three digits.
 fn chunk_value(value: Option<&&str>) -> Result<String, String> {
     match value {
-        Some(&n) if n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()) => Ok(n.to_string()),
+        Some(&n) if is_chunk_number(n) => Ok(n.to_string()),
         Some(&n) => Err(format!("`--chunk` needs three digits, got `{n}`")),
         None => Err("`--chunk` needs a chunk number (three digits)".to_string()),
     }
@@ -220,6 +221,13 @@ fn parse_show(args: &[&str]) -> Result<Show, String> {
     Ok(show)
 }
 
+/// Whether `counts` is `<b>/<s>/<n>`: three non-empty decimal numbers.
+pub(crate) fn is_counts(counts: &str) -> bool {
+    let mut parts = counts.split('/');
+    let decimal = |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+    parts.by_ref().take(3).filter(|p| decimal(p)).count() == 3 && parts.next().is_none()
+}
+
 /// Parses what follows `log review`.
 fn parse_review(args: &[&str]) -> Result<Review, String> {
     const USAGE: &str = "log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>]";
@@ -240,9 +248,7 @@ fn parse_review(args: &[&str]) -> Result<Review, String> {
             REVIEW_AGENTS.join(", ")
         ));
     }
-    let parts: Vec<&str> = counts.split('/').collect();
-    let decimal = |p: &&str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
-    if parts.len() != 3 || !parts.iter().all(decimal) {
+    if !is_counts(counts) {
         return Err(format!(
             "the counts must be <blockers>/<should-fix>/<nits>, three decimal numbers, got {counts:?}"
         ));
@@ -1080,19 +1086,25 @@ pub(crate) fn set_status(log: &str, text: &str) -> Result<String, String> {
             text.len()
         ));
     }
+    replace_status_line(log, text).ok_or_else(|| "the log has no `- **Status:**` line".to_string())
+}
+
+/// `text` with the first `- **Status:**` line set to `status`, keeping its line ending; `None`
+/// when there is no such line.
+pub(crate) fn replace_status_line(text: &str, status: &str) -> Option<String> {
     let mut offset = 0;
-    for raw in log.split_inclusive('\n') {
+    for raw in text.split_inclusive('\n') {
         if raw.starts_with("- **Status:**") {
             let eol = &raw[raw.trim_end_matches(['\r', '\n']).len()..];
-            return Ok(format!(
-                "{}- **Status:** {text}{eol}{}",
-                &log[..offset],
-                &log[offset + raw.len()..]
+            return Some(format!(
+                "{}- **Status:** {status}{eol}{}",
+                &text[..offset],
+                &text[offset + raw.len()..]
             ));
         }
         offset += raw.len();
     }
-    Err("the log has no `- **Status:**` line".to_string())
+    None
 }
 
 /// The tag word of an entry line `- <date> <tag> <text>`, the date being `YYYY-MM-DD` or

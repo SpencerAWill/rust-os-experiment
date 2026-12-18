@@ -25,6 +25,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T21:11Z done R9 on 3f2b090: 'chunk status --chunk 027' ran in place: spec Implemented, plan 8 of 8, log Historical, stage 7 (reviews: 0 because 027 predates the review line; branch, commits and origin describe THIS branch, origin unknown in the sandbox). Output attached (see attachments/r9-status.txt)
 - 2026-12-18T21:11Z done R9 on 3f2b090: 'pr-body 027' ran in place: Chunk, Kind, Spec, Plan lines, empty Reviews (no review lines) and empty Lessons (027's commits are merged, so main..HEAD holds none of its trailers). Output attached (see attachments/r9-prbody.txt)
 - 2026-12-18T21:11Z done R9 on 3f2b090: 'log review review-code 0/2/3' and 'close-out 027' on a scratch git copy of 027's folder: one done line appended; close-out --pr 160 unchanged x3, --pr 999 rewrote exactly one status line per file, no todo lines, exit 0. Output attached (see attachments/r9-scratch.txt)
+- 2026-12-18T21:16Z done simplify pass over xtask/src: shared read_optional, is_chunk_number, is_counts, replace_status_line; status_line reuses header_line; close_out_in no longer indexes a Vec
+- 2026-12-18T21:16Z decision simplify: duplicated test helpers (Scratch, git, write, commit) across chunk_status, close_out and log left, to avoid moving tests in a cleanup pass
 
 ## Metrics
 

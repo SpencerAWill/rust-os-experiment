@@ -7,13 +7,20 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use crate::log::{REVIEW_AGENTS, find_chunk_folder, read_locked, reject_symlink, repo_top, show};
+use crate::log::{
+    REVIEW_AGENTS, find_chunk_folder, is_counts, read_locked, reject_symlink, repo_top, show,
+};
 use crate::metrics::git_command;
 
 /// `chunk status [--chunk <NNN>]`.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Args {
     pub(crate) chunk: Option<String>,
+}
+
+/// Whether `s` is a chunk number: exactly three ASCII digits.
+pub(crate) fn is_chunk_number(s: &str) -> bool {
+    s.len() == 3 && s.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// Parses what follows `chunk`: `status [--chunk <NNN>]`.
@@ -30,7 +37,7 @@ pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
                 return Err("`--chunk` given twice".to_string());
             }
             match rest.next() {
-                Some(&n) if n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()) => {
+                Some(&n) if is_chunk_number(n) => {
                     chunk = Some(n.to_string());
                 }
                 Some(&n) => return Err(format!("`--chunk` needs three digits, got `{n}`")),
@@ -151,11 +158,7 @@ fn is_review_text(text: &str) -> bool {
         Some((counts, note)) => (counts, Some(note)),
         None => (rest, None),
     };
-    let parts: Vec<&str> = counts.split('/').collect();
-    let decimal = |p: &&str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
-    parts.len() == 3
-        && parts.iter().all(decimal)
-        && note.is_none_or(|n| n.starts_with(' ') && !n.trim().is_empty())
+    is_counts(counts) && note.is_none_or(|n| n.starts_with(' ') && !n.trim().is_empty())
 }
 
 /// The `review` entries of a log, as their text (without the date and the tag), in order.
@@ -190,11 +193,7 @@ struct Plan {
 
 /// The text of the first `- **Status:**` line of `text`.
 pub(crate) fn status_line(text: &str) -> Option<String> {
-    text.lines().find_map(|l| {
-        l.trim_end_matches('\r')
-            .strip_prefix("- **Status:**")
-            .map(|s| s.trim().to_string())
-    })
+    header_line(text, "Status")
 }
 
 /// Reads the plan: its status line and its `### Step N:` sections, each with the first
@@ -306,7 +305,7 @@ pub(crate) fn header_line(text: &str, key: &str) -> Option<String> {
 }
 
 /// A plain file's text, or `None` when it is absent; a symlink is refused (xtask-18).
-fn read_optional(path: &Path) -> Result<Option<String>, String> {
+pub(crate) fn read_optional(path: &Path) -> Result<Option<String>, String> {
     reject_symlink(path)?;
     if std::fs::symlink_metadata(path).is_err() {
         return Ok(None);

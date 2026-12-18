@@ -8,8 +8,10 @@
 
 use std::path::Path;
 
-use crate::chunk_status::{escape, git, header_line, issue_and_tier, review_lines};
-use crate::log::{find_chunk_folder, read_locked, reject_symlink, repo_top};
+use crate::chunk_status::{
+    escape, git, header_line, is_chunk_number, issue_and_tier, read_optional, review_lines,
+};
+use crate::log::{find_chunk_folder, reject_symlink, repo_top};
 
 /// `pr-body <NNN>`.
 #[derive(Debug, PartialEq, Eq)]
@@ -22,7 +24,7 @@ const USAGE: &str = "pr-body <NNN>";
 /// Parses what follows `pr-body`: one chunk number (three digits).
 pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
     match args {
-        [arg] if arg.len() == 3 && arg.bytes().all(|b| b.is_ascii_digit()) => Ok(Args {
+        [arg] if is_chunk_number(arg) => Ok(Args {
             chunk: (*arg).to_string(),
         }),
         [arg] if arg.starts_with('-') => {
@@ -115,15 +117,6 @@ fn lessons(commits: &str) -> Vec<String> {
         }
     }
     out
-}
-
-/// A plain file's text, or `None` if it is absent; a symlink is refused (xtask-18).
-fn read_optional(path: &Path) -> Result<Option<String>, String> {
-    reject_symlink(path)?;
-    if std::fs::symlink_metadata(path).is_err() {
-        return Ok(None);
-    }
-    read_locked(path).map(Some)
 }
 
 /// The Markdown lines for chunk `chunk` in the repository at `root`.
