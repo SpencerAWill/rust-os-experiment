@@ -14,6 +14,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18 decision grill, facts and main session's calls from the cold read: Metrics heading is the first exact `## Metrics` line, as metrics.rs (024's line 65 is not one); `--attach` path is relative to the cwd; a tab is allowed, a trailing CR is stripped; `review-spec` is passed `log show --full` of all tags by the main session.
 - 2026-12-18 decision grill Q2: allow rule stays `Bash(cargo xtask log *)`; reviewers are held to read-only by their prompts, not by the rule (maintainer agreed).
 - 2026-12-18 decision grill Q3: logs stay Markdown; storage is behind the command, so a later chunk can change it (maintainer agreed).
+- 2026-12-18 decision grill Q4: entries carry a UTC time to the minute, `- <date>T<HH:MM>Z <tag> <text>`; `log show` reads both forms; no dependency added (maintainer chose option b).
 
 ## Metrics
 

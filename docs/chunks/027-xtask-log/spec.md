@@ -25,9 +25,9 @@ The chunk folder is the one whose `spec.md` the current branch added (`git diff 
 
 ### 4.2 Commands
 
-- `log <tag> "<text>"` appends `- <YYYY-MM-DD> <tag> <text>` (local date) as the last entry, above the `## Metrics` heading, with one blank line kept before that heading. Tags are `done`, `decision`, `surprise`, `dead-end`, `lesson?`. Text is one line, non-empty, at most 600 bytes, with no control character; otherwise an error that says to use `--attach`. A log with no `## Metrics` heading is an error (nothing is written).
+- `log <tag> "<text>"` appends `- <YYYY-MM-DD>T<HH:MM>Z <tag> <text>` (UTC, to the minute, written by the command) as the last entry, above the `## Metrics` heading, with one blank line kept before that heading. Tags are `done`, `decision`, `surprise`, `dead-end`, `lesson?`. Text is one line, non-empty, at most 600 bytes, with no control character; otherwise an error that says to use `--attach`. A log with no `## Metrics` heading is an error (nothing is written).
 - `log <tag> "<text>" --attach <file>` copies the file into `<chunk folder>/attachments/<file name>` (a regular file, not a symlink; the name is a plain file name of `[A-Za-z0-9._-]`; an existing attachment of that name is an error), then appends the entry with ` (see attachments/<name>)` added. The combined line obeys the length limit.
-- `log show [--tag <t>[,<t>...]] [--tail <n>] [--full]` prints entries in file order: an entry is a line starting `- <date> <tag> ` with a known tag; by default only that line. `--full` adds the continuation lines (up to the next blank line or entry). `--tail n` keeps the last n entries after the tag filter. Text before the first entry, the Status line, the template comment, the Metrics block and entries with an unknown tag are never printed. Old logs are not rewritten.
+- `log show [--tag <t>[,<t>...]] [--tail <n>] [--full]` prints entries in file order: an entry is a line starting `- <date> <tag> ` or `- <date>T<HH:MM>Z <tag> ` with a known tag; by default only that line. `--full` adds the continuation lines (up to the next blank line or entry). `--tail n` keeps the last n entries after the tag filter. Text before the first entry, the Status line, the template comment, the Metrics block and entries with an unknown tag are never printed. Old logs are not rewritten.
 - `log metrics set <key> <n>` and `log metrics add <key> <n>` edit one integer in the Metrics TOML block in place (a line edit, so comments and layout stay). `<key>` is `table.key` or `table.sub.key` (`rounds.code`, `findings.code.should_fix`, `simplify.lines`), `n` a non-negative integer, and the key MUST already be in the block (a closed set: no key is created, so a typo is an error). `add` adds to the current value and checks overflow. - `log metrics ids add <lesson-id>` appends the ID (a lesson ID as `docs/lessons/` names them, `[a-z]+-[0-9]+`) to `lesson_covered.ids` in the block, once (an ID already present is an error); the list stays one line in the block's existing form.
 - `log metrics tokens` reads `cargo xtask tokens <NNN>` output from standard input and replaces every `[tokens."<role>"."<model>"]` table in the Metrics block with the tables it reads (none present: it adds them at the end of the block). Input that does not parse as those tables is an error and writes nothing.
 - `log status "<text>"` replaces the text of the log's `- **Status:**` line (one line, the same length and control-character rules as an entry; the text starts `Living (` or `Historical: PR #`).
@@ -42,7 +42,7 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 
 ## 5. Requirements
 
-- **027-R1** `log <tag> "<text>"` MUST append exactly one entry line above `## Metrics`, with today's date, and change nothing else in the file.
+- **027-R1** `log <tag> "<text>"` MUST append exactly one entry line above `## Metrics`, with the current UTC date and time, and change nothing else in the file.
 - **027-R2** It MUST reject an unknown tag, empty text, text over 600 bytes, text with a control character (newline included) and a log with no `## Metrics` heading, write nothing, and for over-length or multi-line text say to use `--attach`.
 - **027-R3** Concurrent appends from separate processes MUST all be present afterwards, each once, in some order.
 - **027-R4** `--attach` MUST copy the file into `attachments/` and log a pointer to it, and MUST reject a symlink, a non-regular file, a name outside `[A-Za-z0-9._-]` and an existing destination, without writing the entry.
@@ -55,11 +55,11 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 
 ## 6. Cross-cutting concerns
 
-- **`unsafe`:** none; `xtask` keeps its crate attributes.
+- **`unsafe`:** none; `xtask` keeps its crate attributes. The time comes from `SystemTime` and a small civil-date conversion, with no new dependency.
 - **Privilege and trust boundaries:** text and file names come from agents and are data: validated as above, never passed to a shell or used as a path beyond the checked attachment name; `--attach` reads one named file and writes only under the chunk folder. The allow rule covers the whole subcommand, so no flag may run a program (tooling-3). The rule is `Bash(cargo xtask log *)`, so the read-only reviewers can also run the write subcommands; their agent files keep saying they write nothing, and the security review checks that every write path touches only the chunk folder (a habit-level barrier, tooling-4; a stray line shows in the diff).
 - **Architecture portability:** n/a, host tool.
 - **Concurrency and memory ordering:** the advisory file lock of §4.3; tested with processes, not threads.
-- **Interfaces and ABI:** the entry format `- <date> <tag> <text>` is the existing one; `metrics.rs` keeps reading the Metrics block.
+- **Interfaces and ABI:** the entry format gains a time (`- <date>T<HH:MM>Z <tag> <text>`); `log show` reads both it and the old date-only form, and no log is rewritten; `metrics.rs` keeps reading the Metrics block.
 - **Goals and scenarios (ADR 0003):** no effect: process tooling, no kernel code.
 - **Hardware and specification assumptions:** none; `File::lock` needs the pinned toolchain (1.100.0 has it).
 - **Testing level:** host unit and process tests, written first (xtask-6): CRLF logs (xtask-2), a log with a quirk of the real logs, the rejection cases, the concurrent test.
