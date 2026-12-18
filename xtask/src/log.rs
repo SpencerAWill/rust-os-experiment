@@ -414,7 +414,7 @@ pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<Path
 fn reject_symlink(path: &Path) -> Result<(), String> {
     match std::fs::symlink_metadata(path) {
         Ok(m) if m.file_type().is_symlink() => Err(format!(
-            "{} is a symlink; a log.md must be a plain file",
+            "{} is a symlink; it must be a plain file or directory",
             path.display()
         )),
         _ => Ok(()),
@@ -1914,7 +1914,19 @@ mod tests {
             .expect("symlink");
         let err = find_chunk_folder(&root, Some("002")).expect_err("symlink");
         assert!(err.contains("symlink"), "{err}");
+        assert!(!err.contains("log.md"), "{err}");
         assert!(find_chunk_folder(&root, Some("001")).is_ok());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn reject_symlink_message_names_no_log_for_a_folder() {
+        let root = scratch("reject-folder-link");
+        std::fs::create_dir_all(root.join("elsewhere")).expect("mkdir");
+        std::os::unix::fs::symlink(root.join("elsewhere"), root.join("link")).expect("symlink");
+        let err = reject_symlink(&root.join("link")).expect_err("symlink");
+        assert!(err.contains("is a symlink"), "{err}");
+        assert!(!err.contains("log.md"), "{err}");
     }
 }
 
