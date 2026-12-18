@@ -8,6 +8,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T20:44Z decision scope (maintainer): all four items in one L chunk; item 1 as a documented single gh call, no settings change, no xtask wrapper. Background 'gh pr checks 160 --required --watch' ran sandbox-excluded, exit 0, 26 lines; --watch with --json is rejected by gh
 - 2026-12-18T20:44Z done lessons: xtask/src/*, xtask/README.md, .claude/skills/chunk/*, docs/workflow.md, docs/chunks/** -> docs-2 docs-9 specs-3 specs-6 specs-10 tooling-8 tooling-16 tooling-17 tooling-20 tooling-22 tooling-23 xtask-1 xtask-6 xtask-10 xtask-11 xtask-16 xtask-17 xtask-18
 - 2026-12-18T20:44Z decision tier: full, condition 2 fails (xtask code and .claude/skills files)
+- 2026-12-18T20:46Z decision grill: maintainer chose a builder-written skill-edits.patch applied by the maintainer, one L chunk; cold read fixed G15 (already closed), seven agents, status gaps, pr-body fields
 
 ## Metrics
 
