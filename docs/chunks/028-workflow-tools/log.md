@@ -124,4 +124,52 @@ ids = ["tooling-8", "xtask-10", "tooling-20", "specs-4"]
 [simplify]
 files = 5
 lines = 115
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 258
+output = 117501
+cache_read = 7562765
+cache_create = 633731
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 492
+output = 128800
+cache_read = 21541623
+cache_create = 605120
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 162
+output = 57690
+cache_read = 5343419
+cache_create = 266096
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 32
+output = 10947
+cache_read = 452180
+cache_create = 97084
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 110
+output = 40081
+cache_read = 1824653
+cache_create = 249922
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 28
+output = 9510
+cache_read = 369521
+cache_create = 79262
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 20
+output = 8776
+cache_read = 284171
+cache_create = 57228
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 146
+output = 62507
+cache_read = 1596261
+cache_create = 441492
 ```
