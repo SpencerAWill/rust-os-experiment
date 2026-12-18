@@ -20,12 +20,13 @@ pub(crate) enum Args {
     Show(Show),
 }
 
-/// `log <tag> "<text>" [--chunk <NNN>]`.
+/// `log <tag> "<text>" [--attach <file>] [--chunk <NNN>]`.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Append {
     pub(crate) tag: String,
     pub(crate) text: String,
     pub(crate) chunk: Option<String>,
+    pub(crate) attach: Option<String>,
 }
 
 /// `log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>]`.
@@ -116,12 +117,19 @@ fn parse_show(args: &[&str]) -> Result<Show, String> {
 /// Parses what follows `log` for an append. A word starting `--` is a flag; any other word is
 /// the tag, then the text (so a text may start with a single dash).
 fn parse_append(args: &[&str]) -> Result<Append, String> {
-    const USAGE: &str = "log <tag> \"<text>\" [--chunk <NNN>]";
+    const USAGE: &str = "log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>]";
     let mut words = Vec::new();
     let mut chunk = None;
+    let mut attach = None;
     let mut rest = args.iter();
     while let Some(&arg) = rest.next() {
-        if arg == "--chunk" {
+        if arg == "--attach" {
+            if attach.is_some() {
+                return Err("`--attach` given twice".to_string());
+            }
+            let file = rest.next().ok_or("`--attach` needs a file")?;
+            attach = Some((*file).to_string());
+        } else if arg == "--chunk" {
             if chunk.is_some() {
                 return Err("`--chunk` given twice".to_string());
             }
@@ -137,6 +145,7 @@ fn parse_append(args: &[&str]) -> Result<Append, String> {
             tag: (*tag).to_string(),
             text: (*text).to_string(),
             chunk,
+            attach,
         }),
         [] | [_] => Err(format!("`log` needs a tag and a text: {USAGE}")),
         [_, _, extra, ..] => Err(format!(
@@ -319,6 +328,101 @@ fn append_to_file(path: &Path, tag: &str, text: &str, secs: i64) -> Result<(), S
     Ok(())
 }
 
+/// The file name of an attachment: the last component of `path`, only `[A-Za-z0-9._-]` (027-R4).
+fn attach_name(path: &Path) -> Result<String, String> {
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| format!("{} has no usable file name", path.display()))?;
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    {
+        return Err(format!(
+            "the attachment name {name:?} must use only A-Z, a-z, 0-9, `.`, `_` and `-`; rename the file"
+        ));
+    }
+    Ok(name.to_string())
+}
+
+/// Copies `src` into `<folder>/attachments/` and appends an entry that points to it (027-R4).
+/// Everything is checked before anything is written: the source is a regular file (not a
+/// symlink), its name is plain, `attachments` is a real directory, no other file has the
+/// destination name, and the entry with its pointer is valid for a log that has the heading. A file
+/// already at the destination is not copied. The copy goes to a temporary name and is linked to
+/// its final name, which fails if the name exists, so no attachment is overwritten.
+fn attach_and_append(
+    folder: &Path,
+    tag: &str,
+    text: &str,
+    src: &Path,
+    secs: i64,
+) -> Result<(), String> {
+    let meta = std::fs::symlink_metadata(src)
+        .map_err(|e| format!("cannot read {}: {e}", src.display()))?;
+    if meta.file_type().is_symlink() {
+        return Err(format!(
+            "{} is a symlink; attach the file itself",
+            src.display()
+        ));
+    }
+    if !meta.file_type().is_file() {
+        return Err(format!("{} is not a regular file", src.display()));
+    }
+    let name = attach_name(src)?;
+    let text = format!("{} (see attachments/{name})", strip_cr(text));
+    validate_entry(tag, &text)?;
+    let log = folder.join("log.md");
+    let current =
+        std::fs::read_to_string(&log).map_err(|e| format!("cannot read {}: {e}", log.display()))?;
+    append_entry(&current, "- x")?;
+
+    let dir = folder.join("attachments");
+    match std::fs::symlink_metadata(&dir) {
+        Ok(m) if m.file_type().is_dir() => {}
+        Ok(_) => {
+            return Err(format!(
+                "{} is not a plain directory (a symlink or a file); nothing written",
+                dir.display()
+            ));
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            std::fs::create_dir(&dir)
+                .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+        }
+        Err(e) => return Err(format!("cannot read {}: {e}", dir.display())),
+    }
+    let dest = dir.join(&name);
+    if std::fs::symlink_metadata(&dest).is_ok() {
+        let same = matches!(
+            (std::fs::canonicalize(src), std::fs::canonicalize(&dest)),
+            (Ok(a), Ok(b)) if a == b
+        );
+        if !same {
+            return Err(format!(
+                "{} exists; rename the file or remove the old attachment",
+                dest.display()
+            ));
+        }
+    } else {
+        let temp = dir.join(format!(".{name}.tmp{}", std::process::id()));
+        let copied = (|| -> std::io::Result<()> {
+            let mut from = std::fs::File::open(src)?;
+            let mut to = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&temp)?;
+            std::io::copy(&mut from, &mut to)?;
+            to.sync_all()?;
+            std::fs::hard_link(&temp, &dest)
+        })();
+        let _ = std::fs::remove_file(&temp);
+        copied.map_err(|e| format!("cannot copy {} to {}: {e}", src.display(), dest.display()))?;
+    }
+    append_to_file(&log, tag, &text, secs)
+}
+
 /// The repository root, from the current directory.
 fn repo_top() -> Result<PathBuf, String> {
     let out = git_command(
@@ -353,7 +457,10 @@ fn run_append(args: &Append) -> Result<(), String> {
         .as_secs();
     let secs = i64::try_from(secs).map_err(|e| format!("the clock is out of range: {e}"))?;
     let log = folder.join("log.md");
-    append_to_file(&log, &args.tag, &args.text, secs)?;
+    match &args.attach {
+        Some(file) => attach_and_append(&folder, &args.tag, &args.text, Path::new(file), secs)?,
+        None => append_to_file(&log, &args.tag, &args.text, secs)?,
+    }
     println!(
         "logged to {}",
         log.strip_prefix(&top).unwrap_or(&log).display()
@@ -788,18 +895,23 @@ mod tests {
             Append {
                 tag: "done".into(),
                 text: "text".into(),
-                chunk: None
+                chunk: None,
+                attach: None
             }
         );
         let with_chunk = Append {
             tag: "lesson?".into(),
             text: "a b".into(),
             chunk: Some("027".into()),
+            attach: None,
         };
         assert_eq!(ok(&["lesson?", "a b", "--chunk", "027"]), with_chunk);
         assert_eq!(ok(&["--chunk", "027", "lesson?", "a b"]), with_chunk);
         // A text that starts with a single dash is text, not a flag.
         assert_eq!(ok(&["done", "- x"]).text, "- x");
+        let attached = ok(&["done", "t", "--attach", "out.txt", "--chunk", "027"]);
+        assert_eq!(attached.attach.as_deref(), Some("out.txt"));
+        assert_eq!(attached.chunk.as_deref(), Some("027"));
     }
 
     #[test]
@@ -809,7 +921,8 @@ mod tests {
             &["done"],
             &["done", "a", "b"],
             &["done", "a", "--bogus"],
-            &["done", "a", "--attach", "f"],
+            &["done", "a", "--attach"],
+            &["done", "a", "--attach", "f", "--attach", "g"],
             &["done", "a", "--chunk"],
             &["done", "a", "--chunk", "27"],
             &["done", "a", "--chunk", "0270"],
@@ -970,5 +1083,215 @@ mod tests {
             std::fs::read_to_string(&path).expect("read"),
             "no heading\n"
         );
+    }
+
+    // ---- --attach (027-R4) ----
+
+    /// A chunk folder with a log, and a sibling directory holding source files.
+    fn chunk_with_log(name: &str) -> (PathBuf, PathBuf) {
+        let root = scratch(name);
+        let folder = root.join("chunk");
+        std::fs::create_dir_all(&folder).expect("mkdir");
+        std::fs::write(folder.join("log.md"), LOG).expect("log");
+        let src = root.join("src");
+        std::fs::create_dir_all(&src).expect("mkdir");
+        (folder, src)
+    }
+
+    /// Everything under `dir`, as relative paths with their kind, to compare before and after.
+    fn tree(dir: &Path) -> Vec<String> {
+        fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).expect("read_dir") {
+                let path = entry.expect("entry").path();
+                let rel = path
+                    .strip_prefix(base)
+                    .expect("prefix")
+                    .display()
+                    .to_string();
+                out.push(rel);
+                if path.is_dir() && !path.is_symlink() {
+                    walk(base, &path, out);
+                }
+            }
+        }
+        let mut out = Vec::new();
+        walk(dir, dir, &mut out);
+        out.sort();
+        out
+    }
+
+    #[test]
+    fn attach_copies_the_file_and_logs_a_pointer() {
+        let (folder, src) = chunk_with_log("attach-ok");
+        let file = src.join("out-1.txt");
+        std::fs::write(&file, "raw output\n").expect("write");
+        attach_and_append(&folder, "done", "ran it", &file, 1_797_629_520).expect("attach");
+        assert_eq!(
+            std::fs::read_to_string(folder.join("attachments/out-1.txt")).expect("copy"),
+            "raw output\n"
+        );
+        let text = std::fs::read_to_string(folder.join("log.md")).expect("log");
+        assert_eq!(
+            text,
+            LOG.replace(
+                "first\n\n## Metrics",
+                "first\n- 2026-12-18T21:32Z done ran it (see attachments/out-1.txt)\n\n## Metrics"
+            )
+        );
+        // No temporary file is left behind.
+        assert_eq!(tree(&folder.join("attachments")), ["out-1.txt"]);
+    }
+
+    #[test]
+    fn attach_of_a_file_already_in_attachments_only_logs_the_pointer() {
+        let (folder, _) = chunk_with_log("attach-in-place");
+        std::fs::create_dir_all(folder.join("attachments")).expect("mkdir");
+        let file = folder.join("attachments/already.txt");
+        std::fs::write(&file, "kept\n").expect("write");
+        attach_and_append(&folder, "done", "see", &file, 0).expect("attach");
+        assert_eq!(std::fs::read_to_string(&file).expect("read"), "kept\n");
+        assert_eq!(tree(&folder.join("attachments")), ["already.txt"]);
+        let text = std::fs::read_to_string(folder.join("log.md")).expect("log");
+        assert!(
+            text.contains("done see (see attachments/already.txt)"),
+            "{text}"
+        );
+        // The same file named through a `..` segment is the same file.
+        let indirect = folder.join("attachments/../attachments/already.txt");
+        attach_and_append(&folder, "done", "again", &indirect, 0).expect("attach");
+        assert_eq!(tree(&folder.join("attachments")), ["already.txt"]);
+    }
+
+    #[test]
+    fn attach_resolves_a_relative_path_against_the_working_directory() {
+        // A relative path is passed through to the filesystem unchanged; an absent one errors.
+        let (folder, _) = chunk_with_log("attach-relative");
+        let err = attach_and_append(&folder, "done", "x", Path::new("no/such/file.txt"), 0)
+            .expect_err("absent");
+        assert!(err.contains("no/such/file.txt"), "{err}");
+    }
+
+    /// Runs `attach_and_append` on `src` and asserts that it fails with `needle` in the message
+    /// and leaves the whole chunk folder unchanged.
+    fn attach_rejected(folder: &Path, src: &Path, needle: &str) {
+        let before = tree(folder);
+        let log = std::fs::read_to_string(folder.join("log.md")).expect("log");
+        let err = attach_and_append(folder, "done", "x", src, 0).expect_err("must be rejected");
+        assert!(err.contains(needle), "{err}");
+        assert_eq!(tree(folder), before, "nothing may be written");
+        assert_eq!(
+            std::fs::read_to_string(folder.join("log.md")).expect("log"),
+            log
+        );
+    }
+
+    #[test]
+    fn attach_rejects_a_symlink() {
+        let (folder, src) = chunk_with_log("attach-symlink");
+        let target = src.join("real.txt");
+        std::fs::write(&target, "x").expect("write");
+        let link = src.join("link.txt");
+        std::os::unix::fs::symlink(&target, &link).expect("symlink");
+        attach_rejected(&folder, &link, "symlink");
+    }
+
+    #[test]
+    fn attach_rejects_a_directory_and_a_missing_file() {
+        let (folder, src) = chunk_with_log("attach-dir");
+        let dir = src.join("adir");
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        attach_rejected(&folder, &dir, "regular file");
+        attach_rejected(&folder, &src.join("absent.txt"), "absent.txt");
+    }
+
+    #[test]
+    fn attach_rejects_a_name_outside_the_allowed_characters() {
+        let (folder, src) = chunk_with_log("attach-name");
+        for name in ["a b.txt", "a;b.txt", "é.txt", "a$b", "a\"b", ".."] {
+            let file = src.join(name);
+            if std::fs::write(&file, "x").is_err() {
+                continue;
+            }
+            attach_rejected(&folder, &file, "name");
+        }
+        // The names the rule allows pass the name check on their own.
+        for name in ["a.txt", "A-b_c.1", "x"] {
+            assert_eq!(attach_name(Path::new(name)), Ok(name.to_string()));
+        }
+        for name in ["", ".", "..", "a b", "a\u{0}b"] {
+            assert!(attach_name(Path::new(name)).is_err(), "{name:?}");
+        }
+    }
+
+    #[test]
+    fn attach_rejects_an_existing_destination_that_is_another_file() {
+        let (folder, src) = chunk_with_log("attach-exists");
+        std::fs::create_dir_all(folder.join("attachments")).expect("mkdir");
+        std::fs::write(folder.join("attachments/out.txt"), "old").expect("write");
+        let file = src.join("out.txt");
+        std::fs::write(&file, "new").expect("write");
+        attach_rejected(&folder, &file, "exists");
+        assert_eq!(
+            std::fs::read_to_string(folder.join("attachments/out.txt")).expect("read"),
+            "old"
+        );
+    }
+
+    #[test]
+    fn attach_rejects_a_dangling_symlink_as_the_destination() {
+        let (folder, src) = chunk_with_log("attach-dest-link");
+        std::fs::create_dir_all(folder.join("attachments")).expect("mkdir");
+        std::os::unix::fs::symlink(src.join("nowhere"), folder.join("attachments/out.txt"))
+            .expect("symlink");
+        let file = src.join("out.txt");
+        std::fs::write(&file, "new").expect("write");
+        attach_rejected(&folder, &file, "exists");
+    }
+
+    #[test]
+    fn attach_rejects_an_attachments_folder_that_is_a_symlink() {
+        let (folder, src) = chunk_with_log("attach-dir-link");
+        let elsewhere = src.join("elsewhere");
+        std::fs::create_dir_all(&elsewhere).expect("mkdir");
+        std::os::unix::fs::symlink(&elsewhere, folder.join("attachments")).expect("symlink");
+        let file = src.join("out.txt");
+        std::fs::write(&file, "new").expect("write");
+        attach_rejected(&folder, &file, "attachments");
+        assert_eq!(tree(&elsewhere), Vec::<String>::new());
+    }
+
+    #[test]
+    fn attach_applies_the_line_limit_to_the_entry_with_its_pointer() {
+        let (folder, src) = chunk_with_log("attach-limit");
+        let file = src.join("o.txt");
+        std::fs::write(&file, "x").expect("write");
+        let pointer = " (see attachments/o.txt)";
+        let fits = "a".repeat(MAX_TEXT - pointer.len());
+        attach_and_append(&folder, "done", &fits, &file, 0).expect("exactly at the limit");
+        let (folder, src) = chunk_with_log("attach-limit-over");
+        let file = src.join("o.txt");
+        std::fs::write(&file, "x").expect("write");
+        let over = "a".repeat(MAX_TEXT - pointer.len() + 1);
+        let before = tree(&folder);
+        let err = attach_and_append(&folder, "done", &over, &file, 0).expect_err("over");
+        assert!(err.contains("1001 bytes"), "{err}");
+        assert_eq!(
+            tree(&folder),
+            before,
+            "no copy for an entry that cannot be written"
+        );
+    }
+
+    #[test]
+    fn attach_with_a_bad_tag_or_a_log_without_a_heading_writes_nothing() {
+        let (folder, src) = chunk_with_log("attach-bad-entry");
+        let file = src.join("o.txt");
+        std::fs::write(&file, "x").expect("write");
+        let before = tree(&folder);
+        assert!(attach_and_append(&folder, "bogus", "t", &file, 0).is_err());
+        assert!(attach_and_append(&folder, "done", "a\nb", &file, 0).is_err());
+        assert_eq!(tree(&folder), before);
+        std::fs::write(folder.join("log.md"), "no heading\n").expect("write");
+        attach_rejected(&folder, &file, "## Metrics");
     }
 }

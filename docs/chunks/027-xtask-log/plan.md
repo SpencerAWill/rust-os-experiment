@@ -31,7 +31,7 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 ### Step 3: --attach (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/log.rs`
 - **Test first:** tests in a temporary chunk folder: copies a regular file to `attachments/<name>` and logs ` (see attachments/<name>)`; rejects a symlink, a directory, a name outside `[A-Za-z0-9._-]`, an existing destination; a file already at `attachments/<name>` is referenced, not copied; nothing is written (no entry, no copy) on any rejection; the line limit applies to the entry with its pointer.
 - **Change:** `--attach <file>`, resolved against the working directory; copy first to a temporary name in `attachments/`, then rename, then append, so a failed append leaves no half entry (a copied file without an entry is acceptable).
@@ -103,3 +103,4 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 ## 5. Deviations
 
 - Steps 1 to 4 verify with `cargo xtask test log`, which is not valid (`test` takes only `--release` and `--include-ignored`). Use `cargo nextest run -p xtask --no-fail-fast log` (and `metrics` in step 4) plus `cargo xtask test`.
+- Step 3: the attachment name is the last component of the `--attach` path (so `out/x.txt` works); a name like `a/b` is not a rejection case. "Already at `attachments/<name>`" means the source canonicalizes to the destination.

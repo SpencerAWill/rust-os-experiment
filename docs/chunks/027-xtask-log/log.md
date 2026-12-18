@@ -25,6 +25,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18 lesson? every integration-test file under xtask/tests/ is a crate root and needs `#![forbid(unsafe_code)]` or `check_unsafe_passes_the_real_tree` fails.
 - 2026-12-18T16:11Z done step 2 done: log show (Show/Append arg split, entry_tag, show) with tests; unit tests plus a run over every real log.md pass
 - 2026-12-18T16:11Z lesson? xtask/src/main.rs usage string still lists only the append form of log; step 1/2 left it since the step names log.rs only
+- 2026-12-18T16:13Z done Step 3 --attach done: attach_and_append copies via temp + hard_link (no overwrite), prechecks entry, heading, symlinks; 11 tests
+- 2026-12-18T16:13Z surprise Step 3 test list had 'a/b' as a bad name but attach_name takes the last path component (out/x.txt must work); dropped it
 
 ## Metrics
 
