@@ -105,14 +105,19 @@ fn infer_stage(facts: &Facts) -> String {
     }
 }
 
-/// Whether `c` is a format character that hides or reorders text: soft hyphen, bidi marks,
-/// zero-width characters, interlinear annotation marks and tag characters. The one set that
-/// `escape` and the argument display of `select` both use (xtask-10).
+/// Whether `c` is in the listed set of invisible format characters: soft hyphen, bidi marks,
+/// zero-width characters, interlinear annotation marks, tag characters, the Arabic and Syriac
+/// prepended marks, Kaithi and Egyptian format controls, shorthand format controls and
+/// musical symbol format controls. It is a list of known ranges, not every Unicode `Cf`
+/// character. The one set that `escape` and the argument display of `select` both use
+/// (xtask-10).
 pub(crate) fn is_format_char(c: char) -> bool {
     matches!(c,
-        '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}'
-        | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{fff9}'..='\u{fffb}'
-        | '\u{e0000}'..='\u{e007f}')
+        '\u{ad}' | '\u{600}'..='\u{605}' | '\u{61c}' | '\u{6dd}' | '\u{70f}'
+        | '\u{890}'..='\u{891}' | '\u{8e2}' | '\u{180e}' | '\u{200b}'..='\u{200f}'
+        | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}'
+        | '\u{fff9}'..='\u{fffb}' | '\u{110bd}' | '\u{110cd}' | '\u{13430}'..='\u{1343f}'
+        | '\u{1bca0}'..='\u{1bca3}' | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e007f}')
 }
 
 /// `text` with control and format characters (bidi marks, zero-width characters) written as
@@ -1034,6 +1039,31 @@ mod tests {
         assert_eq!(escape("a\u{e0041}b"), "a\\u{e0041}b");
         assert_eq!(escape("\u{fff9}\u{fffb}"), "\\u{fff9}\\u{fffb}");
         assert_eq!(escape("plain \"q\" \\"), "plain \"q\" \\");
+    }
+
+    #[test]
+    fn escape_covers_the_prepended_and_script_format_characters() {
+        for c in [
+            '\u{600}',
+            '\u{605}',
+            '\u{6dd}',
+            '\u{70f}',
+            '\u{890}',
+            '\u{891}',
+            '\u{8e2}',
+            '\u{110bd}',
+            '\u{110cd}',
+            '\u{13430}',
+            '\u{1343f}',
+            '\u{1bca0}',
+            '\u{1bca3}',
+            '\u{1d173}',
+            '\u{1d17a}',
+        ] {
+            assert!(is_format_char(c), "{:x}", c as u32);
+            assert_eq!(escape(&c.to_string()), format!("\\u{{{:04x}}}", c as u32));
+        }
+        assert!(!is_format_char('\u{606}') && !is_format_char('\u{1d17b}'));
     }
 
     #[test]

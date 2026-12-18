@@ -3,14 +3,14 @@
 //! It prints Markdown to standard output and writes nothing. Reviews come only from `review`
 //! entries of the chunk's `log.md`, Lessons only from `Lesson-outcome:` trailers of the commits
 //! of `main..HEAD`, reduced to an ID or file and an outcome word (tooling-8). Everything read is
-//! data: control and bidi characters are escaped, and no `@` mention or closing keyword is
+//! data: anything outside a small allowlist is escaped, and no `@` mention or closing keyword is
 //! produced. It never calls `gh`.
 
 use std::fmt::Write as _;
 use std::path::Path;
 
 use crate::chunk_status::{
-    escape, git, header_line, is_chunk_number, issue_and_tier, read_optional, review_lines,
+    git, header_line, is_chunk_number, issue_and_tier, read_optional, review_lines,
 };
 use crate::log::{find_chunk_folder, reject_symlink, repo_top};
 
@@ -38,15 +38,22 @@ pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
     }
 }
 
-/// `text` escaped, with `@`, `#`, `<`, `!`, `[`, `]` and `:` written as `\u{...}` too, so that
-/// GitHub finds no mention, closing keyword, HTML comment, image, link or URL in it.
+/// `text` as an allowlist: ASCII letters and digits, space and `-_.,;/()'"` are kept and every
+/// other character is written as `\u{...}`. GitHub then finds no mention, closing keyword,
+/// HTML comment, entity, image, Markdown link or `scheme:` URL in it. A bare `www.` autolink
+/// can still form, since `.` and `/` are kept.
 fn defang(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    for c in escape(text).chars() {
-        if matches!(c, '@' | '#' | '<' | '!' | '[' | ']' | ':') {
-            let _ = write!(out, "\\u{{{:04x}}}", c as u32);
-        } else {
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric()
+            || matches!(
+                c,
+                ' ' | '-' | '_' | '.' | ',' | ';' | '/' | '(' | ')' | '\'' | '"'
+            )
+        {
             out.push(c);
+        } else {
+            let _ = write!(out, "\\u{{{:04x}}}", c as u32);
         }
     }
     out
@@ -219,6 +226,17 @@ mod tests {
         let log = "- 2026-12-18 done review review-code 0/0/0: ping @someone, Closes #5\n";
         let out = reviews(log).join("\n");
         assert!(!out.contains('@') && !out.contains('#'), "{out}");
+    }
+
+    #[test]
+    fn defang_is_an_allowlist_so_entities_and_markup_are_escaped() {
+        let out = defang("see &commat;someuser, closes &num;5 `x` *y* \\ |");
+        assert_eq!(
+            out,
+            "see \\u{0026}commat;someuser, closes \\u{0026}num;5 \\u{0060}x\\u{0060} \\u{002a}y\\u{002a} \\u{005c} \\u{007c}"
+        );
+        assert_eq!(defang("a-b_c.d,e;f/g(h)'i\" j"), "a-b_c.d,e;f/g(h)'i\" j");
+        assert!(!defang("&commat;").contains('&'));
     }
 
     #[test]
