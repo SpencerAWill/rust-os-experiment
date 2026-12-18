@@ -34,6 +34,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T16:19Z done step 7 test first: every log.md mention in .claude/agents, skills SKILL.md files and chunk stages, before the edits (see attachments/step7-grep-before.txt)
 - 2026-12-18T16:21Z decision step 7 remaining log.md mentions (after-grep attached), none an instruction to read or edit the file: reviewer files (do not read it before forming a view), template copy at claim, commit-the-log and status-description lines, chore no-log notes, tier and resume state descriptions, and the stage 1 heading fill-in (by hand once, stated) (see attachments/step7-grep-after.txt)
 - 2026-12-18T16:21Z done step 8: before the appends, show --tag decision --tail 3 mixed date-only and timed entries; a 1001-byte append was rejected with the --attach hint; full log unit-test run attached (see attachments/log-tests-run.txt)
+- 2026-12-18T17:06Z done simplify pass (builder) changed one thing: git env-var list fetched once in log_concurrent.rs, not per child; 672 xtask tests pass
+- 2026-12-18T17:06Z decision simplify: duplicated flag parsing in log.rs stays, a merge would change error text
 
 ## Metrics
 

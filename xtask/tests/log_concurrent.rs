@@ -36,6 +36,10 @@ fn eight_processes_append_eight_entries() {
     let init = git(&dir, &["init", "-q"]).status().expect("git init");
     assert!(init.success());
 
+    let list = git(&dir, &["rev-parse", "--local-env-vars"])
+        .output()
+        .expect("git");
+    let vars = String::from_utf8_lossy(&list.stdout).into_owned();
     let children: Vec<_> = (0..8)
         .map(|n| {
             let mut cmd = Command::new(env!("CARGO_BIN_EXE_xtask"));
@@ -49,10 +53,7 @@ fn eight_processes_append_eight_entries() {
                 ])
                 .stdout(Stdio::null())
                 .stderr(Stdio::piped());
-            let list = git(&dir, &["rev-parse", "--local-env-vars"])
-                .output()
-                .expect("git");
-            for var in String::from_utf8_lossy(&list.stdout).lines() {
+            for var in vars.lines() {
                 cmd.env_remove(var);
             }
             cmd.spawn().expect("spawn xtask log")
