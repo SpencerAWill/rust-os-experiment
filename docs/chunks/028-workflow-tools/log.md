@@ -1,6 +1,6 @@
 # <NNN> log: <title>
 
-- **Status:** Living (2026-12-18)
+- **Status:** Historical: PR #168 (2026-12-18)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>

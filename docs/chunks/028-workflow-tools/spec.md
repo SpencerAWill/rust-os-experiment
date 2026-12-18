@@ -1,6 +1,6 @@
 # 028: Workflow tools: chunk status, close-out, pr-body and a quiet CI wait
 
-- **Status:** Accepted (2026-12-18)
+- **Status:** Implemented (PR #168, 2026-12-18)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #161, the chunk issue (required; the pull request closes it)
 - **Estimated size:** about 900 changed lines, excluding tests, lockfiles and generated files
@@ -101,12 +101,12 @@ For the CI wait, stage 7 step 5 runs `gh pr checks <n> --required --watch` as a 
 
 ## 9. Done when
 
-- [ ] The four commands exist with tests and `xtask/README.md` rows.
-- [ ] Stages 5 to 7, `resume`, the workflow and the log template use them.
-- [ ] The CI wait recipe is in stage 7 and was run once.
-- [ ] Each command was run against chunk 027.
-- [ ] `light-tier` and `chore-lane-m02` replay with G16 closed.
-- [ ] `cargo xtask ci` passes.
+- [x] The four commands exist with tests and `xtask/README.md` rows. (758 tests in `cargo xtask ci`; rows in `xtask/README.md`.)
+- [x] Stages 5 to 7, `resume`, the workflow and the log template use them. (`skill-edits*.patch` applied; `docs/workflow.md` Resuming bullet.)
+- [ ] The CI wait recipe is in stage 7 and was run once. (Pending: it runs on PR #168 after the go-ahead; its size and exit are logged in the follow-up commit.)
+- [x] Each command was run against chunk 027. (Outputs in `attachments/r9-*.txt`, `r9b-prbody028.txt`; `log review` and `close-out` on a scratch copy of 027, `r9c-scratch.txt`.)
+- [x] `light-tier` and `chore-lane-m02` replay with G16 closed. (Round 2 replays at 9973892: G1 to G16 closed; new gaps G17 closed by 12c46a8, G20 open with #166.)
+- [x] `cargo xtask ci` passes. (Exit 0 on 802399c plus the log commit that followed; docs and log only after it.)
 
 ## 10. Open questions
 

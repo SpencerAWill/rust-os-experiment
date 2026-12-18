@@ -1,6 +1,6 @@
 # 028 plan: Workflow tools: chunk status, close-out, pr-body and a quiet CI wait
 
-- **Status:** Accepted (2026-12-18)
+- **Status:** Historical: executed in PR #168 (2026-12-18); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
