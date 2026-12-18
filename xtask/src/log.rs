@@ -307,14 +307,16 @@ pub(crate) fn append_entry(log: &str, line: &str) -> Result<String, String> {
     let (at, crlf) = heading.ok_or("the log has no `## Metrics` heading; nothing written")?;
     let eol = if crlf { "\r\n" } else { "\n" };
     let before = &log[..at];
-    // Only line breaks are trimmed: the last entry keeps its trailing spaces.
-    let trimmed = before.trim_end_matches(['\r', '\n']);
-    let (body, gap) = (trimmed, &before[trimmed.len()..]);
-    let gap = if gap.matches('\n').count() >= 2 {
-        gap.to_string()
-    } else {
-        format!("{eol}{eol}")
+    // Trailing whitespace-only lines go; the last entry keeps its own trailing spaces.
+    let trimmed = match before.trim_end().len() {
+        0 => "",
+        end => {
+            let line_end = before[end..].find('\n').map_or(before.len(), |i| end + i);
+            before[..line_end].trim_end_matches(['\r', '\n'])
+        }
     };
+    let (body, gap) = (trimmed, &before[trimmed.len()..]);
+    let gap = eol.repeat(gap.matches('\n').count().max(2));
     let lead = if body.is_empty() { "" } else { eol };
     Ok(format!("{body}{lead}{line}{gap}{}", &log[at..]))
 }
@@ -339,7 +341,7 @@ pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<Path
                 .map_err(|e| format!("cannot read {}: {e}", entry.path().display()))?;
             if kind.is_symlink() {
                 return Err(format!(
-                    "{} is a symlink; a chunk folder must be a plain directory, nothing written",
+                    "{} is a symlink; a chunk folder must be a plain directory",
                     entry.path().display()
                 ));
             }
@@ -375,7 +377,7 @@ pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<Path
         .to_string();
     if branch.starts_with("chore/") {
         return Err(format!(
-            "branch `{branch}` is a chore branch, which has no chunk folder; use --chunk <NNN> to name one"
+            "branch `{branch}` is a chore branch: a chore has no log.md; put its log lines in the report or the pull request"
         ));
     }
     let added = git(&[
@@ -412,7 +414,7 @@ pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<Path
 fn reject_symlink(path: &Path) -> Result<(), String> {
     match std::fs::symlink_metadata(path) {
         Ok(m) if m.file_type().is_symlink() => Err(format!(
-            "{} is a symlink; refusing to write through it, nothing written",
+            "{} is a symlink; a log.md must be a plain file",
             path.display()
         )),
         _ => Ok(()),
@@ -660,10 +662,16 @@ fn run_status(args: &StatusArgs) -> Result<(), String> {
     run_edit(args.chunk.as_deref(), |log| set_status(log, &args.text))
 }
 
+/// Reads the chunk's `log.md` for `log show`, refusing a symlink.
+fn read_log(folder: &Path) -> Result<String, String> {
+    let log = folder.join("log.md");
+    reject_symlink(&log)?;
+    read_locked(&log)
+}
+
 fn run_show(args: &Show) -> Result<(), String> {
     let top = repo_top()?;
-    let log = find_chunk_folder(&top, args.chunk.as_deref())?.join("log.md");
-    let text = read_locked(&log)?;
+    let text = read_log(&find_chunk_folder(&top, args.chunk.as_deref())?)?;
     for line in show(&text, &args.tags, args.tail, args.full) {
         println!("{line}");
     }
@@ -1167,6 +1175,8 @@ mod tests {
 
     #[test]
     fn append_leaves_trailing_spaces_on_the_old_line() {
+        let out = append_entry("- a\n \n## Metrics\n", "- b").expect("append");
+        assert_eq!(out, "- a\n- b\n\n## Metrics\n");
         let out = append_entry("- a  \n\n## Metrics\n", "- b").expect("append");
         assert_eq!(out, "- a  \n- b\n\n## Metrics\n");
         let out = append_entry("- a \r\n\r\n## Metrics\r\n", "- b").expect("append");
@@ -1571,6 +1581,8 @@ mod tests {
         add_file(&dir, "docs/chunks/027-new/spec.md", "new\n");
         let err = find_chunk_folder(&dir, None).expect_err("chore");
         assert!(err.contains("chore"), "{err}");
+        assert!(err.contains("no log.md"), "{err}");
+        assert!(!err.contains("--chunk"), "{err}");
     }
 
     #[test]
@@ -1744,6 +1756,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn attach_rejects_a_symlink() {
         let (folder, src) = chunk_with_log("attach-symlink");
         let target = src.join("real.txt");
@@ -1796,6 +1809,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn attach_rejects_a_dangling_symlink_as_the_destination() {
         let (folder, src) = chunk_with_log("attach-dest-link");
         std::fs::create_dir_all(folder.join("attachments")).expect("mkdir");
@@ -1807,6 +1821,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn attach_rejects_an_attachments_folder_that_is_a_symlink() {
         let (folder, src) = chunk_with_log("attach-dir-link");
         let elsewhere = src.join("elsewhere");
@@ -1858,6 +1873,7 @@ mod tests {
     const OUTSIDE: &str = "outside\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
 
     #[test]
+    #[cfg(unix)]
     fn a_symlinked_log_is_rejected_and_its_target_is_unchanged() {
         let (folder, src) = chunk_with_log("log-link");
         let target = src.join("other.md");
@@ -1876,6 +1892,20 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
+    fn show_rejects_a_symlinked_log() {
+        let (folder, src) = chunk_with_log("show-link");
+        let target = src.join("other.md");
+        std::fs::write(&target, OUTSIDE).expect("write");
+        std::fs::remove_file(folder.join("log.md")).expect("remove");
+        std::os::unix::fs::symlink(&target, folder.join("log.md")).expect("symlink");
+        let err = read_log(&folder).expect_err("show");
+        assert!(err.contains("symlink"), "{err}");
+        assert!(read_log(&chunk_with_log("show-plain").0).is_ok());
+    }
+
+    #[test]
+    #[cfg(unix)]
     fn a_symlinked_chunk_folder_is_rejected() {
         let root = scratch("folder-link");
         std::fs::create_dir_all(root.join("docs/chunks/001-real")).expect("mkdir");
