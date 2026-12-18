@@ -13,7 +13,7 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 ### Step 1: append, parse and the chunk folder (R1, R2, R3, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/log.rs` (new), `xtask/src/main.rs` (`mod log;`, `Command::Log`, parse arm, dispatch), `xtask/tests/log_concurrent.rs` (new)
 - **Test first:** unit tests on `append_entry(log: &str, line: &str) -> Result<String, String>` and `validate_entry(tag, text) -> Result<(), String>` (one test per rejection of R2: unknown tag, empty, 1001 bytes, newline, other control character, no `## Metrics` heading, and a `## Metrics` look-alike line such as chunk 024's line 65 that is not the heading; a tab and a trailing CR accepted); `format_stamp(secs: i64) -> String` for 1970-01-01T00:00Z, a leap day (2024-02-29) and 2026-12-18T21:32Z; `find_chunk_folder` on a temporary git repository built as xtask-11 and xtask-12 say (zero, one, several added specs, `chore/` branch, `--chunk <NNN>`); `parse` accepts the §4.2 forms and rejects unknown flags. The integration test spawns 8 `xtask log done` processes (`env!("CARGO_BIN_EXE_xtask")`, cwd a temporary repository, `--chunk 001`) and counts 8 entries. Each fails first because the module does not exist; watch the compile error, then the assertions.
 - **Change:** `log <tag> "<text>"` and `--chunk`; no `--attach` yet. The entry format, limits and error messages (over-length and multi-line say to use `--attach`) are spec §4.2. The root and folder are found as spec §4.1; git runs with the `GIT_*` names `git rev-parse --local-env-vars` prints cleared.
@@ -102,4 +102,4 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 ## 5. Deviations
 
-None.
+- Steps 1 to 4 verify with `cargo xtask test log`, which is not valid (`test` takes only `--release` and `--include-ignored`). Use `cargo nextest run -p xtask --no-fail-fast log` (and `metrics` in step 4) plus `cargo xtask test`.

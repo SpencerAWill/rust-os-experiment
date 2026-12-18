@@ -20,6 +20,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18 decision grill, main session's calls: lock `log.md` itself and write through the locked handle; `--full` for continuation lines; closed key set for `metrics`; `attachments/` folder; a file already in `attachments/` is referenced, not copied. Tier re-checked on the final paths: full.
 - 2026-12-18 decision spec approved by the maintainer; status Accepted.
 - 2026-12-18 done plan written: 8 steps (4 builder steps for xtask/src/log.rs, 4 main-session steps for typos, docs, prompts and a use-it check); no lesson IDs added to stage 1's list; R9 is the maintainer's settings edit before the merge.
+- 2026-12-18 done step 1 built: xtask/src/log.rs (parse, validate_entry, append_entry, format_stamp, find_chunk_folder, locked append), `log` wired in main.rs, xtask/tests/log_concurrent.rs (8 processes); 29 unit tests plus the process test pass, clippy and fmt clean.
+- 2026-12-18 surprise `cargo xtask test log` is not valid (`test` takes only --release/--include-ignored); the step's verify command ran as `cargo nextest run -p xtask --no-fail-fast log` and `cargo xtask test`.
+- 2026-12-18 lesson? every integration-test file under xtask/tests/ is a crate root and needs `#![forbid(unsafe_code)]` or `check_unsafe_passes_the_real_tree` fails.
 
 ## Metrics
 
