@@ -10,6 +10,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T20:44Z decision tier: full, condition 2 fails (xtask code and .claude/skills files)
 - 2026-12-18T20:46Z decision grill: maintainer chose a builder-written skill-edits.patch applied by the maintainer, one L chunk; cold read fixed G15 (already closed), seven agents, status gaps, pr-body fields
 - 2026-12-18T20:51Z decision spec approved by the maintainer (2026-12-18)
+- 2026-12-18T20:52Z decision plan committed: 8 steps, skill edits delivered as skill-edits.patch applied by the maintainer (step 7)
 
 ## Metrics
 
