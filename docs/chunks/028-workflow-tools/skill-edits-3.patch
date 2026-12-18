@@ -15,7 +15,7 @@ diff --git a/.claude/skills/chunk/trials/chore-lane-m02.md b/.claude/skills/chun
 index 5d94b54..83638da 100644
 --- a/.claude/skills/chunk/trials/chore-lane-m02.md
 +++ b/.claude/skills/chunk/trials/chore-lane-m02.md
-@@ -75,3 +75,4 @@ In variant B2, the definition drops the comment, and the diff is `AGENTS.md` alo
+@@ -75,3 +75,4 @@ In variant B2, the definition drops the comment, and the diff is `AGENTS.md` also
  - **G17.** Scenario E: resume (1) says to remind about `pulumi` whenever the merged pull request changed `infra/github/`, but gives no command to read its changed files, and diffing against `origin/main` after a squash merge can show nothing. Follow-up #152. *Found:* chunk 025, replay at 9c9f550 · *Closed:* open
  - **G18.** Scenarios B, C, D and G: on a `chore/*` branch the skill and role files still sent the session and builders to `cargo xtask log` ("Log which way you dispatched", "Log as it happens", stage 6's "Log the outcome with `cargo xtask log`", `builder.md`'s "add `--chunk <NNN>`"), but a chore has no `log.md`, so a session or builder could write another chunk's log or drop the line. *Found:* eb76b52 · Fixed: the chore paragraph covers `cargo xtask log` lines, the dispatch and "Log as it happens" lines say a chore has no log, `builder.md` says to put the lines in its report, and the command's chore-branch error says the same. *Closed:* 72d5190
  - **G19.** Regression of G12: commit 022b77b reworded stage 5 step 7 to "Log each review's one-line result ... (`cargo xtask log done`)", which a chore cannot follow. *Found:* eb76b52 · Fixed: the chore paragraph maps `cargo xtask log` lines to the pull request, as it did for `log.md`. *Closed:* 72d5190
