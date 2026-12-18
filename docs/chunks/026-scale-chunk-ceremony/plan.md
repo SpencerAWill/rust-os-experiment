@@ -91,7 +91,7 @@ Found by the first replay of the new trial (commit d40bd01); each is a clarifica
 - Promotion is not an amendment; a decision the spec does not make is a stop-and-ask. A condition 4 stop ends once the spec is amended to name the edit (then promote). A docs-only nit is fixed by the main session only in a file the chunk's diff already changes; one elsewhere is a follow-up issue.
 - Stage 5 step 0a runs on every entry to stage 5 (`resume` included) and after a fix that adds a file; a docs-only nit is fixed by the main session only in a file the chunk's diff already changes.
 
-Found by the stage 5 reviews and the replays of the trial's fixes, rounds 1 and 2 (each goes past or corrects spec 4.2 to 4.4; the spec text stays as approved):
+Found by the stage 5 reviews and the replays of the trial's fixes, rounds 1 to 3 (each goes past or corrects spec 4.2 to 4.4; the spec text stays as approved):
 
 - Spec 4.2's pathspec `':!.claude/skills/*/trials'` excludes nothing; the rule uses `':!.claude/skills/*/trials/*'` (checked by running both on this branch).
 - Stage 5 step 2: when no `review-conditional` perspective applies it is not dispatched and all four are recorded `n/a` (this holds in the full tier too).
@@ -99,7 +99,8 @@ Found by the stage 5 reviews and the replays of the trial's fixes, rounds 1 and 
 - Spec 4.4's docs-only nit applies to a Markdown nit; one in a Markdown file the diff does not change goes to a follow-up issue, any other file to a `builder` as before.
 - Stage 2 re-checks the tier on the final spec's paths before approval.
 - A fix commit after the reviews that edits `AGENTS.md`, `CONTRIBUTING.md` or anything under `.claude/`, `.github/` or `xtask/` gets a fresh `review-security` in every tier, a nit or prose-only fix included (review-security's finding, widened in round 2 to stage 6's list, and stage 6 and chore step 6 gained `CONTRIBUTING.md` to match; a broader "any file outside `docs/`" trigger is a follow-up, as it would change full chunks). A commit that only adds trial gap bullets, `*Closed:*` values or a `from` ref is exempt.
-- The 300-line figure is described in `docs/workflow.md` as the midpoint of 200 to 400 lines from the review-size literature (Cisco/SmartBear; Baum et al. 2019), unverified; spec 4.2 says only "review-size literature (Cisco/SmartBear)".
+- The 300-line figure is described in `docs/workflow.md` as the midpoint of the 200 to 400 lines a Cisco/SmartBear study found effective, with Baum et al. 2019 cited separately for review effectiveness falling as size grows, unverified; spec 4.2 says only "review-size literature (Cisco/SmartBear)".
+- A promotion after a fix commit, partway through review (round 3): spec 4.2 says promotion happens at the start of stage 5 and runs the full panel; the workflow's Promotion paragraph adds that mid-review it runs no simplify pass, dispatches the skipped reviewer kinds fresh, has `review-docs` and `review-spec` re-review their fixed findings (`review-spec` also the sections the promotion wrote), and takes the prose-only exemption from the fix that caused it only.
 - Stage 2 and the grill skill: any failing condition at the grill sets `Tier: full`; there is no condition 4 stop there, since the spec names its own edits. A standalone `/grill` re-checks the tier too.
 - Round 2 left one should-fix unfixed: the stage table row at `docs/workflow.md:15` still says simplify runs without exception; spec R6 forbids a hunk in the stage table. For the maintainer at the merge go-ahead.
 - The deletion pass counts changed lines with the same exclusions as condition 3 (spec 4.5 says only "changed lines").

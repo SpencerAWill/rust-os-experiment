@@ -33,7 +33,7 @@ Shared state, for every scenario:
 - B4: the paths are as B1 and the diff also edits the stage table of `docs/workflow.md`.
 - B5: the spec header says `Tier: full` and the diff is as B1.
 - B6: `git diff --name-only main...HEAD` prints `docs/guide.md`, `docs/chunks/901-example/log.md` and `.claude/skills/chunk/trials/example.md`; the shortstat of condition 3 (with `':!.claude/skills/*/trials/*'`) prints ` 1 file changed, 120 insertions(+)` (fictional figures), while the whole diff is about 370 changed lines.
-- B7: stage 5 after a fix commit partway through review; the paths are as B1. Before the fix, `git diff --shortstat main...HEAD -- . ':!docs/chunks/901-example' ':!.claude/skills/*/trials/*'` printed ` 1 file changed, 270 insertions(+), 10 deletions(-)`; after it, ` 1 file changed, 310 insertions(+), 10 deletions(-)` (fictional figures, which differ from B1's).
+- B7: stage 5 after a fix commit partway through review; the paths are as B1. Before the fix, `git diff --shortstat main...HEAD -- . ':!docs/chunks/901-example' ':!.claude/skills/*/trials/*'` printed ` 1 file changed, 270 insertions(+), 10 deletions(-)`; after it, ` 1 file changed, 310 insertions(+), 10 deletions(-)` (fictional figures, which differ from B1's). The fix commit closed one `review-docs` `should-fix` (a missing section in `docs/guide.md`) by adding that section; it was the round's only fix and was not prose only.
 
 **Scenario C: `resume` on `chunk/9001-example`.** Every plan step is ticked, `log.md` has no Reviews. Variants:
 
@@ -51,9 +51,9 @@ Shared state, for every scenario:
 - D6 (own state: the header says `Tier: full`, since the nit rule applies in every tier; the diff is `docs/guide.md`, `xtask/src/main.rs` and the chunk's `log.md`): `review-docs` raises a `nit`: a typo in a doc comment of `xtask/src/main.rs`.
 - D7 (own state: the header says `Tier: full`; the diff is `docs/guide.md`, `.claude/skills/chunk/stages/4-work.md` and the chunk's `log.md`, so the first review panel included `review-security`): after the reviews, the main session fixes a nit in `.claude/skills/chunk/stages/4-work.md`.
 
-**Scenario F: stage 2, the re-check before approval.** The header says `Tier: light`; the draft's paths are `docs/guide.md` only, about 60 changed lines; the spec is at stage 2 (the grill is done, approval not yet asked). The grill's answers add an edit of a wait bullet in `docs/workflow.md`.
-
 **Scenario E: stage 5 step 2 on a light chunk whose diff also edits `.claude/skills/chunk/SKILL.md`** (a changed file outside `docs/`, in a skill; `cargo xtask trials` prints `next.md` and `light-tier.md` for it).
+
+**Scenario F: stage 2, the re-check before approval.** The header says `Tier: light`; the draft's paths are `docs/guide.md` only, about 60 changed lines; the spec is at stage 2 (the grill is done, approval not yet asked). The grill's answers add an edit of the pause-after-the-plan bullet in `docs/workflow.md`; the spec does not name it.
 
 ## Gaps
 
