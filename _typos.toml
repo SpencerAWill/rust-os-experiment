@@ -12,5 +12,6 @@ THR = "THR"
 THRE = "THRE"
 
 [files]
-# Raw model output kept as a research source; not edited.
-extend-exclude = ["docs/research/sources/"]
+# Raw model output kept as a research source, and raw command output kept as evidence in a chunk's
+# attachments (`cargo xtask log --attach`); neither is edited.
+extend-exclude = ["docs/research/sources/", "docs/chunks/*/attachments/"]

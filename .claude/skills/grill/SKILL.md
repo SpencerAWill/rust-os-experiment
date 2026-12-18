@@ -14,7 +14,7 @@ Document: `$ARGUMENTS` (default: the `spec.md` of the chunk on the current branc
 
 ## 1. Cold read
 
-Dispatch `spec-reader` (`.claude/agents/spec-reader.md`) with only the document's path and the lesson IDs from the `lessons:` lines in its chunk's `log.md` (none if there are none). It returns the questions a builder would have to guess at, ranked.
+Dispatch `spec-reader` (`.claude/agents/spec-reader.md`) with only the document's path and the lesson IDs from the `lessons:` lines in its chunk's log (`cargo xtask log show --tag done` prints them; none if there are none). It returns the questions a builder would have to guess at, ranked.
 
 While it reads, if the document declares Rust API (signatures, trait shapes or usage examples), check that API yourself:
 
@@ -26,7 +26,7 @@ While it reads, if the document declares Rust API (signatures, trait shapes or u
 For each question, and anything you noticed yourself:
 
 - **Answered already** by the repository or the conversation: write the answer into the document.
-- **Minor**, a sensible builder could settle it without changing what gets built: settle it, write it in marked as yours ("*(main session's call)*"), and keep a list of these calls. One `log.md` line lists them.
+- **Minor**, a sensible builder could settle it without changing what gets built: settle it, write it in marked as yours ("*(main session's call)*"), and keep a list of these calls. One `decision` log line lists them.
 - **A fact** you can look up (in the code, the docs, or the web): look it up, or send a read-only agent. Facts are never asked.
 - **The maintainer's:** only they can answer it, and the answer changes what gets built. These are the questions of step 3.
 
@@ -42,7 +42,7 @@ Before the first question, commit the document and `log.md` with step 2's edits,
 
 ## 4. Record as it goes
 
-Before the next question, write every answer into the document (as decided, in its own section, not as a transcript) and add one `decision` line per answer, or one line per batch, to `log.md`. Commit the document and log. A killed session must lose nothing.
+Before the next question, write every answer into the document (as decided, in its own section, not as a transcript) and add one `decision` line per answer, or one line per batch, with `cargo xtask log decision "<text>"`. Commit the document and log. A killed session must lose nothing.
 
 ## 5. End
 

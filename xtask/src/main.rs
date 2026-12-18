@@ -15,6 +15,7 @@ mod doctor;
 mod guard_push;
 mod image;
 mod limine;
+mod log;
 mod metrics;
 mod qemu;
 mod refs;
@@ -64,6 +65,7 @@ enum Command {
         branch: Option<String>,
         logs: Option<String>,
     },
+    Log(log::Args),
     GuardPush,
     Build {
         arch: targets::Arch,
@@ -173,7 +175,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -214,6 +216,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
             fetch: has("--fetch"),
         }),
         "tokens" => parse_tokens(flags),
+        "log" => log::parse(flags).map(Command::Log),
         "guard-push" => only(&[]).map(|()| Command::GuardPush),
         "build" | "run" => {
             let (arch, panic) = image::parse_flags(name, flags)?;
@@ -438,6 +441,7 @@ fn execute(command: &Command) -> Result<(), String> {
             branch,
             logs,
         } => tokens::run(number, branch.as_deref(), logs.as_deref()),
+        Command::Log(args) => log::run(args),
         // `main` runs this one directly, since it exits with a code other than 1.
         Command::GuardPush => Err("guard-push is run by `main`".to_string()),
         Command::Build { arch } => image::build(*arch),
