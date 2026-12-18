@@ -40,6 +40,13 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T17:12Z done Review fixes in log.rs and log_concurrent.rs: symlink rejection (log.md, chunk folder), Hinnant citation, held-lock test (mutation: removing file.lock() fails it), trailing-space, token comments, shared lock on reads, create_dir race, status error text, scratch drop guard.
 - 2026-12-18T17:12Z lesson? A deterministic lock test needs a wait longer than child start-up: at 200 ms it still passed with file.lock() removed (the child had not run yet); 1000 ms fails as it should.
 - 2026-12-18T17:12Z done review round 1 fixes: symlink guard, Hinnant citation, held-lock test (mutation: fails without file.lock at a 1000 ms wait), trailing-whitespace and replace_tokens comment fixes, shared lock in show, create_dir race, status error text, scratch cleanup; 677 xtask tests pass
+- 2026-12-18T20:16Z done review round 2 (HEAD d3862e9): review-docs none; review-security 0 blocker/0 should-fix/3 nit; review-conditional 0/0/2 nit, lock test sound (fails without lock); review-code 0 blocker/2 should-fix/3 nit; replays chore-lane-m02, light-tier, next, review-replay, draft-spec, triage/inbox: no reopened gaps
+- 2026-12-18T20:16Z decision review round 2 triage: fix code A (chore error hint) and B (resume done query without --tail), nits C (blank gap lines), D (neutral symlink text, show rejects symlinked log.md), E (cfg(unix) on symlink tests); not fixed: O_NOFOLLOW check-then-open race and symlinked docs/chunks parent (need a local attacker or a visible committed symlink); new gap draft-spec G3 (old log without Metrics heading) goes to a follow-up with triage G6
+- 2026-12-18T20:16Z done review round 2 fixes bb4b30b and 1a3ebb: chore error names no --chunk, blank gap lines trimmed, log show rejects a symlinked log.md, symlink text generic, cfg(unix) on symlink tests, resume's done query has no --tail; 679 xtask tests pass; review-security on bb4b30b: 1 nit (message), fixed in 1a3ebbf
+- 2026-12-18T20:16Z lesson? A resume check that keys on log lines written at the end of a stage must not use --tail when a later stage logs an unbounded number of lines with the same tag.
+- 2026-12-18T20:16Z lesson? A shared validation helper's error message must make sense for every caller; grep the callers before rewording it.
+- 2026-12-18T20:16Z lesson? Check-then-open on a path is a race, and a last-component check misses symlinked parents; open with O_NOFOLLOW or check every part. Not fixed here: needs a local attacker.
+- 2026-12-18T20:19Z done stage 5 complete: full cargo xtask ci exit 0 at 1a3ebbf (first run failed only on an advisory-db network fetch in the testing spike's cargo deny; rerun passed); Metrics filled
 
 ## Metrics
 
@@ -47,28 +54,28 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 2
+security = 3
+docs = 2
+spec = 1
+conditional = 2
 sources = 0
-trial_replay = 0
+trial_replay = 2
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 5
+nit = 7
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 5
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 3
 
 [findings.spec]
 blocker = 0
@@ -77,8 +84,8 @@ nit = 0
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 7
 
 [findings.sources]
 blocker = 0
@@ -86,15 +93,15 @@ should_fix = 0
 nit = 0
 
 [findings.trial_replay]
-blocker = 0
-should_fix = 0
+blocker = 1
+should_fix = 4
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 4
+ids = ["docs-1", "xtask-6"]
 
 [simplify]
-files = 0
-lines = 0
+files = 1
+lines = 9
 ```
