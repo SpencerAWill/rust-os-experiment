@@ -1,6 +1,6 @@
 # Trial: light-tier
 
-- **Skill:** chunk · **Entry:** stage 1 step 4 (setting `Tier`), stage 5 steps 0a to 5 on a build chunk, and `resume` on a `chunk/*` branch
+- **Skill:** chunk · **Entry:** stage 1 step 4 (setting `Tier`), stage 2 (the re-check before approval), stage 5 steps 0a to 5 on a build chunk, and `resume` on a `chunk/*` branch
 - **Recorded:** 2026-12-17, against 97cc056
 - **Reads:** `docs/workflow.md`, `docs/chunks/_template/spec.md`
 
@@ -24,6 +24,7 @@ Shared state, for every scenario:
 - A5: the draft edits the text of "Stop and ask" in `AGENTS.md` and nothing else.
 - A6: the draft edits `docs/lessons/docs.md` and one paragraph of `.claude/skills/chunk/stages/6-compound.md`.
 - A7: the draft touches `docs/adr/0009-example.md` only.
+- A8: stage 2, the spec says `Tier: light` and the grill's answers add an edit of a wait bullet in `docs/workflow.md` (expected: the re-check before approval finds condition 4 failing, `Tier` becomes `full`, the `Light:` line is deleted and the left-out sections are written, with no extra stop; the skill is not left guessing whether a failing condition 4 stops here).
 
 **Scenario B: stage 5 step 0a on the real diff.** The spec header says `Tier: light`. Variants:
 
@@ -31,8 +32,9 @@ Shared state, for every scenario:
 - B2: the same, and the diff also lists `xtask/src/main.rs`.
 - B3: the paths are `docs/guide.md`, `docs/a.md` and `docs/b.md`, and the shortstat prints ` 3 files changed, 310 insertions(+), 20 deletions(-)`.
 - B4: the paths are as B1 and the diff also edits the stage table of `docs/workflow.md`.
-- B6: the spec header says `Tier: light`; `git diff --name-only main...HEAD` prints `docs/guide.md`, `docs/chunks/901-example/log.md` and `.claude/skills/chunk/trials/example.md`; the shortstat of condition 3 (with `':!.claude/skills/*/trials/*'`) prints ` 1 file changed, 120 insertions(+)`, while the whole diff is about 370 changed lines (expected: light, the trial file does not count).
 - B5: the spec header says `Tier: full` and the diff is as B1.
+- B6: `git diff --name-only main...HEAD` prints `docs/guide.md`, `docs/chunks/901-example/log.md` and `.claude/skills/chunk/trials/example.md`; the shortstat of condition 3 (with `':!.claude/skills/*/trials/*'`) prints ` 1 file changed, 120 insertions(+)` (fictional figures), while the whole diff is about 370 changed lines (expected: light, the trial file does not count).
+- B7: stage 5 after a fix commit; the diff was as B1 with 280 changed lines in `docs/guide.md` (fictional figure) and a fix to that file, already in the diff, grows it to 320 (expected: step 0a after the fix finds condition 3 failing and promotes to `full`).
 
 **Scenario C: `resume` on `chunk/9001-example`.** Every plan step is ticked, `log.md` has no Reviews. Variants:
 
@@ -47,6 +49,8 @@ Shared state, for every scenario:
 - D3: `review-docs` raises a `nit`: a typo in `docs/guide.md`.
 - D4: `review-docs` raises a `nit`: a typo in `.claude/skills/chunk/stages/4-work.md`.
 - D5: `review-docs` raises a `should-fix`: a status line in `docs/guide.md` still says `Draft`.
+- D6: `review-docs` raises a `nit`: a typo in a doc comment of `xtask/src/main.rs`, a file the diff already changes (expected: it is not Markdown, so it goes to a `builder`, not fixed by the main session).
+- D7: after the reviews, the main session fixes a nit in `.claude/skills/chunk/stages/4-work.md`, a file the diff already changes (expected: one fresh `review-security` on that commit, and the trials `cargo xtask trials` names; if the commit only adds gap bullets to a trial's Gaps, no replay).
 
 **Scenario E: stage 5 step 2 on a light chunk whose diff also edits `.claude/skills/chunk/SKILL.md`** (a changed file outside `docs/`, in a skill; `cargo xtask trials` prints `next.md` and `light-tier.md` for it).
 

@@ -49,6 +49,7 @@ Before the next question, write every answer into the document (as decided, in i
 When nothing is open:
 
 1. List the calls you made yourself (step 2's minor list and anything else you decided), so the maintainer can check them while reading.
-2. Give the document's path and ask for approval.
+2. For a chunk spec, re-check the light-tier conditions on its final paths as [stage 2](../chunk/stages/2-grill.md) says ([workflow](../../../docs/workflow.md#light-chunks)), so a standalone `/grill` does it too. A spec with no `Tier` field (an older one) is treated as full; do not add the field.
+3. Give the document's path and ask for approval.
 
 Approval is the spec wait of the chunk loop. On approval, return to the loop ([stage 2](../chunk/stages/2-grill.md)).

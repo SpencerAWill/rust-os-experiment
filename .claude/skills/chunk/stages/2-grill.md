@@ -2,7 +2,7 @@
 
 Run `/grill` on the spec (`.claude/skills/grill/SKILL.md`); its cold read gets the lesson IDs stage 1 logged. It ends with the maintainer's approval or a list of changes.
 
-Before asking for approval, re-run the four conditions of [the workflow](../../../../docs/workflow.md#light-chunks) on the final spec's paths (stage 1 step 4 set `Tier` from the draft). If one fails, set `Tier: full`, delete the `Light:` line, write the sections a light spec leaves out (as the workflow's promotion says) and log it; a failing condition 4 is a stop-and-ask, as there.
+Before asking for approval, re-run the four conditions of [the workflow](../../../../docs/workflow.md#light-chunks) on the final spec's paths (stage 1 step 4 set `Tier` from the draft). If one fails, set `Tier: full`, delete the `Light:` line, write the sections a light spec leaves out (as the workflow's promotion says) and log it. The spec names its own edits by now, so any failing condition, condition 4 included, just sets `Tier: full` (as stage 1 does).
 
 On approval: set the spec to `Accepted (<date>)`, log it, commit (`docs: accept the <title> spec (#<issue>)`), and go to [stage 3](3-plan.md) without waiting.
 
