@@ -67,7 +67,7 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 ### Step 7: maintainer applies the patch
 
-- [ ] **Who:** main session, with the maintainer
+- [x] **Who:** main session, with the maintainer
 - **Files:** those of step 6
 - **Test first:** `git apply --check` exits 0 before.
 - **Change:** ask the maintainer to run `git apply docs/chunks/028-workflow-tools/skill-edits.patch` (typed with `!`), then `cargo xtask check-settings` and `cargo xtask check-docs`; the main session reads the diff against the patch and commits it.

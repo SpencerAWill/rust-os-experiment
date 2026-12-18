@@ -21,6 +21,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T21:09Z done step 5: docs/workflow.md (log review, quiet CI wait), log template, CHANGELOG 028; check-docs and typos pass
 - 2026-12-18T21:10Z done step 6: skill-edits.patch built in a scratch repo (SKILL.md resume 1/3/4, stage 5 step 7, stage 7 steps 2/3/5, light-tier Scenario C and G16, settings allow rules); git apply --check ok; applied to a git-archive copy: check-docs 0 problems, check-settings ok; remaining --tag done hits read lessons: lines (grill, 3-plan) or are G15 history
 - 2026-12-18T21:10Z decision G16 is recorded open in the patch (Closed needs a commit that does not exist yet); after step 7's commit the maintainer sets its Closed value to that hash (trial files are under .claude/skills)
+- 2026-12-18T21:11Z done step 7: maintainer applied skill-edits.patch; applied diff equals the patch (5 files); check-settings ok, check-docs 0 problems
 
 ## Metrics
 
