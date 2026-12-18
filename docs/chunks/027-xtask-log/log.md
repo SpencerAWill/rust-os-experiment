@@ -31,6 +31,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T16:18Z surprise template comment contains the text [tokens."<role>"...], so a test counting "[tokens." in a whole log must count "\n[tokens." or stay inside the block
 - 2026-12-18T16:18Z done step 5: probe attachment with misspelled words failed cargo xtask typos before the exclusion and passed after it; probe removed, not committed; reworded the plan's probe text, which the spell-check also flagged
 - 2026-12-18T16:19Z done step 6 docs: README row (every flag) and a tests/ Contents entry that check-docs required for step 1's xtask/tests, workflow log bullet (the one description), template comment; check-docs and typos pass
+- 2026-12-18T16:19Z done step 7 test first: every log.md mention in .claude/agents, skills SKILL.md files and chunk stages, before the edits (see attachments/step7-grep-before.txt)
+- 2026-12-18T16:21Z decision step 7 remaining log.md mentions (after-grep attached), none an instruction to read or edit the file: reviewer files (do not read it before forming a view), template copy at claim, commit-the-log and status-description lines, chore no-log notes, tier and resume state descriptions, and the stage 1 heading fill-in (by hand once, stated) (see attachments/step7-grep-after.txt)
 
 ## Metrics
 

@@ -67,7 +67,7 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 ### Step 7: prompts (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/agents/builder.md`, `.claude/agents/researcher.md`, `.claude/agents/review-spec.md`, `.claude/skills/chunk/SKILL.md` (Always rule; `resume` step 3 reads `cargo xtask log show --tag 'decision,surprise,lesson?' --tail 15`, plus `--full` only for entries it needs), `.claude/skills/chunk/stages/4-work.md` to `7-close-out.md` (stage 6 reads `log show --tag 'lesson?'`; stage 5 step 7 and stage 7 step 3 use `log metrics`, `log metrics ids add`, `log metrics tokens` and `log status`), `.claude/skills/grill/SKILL.md` (`decision` lines)
 - **Test first:** `grep -rn "log.md" .claude/agents .claude/skills/*/SKILL.md .claude/skills/chunk/stages` lists every mention (spec R8, specs-1); the ones that tell an agent to read or edit the file directly are the ones to change. Record the list in `log.md`.
 - **Change:** each mention that reads or edits the file becomes the command; `lesson?` quoted in every shell example (zsh); the reviewers' files keep "write nothing" and `review-spec` is told the main session passes it `log show --full` output; attachments for output over the limit.
