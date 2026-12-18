@@ -47,6 +47,13 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T20:16Z lesson? A shared validation helper's error message must make sense for every caller; grep the callers before rewording it.
 - 2026-12-18T20:16Z lesson? Check-then-open on a path is a race, and a last-component check misses symlinked parents; open with O_NOFOLLOW or check every part. Not fixed here: needs a local attacker.
 - 2026-12-18T20:19Z done stage 5 complete: full cargo xtask ci exit 0 at 1a3ebbf (first run failed only on an advisory-db network fetch in the testing spike's cargo deny; rerun passed); Metrics filled
+- 2026-12-18T20:20Z decision stage 6 trace: review-spec brief gap (code 1, docs) -> recurred docs-1 (027 added; #23 commented, stays not enforced); workflow.md:142 stale log.md line -> recurred docs-1 (same recurrence)
+- 2026-12-18T20:20Z decision stage 6 trace: rollout tag, resume review check (trial G15) and resume --tail (code B) -> added tooling-23
+- 2026-12-18T20:20Z decision stage 6 trace: chore lane G12/G18 and the chore error hint (code A) -> recurred tooling-14 (027 added; one entry, no enforcement field yet needed)
+- 2026-12-18T20:20Z decision stage 6 trace: symlink guard (security) -> added xtask-18; Hinnant citation (security) -> added xtask-19
+- 2026-12-18T20:20Z decision stage 6 trace: lock test (conditional) -> recurred xtask-6 (027 added; #54 commented, stays not enforced); tokens fixture (spec, nit-level) -> added specs-10
+- 2026-12-18T20:20Z decision stage 6 trace: triage G6 and draft-spec G3 (old log without Metrics heading) -> none: recorded as open trial gaps with a follow-up issue, maintainer asked to agree in the merge go-ahead
+- 2026-12-18T20:20Z decision stage 6 lessons dropped: integration-test forbid(unsafe) (check-unsafe already catches it); usage string in main.rs (one-off, fixed); lock-test wait length (kept in this log; xtask-6 covers it)
 
 ## Metrics
 
