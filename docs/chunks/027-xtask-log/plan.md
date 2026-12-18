@@ -7,7 +7,7 @@
 
 One module, `xtask/src/log.rs`, built as pure string functions (text in, text out) with a thin IO layer that finds the chunk folder, takes the lock and writes. The pure functions are what the unit tests target, so most tests need no files. `main.rs` gets `mod log;`, a `Command::Log(log::Args)` variant and a `parse` arm; the argument parser lives in `log.rs` (`log::parse(&[&str]) -> Result<Args, String>`) so `main.rs` grows by four lines. Later steps' builders and the main session use the command themselves from step 4 on; steps 1 to 3 append to `log.md` by the Edit tool, once, for their `done` line (the command does not exist yet).
 
-Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` handle, then read to string, validate, `set_len(0)`, seek to 0, one `write_all`. The time is `SystemTime` to civil date and `HH:MM` (days-from-civil, the standard integer algorithm, written here, ADR 0001). Metrics edits are line edits found by scanning the first `toml` fence after the first exact `## Metrics` line, tracking `[table]` headers (quoted segments such as `[tokens."main"."opus"]` kept as one name).
+Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` handle, then read to string, validate, `set_len(0)`, seek to 0, one `write_all`. The time is `SystemTime` to civil date and `HH:MM` (days-from-civil, the standard integer algorithm; it follows Hinnant's published `civil_from_days` closely, so the code cites it as ADR 0001 requires). Metrics edits are line edits found by scanning the first `toml` fence after the first exact `## Metrics` line, tracking `[table]` headers (quoted segments such as `[tokens."main"."opus"]` kept as one name).
 
 ## 2. Steps
 
@@ -106,3 +106,4 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 - Step 3: the attachment name is the last component of the `--attach` path (so `out/x.txt` works); a name like `a/b` is not a rejection case. "Already at `attachments/<name>`" means the source canonicalizes to the destination.
 - Step 5: the plan's own text held the probe's misspelled words, which the spell-check flagged in `plan.md`; the words are no longer written there.
 - Step 6: `xtask/README.md` also gained a `tests/` Contents entry and a `log.rs` mention in the `src/` line (`check-docs` requires the entry for step 1's `xtask/tests/`).
+- Step 4: the `tokens` replacement is tested against the output shape of `tokens::render` (a fixture), not captured output of `cargo xtask tokens` for a finished chunk; spec §8 says real output. Recorded by the main session after the spec review; the fixture's shape is the function's own.

@@ -12,7 +12,7 @@ How far to trust a spec, a plan and a log: the `chunks/` row of [docs/README.md]
 ## Contents
 
 - `_template/`: `spec.md`, `plan.md` and `log.md`, copied into a new chunk's folder.
-- `0*/`: one folder per chunk, `<NNN>-<slug>/`, holding `spec.md`, `plan.md` and `log.md`.
+- `0*/`: one folder per chunk, `<NNN>-<slug>/`, holding `spec.md`, `plan.md` and `log.md`, and `attachments/` when a log entry points to a file (`cargo xtask log --attach`).
 
 ## Old chunk IDs
 
