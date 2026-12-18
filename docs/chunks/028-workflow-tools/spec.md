@@ -1,6 +1,6 @@
 # 028: Workflow tools: chunk status, close-out, pr-body and a quiet CI wait
 
-- **Status:** Draft (2026-12-18)
+- **Status:** Accepted (2026-12-18)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #161, the chunk issue (required; the pull request closes it)
 - **Estimated size:** about 900 changed lines, excluding tests, lockfiles and generated files
