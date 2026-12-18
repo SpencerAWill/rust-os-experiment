@@ -23,6 +23,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18 done step 1 built: xtask/src/log.rs (parse, validate_entry, append_entry, format_stamp, find_chunk_folder, locked append), `log` wired in main.rs, xtask/tests/log_concurrent.rs (8 processes); 29 unit tests plus the process test pass, clippy and fmt clean.
 - 2026-12-18 surprise `cargo xtask test log` is not valid (`test` takes only --release/--include-ignored); the step's verify command ran as `cargo nextest run -p xtask --no-fail-fast log` and `cargo xtask test`.
 - 2026-12-18 lesson? every integration-test file under xtask/tests/ is a crate root and needs `#![forbid(unsafe_code)]` or `check_unsafe_passes_the_real_tree` fails.
+- 2026-12-18T16:11Z done step 2 done: log show (Show/Append arg split, entry_tag, show) with tests; unit tests plus a run over every real log.md pass
+- 2026-12-18T16:11Z lesson? xtask/src/main.rs usage string still lists only the append form of log; step 1/2 left it since the step names log.rs only
 
 ## Metrics
 

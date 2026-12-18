@@ -13,17 +13,109 @@ const TAGS: [&str; 5] = ["done", "decision", "surprise", "dead-end", "lesson?"];
 /// The longest entry text, in bytes.
 const MAX_TEXT: usize = 1000;
 
-/// A parsed `cargo xtask log <tag> "<text>" [--chunk <NNN>]`.
+/// A parsed `cargo xtask log ...`.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Args {
+pub(crate) enum Args {
+    Append(Append),
+    Show(Show),
+}
+
+/// `log <tag> "<text>" [--chunk <NNN>]`.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Append {
     pub(crate) tag: String,
     pub(crate) text: String,
     pub(crate) chunk: Option<String>,
 }
 
-/// Parses what follows `log`. A word starting `--` is a flag; any other word is the tag, then
-/// the text (so a text may start with a single dash).
+/// `log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>]`.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Show {
+    pub(crate) tags: Vec<String>,
+    pub(crate) tail: Option<usize>,
+    pub(crate) full: bool,
+    pub(crate) chunk: Option<String>,
+}
+
+/// Parses what follows `log`: `show ...`, or a tag and a text.
 pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
+    match args.split_first() {
+        Some((&"show", rest)) => parse_show(rest).map(Args::Show),
+        _ => parse_append(args).map(Args::Append),
+    }
+}
+
+/// The value of `--chunk`: three digits.
+fn chunk_value(value: Option<&&str>) -> Result<String, String> {
+    match value {
+        Some(&n) if n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()) => Ok(n.to_string()),
+        Some(&n) => Err(format!("`--chunk` needs three digits, got `{n}`")),
+        None => Err("`--chunk` needs a chunk number (three digits)".to_string()),
+    }
+}
+
+/// Parses what follows `log show`.
+fn parse_show(args: &[&str]) -> Result<Show, String> {
+    const USAGE: &str = "log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>]";
+    let mut show = Show {
+        tags: Vec::new(),
+        tail: None,
+        full: false,
+        chunk: None,
+    };
+    let mut have_tags = false;
+    let mut rest = args.iter();
+    while let Some(&arg) = rest.next() {
+        match arg {
+            "--tag" => {
+                if have_tags {
+                    return Err("`--tag` given twice".to_string());
+                }
+                have_tags = true;
+                let list = rest.next().ok_or("`--tag` needs a list: --tag a,b")?;
+                for tag in list.split(',') {
+                    if !TAGS.contains(&tag) {
+                        return Err(format!(
+                            "unknown tag {tag:?} in `--tag` (one of {})",
+                            TAGS.join(", ")
+                        ));
+                    }
+                    show.tags.push(tag.to_string());
+                }
+            }
+            "--tail" => {
+                if show.tail.is_some() {
+                    return Err("`--tail` given twice".to_string());
+                }
+                let n = rest.next().ok_or("`--tail` needs a count")?;
+                show.tail = Some(n.parse().map_err(|_| {
+                    format!("`--tail` needs a non-negative whole number, got `{n}`")
+                })?);
+            }
+            "--full" => {
+                if show.full {
+                    return Err("`--full` given twice".to_string());
+                }
+                show.full = true;
+            }
+            "--chunk" => {
+                if show.chunk.is_some() {
+                    return Err("`--chunk` given twice".to_string());
+                }
+                show.chunk = Some(chunk_value(rest.next())?);
+            }
+            _ if arg.starts_with("--") => {
+                return Err(format!("unknown flag `{arg}` for `log show`"));
+            }
+            _ => return Err(format!("`log show` takes no word, got `{arg}`: {USAGE}")),
+        }
+    }
+    Ok(show)
+}
+
+/// Parses what follows `log` for an append. A word starting `--` is a flag; any other word is
+/// the tag, then the text (so a text may start with a single dash).
+fn parse_append(args: &[&str]) -> Result<Append, String> {
     const USAGE: &str = "log <tag> \"<text>\" [--chunk <NNN>]";
     let mut words = Vec::new();
     let mut chunk = None;
@@ -33,13 +125,7 @@ pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
             if chunk.is_some() {
                 return Err("`--chunk` given twice".to_string());
             }
-            match rest.next() {
-                Some(&n) if n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()) => {
-                    chunk = Some(n.to_string());
-                }
-                Some(&n) => return Err(format!("`--chunk` needs three digits, got `{n}`")),
-                None => return Err("`--chunk` needs a chunk number (three digits)".to_string()),
-            }
+            chunk = Some(chunk_value(rest.next())?);
         } else if arg.starts_with("--") {
             return Err(format!("unknown flag `{arg}` for `log`"));
         } else {
@@ -47,7 +133,7 @@ pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
         }
     }
     match words.as_slice() {
-        [tag, text] => Ok(Args {
+        [tag, text] => Ok(Append {
             tag: (*tag).to_string(),
             text: (*text).to_string(),
             chunk,
@@ -233,21 +319,33 @@ fn append_to_file(path: &Path, tag: &str, text: &str, secs: i64) -> Result<(), S
     Ok(())
 }
 
+/// The repository root, from the current directory.
+fn repo_top() -> Result<PathBuf, String> {
+    let out = git_command(
+        Path::new("."),
+        &["rev-parse".into(), "--show-toplevel".into()],
+    )
+    .output()
+    .map_err(|e| format!("cannot run git: {e}"))?;
+    if !out.status.success() {
+        return Err("not inside a git repository".to_string());
+    }
+    Ok(PathBuf::from(
+        String::from_utf8_lossy(&out.stdout).trim_end_matches('\n'),
+    ))
+}
+
 /// Runs `log`.
 pub(crate) fn run(args: &Args) -> Result<(), String> {
+    match args {
+        Args::Append(append) => run_append(append),
+        Args::Show(show) => run_show(show),
+    }
+}
+
+fn run_append(args: &Append) -> Result<(), String> {
     validate_entry(&args.tag, &args.text)?;
-    let top = {
-        let out = git_command(
-            Path::new("."),
-            &["rev-parse".into(), "--show-toplevel".into()],
-        )
-        .output()
-        .map_err(|e| format!("cannot run git: {e}"))?;
-        if !out.status.success() {
-            return Err("not inside a git repository".to_string());
-        }
-        PathBuf::from(String::from_utf8_lossy(&out.stdout).trim_end_matches('\n'))
-    };
+    let top = repo_top()?;
     let folder = find_chunk_folder(&top, args.chunk.as_deref())?;
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -261,6 +359,88 @@ pub(crate) fn run(args: &Args) -> Result<(), String> {
         log.strip_prefix(&top).unwrap_or(&log).display()
     );
     Ok(())
+}
+
+fn run_show(args: &Show) -> Result<(), String> {
+    let top = repo_top()?;
+    let log = find_chunk_folder(&top, args.chunk.as_deref())?.join("log.md");
+    let text =
+        std::fs::read_to_string(&log).map_err(|e| format!("cannot read {}: {e}", log.display()))?;
+    for line in show(&text, &args.tags, args.tail, args.full) {
+        println!("{line}");
+    }
+    Ok(())
+}
+
+/// The tag word of an entry line `- <date> <tag> <text>`, the date being `YYYY-MM-DD` or
+/// `YYYY-MM-DDTHH:MMZ`; `None` for any other line. The tag may be unknown.
+fn entry_tag(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix("- ")?;
+    let bytes = rest.as_bytes();
+    let digits = |range: std::ops::Range<usize>| {
+        bytes
+            .get(range)
+            .is_some_and(|b| b.iter().all(u8::is_ascii_digit))
+    };
+    if !(digits(0..4)
+        && bytes.get(4) == Some(&b'-')
+        && digits(5..7)
+        && bytes.get(7) == Some(&b'-')
+        && digits(8..10))
+    {
+        return None;
+    }
+    let after = if bytes.get(10) == Some(&b'T') {
+        if !(digits(11..13)
+            && bytes.get(13) == Some(&b':')
+            && digits(14..16)
+            && bytes.get(16) == Some(&b'Z'))
+        {
+            return None;
+        }
+        17
+    } else {
+        10
+    };
+    let tag = rest.get(after..)?.strip_prefix(' ')?;
+    Some(tag.split(' ').next().unwrap_or(tag))
+}
+
+/// The entries of `log` for `log show` (027-R5): lines with a date and a known tag, above the
+/// `## Metrics` heading and outside comments, kept when `tags` is empty or names their tag, the
+/// last `tail` of them. With `full`, an entry's continuation lines follow it, up to a blank line,
+/// a heading or the next entry. Line endings are dropped.
+pub(crate) fn show(log: &str, tags: &[String], tail: Option<usize>, full: bool) -> Vec<String> {
+    let mut entries: Vec<Vec<String>> = Vec::new();
+    let mut in_comment = false;
+    let mut open = false;
+    for raw in log.lines() {
+        let line = strip_cr(raw);
+        if line.trim_end() == "## Metrics" {
+            break;
+        }
+        if in_comment {
+            in_comment = !line.contains("-->");
+            continue;
+        }
+        if line.trim_start().starts_with("<!--") {
+            in_comment = !line.contains("-->");
+            open = false;
+            continue;
+        }
+        if let Some(tag) = entry_tag(line) {
+            open = TAGS.contains(&tag) && (tags.is_empty() || tags.iter().any(|t| t == tag));
+            if open {
+                entries.push(vec![line.to_string()]);
+            }
+        } else if line.trim().is_empty() || line.starts_with('#') {
+            open = false;
+        } else if let (true, Some(entry)) = (open && full, entries.last_mut()) {
+            entry.push(line.to_string());
+        }
+    }
+    let skip = tail.map_or(0, |n| entries.len().saturating_sub(n));
+    entries.into_iter().skip(skip).flatten().collect()
 }
 
 #[cfg(test)]
@@ -387,6 +567,141 @@ mod tests {
         );
     }
 
+    // ---- show (027-R5) ----
+
+    const QUIRKY: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only:\n- 2026-01-01 done in a comment\n-->\n\n- 2026-12-17 done old form\n  continued here\n  and here\n\n  after a blank line\n- 2026-12-18T10:05Z decision new form\n- 2026-12-18T10:06Z note unknown tag\n  continuation of the unknown\n- 2026-12-18 surprise third\n- 2026-12-18 lesson? fourth\n- 2026-12-18 donee not a tag\n- 2026-12-18 done\n\n## Metrics\n\n```toml\n- 2026-12-19 done in metrics\n```\n";
+
+    fn tags(list: &[&str]) -> Vec<String> {
+        list.iter().map(|t| (*t).to_string()).collect()
+    }
+
+    #[test]
+    fn show_prints_known_entries_in_both_date_forms_only() {
+        assert_eq!(
+            show(QUIRKY, &[], None, false),
+            [
+                "- 2026-12-17 done old form",
+                "- 2026-12-18T10:05Z decision new form",
+                "- 2026-12-18 surprise third",
+                "- 2026-12-18 lesson? fourth",
+                "- 2026-12-18 done",
+            ]
+        );
+    }
+
+    #[test]
+    fn show_filters_by_tag() {
+        assert_eq!(
+            show(QUIRKY, &tags(&["decision", "lesson?"]), None, false),
+            [
+                "- 2026-12-18T10:05Z decision new form",
+                "- 2026-12-18 lesson? fourth"
+            ]
+        );
+        assert_eq!(
+            show(QUIRKY, &tags(&["dead-end"]), None, false),
+            Vec::<String>::new()
+        );
+        // An unknown tag in the filter matches nothing, even though the log has one.
+        assert_eq!(
+            show(QUIRKY, &tags(&["note"]), None, false),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn show_full_adds_continuation_lines_up_to_a_blank_line_or_the_next_entry() {
+        assert_eq!(
+            show(QUIRKY, &tags(&["done"]), Some(1), true),
+            ["- 2026-12-18 done"]
+        );
+        let all = show(QUIRKY, &tags(&["done"]), None, true);
+        assert_eq!(
+            all,
+            [
+                "- 2026-12-17 done old form",
+                "  continued here",
+                "  and here",
+                "- 2026-12-18 done"
+            ]
+        );
+        // The continuation of an unknown-tag entry is not shown under the entry before it.
+        let all = show(QUIRKY, &tags(&["decision"]), None, true);
+        assert_eq!(all, ["- 2026-12-18T10:05Z decision new form"]);
+    }
+
+    #[test]
+    fn show_tail_counts_entries_after_the_filter() {
+        assert_eq!(
+            show(QUIRKY, &[], Some(2), false),
+            ["- 2026-12-18 lesson? fourth", "- 2026-12-18 done"]
+        );
+        assert_eq!(
+            show(QUIRKY, &tags(&["done"]), Some(1), true),
+            ["- 2026-12-18 done"]
+        );
+        assert_eq!(
+            show(QUIRKY, &tags(&["done"]), Some(2), true).len(),
+            4,
+            "two entries with their continuation lines"
+        );
+        assert_eq!(show(QUIRKY, &[], Some(0), false), Vec::<String>::new());
+        assert_eq!(show(QUIRKY, &[], Some(99), false).len(), 5);
+    }
+
+    #[test]
+    fn show_reads_a_crlf_log_without_carriage_returns() {
+        let crlf = QUIRKY.replace('\n', "\r\n");
+        assert_eq!(show(&crlf, &[], None, true), show(QUIRKY, &[], None, true));
+        assert!(
+            show(&crlf, &[], None, true)
+                .iter()
+                .all(|l| !l.contains('\r'))
+        );
+        assert_ne!(show(&crlf, &[], None, true), Vec::<String>::new());
+    }
+
+    #[test]
+    fn show_stops_at_the_metrics_heading() {
+        let out = show(QUIRKY, &[], None, true);
+        assert!(out.iter().all(|l| !l.contains("metrics")), "{out:?}");
+        assert!(out.iter().all(|l| !l.contains("comment")), "{out:?}");
+        assert!(out.iter().all(|l| !l.contains("Status")), "{out:?}");
+    }
+
+    #[test]
+    fn show_reads_every_real_log() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut seen = 0;
+        for entry in std::fs::read_dir(root.join("docs/chunks")).expect("chunks") {
+            let log = entry.expect("entry").path().join("log.md");
+            let Ok(text) = std::fs::read_to_string(&log) else {
+                continue;
+            };
+            let dated = text.lines().any(|l| {
+                l.strip_prefix("- ").is_some_and(|r| {
+                    r.len() > 10
+                        && r.as_bytes()[..10].iter().enumerate().all(|(i, b)| {
+                            if i == 4 || i == 7 {
+                                *b == b'-'
+                            } else {
+                                b.is_ascii_digit()
+                            }
+                        })
+                })
+            });
+            if dated {
+                assert!(
+                    !show(&text, &[], None, false).is_empty(),
+                    "{}",
+                    log.display()
+                );
+                seen += 1;
+            }
+        }
+        assert!(seen > 0, "no log with a dated line was found");
+    }
+
     // ---- format_stamp ----
 
     #[test]
@@ -401,21 +716,82 @@ mod tests {
 
     // ---- parse ----
 
-    fn ok(args: &[&str]) -> Args {
-        parse(args).expect("parses")
+    fn ok(args: &[&str]) -> Append {
+        match parse(args).expect("parses") {
+            Args::Append(append) => append,
+            Args::Show(show) => panic!("expected an append, got {show:?}"),
+        }
+    }
+
+    fn ok_show(args: &[&str]) -> Show {
+        match parse(args).expect("parses") {
+            Args::Show(show) => show,
+            Args::Append(append) => panic!("expected show, got {append:?}"),
+        }
+    }
+
+    #[test]
+    fn parse_show_accepts_the_documented_forms() {
+        let none = Show {
+            tags: vec![],
+            tail: None,
+            full: false,
+            chunk: None,
+        };
+        assert_eq!(ok_show(&["show"]), none);
+        assert_eq!(
+            ok_show(&[
+                "show",
+                "--tag",
+                "done,lesson?",
+                "--tail",
+                "3",
+                "--full",
+                "--chunk",
+                "027"
+            ]),
+            Show {
+                tags: tags(&["done", "lesson?"]),
+                tail: Some(3),
+                full: true,
+                chunk: Some("027".into())
+            }
+        );
+        assert_eq!(ok_show(&["show", "--full", "--tail", "0"]).tail, Some(0));
+    }
+
+    #[test]
+    fn parse_show_rejects_the_rest() {
+        for args in [
+            &["show", "done"][..],
+            &["show", "--tag"],
+            &["show", "--tag", "note"],
+            &["show", "--tag", "done,"],
+            &["show", "--tag", "done", "--tag", "decision"],
+            &["show", "--tail"],
+            &["show", "--tail", "x"],
+            &["show", "--tail", "-1"],
+            &["show", "--tail", "1", "--tail", "2"],
+            &["show", "--full", "--full"],
+            &["show", "--chunk", "27"],
+            &["show", "--bogus"],
+            &["show", "--attach", "f"],
+        ] {
+            assert!(parse(args).is_err(), "{args:?}");
+        }
     }
 
     #[test]
     fn parse_accepts_the_documented_forms() {
         assert_eq!(
             ok(&["done", "text"]),
-            Args {
+            Append {
                 tag: "done".into(),
                 text: "text".into(),
                 chunk: None
             }
         );
-        let with_chunk = Args {
+        let with_chunk = Append {
             tag: "lesson?".into(),
             text: "a b".into(),
             chunk: Some("027".into()),

@@ -22,7 +22,7 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 ### Step 2: log show (R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/log.rs`
 - **Test first:** unit tests on `show(log: &str, tags: &[String], tail: Option<usize>, full: bool) -> Vec<String>`: both date forms; an unknown tag skipped; Status line, template comment and Metrics block never printed; `--full` adds continuation lines up to a blank line or the next entry; `--tail` counts entries after the filter; CRLF input (xtask-2). A test that runs `show` over every `docs/chunks/0*/log.md` of the repository (found from `CARGO_MANIFEST_DIR/..`) and asserts it prints at least one entry for each log that has a dated line.
 - **Change:** `log show [--tag a,b] [--tail n] [--full] [--chunk NNN]`.

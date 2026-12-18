@@ -175,7 +175,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--chunk <NNN>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
