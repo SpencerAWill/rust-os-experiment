@@ -72,6 +72,7 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 - Telling agents to read only the tail: the Edit tool still needs a full read.
 - Per-entry files: changes the layout of 20+ logs and the PR's Reviews section.
 - Rotating or summarizing old logs: does not stop new logs growing.
+- A structured log format (append-only JSONL rendered by `log show`): needs no read or lock to append, but loses the Metrics-last block and every existing log, and a migration. The command makes the storage an implementation detail, so a later chunk can change it if the measurement shows whole-file reads remain.
 - A sidecar lock file or temp-and-rename: leaves a file in the tree or loses the lock on rename.
 
 ## 8. Verification
