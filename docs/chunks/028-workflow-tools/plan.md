@@ -58,7 +58,7 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 ### Step 6: the skill, trial and settings patch (R10)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/028-workflow-tools/skill-edits.patch` (new)
 - **Test first:** `git apply --check` of the patch on a clean checkout of `main` fails before it is written (no file); after, passes.
 - **Change:** in a scratch repository holding copies of the files at the same relative paths, edit: `.claude/skills/chunk/SKILL.md` (`resume` steps 1, 3, 4: start from `cargo xtask chunk status`; keep step 2's checks), `stages/5-review.md` step 7 (`log review`), `stages/7-close-out.md` steps 2, 3 and 5 (`pr-body`, `close-out`, background `gh pr checks <n> --required --watch`, read exit status and the last 15 lines, then the SHA), `.claude/skills/chunk/trials/light-tier.md` (G16 recorded, Scenario C changed to `chunk status`), `.claude/settings.json` (three allow rules, nothing else); `git diff` there is the patch. Every step and agent brief that read the review results by a text search is listed and changed (tooling-23). Say in the patch's header comment (a plain-text file) that it is the maintainer's to apply.
@@ -108,3 +108,4 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 - Step 2: `chunk status` also prints a `gh:` line (the command, as its own key), prints `origin: unknown (...)` when `git ls-remote` fails (it does in the sandbox), and treats a plan step without a checkbox line as an error.
 - Step 3: `close_out::run` takes `&Args` (a testable `close_out_in(root, args, today)` underneath). A done-when item has a note when it holds a non-empty `( ... )` group. A status line already holding this PR keeps its date only if it matches the exact shape with a `YYYY-MM-DD` date. All three files are checked before any is written. A malformed trial fails the run after the statuses are set. `chunk_status.rs` helpers made `pub(crate)` for reuse.
 - Step 4: the builder wrote tests and code in one pass, so the tests were never seen failing first; it mutation-checked them instead (five mutations caught, one added test case after a survivor). The Chunk line reads `- Chunk: <folder> (issue N)`; the author adds `Closes`.
+- Step 6: gap G16 is recorded with `*Closed:* open`, since its fixing commit (step 7's) does not exist when the patch is written; step 7 ends with the maintainer setting that value, a second edit under `.claude/skills`.
