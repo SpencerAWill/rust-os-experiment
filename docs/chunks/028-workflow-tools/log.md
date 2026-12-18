@@ -40,6 +40,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T21:25Z done review round 1 fixes (xtask): close-out checks before writes, shared is_format_char, blank review text rejected, pr-body defangs notes and folder, recorded value from the parsed header, pr-body render tests
 - 2026-12-18T21:25Z surprise round 1 fixes: the close_out tests (nothing written on a malformed trial or symlinked CHANGELOG, recorded value from the header) were written with the fix and not seen failing; the two pr-body render tests passed at once
 - 2026-12-18T21:25Z lesson? a command that writes several files runs every fallible check before its first write; a lenient re-reader of a documented format calls the parsing module (xtask-16); a format one command writes and another parses gets a round-trip test; one escape helper for repository text in xtask (xtask-10)
+- 2026-12-18T21:25Z decision round 1: the skill-file fixes (resume step 1 fallback, offline wording, step 3 gh commands, Lesson-outcome grammar, trial G16 Closed, G17, G7 with follow-up #165) are delivered as skill-edits-2.patch for the maintainer to apply; fixes to xtask and Markdown are committed (95b2729, 81f8023)
 
 ## Metrics
 
