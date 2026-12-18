@@ -105,12 +105,9 @@ fn infer_stage(facts: &Facts) -> String {
     }
 }
 
-/// Whether `c` is in the listed set of invisible format characters: soft hyphen, bidi marks,
-/// zero-width characters, interlinear annotation marks, tag characters, the Arabic and Syriac
-/// prepended marks, Kaithi and Egyptian format controls, shorthand format controls and
-/// musical symbol format controls. It is a list of known ranges, not every Unicode `Cf`
-/// character. The one set that `escape` and the argument display of `select` both use
-/// (xtask-10).
+/// Whether `c` is a format character: every `Cf` character as of Unicode 17.0, plus U+2028 and
+/// U+2029, as fixed ranges (a later Unicode version may add more). The one set that `escape` and the argument display
+/// of `select` both use (xtask-10).
 pub(crate) fn is_format_char(c: char) -> bool {
     matches!(c,
         '\u{ad}' | '\u{600}'..='\u{605}' | '\u{61c}' | '\u{6dd}' | '\u{70f}'

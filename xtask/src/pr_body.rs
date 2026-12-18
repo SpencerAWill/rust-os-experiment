@@ -40,12 +40,19 @@ pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
 
 /// `text` as an allowlist: ASCII letters and digits, space and `-_.,;/()'"` are kept and every
 /// other character is written as `\u{...}`. GitHub then finds no mention, closing keyword,
-/// HTML comment, entity, image, Markdown link or `scheme:` URL in it. A bare `www.` autolink
-/// can still form, since `.` and `/` are kept.
+/// HTML comment, entity, image, Markdown link or `scheme:` URL in it. A `-` after `gh` in any
+/// case is escaped too, since GitHub autolinks `GH-<n>` as an issue reference. A bare `www.`
+/// autolink and a bare commit hash can still link, since `.`, `/` and hex digits are kept.
 fn defang(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
-        if c.is_ascii_alphanumeric()
+        let after_gh = matches!(
+            out.as_bytes().last_chunk::<2>(),
+            Some([b'g' | b'G', b'h' | b'H'])
+        );
+        if c == '-' && after_gh {
+            out.push_str("\\u{002d}");
+        } else if c.is_ascii_alphanumeric()
             || matches!(
                 c,
                 ' ' | '-' | '_' | '.' | ',' | ';' | '/' | '(' | ')' | '\'' | '"'
@@ -129,7 +136,7 @@ fn lessons(commits: &str) -> Vec<String> {
                 continue;
             };
             out.push(match parse_outcome(value) {
-                Some((id, outcome)) => format!("- {id} {outcome}"),
+                Some((id, outcome)) => format!("- {} {outcome}", defang(id)),
                 None => format!("- {hash} unparsed"),
             });
         }
@@ -237,6 +244,31 @@ mod tests {
         );
         assert_eq!(defang("a-b_c.d,e;f/g(h)'i\" j"), "a-b_c.d,e;f/g(h)'i\" j");
         assert!(!defang("&commat;").contains('&'));
+    }
+
+    #[test]
+    fn defang_escapes_the_hyphen_of_a_gh_issue_reference() {
+        assert_eq!(defang("Closes GH-5"), "Closes GH\\u{002d}5");
+        assert_eq!(defang("gh-5"), "gh\\u{002d}5");
+        assert_eq!(defang("Gh-5 gH-6"), "Gh\\u{002d}5 gH\\u{002d}6");
+        assert_eq!(
+            defang("tooling-8 a-b high-level"),
+            "tooling-8 a-b high\\u{002d}level"
+        );
+        assert_eq!(defang("-gh"), "-gh");
+    }
+
+    #[test]
+    fn a_lesson_id_cannot_form_a_gh_reference() {
+        let commits = "abc123\u{1f}x\n\nLesson-outcome: GH-5 added\nLesson-outcome: gh-5 edited\nLesson-outcome: tooling-8 added\n\u{1e}";
+        assert_eq!(
+            lessons(commits),
+            vec![
+                "- GH\\u{002d}5 added".to_string(),
+                "- gh\\u{002d}5 edited".to_string(),
+                "- tooling-8 added".to_string(),
+            ]
+        );
     }
 
     #[test]
