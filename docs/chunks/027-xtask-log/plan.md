@@ -49,9 +49,9 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 ### Step 5: typos exclusion (R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `_typos.toml`
-- **Test first:** create `docs/chunks/027-xtask-log/attachments/probe.txt` containing `teh qiuck brwon`; `cargo xtask typos` fails on it.
+- **Test first:** create `docs/chunks/027-xtask-log/attachments/probe.txt` containing three misspelled words (not written here: the spell-check reads this plan); `cargo xtask typos` fails on it.
 - **Change:** add `docs/chunks/*/attachments/` to `extend-exclude` with a comment (raw command output kept as evidence, never edited); delete the probe afterwards.
 - **Verify:** with the probe present, `cargo xtask typos` passes; the probe is then removed and not committed; the run is noted in `log.md` with the commit.
 - **Commit:** `chore: exclude chunk attachments from the spell-check (#147)`
@@ -104,3 +104,4 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 - Steps 1 to 4 verify with `cargo xtask test log`, which is not valid (`test` takes only `--release` and `--include-ignored`). Use `cargo nextest run -p xtask --no-fail-fast log` (and `metrics` in step 4) plus `cargo xtask test`.
 - Step 3: the attachment name is the last component of the `--attach` path (so `out/x.txt` works); a name like `a/b` is not a rejection case. "Already at `attachments/<name>`" means the source canonicalizes to the destination.
+- Step 5: the plan's own text held the probe's misspelled words, which the spell-check flagged in `plan.md`; the words are no longer written there.
