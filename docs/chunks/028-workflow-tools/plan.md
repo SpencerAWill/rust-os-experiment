@@ -49,7 +49,7 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 ### Step 5: documentation (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/workflow.md` (the `log.md` bullet: `log review`; the after-go-ahead bullet: the background CI wait), `docs/chunks/_template/log.md` (comment: the review line format), `xtask/README.md` (the Contents line names the three modules and chunk 028), `CHANGELOG.md` (entry `028 (#161)`)
 - **Test first:** `cargo xtask check-docs` stays green; before the edit, `grep -n 'watch' docs/workflow.md` finds no CI-wait text.
 - **Change:** as listed; the changelog entry says the skill patch and allow rules need the maintainer (as 027's did).

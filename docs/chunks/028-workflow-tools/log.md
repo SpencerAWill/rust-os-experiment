@@ -18,6 +18,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T21:06Z done step 3 close-out built: xtask/src/close_out.rs (+ pub(crate) on chunk_status escape/status_line/git/issue_and_tier and log::edit_locked); 21 close_out tests, 723 xtask tests pass, 5 mutations caught; ran on a scratch repo copy of HEAD (027 closed): idempotent for --pr 160, --pr 999 rewrites 3 lines
 - 2026-12-18T21:08Z done step 4 pr-body: xtask/src/pr_body.rs, main.rs, README row; chunk_status review_lines/header_line made pub(crate); 8 tests, 6 mutations caught (one added a test case)
 - 2026-12-18T21:08Z surprise step 4: tests and code were written together, so no failing run was observed before the code; mutation checks stand in
+- 2026-12-18T21:09Z done step 5: docs/workflow.md (log review, quiet CI wait), log template, CHANGELOG 028; check-docs and typos pass
 
 ## Metrics
 
