@@ -1,6 +1,6 @@
 # 027: cargo xtask log
 
-- **Status:** Draft (2026-12-18)
+- **Status:** Accepted (2026-12-18)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #147, the chunk issue (the pull request closes it)
 - **Estimated size:** about 620 changed lines, excluding tests, lockfiles and generated files (one xtask module of about 470, prompt and doc edits of about 150)
