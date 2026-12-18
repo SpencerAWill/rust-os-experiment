@@ -67,6 +67,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T21:37Z decision trace round 1: code should-fix (close-out wrote then failed, no CRLF/symlink pr-body tests, blank review text, escape set) -> xtask-18, xtask-10 edited, xtask-20 added; security should-fix (escape set) -> xtask-10; docs should-fix (workflow Resuming bullet) -> none: tooling-23 already asks to list every reader and the plan missed this one, no new point
 - 2026-12-18T21:37Z decision trace round 1 spec and trials: R10 replays and R9 runs predating commits -> specs-11 added, specs-4 recurred; pr-body rewrite missing from Deviations -> none: specs-7 covers it and the Deviation was added in the same round; trial-replay should-fix (G16, G17) -> none: gaps in skill text, recorded and closed or open with follow-ups
 - 2026-12-18T21:37Z decision trace round 2: defang ampersand and GH-n -> tooling-8; SKILL.md step 3 open command -> tooling-20; R9 re-runs -> specs-4; chore-lane replay not logged -> specs-11; typos on a generated patch header -> none: generated files pass typos like any text, fixed in place; new gap G20 -> none: pre-existing skill text, follow-up #166
+- 2026-12-18T21:41Z surprise R7: gh pr checks 168 --required --watch started right after the push exited 1 in 82 bytes (3 lines): 'no checks reported on the branch', before CI had registered its checks; a rerun after they appear is needed
+- 2026-12-18T21:42Z done R7: gh pr checks 168 --required --watch (second start) exited 0 with 110 lines, 11218 bytes: all 12 required checks passed on 0d1c8a6; the quiet wait still printed the table repeatedly, so reading only the last 15 lines is what saves tokens
 
 ## Metrics
 
