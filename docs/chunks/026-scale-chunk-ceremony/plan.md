@@ -90,3 +90,13 @@ Found by the first replay of the new trial (commit d40bd01); each is a clarifica
 - "Prose only" no longer excludes a changed link target: a link repointed at the right anchor is prose only (spec 4.3 contradicted itself).
 - Promotion is not an amendment; a decision the spec does not make is a stop-and-ask. A condition 4 stop ends once the spec is amended to name the edit (then promote). A docs-only nit is fixed by the main session only in a file the chunk's diff already changes; one elsewhere is a follow-up issue.
 - Stage 5 step 0a runs on every entry to stage 5 (`resume` included) and after a fix that adds a file; a docs-only nit is fixed by the main session only in a file the chunk's diff already changes.
+
+Found by the stage 5 reviews and the replays of the trial's fixes (each goes past or corrects spec 4.2 to 4.4; the spec text stays as approved):
+
+- Spec 4.2's pathspec `':!.claude/skills/*/trials'` excludes nothing; the rule uses `':!.claude/skills/*/trials/*'` (checked by running both on this branch).
+- Stage 5 step 2: when no `review-conditional` perspective applies it is not dispatched and all four are recorded `n/a` (this holds in the full tier too).
+- Stage 5 step 0a: in a light chunk a file outside `docs/` that a fix adds also gets `review-security`; step 0a runs after every fix commit, not only one that adds a file, and lists paths with `git -c core.quotePath=false`.
+- Spec 4.4's docs-only nit applies to a Markdown nit; one in a Markdown file the diff does not change goes to a follow-up issue, any other file to a `builder` as before.
+- Stage 2 re-checks the tier on the final spec's paths before approval.
+- A fix commit after the reviews that edits `AGENTS.md` or `.claude/**` gets a fresh `review-security` in every tier, a nit or prose-only fix included (review-security's finding).
+- The deletion pass counts changed lines with the same exclusions as condition 3 (spec 4.5 says only "changed lines").
