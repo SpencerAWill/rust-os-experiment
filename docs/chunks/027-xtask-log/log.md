@@ -15,6 +15,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18 decision grill Q2: allow rule stays `Bash(cargo xtask log *)`; reviewers are held to read-only by their prompts, not by the rule (maintainer agreed).
 - 2026-12-18 decision grill Q3: logs stay Markdown; storage is behind the command, so a later chunk can change it (maintainer agreed).
 - 2026-12-18 decision grill Q4: entries carry a UTC time to the minute, `- <date>T<HH:MM>Z <tag> <text>`; `log show` reads both forms; no dependency added (maintainer chose option b).
+- 2026-12-18 decision grill Q5: entry limit 1000 bytes (measured over 2096 entries: median 329, 5% over 1000, under 1% over 1500; maintainer agreed).
 
 ## Metrics
 

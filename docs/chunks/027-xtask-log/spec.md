@@ -25,7 +25,7 @@ The chunk folder is the one whose `spec.md` the current branch added (`git diff 
 
 ### 4.2 Commands
 
-- `log <tag> "<text>"` appends `- <YYYY-MM-DD>T<HH:MM>Z <tag> <text>` (UTC, to the minute, written by the command) as the last entry, above the `## Metrics` heading, with one blank line kept before that heading. Tags are `done`, `decision`, `surprise`, `dead-end`, `lesson?`. Text is one line, non-empty, at most 600 bytes, with no control character; otherwise an error that says to use `--attach`. A log with no `## Metrics` heading is an error (nothing is written).
+- `log <tag> "<text>"` appends `- <YYYY-MM-DD>T<HH:MM>Z <tag> <text>` (UTC, to the minute, written by the command) as the last entry, above the `## Metrics` heading, with one blank line kept before that heading. Tags are `done`, `decision`, `surprise`, `dead-end`, `lesson?`. Text is one line, non-empty, at most 1000 bytes, with no control character; otherwise an error that says to use `--attach`. A log with no `## Metrics` heading is an error (nothing is written).
 - `log <tag> "<text>" --attach <file>` copies the file into `<chunk folder>/attachments/<file name>` (a regular file, not a symlink; the name is a plain file name of `[A-Za-z0-9._-]`; an existing attachment of that name is an error), then appends the entry with ` (see attachments/<name>)` added. The combined line obeys the length limit.
 - `log show [--tag <t>[,<t>...]] [--tail <n>] [--full]` prints entries in file order: an entry is a line starting `- <date> <tag> ` or `- <date>T<HH:MM>Z <tag> ` with a known tag; by default only that line. `--full` adds the continuation lines (up to the next blank line or entry). `--tail n` keeps the last n entries after the tag filter. Text before the first entry, the Status line, the template comment, the Metrics block and entries with an unknown tag are never printed. Old logs are not rewritten.
 - `log metrics set <key> <n>` and `log metrics add <key> <n>` edit one integer in the Metrics TOML block in place (a line edit, so comments and layout stay). `<key>` is `table.key` or `table.sub.key` (`rounds.code`, `findings.code.should_fix`, `simplify.lines`), `n` a non-negative integer, and the key MUST already be in the block (a closed set: no key is created, so a typo is an error). `add` adds to the current value and checks overflow. - `log metrics ids add <lesson-id>` appends the ID (a lesson ID as `docs/lessons/` names them, `[a-z]+-[0-9]+`) to `lesson_covered.ids` in the block, once (an ID already present is an error); the list stays one line in the block's existing form.
@@ -43,7 +43,7 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 ## 5. Requirements
 
 - **027-R1** `log <tag> "<text>"` MUST append exactly one entry line above `## Metrics`, with the current UTC date and time, and change nothing else in the file.
-- **027-R2** It MUST reject an unknown tag, empty text, text over 600 bytes, text with a control character (newline included) and a log with no `## Metrics` heading, write nothing, and for over-length or multi-line text say to use `--attach`.
+- **027-R2** It MUST reject an unknown tag, empty text, text over 1000 bytes, text with a control character (newline included) and a log with no `## Metrics` heading, write nothing, and for over-length or multi-line text say to use `--attach`.
 - **027-R3** Concurrent appends from separate processes MUST all be present afterwards, each once, in some order.
 - **027-R4** `--attach` MUST copy the file into `attachments/` and log a pointer to it, and MUST reject a symlink, a non-regular file, a name outside `[A-Za-z0-9._-]` and an existing destination, without writing the entry.
 - **027-R5** `log show` MUST print only entries with a known tag, filtered by `--tag`, limited by `--tail`, and MUST read every existing `docs/chunks/*/log.md` without error.
@@ -100,4 +100,3 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 ## 10. Open questions
 
 1. Lock the log file itself (§4.3), or write through a temp file under a sidecar lock?
-2. The 600-byte limit: right for entries such as the long `done` lines of chunk 024?
