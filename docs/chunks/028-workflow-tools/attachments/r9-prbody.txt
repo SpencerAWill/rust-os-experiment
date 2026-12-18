@@ -1,0 +1,13 @@
+commit 3f2b090
+- Chunk: 027-xtask-log (issue 147)
+- Kind: build
+- Spec: docs/chunks/027-xtask-log/spec.md
+- Plan: docs/chunks/027-xtask-log/plan.md
+
+## Reviews
+
+
+## Lessons
+
+
+<!-- Walkthrough and Follow-ups: for the author; sort the Reviews under the template's rows and write `n/a` for the rest. -->

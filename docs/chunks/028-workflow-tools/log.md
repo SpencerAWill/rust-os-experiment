@@ -22,6 +22,9 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T21:10Z done step 6: skill-edits.patch built in a scratch repo (SKILL.md resume 1/3/4, stage 5 step 7, stage 7 steps 2/3/5, light-tier Scenario C and G16, settings allow rules); git apply --check ok; applied to a git-archive copy: check-docs 0 problems, check-settings ok; remaining --tag done hits read lessons: lines (grill, 3-plan) or are G15 history
 - 2026-12-18T21:10Z decision G16 is recorded open in the patch (Closed needs a commit that does not exist yet); after step 7's commit the maintainer sets its Closed value to that hash (trial files are under .claude/skills)
 - 2026-12-18T21:11Z done step 7: maintainer applied skill-edits.patch; applied diff equals the patch (5 files); check-settings ok, check-docs 0 problems
+- 2026-12-18T21:11Z done R9 on 3f2b090: 'chunk status --chunk 027' ran in place: spec Implemented, plan 8 of 8, log Historical, stage 7 (reviews: 0 because 027 predates the review line; branch, commits and origin describe THIS branch, origin unknown in the sandbox). Output attached (see attachments/r9-status.txt)
+- 2026-12-18T21:11Z done R9 on 3f2b090: 'pr-body 027' ran in place: Chunk, Kind, Spec, Plan lines, empty Reviews (no review lines) and empty Lessons (027's commits are merged, so main..HEAD holds none of its trailers). Output attached (see attachments/r9-prbody.txt)
+- 2026-12-18T21:11Z done R9 on 3f2b090: 'log review review-code 0/2/3' and 'close-out 027' on a scratch git copy of 027's folder: one done line appended; close-out --pr 160 unchanged x3, --pr 999 rewrote exactly one status line per file, no todo lines, exit 0. Output attached (see attachments/r9-scratch.txt)
 
 ## Metrics
 

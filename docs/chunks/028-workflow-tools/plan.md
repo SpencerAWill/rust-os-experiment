@@ -76,7 +76,7 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 ### Step 8: runs against chunk 027 (R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md` entries only
 - **Test first:** none (evidence step); each run states the commit it ran on (specs-4).
 - **Change:** `cargo xtask chunk status --chunk 027`, `pr-body 027`, and on a scratchpad copy of 027's folder `log review` and `close-out` (real output, captured; specs-10), logged with `cargo xtask log done` and `--attach` for long output.

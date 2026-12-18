@@ -1,0 +1,14 @@
+commit 3f2b090
+chunk: 027-xtask-log
+branch: chunk/161-workflow-tools
+issue: #147
+spec: Implemented (PR #160, 2026-12-18)
+tier: full
+plan: Historical: executed in PR #160 (2026-12-18); the spec and the code are authoritative; 8 of 8 steps ticked; first unticked: none
+commits: 12 since main
+reviews: 0
+log: Historical: PR #160 (2026-12-18)
+uncommitted: none
+origin: unknown (fatal: unable to access 'https://github.com/SpencerAWill/rust-os-experiment.git/': Proxy CONNECT aborted)
+gh: gh pr list --head chunk/161-workflow-tools --state all --limit 1000 --json number,state,isCrossRepository,headRefOid
+stage: 7: close-out done; run the gh command to tell waiting from merged
