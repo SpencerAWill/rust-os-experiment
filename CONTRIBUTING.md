@@ -101,6 +101,8 @@ Before opening a pull request, review the change from each perspective below, wh
 
 **Always (build chunks)**
 
+A light chunk's panel is the one in [the workflow](docs/workflow.md#light-chunks); the list below is a full chunk's.
+
 - **Code review** (`review-code`): correctness bugs, checks that cannot fail (a test that passes whatever the code does), missed edge cases, and rule breaks from "What CI enforces".
 - **Security review** (`review-security`): `unsafe`, input handling and trust boundaries, dependency and licence changes (new crates, their licences against [ADR 0001](docs/adr/0001-licence-and-originality.md), their provenance), and workflows (token permissions, pinned actions, secrets, untrusted input in `run:` steps).
 - **Documentation review** (`review-docs`): every new public item is documented; new documents have a status line; relative links resolve; `CHANGELOG.md` is current; the chunk is closed out in this pull request (spec `Implemented (PR #n, date)`, plan and log `Historical`, `Closes #<chunk issue>` in the description, the spec's done-when list ticked with evidence); a spec's section numbers stay stable; anything that differs from the plan is in its Deviations section; and a claim in the docs is one you ran, not one you inferred.
