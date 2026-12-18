@@ -1,0 +1,24 @@
+commit 3f2b090 (scratch copy of docs/chunks/027-xtask-log)
+logged to docs/chunks/027-xtask-log/log.md
+exit 0
+- 2026-12-18T21:11Z done review review-code 0/2/3: run on a scratch copy of chunk 027
+---close-out 1
+spec.md: unchanged (Implemented (PR #160, 2026-12-18))
+plan.md: unchanged (Historical: executed in PR #160 (2026-12-18); the spec and the code are authoritative)
+log.md: unchanged (Historical: PR #160 (2026-12-18))
+exit 0
+---close-out 2 other pr
+spec.md: set to Implemented (PR #999, 2026-12-18)
+plan.md: set to Historical: executed in PR #999 (2026-12-18); the spec and the code are authoritative
+log.md: set to Historical: PR #999 (2026-12-18)
+exit 0
+ docs/chunks/027-xtask-log/log.md  | 3 ++-
+ docs/chunks/027-xtask-log/plan.md | 2 +-
+ docs/chunks/027-xtask-log/spec.md | 2 +-
+ 3 files changed, 4 insertions(+), 3 deletions(-)
+-- **Status:** Historical: PR #160 (2026-12-18)
++- **Status:** Historical: PR #999 (2026-12-18)
+-- **Status:** Historical: executed in PR #160 (2026-12-18); the spec and the code are authoritative
++- **Status:** Historical: executed in PR #999 (2026-12-18); the spec and the code are authoritative
+-- **Status:** Implemented (PR #160, 2026-12-18)
++- **Status:** Implemented (PR #999, 2026-12-18)

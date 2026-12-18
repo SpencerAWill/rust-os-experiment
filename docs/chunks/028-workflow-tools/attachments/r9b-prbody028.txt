@@ -1,0 +1,23 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask pr-body 028`
+- Chunk: 028-workflow-tools (issue 161)
+- Kind: build
+- Spec: docs/chunks/028-workflow-tools/spec.md
+- Plan: docs/chunks/028-workflow-tools/plan.md
+
+## Reviews
+
+- review review-code 0/6/5: round 1 at 3a81392\u{003a} close-out writes before failing, resume step 1 has no fallback, pr-body lacks R8 tests, log review blank text, trailer grammar narrower than the skill wording, G16 open
+- review review-security 0/1/3: round 1 at 3a81392\u{003a} escape() misses U+FFF9..FFFB and tag characters; pr-body note denylist, folder name not defanged, close-out lenient Recorded reader
+- review review-docs 0/1/3: round 1 at 3a81392\u{003a} workflow.md Resuming bullet still the old procedure; spec 4.2 lacks gh key and origin unknown
+- review review-spec 0/4/3: round 1 at 3a81392\u{003a} R7 and R10 open at review time, R9 runs predate the simplify commit, pr-body at-sign and hash rewrite not in Deviations
+- review trial-replay 0/0/0: .claude/skills/chunk/trials/next.md at 3a81392\u{003a} G1 closed, G2 and G3 still open, no new gaps
+- review trial-replay 0/0/0: .claude/skills/grill/trials/draft-spec.md at 3a81392\u{003a} G1 to G3 still open, no new gaps
+- review trial-replay 0/0/0: .claude/skills/chunk/trials/review-replay.md at 3a81392\u{003a} G1 to G13 and G15 closed, G14 still open, no new gaps
+- review trial-replay 0/1/0: .claude/skills/triage/trials/inbox.md at 3a81392\u{003a} G1 to G6 still open; new gap G7 (ask partly met by merged work no issue records)
+- review trial-replay 0/1/0: .claude/skills/chunk/trials/light-tier.md at 3a81392\u{003a} G1 to G16 closed; new gap G17 (Scenario C fixture silent on gh pr list)
+
+## Lessons
+
+
+<!-- Walkthrough and Follow-ups: for the author; sort the Reviews under the template's rows and write `n/a` for the rest. -->

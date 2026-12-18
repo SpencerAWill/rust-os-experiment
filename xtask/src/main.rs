@@ -8,6 +8,8 @@ mod check_docs;
 mod check_settings;
 mod check_unsafe;
 mod check_workflows;
+mod chunk_status;
+mod close_out;
 mod cmd;
 #[cfg(test)]
 mod deny_tests;
@@ -17,6 +19,7 @@ mod image;
 mod limine;
 mod log;
 mod metrics;
+mod pr_body;
 mod qemu;
 mod refs;
 mod select;
@@ -66,6 +69,9 @@ enum Command {
         logs: Option<String>,
     },
     Log(log::Args),
+    Chunk(chunk_status::Args),
+    CloseOut(close_out::Args),
+    PrBody(pr_body::Args),
     GuardPush,
     Build {
         arch: targets::Arch,
@@ -175,7 +181,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -217,6 +223,9 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         }),
         "tokens" => parse_tokens(flags),
         "log" => log::parse(flags).map(Command::Log),
+        "chunk" => chunk_status::parse(flags).map(Command::Chunk),
+        "close-out" => close_out::parse(flags).map(Command::CloseOut),
+        "pr-body" => pr_body::parse(flags).map(Command::PrBody),
         "guard-push" => only(&[]).map(|()| Command::GuardPush),
         "build" | "run" => {
             let (arch, panic) = image::parse_flags(name, flags)?;
@@ -442,6 +451,9 @@ fn execute(command: &Command) -> Result<(), String> {
             logs,
         } => tokens::run(number, branch.as_deref(), logs.as_deref()),
         Command::Log(args) => log::run(args),
+        Command::Chunk(args) => chunk_status::run(args),
+        Command::CloseOut(args) => close_out::run(args),
+        Command::PrBody(args) => pr_body::run(args),
         // `main` runs this one directly, since it exits with a code other than 1.
         Command::GuardPush => Err("guard-push is run by `main`".to_string()),
         Command::Build { arch } => image::build(*arch),

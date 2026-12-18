@@ -1,0 +1,26 @@
+== log review
+logged to docs/chunks/027-xtask-log/log.md
+exit 0
+cache_create = 734252
+```
+== close-out --pr 160
+spec.md: unchanged (Implemented (PR #160, 2026-12-18))
+plan.md: unchanged (Historical: executed in PR #160 (2026-12-18); the spec and the code are authoritative)
+log.md: unchanged (Historical: PR #160 (2026-12-18))
+todo: CHANGELOG.md has no line beginning `- 027 (#147)`
+exit 0
+ 1 file changed, 1 insertion(+)
+== close-out --pr 160
+spec.md: unchanged (Implemented (PR #160, 2026-12-18))
+plan.md: unchanged (Historical: executed in PR #160 (2026-12-18); the spec and the code are authoritative)
+log.md: unchanged (Historical: PR #160 (2026-12-18))
+todo: CHANGELOG.md has no line beginning `- 027 (#147)`
+exit 0
+ 1 file changed, 1 insertion(+)
+== close-out --pr 999
+spec.md: set to Implemented (PR #999, 2026-12-18)
+plan.md: set to Historical: executed in PR #999 (2026-12-18); the spec and the code are authoritative
+log.md: set to Historical: PR #999 (2026-12-18)
+todo: CHANGELOG.md has no line beginning `- 027 (#147)`
+exit 0
+ 3 files changed, 4 insertions(+), 3 deletions(-)
