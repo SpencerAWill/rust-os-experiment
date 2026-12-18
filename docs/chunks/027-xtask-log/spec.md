@@ -34,7 +34,7 @@ The chunk folder is the one whose `spec.md` the current branch added (`git diff 
 
 ### 4.3 Writing safely
 
-Every write holds an exclusive advisory lock (`std::fs::File::lock`, released when the process dies) on `log.md`, reads the current text under the lock, and writes the whole new text in one step, so two simultaneous appends both land. A failed validation writes nothing. *(My call: lock the file itself rather than a sidecar lock file or a temp-and-rename, so no stray file reaches `git status`; see §10.)*
+Every write holds an exclusive advisory lock (`std::fs::File::lock`, released when the process dies) on `log.md`, reads the current text under the lock, and writes the whole new text in one step, so two simultaneous appends both land. A failed validation writes nothing. The write goes through the locked handle (truncate and write while the lock is held), so the lock covers the whole read-modify-write. *(Main session's call: lock the file itself rather than a sidecar lock file or a temp-and-rename, so no stray file reaches `git status` and the lock is not lost on rename; a crash mid-write could truncate the log, which git history recovers.)*
 
 ### 4.4 Prompt, skill and doc changes
 
@@ -101,4 +101,4 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 
 ## 10. Open questions
 
-1. Lock the log file itself (§4.3), or write through a temp file under a sidecar lock?
+None.

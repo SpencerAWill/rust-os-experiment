@@ -17,6 +17,7 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18 decision grill Q4: entries carry a UTC time to the minute, `- <date>T<HH:MM>Z <tag> <text>`; `log show` reads both forms; no dependency added (maintainer chose option b).
 - 2026-12-18 decision grill Q5: entry limit 1000 bytes (measured over 2096 entries: median 329, 5% over 1000, under 1% over 1500; maintainer agreed).
 - 2026-12-18 decision grill Q6: attachments are committed and `docs/chunks/*/attachments/` is excluded in `_typos.toml` (maintainer agreed); my call: a file already in the chunk's `attachments/` is referenced, not copied.
+- 2026-12-18 decision grill, main session's calls: lock `log.md` itself and write through the locked handle; `--full` for continuation lines; closed key set for `metrics`; `attachments/` folder; a file already in `attachments/` is referenced, not copied. Tier re-checked on the final paths: full.
 
 ## Metrics
 
