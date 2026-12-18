@@ -13,6 +13,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T20:52Z decision plan committed: 8 steps, skill edits delivered as skill-edits.patch applied by the maintainer (step 7)
 - 2026-12-18T20:57Z done step 1: log review (R1) in xtask/src/log.rs, 8 tests in review_tests; README log row updated; tests failed first on missing Review/REVIEW_AGENTS (compile error)
 - 2026-12-18T20:57Z surprise cargo xtask test does not accept '-- log'; ran cargo test -p xtask --bin xtask log instead; empty review text needed an explicit check since the prefix made it non-empty
+- 2026-12-18T21:01Z done step 2: chunk status (xtask/src/chunk_status.rs, 23 tests); tests failed first with E0425 cannot find type Facts / fn escape; log.rs visibility: REVIEW_AGENTS, reject_symlink, read_locked, repo_top now pub(crate)
+- 2026-12-18T21:01Z surprise chunk status origin: git ls-remote fails in the sandbox (Proxy CONNECT aborted), so origin prints 'unknown (...)' there, not 'not pushed'
 
 ## Metrics
 

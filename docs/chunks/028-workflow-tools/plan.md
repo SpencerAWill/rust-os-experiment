@@ -22,7 +22,7 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 
 ### Step 2: `chunk status` (R2, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/chunk_status.rs` (new), `xtask/src/main.rs` (`mod`, `Command::Chunk`, parse for `chunk status [--chunk NNN]`, and the existing tests that list the modules), `xtask/src/log.rs` (visibility), `xtask/README.md` (row and Contents)
 - **Test first:** `infer_stage(Facts) -> String` is pure: one test per rule of spec §4.2 in order (Draft; Accepted without plan; unticked steps; all ticked without a `review` line; with one; Implemented with Historical; Implemented without Historical; an unmatched state gives `unknown: ...`), including a legacy free-text review line not counting. A scratch git repository test (as `log.rs` tests build, `$TMPDIR`, xtask-12) checks the printed keys, that a non-matching branch name prints `stage: unknown` and no `gh` command, that `uncommitted` tags a path named in an unticked plan step `step N` and others `stray`, and that the working tree is byte-identical before and after (R2). A CRLF `log.md` and a symlinked folder test. Fail: module missing.
 - **Change:** `Facts` gathered by one function (spec status word and date, `Tier`, plan steps `- [ ]`/`- [x]` and their `**Files:**` lists, `review` log lines via `log::show` with tag `done`, log status, `git status --porcelain`, `git rev-list --count`, `git ls-remote --heads origin <branch>`), `infer_stage`, `print`. The plan commit is the last commit whose subject starts `docs: add the` and ends with `plan (#<issue>)`; `commits` counts since it, else since `main`. The `gh` command is `gh pr list --head <branch> --state all --limit 1000 --json number,state,isCrossRepository,headRefOid`, printed as one line.
@@ -105,3 +105,4 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 ## 5. Deviations
 
 - Step 1: the plan's verify form `cargo xtask test -- <filter>` is rejected (`unknown flag '--' for 'test'`). Steps 1 to 4 verify with `cargo test -p xtask --bin xtask <filter>` instead; the same applies to their verify lines.
+- Step 2: `chunk status` also prints a `gh:` line (the command, as its own key), prints `origin: unknown (...)` when `git ls-remote` fails (it does in the sandbox), and treats a plan step without a checkbox line as an error.

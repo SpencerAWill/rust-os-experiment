@@ -47,7 +47,7 @@ pub(crate) struct StatusArgs {
 }
 
 /// The agents `log review` names: the file names of `.claude/agents/` that review or replay.
-const REVIEW_AGENTS: [&str; 7] = [
+pub(crate) const REVIEW_AGENTS: [&str; 7] = [
     "review-code",
     "review-security",
     "review-docs",
@@ -484,7 +484,7 @@ pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<Path
 
 /// Fails when `path` is a symlink, so that a write cannot leave the chunk folder through it. A
 /// path that does not exist passes; the open that follows reports it.
-fn reject_symlink(path: &Path) -> Result<(), String> {
+pub(crate) fn reject_symlink(path: &Path) -> Result<(), String> {
     match std::fs::symlink_metadata(path) {
         Ok(m) if m.file_type().is_symlink() => Err(format!(
             "{} is a symlink; it must be a plain file or directory",
@@ -496,7 +496,7 @@ fn reject_symlink(path: &Path) -> Result<(), String> {
 
 /// Reads the file at `path` under a shared lock, so a writer's truncate-and-write is never seen
 /// half done.
-fn read_locked(path: &Path) -> Result<String, String> {
+pub(crate) fn read_locked(path: &Path) -> Result<String, String> {
     let describe = |what: &str, e: std::io::Error| format!("{what} {}: {e}", path.display());
     let mut file = std::fs::File::open(path).map_err(|e| describe("cannot read", e))?;
     file.lock_shared().map_err(|e| describe("cannot lock", e))?;
@@ -651,7 +651,7 @@ fn attach_and_append(
 }
 
 /// The repository root, from the current directory.
-fn repo_top() -> Result<PathBuf, String> {
+pub(crate) fn repo_top() -> Result<PathBuf, String> {
     let out = git_command(
         Path::new("."),
         &["rev-parse".into(), "--show-toplevel".into()],
