@@ -3,7 +3,7 @@
 - **Status:** Draft (2026-12-18)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #147, the chunk issue (the pull request closes it)
-- **Estimated size:** about 500 changed lines, excluding tests, lockfiles and generated files (one xtask module of about 350, prompt and doc edits of about 150)
+- **Estimated size:** about 620 changed lines, excluding tests, lockfiles and generated files (one xtask module of about 470, prompt and doc edits of about 150)
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
@@ -28,7 +28,9 @@ The chunk folder is the one whose `spec.md` the current branch added (`git diff 
 - `log <tag> "<text>"` appends `- <YYYY-MM-DD> <tag> <text>` (local date) as the last entry, above the `## Metrics` heading, with one blank line kept before that heading. Tags are `done`, `decision`, `surprise`, `dead-end`, `lesson?`. Text is one line, non-empty, at most 600 bytes, with no control character; otherwise an error that says to use `--attach`. A log with no `## Metrics` heading is an error (nothing is written).
 - `log <tag> "<text>" --attach <file>` copies the file into `<chunk folder>/attachments/<file name>` (a regular file, not a symlink; the name is a plain file name of `[A-Za-z0-9._-]`; an existing attachment of that name is an error), then appends the entry with ` (see attachments/<name>)` added. The combined line obeys the length limit.
 - `log show [--tag <t>[,<t>...]] [--tail <n>] [--full]` prints entries in file order: an entry is a line starting `- <date> <tag> ` with a known tag; by default only that line. `--full` adds the continuation lines (up to the next blank line or entry). `--tail n` keeps the last n entries after the tag filter. Text before the first entry, the Status line, the template comment, the Metrics block and entries with an unknown tag are never printed. Old logs are not rewritten.
-- `log metrics set <key> <n>` and `log metrics add <key> <n>` edit one integer in the Metrics TOML block in place (a line edit, so comments and layout stay). `<key>` is `table.key` or `table.sub.key` (`rounds.code`, `findings.code.should_fix`, `simplify.lines`), `n` a non-negative integer, and the key MUST already be in the block (a closed set: no key is created, so a typo is an error). `add` adds to the current value and checks overflow. Non-integer keys (`lesson_covered.ids`) are not edited by this command (see §10).
+- `log metrics set <key> <n>` and `log metrics add <key> <n>` edit one integer in the Metrics TOML block in place (a line edit, so comments and layout stay). `<key>` is `table.key` or `table.sub.key` (`rounds.code`, `findings.code.should_fix`, `simplify.lines`), `n` a non-negative integer, and the key MUST already be in the block (a closed set: no key is created, so a typo is an error). `add` adds to the current value and checks overflow. - `log metrics ids add <lesson-id>` appends the ID (a lesson ID as `docs/lessons/` names them, `[a-z]+-[0-9]+`) to `lesson_covered.ids` in the block, once (an ID already present is an error); the list stays one line in the block's existing form.
+- `log metrics tokens` reads `cargo xtask tokens <NNN>` output from standard input and replaces every `[tokens."<role>"."<model>"]` table in the Metrics block with the tables it reads (none present: it adds them at the end of the block). Input that does not parse as those tables is an error and writes nothing.
+- `log status "<text>"` replaces the text of the log's `- **Status:**` line (one line, the same length and control-character rules as an entry; the text starts `Living (` or `Historical: PR #`).
 
 ### 4.3 Writing safely
 
@@ -46,6 +48,7 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 - **027-R4** `--attach` MUST copy the file into `attachments/` and log a pointer to it, and MUST reject a symlink, a non-regular file, a name outside `[A-Za-z0-9._-]` and an existing destination, without writing the entry.
 - **027-R5** `log show` MUST print only entries with a known tag, filtered by `--tag`, limited by `--tail`, and MUST read every existing `docs/chunks/*/log.md` without error.
 - **027-R6** `log metrics set` and `add` MUST change only the named integer, MUST reject an absent key, a non-integer value, a negative number and an overflow, and MUST leave comments and other lines byte for byte.
+- **027-R10** `log metrics ids add`, `log metrics tokens` and `log status` MUST change only what §4.2 says they change, and reject the invalid inputs §4.2 lists, writing nothing.
 - **027-R7** The chunk folder MUST be found from the branch as in §4.1; zero or several candidates, and a `chore/` branch, are errors that write nothing.
 - **027-R8** The agent files, skills, stages and the template MUST tell agents to use the command and not to read or edit `log.md` directly (checked by grep, §8).
 - **027-R9** `.claude/settings.json` MUST allow `Bash(cargo xtask log *)` and `cargo xtask check-settings` MUST still pass (the maintainer makes the edit).
@@ -80,6 +83,7 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 | R4 | tests with a symlink, a directory, a bad name and an existing destination |
 | R5 | unit tests on `show` over a fixture with quirks, and a test that runs it over every real `log.md` |
 | R6 | unit tests, one per rejection, and a byte-for-byte check on the template block |
+| R10 | unit tests per rejection; `tokens` against the real output of `cargo xtask tokens` for a finished chunk |
 | R7 | tests of the folder finder on a temporary git repository (xtask-11, xtask-12) |
 | R8 | `grep -r` of `log.md` in `.claude/` and the template, listing the remaining mentions (specs-1) |
 | R9 | `cargo xtask check-settings` after the maintainer's edit |
@@ -94,6 +98,5 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 
 ## 10. Open questions
 
-1. `lesson_covered.ids` is a list of strings: edit it with the command (`log metrics ids add <id>`), or by hand?
-2. Lock the log file itself (§4.3), or write through a temp file under a sidecar lock?
-3. The 600-byte limit: right for entries such as the long `done` lines of chunk 024?
+1. Lock the log file itself (§4.3), or write through a temp file under a sidecar lock?
+2. The 600-byte limit: right for entries such as the long `done` lines of chunk 024?

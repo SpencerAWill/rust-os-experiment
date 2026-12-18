@@ -10,6 +10,8 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18 done lessons: xtask/src/**, .claude/agents/**, .claude/skills/**, docs/workflow.md, docs/chunks/**, .claude/settings.json, xtask/README.md -> xtask-1, xtask-2, xtask-6, xtask-11, xtask-12, tooling-3, tooling-7, docs-1, docs-9, specs-1
 - 2026-12-18 decision tier: full, condition 2 fails (xtask Rust code and `.claude/settings.json` are outside the Markdown set).
 - 2026-12-18 decision (my calls in the draft) 600-byte entry limit, `attachments/` folder, lock on `log.md` itself, `--full` for continuation lines, closed key set for `metrics`; listed in spec §10 for the grill.
+- 2026-12-18 decision grill Q1: close-out edits the closed key set cannot make get commands, not an exemption: `log status`, `log metrics ids add`, `log metrics tokens` (stdin) added; size estimate about 620 lines (maintainer agreed).
+- 2026-12-18 decision grill, facts and main session's calls from the cold read: Metrics heading is the first exact `## Metrics` line, as metrics.rs (024's line 65 is not one); `--attach` path is relative to the cwd; a tab is allowed, a trailing CR is stripped; `review-spec` is passed `log show --full` of all tags by the main session.
 
 ## Metrics
 
