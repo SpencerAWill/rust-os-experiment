@@ -1,6 +1,6 @@
 # 027 log: cargo xtask log
 
-- **Status:** Living (2026-12-18)
+- **Status:** Historical: PR #160 (2026-12-18)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -111,4 +111,64 @@ ids = ["docs-1", "xtask-6"]
 [simplify]
 files = 1
 lines = 9
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 206
+output = 99104
+cache_read = 5479832
+cache_create = 486450
+
+[tokens."general-purpose"."claude-sonnet-5-5"]
+input = 20
+output = 6629
+cache_read = 351100
+cache_create = 69648
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 468
+output = 119718
+cache_read = 19283658
+cache_create = 689411
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 90
+output = 37320
+cache_read = 2718862
+cache_create = 232898
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 52
+output = 16985
+cache_read = 717761
+cache_create = 134836
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 34
+output = 7332
+cache_read = 281744
+cache_create = 92901
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 60
+output = 18051
+cache_read = 608203
+cache_create = 166708
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 16
+output = 6814
+cache_read = 235825
+cache_create = 48014
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 14
+output = 4908
+cache_read = 139001
+cache_create = 35616
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 228
+output = 101253
+cache_read = 2323095
+cache_create = 734252
 ```

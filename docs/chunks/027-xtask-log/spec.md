@@ -1,6 +1,6 @@
 # 027: cargo xtask log
 
-- **Status:** Accepted (2026-12-18)
+- **Status:** Implemented (PR #160, 2026-12-18)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #147, the chunk issue (the pull request closes it)
 - **Estimated size:** about 620 changed lines, excluding tests, lockfiles and generated files (one xtask module of about 470, prompt and doc edits of about 150)
@@ -94,10 +94,10 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 
 ## 9. Done when
 
-- [ ] Every requirement has its test or check and `cargo xtask ci` passes.
-- [ ] The replays `cargo xtask trials` selects are recorded.
-- [ ] The maintainer has added the allow rule.
-- [ ] Existing logs are unchanged (`git diff main...HEAD -- 'docs/chunks/0*/log.md'` empty apart from this chunk's).
+- [x] Every requirement has its test or check and `cargo xtask ci` passes. (679 xtask tests; full `cargo xtask ci` exit 0 at 1a3ebbf; CI on PR #160 pending at this commit. R10's `tokens` check uses a fixture of `tokens::render`'s shape, see the plan's Deviations.)
+- [x] The replays `cargo xtask trials` selects are recorded. (Round 2: no reopened gaps; G18, G19, G15 closed; G6 and G3 new, open as #158 and #159.)
+- [ ] The maintainer has added the allow rule. (Pending: R9, the maintainer's edit to `.claude/settings.json`, then `cargo xtask check-settings`.)
+- [x] Existing logs are unchanged (`git diff main...HEAD -- 'docs/chunks/0*/log.md'` empty apart from this chunk's).
 
 ## 10. Open questions
 
