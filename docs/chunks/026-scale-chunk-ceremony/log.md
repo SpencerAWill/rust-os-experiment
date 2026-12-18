@@ -1,6 +1,6 @@
 # 026 log: scale the chunk loop's ceremony to risk
 
-- **Status:** Living (2026-12-17). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Historical: PR #157 (2026-12-18). Was: Living (2026-12-17). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end:
 - <date> <tag> <text>
@@ -67,7 +67,7 @@ docs = 1
 spec = 1
 conditional = 0
 sources = 0
-trial_replay = 0
+trial_replay = 5
 
 [findings.code]
 blocker = 0
@@ -111,4 +111,52 @@ ids = []
 [simplify]
 files = 0
 lines = 0
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 62
+output = 22028
+cache_read = 1025075
+cache_create = 182208
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 570
+output = 140225
+cache_read = 24674198
+cache_create = 713241
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 152
+output = 73134
+cache_read = 3461527
+cache_create = 288471
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 30
+output = 10204
+cache_read = 356064
+cache_create = 90431
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 76
+output = 25427
+cache_read = 935163
+cache_create = 186086
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 28
+output = 10966
+cache_read = 317492
+cache_create = 90221
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 16
+output = 6569
+cache_read = 179080
+cache_create = 41131
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 422
+output = 200567
+cache_read = 4089736
+cache_create = 1252541
 ```

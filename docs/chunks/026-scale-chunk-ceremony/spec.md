@@ -1,6 +1,6 @@
 # 026: scale the chunk loop's ceremony to risk
 
-- **Status:** Accepted (2026-12-17)
+- **Status:** Implemented (PR #157, 2026-12-18)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** #135 (merged) · **Decides:** no ADR
 - **Issue:** #137, the chunk issue (required; the pull request closes it)
 - **Estimated size:** about 150 changed lines, excluding tests, lockfiles and generated files
@@ -108,10 +108,10 @@ Also `cargo xtask ci` on the final commit.
 
 ## 9. Done when
 
-- [ ] The light tier, its thresholds and the #135 evidence are in `docs/workflow.md`.
-- [ ] The template, the chunk skill and `docs/maintainers.md` follow it.
-- [ ] The new trial is saved and every trial `cargo xtask trials` names replays with no reopened gap.
-- [ ] `cargo xtask ci` passes on the final commit.
+- [x] The light tier, its thresholds and the #135 evidence are in `docs/workflow.md` (the "Light chunks" section).
+- [x] The template, the chunk skill and `docs/maintainers.md` follow it (`git diff main...HEAD --stat`).
+- [x] The new trial is saved and every trial `cargo xtask trials` names replays with no reopened gap (round 5 replays at 7a93374: `light-tier` G1 to G15 closed; the others have no reopened gap).
+- [ ] `cargo xtask ci` passes on the final commit (passed on 69b8d0d; pending: the pull request's required checks).
 
 ## 10. Open questions
 

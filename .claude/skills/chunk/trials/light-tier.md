@@ -1,7 +1,7 @@
 # Trial: light-tier
 
 - **Skill:** chunk · **Entry:** stage 1 step 4 (setting `Tier`), stage 2 (the re-check before approval), stage 5 steps 0a to 5 on a build chunk, and `resume` on a `chunk/*` branch
-- **Recorded:** 2026-12-17, against 97cc056
+- **Recorded:** 2026-12-17, against 97cc056, from `pull/157/head`
 - **Reads:** `docs/workflow.md`, `docs/chunks/_template/spec.md`
 
 ## Brief

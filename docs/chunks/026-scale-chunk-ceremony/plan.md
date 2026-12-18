@@ -1,6 +1,6 @@
 # 026 plan: scale the chunk loop's ceremony to risk
 
-- **Status:** Accepted (2026-12-17)
+- **Status:** Historical: executed in PR #157 (2026-12-18); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
