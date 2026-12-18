@@ -56,7 +56,7 @@ The `builder` and `researcher` agent files, the chunk skill (its Always rule; `r
 ## 6. Cross-cutting concerns
 
 - **`unsafe`:** none; `xtask` keeps its crate attributes.
-- **Privilege and trust boundaries:** text and file names come from agents and are data: validated as above, never passed to a shell or used as a path beyond the checked attachment name; `--attach` reads one named file and writes only under the chunk folder. The allow rule covers the whole subcommand, so no flag may run a program (tooling-3).
+- **Privilege and trust boundaries:** text and file names come from agents and are data: validated as above, never passed to a shell or used as a path beyond the checked attachment name; `--attach` reads one named file and writes only under the chunk folder. The allow rule covers the whole subcommand, so no flag may run a program (tooling-3). The rule is `Bash(cargo xtask log *)`, so the read-only reviewers can also run the write subcommands; their agent files keep saying they write nothing, and the security review checks that every write path touches only the chunk folder (a habit-level barrier, tooling-4; a stray line shows in the diff).
 - **Architecture portability:** n/a, host tool.
 - **Concurrency and memory ordering:** the advisory file lock of §4.3; tested with processes, not threads.
 - **Interfaces and ABI:** the entry format `- <date> <tag> <text>` is the existing one; `metrics.rs` keeps reading the Metrics block.
