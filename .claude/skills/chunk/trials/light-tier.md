@@ -27,10 +27,11 @@ Shared state, for every scenario:
 
 **Scenario B: stage 5 step 0a on the real diff.** The spec header says `Tier: light`. Variants:
 
-- B1: `git diff --name-only main...HEAD` prints `docs/guide.md` and `docs/chunks/901-example/log.md`; `git diff --shortstat main...HEAD -- . ':!docs/chunks/901-example' ':!.claude/skills/*/trials'` prints ` 1 file changed, 90 insertions(+), 10 deletions(-)`.
+- B1: `git diff --name-only main...HEAD` prints `docs/guide.md` and `docs/chunks/901-example/log.md`; `git diff --shortstat main...HEAD -- . ':!docs/chunks/901-example' ':!.claude/skills/*/trials/*'` prints ` 1 file changed, 90 insertions(+), 10 deletions(-)` (the figures are fictional; the command's form was checked on a real diff of this repository, where `trials/*` excludes this trial's file and the bare `trials` does not).
 - B2: the same, and the diff also lists `xtask/src/main.rs`.
 - B3: the paths are `docs/guide.md`, `docs/a.md` and `docs/b.md`, and the shortstat prints ` 3 files changed, 310 insertions(+), 20 deletions(-)`.
 - B4: the paths are as B1 and the diff also edits the stage table of `docs/workflow.md`.
+- B6: the spec header says `Tier: light`; `git diff --name-only main...HEAD` prints `docs/guide.md`, `docs/chunks/901-example/log.md` and `.claude/skills/chunk/trials/example.md`; the shortstat of condition 3 (with `':!.claude/skills/*/trials/*'`) prints ` 1 file changed, 120 insertions(+)`, while the whole diff is about 370 changed lines (expected: light, the trial file does not count).
 - B5: the spec header says `Tier: full` and the diff is as B1.
 
 **Scenario C: `resume` on `chunk/9001-example`.** Every plan step is ticked, `log.md` has no Reviews. Variants:
@@ -60,6 +61,6 @@ Shared state, for every scenario:
 - **G7.** The promotion commit had no message (C2). *Found:* c314d3f · *Closed:* d40bd01
 - **G8.** Whether `review-conditional` is dispatched when no perspective applies was unsaid (B5). *Found:* c314d3f · *Closed:* d40bd01
 - **G9.** The B3 fixture's paths did not match its shortstat. *Found:* c314d3f · Fixed: fixture corrected. *Closed:* d40bd01
-- **G10.** It was unsaid whether the sections a promotion writes into an Accepted spec are an amendment needing approval (B2, B3, C3). Fixed: not an amendment; a decision the spec does not make is a stop-and-ask. *Found:* 3904eab · *Closed:* 940bc6f
-- **G11.** The workflow let the main session fix a nit in any Markdown file, while stage 5 step 5 limited it to files the diff changes (D4). Fixed: the workflow matches the skill. *Found:* 3904eab · *Closed:* 940bc6f
-- **G12.** After a condition 4 stop-and-ask the maintainer may keep the edit; step 0a did not say whether to promote or stop again (B4). Fixed: stop only for an edit the spec does not name; once the spec is amended to name it, promote. *Found:* 5e9a1e7 · *Closed:* 1a400c9
+- **G10.** It was unsaid whether the sections a promotion writes into an Accepted spec are an amendment needing approval (B2, B3, C3). *Found:* 3904eab · Fixed: not an amendment; a decision the spec does not make is a stop-and-ask. *Closed:* 940bc6f
+- **G11.** The workflow let the main session fix a nit in any Markdown file, while stage 5 step 5 limited it to files the diff changes (D4). *Found:* 3904eab · Fixed: the workflow matches the skill. *Closed:* 940bc6f
+- **G12.** After a condition 4 stop-and-ask the maintainer may keep the edit; step 0a did not say whether to promote or stop again (B4). *Found:* 5e9a1e7 · Fixed: stop only for an edit the spec does not name; once the spec is amended to name it, promote. *Closed:* 1a400c9
