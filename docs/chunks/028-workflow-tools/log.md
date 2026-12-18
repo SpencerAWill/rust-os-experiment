@@ -27,6 +27,19 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T21:11Z done R9 on 3f2b090: 'log review review-code 0/2/3' and 'close-out 027' on a scratch git copy of 027's folder: one done line appended; close-out --pr 160 unchanged x3, --pr 999 rewrote exactly one status line per file, no todo lines, exit 0. Output attached (see attachments/r9-scratch.txt)
 - 2026-12-18T21:16Z done simplify pass over xtask/src: shared read_optional, is_chunk_number, is_counts, replace_status_line; status_line reuses header_line; close_out_in no longer indexes a Vec
 - 2026-12-18T21:16Z decision simplify: duplicated test helpers (Scratch, git, write, commit) across chunk_status, close_out and log left, to avoid moving tests in a cleanup pass
+- 2026-12-18T21:22Z done review review-code 0/6/5: round 1 at 3a81392: close-out writes before failing, resume step 1 has no fallback, pr-body lacks R8 tests, log review blank text, trailer grammar narrower than the skill wording, G16 open
+- 2026-12-18T21:22Z done review review-security 0/1/3: round 1 at 3a81392: escape() misses U+FFF9..FFFB and tag characters; pr-body note denylist, folder name not defanged, close-out lenient Recorded reader
+- 2026-12-18T21:22Z done review review-docs 0/1/3: round 1 at 3a81392: workflow.md Resuming bullet still the old procedure; spec 4.2 lacks gh key and origin unknown
+- 2026-12-18T21:22Z done review review-spec 0/4/3: round 1 at 3a81392: R7 and R10 open at review time, R9 runs predate the simplify commit, pr-body at-sign and hash rewrite not in Deviations
+- 2026-12-18T21:22Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/next.md at 3a81392: G1 closed, G2 and G3 still open, no new gaps
+- 2026-12-18T21:22Z done review trial-replay 0/0/0: .claude/skills/grill/trials/draft-spec.md at 3a81392: G1 to G3 still open, no new gaps
+- 2026-12-18T21:22Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/review-replay.md at 3a81392: G1 to G13 and G15 closed, G14 still open, no new gaps
+- 2026-12-18T21:22Z done review trial-replay 0/1/0: .claude/skills/triage/trials/inbox.md at 3a81392: G1 to G6 still open; new gap G7 (ask partly met by merged work no issue records)
+- 2026-12-18T21:22Z done review trial-replay 0/1/0: .claude/skills/chunk/trials/light-tier.md at 3a81392: G1 to G16 closed; new gap G17 (Scenario C fixture silent on gh pr list)
+- 2026-12-18T21:22Z decision review round 1 triage: xtask code fixes, the Markdown fixes in files the diff changes, and Deviations lines go in now. Skill-file edits (resume step 1 fallback, offline wording, one Merged command, trailer wording, trial G16 Closed, G17, G7) are .claude/skills and need a second patch the maintainer applies. Nits not fixed: 7-close-out repeats the CI recipe, plan step 6 restates spec 4.6, pr-body has no Chunk heading
+- 2026-12-18T21:25Z done review round 1 fixes (xtask): close-out checks before writes, shared is_format_char, blank review text rejected, pr-body defangs notes and folder, recorded value from the parsed header, pr-body render tests
+- 2026-12-18T21:25Z surprise round 1 fixes: the close_out tests (nothing written on a malformed trial or symlinked CHANGELOG, recorded value from the header) were written with the fix and not seen failing; the two pr-body render tests passed at once
+- 2026-12-18T21:25Z lesson? a command that writes several files runs every fallible check before its first write; a lenient re-reader of a documented format calls the parsing module (xtask-16); a format one command writes and another parses gets a round-trip test; one escape helper for repository text in xtask (xtask-10)
 
 ## Metrics
 

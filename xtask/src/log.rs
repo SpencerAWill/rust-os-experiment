@@ -266,8 +266,8 @@ fn parse_review(args: &[&str]) -> Result<Review, String> {
 fn review_entry(review: &Review) -> Result<String, String> {
     let mut text = format!("review {} {}", review.agent, review.counts);
     if let Some(extra) = &review.text {
-        if strip_cr(extra).is_empty() {
-            return Err("the text is empty".to_string());
+        if strip_cr(extra).trim().is_empty() {
+            return Err("the text is empty or blank".to_string());
         }
         text.push_str(": ");
         text.push_str(extra);
@@ -2596,6 +2596,25 @@ mod review_tests {
         assert!(entry(&["review", "review-code", "0/0/0", ""]).is_err());
         assert!(entry(&["review", "review-code", "0/0/0", &"a".repeat(1000)]).is_err());
         assert!(entry(&["review", "review-code", "0/0/0", &"a".repeat(900)]).is_ok());
+    }
+
+    #[test]
+    fn everything_review_entry_accepts_is_counted_by_review_lines() {
+        for text in [
+            "", " ", "  ", "\t", "\u{a0}", "\u{3000}", "x", " x", "x ", "a: b", ":", ": ", "\r",
+            "ok\r",
+        ] {
+            let Ok(entry) = entry(&["review", "review-code", "0/1/2", text]) else {
+                continue;
+            };
+            let log = format!("- 2026-12-18T21:32Z done {entry}\n");
+            assert_eq!(
+                crate::chunk_status::review_lines(&log),
+                vec![entry.trim_end_matches('\r').to_string()],
+                "{text:?} was accepted but not counted"
+            );
+        }
+        assert!(entry(&["review", "review-code", "0/1/2", "   "]).is_err());
     }
 
     #[test]

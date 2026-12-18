@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use crate::check_docs::trials::{check_trial, is_kebab};
+use crate::check_docs::trials::{check_trial, is_kebab, recorded};
 use crate::chunk_status::{escape, git, is_chunk_number, issue_and_tier, status_line};
 use crate::log::{
     edit_locked, find_chunk_folder, format_stamp, read_locked, reject_symlink, replace_status_line,
@@ -189,18 +189,9 @@ fn changelog_has(changelog: &str, chunk: &str, issue: &str) -> bool {
         .any(|l| l.trim_end_matches('\r').starts_with(&want))
 }
 
-/// The `**Recorded:**` line of a trial's header (before its first `## `).
-fn recorded_line(trial: &str) -> Option<&str> {
-    trial
-        .lines()
-        .map(|l| l.trim_end_matches('\r'))
-        .take_while(|l| !l.starts_with("## "))
-        .find(|l| l.contains("**Recorded:**"))
-}
-
-/// The commit of a `**Recorded:**` line `<date>, against <commit>[, from <ref>]`.
-fn recorded_commit(line: &str) -> Option<&str> {
-    let (_, rest) = line.split_once(", against ")?;
+/// The commit of a `**Recorded:**` value `<date>, against <commit>[, from <ref>]`.
+fn recorded_commit(value: &str) -> Option<&str> {
+    let (_, rest) = value.split_once(", against ")?;
     let commit = rest.split([',', ' ']).next()?;
     (!commit.is_empty()).then_some(commit)
 }
@@ -268,7 +259,7 @@ fn trial_todos(root: &Path, pr: u32) -> Result<Vec<String>, String> {
                 escape(&problem.to_string())
             ));
         }
-        let Some(line) = recorded_line(&text) else {
+        let Some(line) = recorded(&text) else {
             continue;
         };
         let Some(commit) = recorded_commit(line) else {
@@ -279,8 +270,9 @@ fn trial_todos(root: &Path, pr: u32) -> Result<Vec<String>, String> {
                 let on_branch = list.lines().any(|h| h.starts_with(commit));
                 if on_branch && !line.contains(&format!("pull/{pr}/head")) {
                     todos.push(format!(
-                        "todo: {} is recorded on this branch ({commit}) without the ref: add `, from `pull/{pr}/head`` to its **Recorded:** line (under .claude/skills; by hand)",
-                        escape(&path)
+                        "todo: {} is recorded on this branch ({}) without the ref: add `, from `pull/{pr}/head`` to its **Recorded:** line (under .claude/skills; by hand)",
+                        escape(&path),
+                        escape(commit)
                     ));
                 }
             }
@@ -316,6 +308,29 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
         }
         plan.push((file, path, current, status));
     }
+    // Every check that can fail runs before the first write.
+    let issue = issue_and_tier(&spec).0;
+    let changelog_todo = match &issue {
+        None => Some(
+            "todo: spec.md has no readable `**Issue:**` number, so CHANGELOG.md is unchecked"
+                .to_string(),
+        ),
+        Some(issue) => {
+            let path = root.join("CHANGELOG.md");
+            reject_symlink(&path)?;
+            let found = match std::fs::symlink_metadata(&path) {
+                Ok(_) => changelog_has(&read_locked(&path)?, &args.chunk, issue),
+                Err(_) => false,
+            };
+            (!found).then(|| {
+                format!(
+                    "todo: CHANGELOG.md has no line beginning `- {} (#{issue})`",
+                    args.chunk
+                )
+            })
+        }
+    };
+    let trial_todos = trial_todos(root, args.pr)?;
     let mut out = Vec::new();
     for (file, path, current, status) in &plan {
         if current == status {
@@ -334,26 +349,7 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
             )
         })),
     }
-    match issue_and_tier(&spec).0 {
-        None => out.push(
-            "todo: spec.md has no readable `**Issue:**` number, so CHANGELOG.md is unchecked"
-                .to_string(),
-        ),
-        Some(issue) => {
-            let path = root.join("CHANGELOG.md");
-            reject_symlink(&path)?;
-            let found = match std::fs::symlink_metadata(&path) {
-                Ok(_) => changelog_has(&read_locked(&path)?, &args.chunk, &issue),
-                Err(_) => false,
-            };
-            if !found {
-                out.push(format!(
-                    "todo: CHANGELOG.md has no line beginning `- {} (#{issue})`",
-                    args.chunk
-                ));
-            }
-        }
-    }
+    out.extend(changelog_todo);
     match deviations_empty(&plan_text) {
         None => out.push("todo: plan.md has no Deviations section".to_string()),
         Some(true) => out.push(
@@ -362,7 +358,7 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
         ),
         Some(false) => {}
     }
-    out.extend(trial_todos(root, args.pr)?);
+    out.extend(trial_todos);
     Ok(out)
 }
 
@@ -530,15 +526,16 @@ mod tests {
     }
 
     #[test]
-    fn the_recorded_commit_is_read_from_the_header_line() {
-        let trial = "# Trial: x\n\n- **Skill:** chunk · **Entry:** e\n- **Recorded:** 2026-12-17, against 97cc056, from `pull/157/head`\n\n## Brief\n\n- **Recorded:** 2000-01-01, against 1234567\n";
-        let line = recorded_line(trial).expect("line");
-        assert_eq!(recorded_commit(line), Some("97cc056"));
+    fn the_recorded_commit_is_read_from_the_header_value() {
         assert_eq!(
-            recorded_commit("- **Recorded:** 2026-11-27, against 5544987"),
+            recorded_commit("2026-12-17, against 97cc056, from `pull/157/head`"),
+            Some("97cc056")
+        );
+        assert_eq!(
+            recorded_commit("2026-11-27, against 5544987"),
             Some("5544987")
         );
-        assert_eq!(recorded_line("# Trial: x\n\n## Brief\n\n"), None);
+        assert_eq!(recorded_commit("no commit"), None);
     }
 
     // ---- the command line ----
@@ -881,6 +878,50 @@ mod tests {
             err.contains("trials/bad.md") && err.contains("malformed"),
             "{err}"
         );
+        // The failure came before any write.
+        assert_eq!(read(&dir, &format!("{FOLDER}/spec.md")), SPEC);
+        assert_eq!(read(&dir, &format!("{FOLDER}/plan.md")), PLAN);
+        assert_eq!(read(&dir, &format!("{FOLDER}/log.md")), LOG);
+    }
+
+    #[test]
+    fn a_symlinked_changelog_fails_and_writes_nothing() {
+        let dir = repo("linkchangelog");
+        std::fs::remove_file(dir.join("CHANGELOG.md")).expect("remove");
+        std::os::unix::fs::symlink(dir.join("README.md"), dir.join("CHANGELOG.md"))
+            .expect("symlink");
+        let err = close_out_in(&dir, &args(), "2026-12-19").expect_err("fails");
+        assert!(
+            err.contains("CHANGELOG.md") && err.contains("symlink"),
+            "{err}"
+        );
+        assert_eq!(read(&dir, &format!("{FOLDER}/spec.md")), SPEC);
+        assert_eq!(read(&dir, &format!("{FOLDER}/plan.md")), PLAN);
+        assert_eq!(read(&dir, &format!("{FOLDER}/log.md")), LOG);
+    }
+
+    #[test]
+    fn the_recorded_commit_comes_from_the_parsed_header() {
+        let dir = repo("title");
+        let head = git(&dir, &["rev-parse", "--short=7", "HEAD"])
+            .trim()
+            .to_string();
+        let text = trial(&head).replace(
+            "**Entry:** `e`",
+            "**Entry:** `e` **Recorded:** 2000-01-01, against 1234567",
+        );
+        assert_eq!(
+            crate::check_docs::trials::recorded(&text),
+            Some(format!("2026-12-05, against {head}").as_str())
+        );
+        commit(&dir, ".claude/skills/chunk/trials/demo.md", &text, "t");
+        let out = close_out_in(&dir, &args(), "2026-12-19").expect("runs");
+        let found: Vec<&str> = todos(&out)
+            .into_iter()
+            .filter(|t| t.contains("trials/"))
+            .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains(&head), "{found:?}");
     }
 
     #[test]

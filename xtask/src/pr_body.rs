@@ -6,6 +6,7 @@
 //! data: control and bidi characters are escaped, and no `@` mention or closing keyword is
 //! produced. It never calls `gh`.
 
+use std::fmt::Write as _;
 use std::path::Path;
 
 use crate::chunk_status::{
@@ -37,12 +38,18 @@ pub(crate) fn parse(args: &[&str]) -> Result<Args, String> {
     }
 }
 
-/// `text` escaped, with `@` and `#` written as `\u{...}` too, so that GitHub finds neither a
-/// mention nor a closing keyword with an issue number in it.
+/// `text` escaped, with `@`, `#`, `<`, `!`, `[`, `]` and `:` written as `\u{...}` too, so that
+/// GitHub finds no mention, closing keyword, HTML comment, image, link or URL in it.
 fn defang(text: &str) -> String {
-    escape(text)
-        .replace('@', "\\u{0040}")
-        .replace('#', "\\u{0023}")
+    let mut out = String::with_capacity(text.len());
+    for c in escape(text).chars() {
+        if matches!(c, '@' | '#' | '<' | '!' | '[' | ']' | ':') {
+            let _ = write!(out, "\\u{{{:04x}}}", c as u32);
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// The `Chunk`, `Kind`, `Spec` and `Plan` lines, from the folder name and the spec header.
@@ -52,7 +59,7 @@ fn header(folder: &str, spec: &str, has_plan: bool) -> Vec<String> {
         .and_then(|l| l.split_whitespace().next().map(str::to_string))
         .filter(|k| matches!(k.as_str(), "build" | "research"))
         .unwrap_or_else(|| "unknown".to_string());
-    let folder = escape(folder);
+    let folder = defang(folder);
     let issue = issue.map_or("issue unknown".to_string(), |i| format!("issue {i}"));
     vec![
         format!("- Chunk: {folder} ({issue})"),
@@ -70,7 +77,11 @@ fn header(folder: &str, spec: &str, has_plan: bool) -> Vec<String> {
 fn reviews(log: &str) -> Vec<String> {
     review_lines(log)
         .iter()
-        .map(|text| format!("- {}", defang(text)))
+        .map(|text| match text.split_once(": ") {
+            // `review <agent> <counts>` was checked by `review_lines`; only the note is data.
+            Some((head, note)) => format!("- {head}: {}", defang(note)),
+            None => format!("- {text}"),
+        })
         .collect()
 }
 
@@ -196,7 +207,8 @@ mod tests {
         assert_eq!(
             reviews(log),
             vec![
-                "- review review-code 0/1/2: bad \\u{001b}[31m byte \\u{202e} flip".to_string(),
+                "- review review-code 0/1/2: bad \\u{001b}\\u{005b}31m byte \\u{202e} flip"
+                    .to_string(),
                 "- review review-docs 0/0/0".to_string(),
             ]
         );
@@ -253,6 +265,158 @@ mod tests {
         assert_eq!(h[0], "- Chunk: 009-thing (issue unknown)");
         assert_eq!(h[1], "- Kind: unknown");
         assert_eq!(h[3], "- Plan: none");
+    }
+
+    #[test]
+    fn the_folder_name_is_defanged_in_the_chunk_spec_and_plan_lines() {
+        let h = header("009-a@b#1\u{e0041}", SPEC, true).join("\n");
+        assert!(
+            !h.contains('@') && !h.contains('#') && !h.contains('\u{e0041}'),
+            "{h}"
+        );
+    }
+
+    #[test]
+    fn review_notes_cannot_form_a_comment_an_image_a_link_or_a_url() {
+        for note in [
+            "<!-- hide",
+            "![](https://h/x)",
+            "[a](https://h/x)",
+            "fixes https://github.com/o/r/issues/5",
+        ] {
+            let log = format!("- 2026-12-18 done review review-code 0/0/0: {note}\n");
+            let out = reviews(&log).join("\n");
+            for bad in ["<", "!", "[", "]", "://", "https:"] {
+                assert!(!out.contains(bad), "{note}: {out}");
+            }
+        }
+        // The fixed prefix stays readable.
+        let log = "- 2026-12-18 done review review-code 0/1/2: ok\n";
+        assert_eq!(
+            reviews(log),
+            vec!["- review review-code 0/1/2: ok".to_string()]
+        );
+    }
+
+    // ---- scratch repositories ----
+
+    struct Scratch(std::path::PathBuf);
+
+    impl std::ops::Deref for Scratch {
+        type Target = Path;
+        fn deref(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            if !std::thread::panicking() {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+    }
+
+    fn scratch(name: &str) -> Scratch {
+        let dir = std::env::temp_dir().join(format!("xtask-pb-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create the scratch directory");
+        Scratch(dir)
+    }
+
+    fn git_in(dir: &Path, args: &[&str]) {
+        let mut full: Vec<String> = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+            .into_iter()
+            .chain(["-c", "commit.gpgsign=false"])
+            .map(String::from)
+            .collect();
+        full.extend(args.iter().map(|a| (*a).to_string()));
+        let out = crate::metrics::git_command(dir, &full)
+            .output()
+            .expect("run git");
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    fn write(dir: &Path, name: &str, body: &str) {
+        let path = dir.join(name);
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        std::fs::write(path, body).expect("write");
+    }
+
+    fn commit(dir: &Path, name: &str, body: &str, subject: &str) {
+        write(dir, name, body);
+        git_in(dir, &["add", "--", name]);
+        git_in(dir, &["commit", "-q", "-m", subject]);
+    }
+
+    const LOG: &str = "\
+# 009 log: thing
+
+- **Status:** Living (2026-12-18)
+
+- 2026-12-18T10:00Z done review review-code 0/1/2: fixed
+
+## Metrics
+";
+
+    fn repo(name: &str) -> Scratch {
+        let dir = scratch(name);
+        git_in(&dir, &["init", "-q", "-b", "main"]);
+        commit(&dir, "README.md", "x\n", "base");
+        git_in(&dir, &["checkout", "-q", "-b", "chunk/009-thing"]);
+        commit(&dir, "docs/chunks/009-thing/spec.md", SPEC, "spec");
+        commit(&dir, "docs/chunks/009-thing/log.md", LOG, "log");
+        dir
+    }
+
+    #[test]
+    fn a_crlf_chunk_renders_like_an_lf_one() {
+        let dir = repo("crlf");
+        let lf = render(&dir, "009").expect("renders");
+        commit(
+            &dir,
+            "docs/chunks/009-thing/spec.md",
+            &SPEC.replace('\n', "\r\n"),
+            "crlf spec",
+        );
+        commit(
+            &dir,
+            "docs/chunks/009-thing/log.md",
+            &LOG.replace('\n', "\r\n"),
+            "crlf log",
+        );
+        let crlf = render(&dir, "009").expect("renders");
+        assert_eq!(crlf, lf);
+        assert!(
+            crlf.contains(&"- review review-code 0/1/2: fixed".to_string()),
+            "{crlf:?}"
+        );
+    }
+
+    #[test]
+    fn a_symlinked_chunk_folder_or_file_is_refused() {
+        let other = scratch("link-target");
+        write(&other, "spec.md", SPEC);
+        let dir = repo("link-folder");
+        std::fs::remove_dir_all(dir.join("docs/chunks/009-thing")).expect("remove");
+        std::os::unix::fs::symlink(&*other, dir.join("docs/chunks/009-thing")).expect("symlink");
+        let err = render(&dir, "009").expect_err("folder symlink");
+        assert!(err.contains("symlink"), "{err}");
+
+        let dir = repo("link-file");
+        write(&other, "log.md", LOG);
+        std::fs::remove_file(dir.join("docs/chunks/009-thing/log.md")).expect("remove");
+        std::os::unix::fs::symlink(
+            other.join("log.md"),
+            dir.join("docs/chunks/009-thing/log.md"),
+        )
+        .expect("symlink");
+        let err = render(&dir, "009").expect_err("file symlink");
+        assert!(err.contains("symlink"), "{err}");
     }
 
     #[test]

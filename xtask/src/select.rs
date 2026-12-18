@@ -44,15 +44,9 @@ fn check_argument(arg: &str) -> Result<&str, String> {
 /// `text` with control and format (bidi, zero-width) characters escaped and everything else,
 /// quotes and backslashes included, unchanged, so a quoted shell command stays readable.
 fn show(text: &str) -> String {
-    let format_char = |c: char| {
-        matches!(c,
-            '\u{ad}' | '\u{61c}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}'
-            | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206f}' | '\u{180e}' | '\u{feff}'
-            | '\u{fff9}'..='\u{fffb}' | '\u{e0000}'..='\u{e007f}')
-    };
     text.chars()
         .flat_map(|c| {
-            let escape = c.is_control() || format_char(c);
+            let escape = c.is_control() || crate::chunk_status::is_format_char(c);
             let mut out = String::new();
             if escape {
                 out.extend(c.escape_debug());

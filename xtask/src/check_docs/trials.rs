@@ -181,6 +181,11 @@ pub(crate) fn recorded_from(text: &str) -> Option<String> {
     recorded_ref(header.get("Recorded")?.value).map(str::to_string)
 }
 
+/// The value of the `**Recorded:**` field of the trial `text`, from its parsed header.
+pub(crate) fn recorded(text: &str) -> Option<&str> {
+    trial_header(text).get("Recorded").map(|f| f.value)
+}
+
 /// One header field: its 1-based line and its trimmed value.
 struct Field<'a> {
     line: usize,

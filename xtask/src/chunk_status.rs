@@ -105,14 +105,22 @@ fn infer_stage(facts: &Facts) -> String {
     }
 }
 
+/// Whether `c` is a format character that hides or reorders text: soft hyphen, bidi marks,
+/// zero-width characters, interlinear annotation marks and tag characters. The one set that
+/// `escape` and the argument display of `select` both use (xtask-10).
+pub(crate) fn is_format_char(c: char) -> bool {
+    matches!(c,
+        '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}'
+        | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{fff9}'..='\u{fffb}'
+        | '\u{e0000}'..='\u{e007f}')
+}
+
 /// `text` with control and format characters (bidi marks, zero-width characters) written as
 /// `\u{xxxx}`. Not `str::escape_debug`, which also escapes quotes and backslashes (xtask-10).
 pub(crate) fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
-        let format_char = matches!(c as u32,
-            0xAD | 0x61C | 0x180E | 0x200B..=0x200F | 0x2028..=0x202E | 0x2060..=0x206F | 0xFEFF);
-        if c.is_control() || format_char {
+        if c.is_control() || is_format_char(c) {
             let _ = write!(out, "\\u{{{:04x}}}", c as u32);
         } else {
             out.push(c);
@@ -1019,6 +1027,13 @@ mod tests {
         .expect("symlink");
         let err = gather(&dir, Some("009")).expect_err("file symlink");
         assert!(err.contains("symlink"), "{err}");
+    }
+
+    #[test]
+    fn escape_covers_tag_characters_and_interlinear_annotation_marks() {
+        assert_eq!(escape("a\u{e0041}b"), "a\\u{e0041}b");
+        assert_eq!(escape("\u{fff9}\u{fffb}"), "\\u{fff9}\\u{fffb}");
+        assert_eq!(escape("plain \"q\" \\"), "plain \"q\" \\");
     }
 
     #[test]
