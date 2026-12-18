@@ -48,39 +48,43 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18 decision triage. Fix (to a `builder`): code 1 (pathspec, workflow and trial; spec 4.2 left as approved, listed in Deviations), code 2 (nit rule scope: only a Markdown nit outside the diff goes to a follow-up issue; other files as before), code 3 (step 0a after every fix commit), code 4 (stage 2 re-checks the tier before approval), security 1 (a fix commit after the reviews that touches `AGENTS.md` or `.claude/**` gets a fresh `review-security`, every tier), docs 1 (300 labelled as a vendor-study midpoint, unverified), docs 2 (simplify bullet and table row say a light chunk has none). Fixed by me: review-spec 1 and 3 (Deviations, log evidence above), 4 at close-out; nits code 6, 7, 9, 11 (and docs 5, 6), docs 3 (Deviations), `quotePath` in step 0a with the builder's step 0a edit. Not fixed, nits: code 5 (the `Light:` line format stays in the workflow table), code 10 (D4 stays a follow-up case; the nit rule keeps the replay), docs 4 (the two restated sentences are the operational detail plan step 4 asks for), the self-application note (needs a spec amendment, which is a maintainer decision; left for the merge go-ahead message). Plan step 6 stays ticked: the replay above found G1 to G12 closed and G12's fix is now replayed.
 - 2026-12-18 decision new trial gaps from other skills, not caused by this chunk (it changed none of those skills): `milestone-pass` G8 and `triage/inbox` G4 are proposed as `open` with an Inbox follow-up issue each, opened in stage 7 step 1 before the pull request is written; the merge go-ahead message asks the maintainer to agree. The security finding's fix also covers the open review-replay G9 (#68); the pull request will not `Closes` it unless its author and text check out at stage 7.
 
+- 2026-12-18 done review rounds 2 to 5 (fix commits 58ee988, 3f0bf59, 7a93374; 27f78ca and 4950ed5 are smaller). Round 2 fixed the stage 2 re-check, the grill skill (draft-spec G3), the post-review `review-security` trigger and the pathspec wording; round 3 fixed fixtures A8, B7, D6, D7 (light-tier G13, G14) and the promotion-after-a-fix rule; round 4 (`review-code` aec590abe4b0a9cae: 3 should-fix, 2 nits; `review-security` a45adc9fbcb22736e: 2 nits) fixed B7's missing facts, Scenario F's bullet (light-tier G15), the plan's Deviations and a `review-spec` check after a mid-review promotion; round 5 (`review-security` a65fec0ae3885bcd6, replays at 7a93374): no findings, `light-tier` G1 to G15 closed, no new gap in any replay except `triage/inbox` G4 (a skill this chunk did not change). The per-round counts of rounds 2 and 3 were lost when the context was summarised; Metrics below hold only counts I can state (rounds 1, 4, 5), so they undercount.
+- 2026-12-18 decision triage of rounds 4 and 5. Not fixed: the security trigger widened to any file outside `docs/` (predates the chunk, would change full chunks; follow-up issue), the stage table row at `docs/workflow.md:15` (spec R6), the self-application note, `review-replay` G14 (still open; reopened-gap case with no fixture). New trial gaps in other skills recorded `open` with a follow-up each (stage 7 step 1): `milestone-pass` G8, `triage/inbox` G4 and the one found in round 3/4 (restating a body that already meets the Definition of Ready).
+- 2026-12-18 lesson? a fixture must hold every fact the rule it exercises reads (which reviewer raised the fix, which bullet an edit touches); otherwise a replay reports a fixture gap as a skill gap (tooling-7 recurs). lesson? a fixture carries no expected outcomes. lesson? a tier or scope re-check must run at every input change, and a rule added in review must be re-applied to the workflow's summary sentence (docs-5) and to every copy of a trigger list (docs-1).
+
 ## Metrics
 
 <!-- Filled in stage 5 (rounds and counts, as each review reports) and checked in stage 7. Keep this section last: new log entries go above this heading. A key that is absent means not recorded; never guess one. Counts are distinct findings raised, summed over all rounds of that reviewer kind. `lesson_covered` counts findings an existing lesson already covered (the Recurrence definition in docs/lessons/README.md), with the lesson IDs the reviewers named as `covered: <lesson-id>`. `[simplify]` is the size of the simplify commit (0 when it changed nothing). The optional `[tokens."<role>"."<model>"]` tables come from `cargo xtask tokens <NNN>` (xtask/README.md), pasted at close-out. -->
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 2
+security = 3
+docs = 1
+spec = 1
 conditional = 0
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 7
+nit = 9
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 2
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 4
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 2
 
 [findings.conditional]
 blocker = 0
