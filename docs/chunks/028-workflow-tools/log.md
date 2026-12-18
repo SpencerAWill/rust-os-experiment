@@ -42,6 +42,19 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T21:25Z lesson? a command that writes several files runs every fallible check before its first write; a lenient re-reader of a documented format calls the parsing module (xtask-16); a format one command writes and another parses gets a round-trip test; one escape helper for repository text in xtask (xtask-10)
 - 2026-12-18T21:25Z decision round 1: the skill-file fixes (resume step 1 fallback, offline wording, step 3 gh commands, Lesson-outcome grammar, trial G16 Closed, G17, G7 with follow-up #165) are delivered as skill-edits-2.patch for the maintainer to apply; fixes to xtask and Markdown are committed (95b2729, 81f8023)
 - 2026-12-18T21:26Z done R9 re-run on 12c46a8 (after the simplify and fix commits): 'chunk status --chunk 027' and 'pr-body 027' exit 0, output as on 3f2b090; 'pr-body 028' on this branch prints the real Reviews list (9 lines, notes defanged as \u{003a}) and an empty Lessons list (no trailers yet). Output attached (see attachments/r9b-prbody028.txt)
+- 2026-12-18T21:30Z decision defang is now an allowlist (alnum, space, -_.,;/()'"); a bare www. autolink can still form
+- 2026-12-18T21:30Z done is_format_char gained the missing Cf ranges; defang allowlist; tests fail-first then pass
+- 2026-12-18T21:31Z done R9 re-run on 31b9147 (final code): 'log review' on a scratch copy of 027 appended one line, close-out --pr 160 unchanged x3 (same twice), --pr 999 rewrote one status line per file, exit 0 each. The scratch copy has no CHANGELOG.md, so each run prints one todo line for it (the first R9 run on 3f2b090 had none). Output attached (see attachments/r9c-scratch.txt)
+- 2026-12-18T21:31Z done review review-code 0/2/2: round 2 at 9973892: round 1 fixes confirmed; SKILL.md resume step 3 names a --state open command step 2 lacks (maintainer patch); R9 log review and close-out re-run missing (done on 31b9147)
+- 2026-12-18T21:31Z done review review-security 0/1/3: round 2 at 9973892: defang denylist passes ampersand entities (fixed as an allowlist in b81ac8b); www autolink claim narrowed; more format characters added; patch record differs from applied G7
+- 2026-12-18T21:31Z done review review-docs 0/0/1: round 2 at 9973892: workflow Resuming bullet fixed; nit: lesson? tag missing from its log read (fixed in 31b9147)
+- 2026-12-18T21:31Z done review review-spec 0/2/2: round 2 at 9973892: chore-lane-m02 replay not logged (logged now); R9 log review and close-out predate fix commits (re-run on 31b9147)
+- 2026-12-18T21:31Z done review trial-replay 0/0/0: round 2 next: G1 closed, G2 and G3 still open (#60, #61), no new gaps
+- 2026-12-18T21:31Z done review trial-replay 0/0/0: round 2 draft-spec: G1 to G3 still open, no new gaps
+- 2026-12-18T21:31Z done review trial-replay 0/0/0: round 2 review-replay: G1 to G15 closed, no new gaps
+- 2026-12-18T21:31Z done review trial-replay 0/0/0: round 2 inbox: G1 to G7 still open, no new gaps
+- 2026-12-18T21:31Z done review trial-replay 0/0/0: round 2 light-tier: G1 to G16 closed, G17 closable by 12c46a8, no new gaps
+- 2026-12-18T21:31Z done review trial-replay 0/1/0: round 2 chore-lane-m02: G1 to G12, G14, G18, G19 closed; G13, G15, G16, G17 still open; new gap G20 (resume reviews use main...HEAD with a possibly stale local main), recorded open with a follow-up
 
 ## Metrics
 
