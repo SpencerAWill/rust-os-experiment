@@ -275,7 +275,10 @@ pub(crate) fn format_stamp(secs: i64) -> String {
     let rem = secs.rem_euclid(86_400);
     let (hour, minute) = (rem / 3600, rem % 3600 / 60);
     // Days since 1970-01-01 to a civil date: shift to a year starting 1 March, split into
-    // 400-year eras, then read the year, month and day off the day of the era.
+    // 400-year eras, then read the year, month and day off the day of the era. This follows the
+    // published design of Howard Hinnant, "chrono-Compatible Low-Level Date Algorithms",
+    // https://howardhinnant.github.io/date_algorithms.html, section `civil_from_days`
+    // (ADR 0001: cited because the steps follow it).
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);
@@ -304,8 +307,9 @@ pub(crate) fn append_entry(log: &str, line: &str) -> Result<String, String> {
     let (at, crlf) = heading.ok_or("the log has no `## Metrics` heading; nothing written")?;
     let eol = if crlf { "\r\n" } else { "\n" };
     let before = &log[..at];
-    let body = before.trim_end();
-    let gap = &before[body.len()..];
+    // Only line breaks are trimmed: the last entry keeps its trailing spaces.
+    let trimmed = before.trim_end_matches(['\r', '\n']);
+    let (body, gap) = (trimmed, &before[trimmed.len()..]);
     let gap = if gap.matches('\n').count() >= 2 {
         gap.to_string()
     } else {
@@ -327,7 +331,19 @@ pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<Path
         for entry in entries {
             let entry = entry.map_err(|e| format!("cannot read {}: {e}", chunks.display()))?;
             let name = entry.file_name().to_string_lossy().into_owned();
-            if name.starts_with(&prefix) && entry.path().is_dir() {
+            if !name.starts_with(&prefix) {
+                continue;
+            }
+            let kind = entry
+                .file_type()
+                .map_err(|e| format!("cannot read {}: {e}", entry.path().display()))?;
+            if kind.is_symlink() {
+                return Err(format!(
+                    "{} is a symlink; a chunk folder must be a plain directory, nothing written",
+                    entry.path().display()
+                ));
+            }
+            if kind.is_dir() {
                 found.push(entry.path());
             }
         }
@@ -379,11 +395,57 @@ pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<Path
         .filter(|d| !d.is_empty() && !d.contains('/'))
         .collect();
     match folders.as_slice() {
-        [one] => Ok(chunks.join(one)),
+        [one] => {
+            let folder = chunks.join(one);
+            reject_symlink(&folder)?;
+            Ok(folder)
+        }
         _ => Err(format!(
             "expected this branch to add exactly one docs/chunks/*/spec.md, found {}; use --chunk <NNN> to name the chunk",
             folders.len()
         )),
+    }
+}
+
+/// Fails when `path` is a symlink, so that a write cannot leave the chunk folder through it. A
+/// path that does not exist passes; the open that follows reports it.
+fn reject_symlink(path: &Path) -> Result<(), String> {
+    match std::fs::symlink_metadata(path) {
+        Ok(m) if m.file_type().is_symlink() => Err(format!(
+            "{} is a symlink; refusing to write through it, nothing written",
+            path.display()
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// Reads the file at `path` under a shared lock, so a writer's truncate-and-write is never seen
+/// half done.
+fn read_locked(path: &Path) -> Result<String, String> {
+    let describe = |what: &str, e: std::io::Error| format!("{what} {}: {e}", path.display());
+    let mut file = std::fs::File::open(path).map_err(|e| describe("cannot read", e))?;
+    file.lock_shared().map_err(|e| describe("cannot lock", e))?;
+    let mut text = String::new();
+    file.read_to_string(&mut text)
+        .map_err(|e| describe("cannot read", e))?;
+    Ok(text)
+}
+
+/// Makes sure `dir` is a plain directory, creating it when absent. Two processes may create it at
+/// once: that it already exists is fine if it is a plain directory (not a symlink).
+fn ensure_plain_dir(dir: &Path) -> Result<(), String> {
+    match std::fs::create_dir(dir) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(e) => return Err(format!("cannot create {}: {e}", dir.display())),
+    }
+    match std::fs::symlink_metadata(dir) {
+        Ok(m) if m.file_type().is_dir() => Ok(()),
+        Ok(_) => Err(format!(
+            "{} is not a plain directory (a symlink or a file); nothing written",
+            dir.display()
+        )),
+        Err(e) => Err(format!("cannot read {}: {e}", dir.display())),
     }
 }
 
@@ -394,6 +456,7 @@ fn edit_locked(
     edit: impl FnOnce(&str) -> Result<String, String>,
 ) -> Result<(), String> {
     let describe = |what: &str, e: std::io::Error| format!("{what} {}: {e}", path.display());
+    reject_symlink(path)?;
     let mut file = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
@@ -451,6 +514,9 @@ fn attach_and_append(
     src: &Path,
     secs: i64,
 ) -> Result<(), String> {
+    let log = folder.join("log.md");
+    reject_symlink(folder)?;
+    reject_symlink(&log)?;
     let meta = std::fs::symlink_metadata(src)
         .map_err(|e| format!("cannot read {}: {e}", src.display()))?;
     if meta.file_type().is_symlink() {
@@ -465,10 +531,7 @@ fn attach_and_append(
     let name = attach_name(src)?;
     let text = format!("{} (see attachments/{name})", strip_cr(text));
     validate_entry(tag, &text)?;
-    let log = folder.join("log.md");
-    let current =
-        std::fs::read_to_string(&log).map_err(|e| format!("cannot read {}: {e}", log.display()))?;
-    append_entry(&current, "- x")?;
+    append_entry(&read_locked(&log)?, "- x")?;
 
     let dir = folder.join("attachments");
     match std::fs::symlink_metadata(&dir) {
@@ -479,10 +542,7 @@ fn attach_and_append(
                 dir.display()
             ));
         }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            std::fs::create_dir(&dir)
-                .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => ensure_plain_dir(&dir)?,
         Err(e) => return Err(format!("cannot read {}: {e}", dir.display())),
     }
     let dest = dir.join(&name);
@@ -603,8 +663,7 @@ fn run_status(args: &StatusArgs) -> Result<(), String> {
 fn run_show(args: &Show) -> Result<(), String> {
     let top = repo_top()?;
     let log = find_chunk_folder(&top, args.chunk.as_deref())?.join("log.md");
-    let text =
-        std::fs::read_to_string(&log).map_err(|e| format!("cannot read {}: {e}", log.display()))?;
+    let text = read_locked(&log)?;
     for line in show(&text, &args.tags, args.tail, args.full) {
         println!("{line}");
     }
@@ -882,7 +941,7 @@ pub(crate) fn replace_tokens(log: &str, input: &str) -> Result<String, String> {
                 at = Some(kept.len());
             }
         }
-        if !skipping {
+        if !skipping || line.starts_with('#') {
             kept.push(raw);
         }
     }
@@ -913,7 +972,22 @@ pub(crate) fn set_status(log: &str, text: &str) -> Result<String, String> {
     if !(text.starts_with("Living (") || text.starts_with("Historical: PR #")) {
         return Err("the status text must start `Living (` or `Historical: PR #`".to_string());
     }
-    validate_entry("done", text)?;
+    // Not `validate_entry`: its errors point to `--attach`, which `log status` does not have.
+    if text.contains('\n') {
+        return Err("the status text must be one line".to_string());
+    }
+    if let Some(c) = text.chars().find(|c| c.is_control() && *c != '\t') {
+        return Err(format!(
+            "the status text has a control character (U+{:04X})",
+            u32::from(c)
+        ));
+    }
+    if text.len() > MAX_TEXT {
+        return Err(format!(
+            "the status text is {} bytes, over {MAX_TEXT}; shorten it",
+            text.len()
+        ));
+    }
     let mut offset = 0;
     for raw in log.split_inclusive('\n') {
         if raw.starts_with("- **Status:**") {
@@ -1089,6 +1163,14 @@ mod tests {
         // Several blank lines: left as they were.
         let out = append_entry("# t\n\n- a\n\n\n## Metrics\n", "- b").expect("append");
         assert_eq!(out, "# t\n\n- a\n- b\n\n\n## Metrics\n");
+    }
+
+    #[test]
+    fn append_leaves_trailing_spaces_on_the_old_line() {
+        let out = append_entry("- a  \n\n## Metrics\n", "- b").expect("append");
+        assert_eq!(out, "- a  \n- b\n\n## Metrics\n");
+        let out = append_entry("- a \r\n\r\n## Metrics\r\n", "- b").expect("append");
+        assert_eq!(out, "- a \r\n- b\r\n\r\n## Metrics\r\n");
     }
 
     #[test]
@@ -1387,11 +1469,36 @@ mod tests {
 
     // ---- find_chunk_folder (027-R7) ----
 
-    fn scratch(name: &str) -> PathBuf {
+    /// A scratch directory (`path`) that is removed with `remove` when the test ends, except when
+    /// it panicked, so a failing test leaves its files to look at.
+    struct Scratch {
+        path: PathBuf,
+        remove: PathBuf,
+    }
+
+    impl std::ops::Deref for Scratch {
+        type Target = Path;
+        fn deref(&self) -> &Path {
+            &self.path
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            if !std::thread::panicking() {
+                let _ = std::fs::remove_dir_all(&self.remove);
+            }
+        }
+    }
+
+    fn scratch(name: &str) -> Scratch {
         let dir = std::env::temp_dir().join(format!("xtask-log-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("create the scratch directory");
-        dir
+        Scratch {
+            path: dir.clone(),
+            remove: dir,
+        }
     }
 
     /// Runs git in `dir` with the repository variables cleared (xtask-11) and a fixed identity.
@@ -1421,7 +1528,7 @@ mod tests {
 
     /// A repository whose `origin/main` is a base commit that already holds chunk 001 (a witness:
     /// its spec was added before the base, so it must not count), on branch `branch`.
-    fn repo(name: &str, branch: &str) -> PathBuf {
+    fn repo(name: &str, branch: &str) -> Scratch {
         let dir = scratch(name);
         git(&dir, &["init", "-q", "-b", "main"]);
         add_file(&dir, "docs/chunks/001-old/spec.md", "old\n");
@@ -1538,14 +1645,15 @@ mod tests {
     // ---- --attach (027-R4) ----
 
     /// A chunk folder with a log, and a sibling directory holding source files.
-    fn chunk_with_log(name: &str) -> (PathBuf, PathBuf) {
-        let root = scratch(name);
+    fn chunk_with_log(name: &str) -> (Scratch, PathBuf) {
+        let mut root = scratch(name);
         let folder = root.join("chunk");
         std::fs::create_dir_all(&folder).expect("mkdir");
         std::fs::write(folder.join("log.md"), LOG).expect("log");
         let src = root.join("src");
         std::fs::create_dir_all(&src).expect("mkdir");
-        (folder, src)
+        root.path = folder;
+        (root, src)
     }
 
     /// Everything under `dir`, as relative paths with their kind, to compare before and after.
@@ -1743,6 +1851,40 @@ mod tests {
         assert_eq!(tree(&folder), before);
         std::fs::write(folder.join("log.md"), "no heading\n").expect("write");
         attach_rejected(&folder, &file, "## Metrics");
+    }
+
+    // ---- symlinks never lead a write out of the chunk folder ----
+
+    const OUTSIDE: &str = "outside\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
+
+    #[test]
+    fn a_symlinked_log_is_rejected_and_its_target_is_unchanged() {
+        let (folder, src) = chunk_with_log("log-link");
+        let target = src.join("other.md");
+        std::fs::write(&target, OUTSIDE).expect("write");
+        std::fs::remove_file(folder.join("log.md")).expect("remove");
+        std::os::unix::fs::symlink(&target, folder.join("log.md")).expect("symlink");
+        let log = folder.join("log.md");
+        let err = append_to_file(&log, "done", "x", 0).expect_err("append");
+        assert!(err.contains("symlink"), "{err}");
+        let err = edit_locked(&log, |t| set_metric(t, "rounds.code", "5")).expect_err("edit");
+        assert!(err.contains("symlink"), "{err}");
+        let err = attach_and_append(&folder, "done", "x", &target, 0).expect_err("attach");
+        assert!(err.contains("symlink"), "{err}");
+        assert_eq!(std::fs::read_to_string(&target).expect("read"), OUTSIDE);
+        assert!(!folder.join("attachments").exists());
+    }
+
+    #[test]
+    fn a_symlinked_chunk_folder_is_rejected() {
+        let root = scratch("folder-link");
+        std::fs::create_dir_all(root.join("docs/chunks/001-real")).expect("mkdir");
+        std::fs::create_dir_all(root.join("elsewhere")).expect("mkdir");
+        std::os::unix::fs::symlink(root.join("elsewhere"), root.join("docs/chunks/002-link"))
+            .expect("symlink");
+        let err = find_chunk_folder(&root, Some("002")).expect_err("symlink");
+        assert!(err.contains("symlink"), "{err}");
+        assert!(find_chunk_folder(&root, Some("001")).is_ok());
     }
 }
 
@@ -2043,6 +2185,15 @@ mod edit_tests {
     }
 
     #[test]
+    fn tokens_keep_a_comment_between_the_last_table_and_the_next_header() {
+        let log = "## Metrics\n\n```toml\n[tokens.\"a\".\"b\"]\ninput = 1\noutput = 1\ncache_read = 1\ncache_create = 1\n# about simplify\n[simplify]\nlines = 2\n```\n";
+        let input = render(&totals(&[("x", "y", 5)]));
+        let new = replace_tokens(log, &input).expect("tokens");
+        assert!(new.contains("# about simplify\n[simplify]\n"), "{new}");
+        assert!(!new.contains("\"a\".\"b\""), "{new}");
+    }
+
+    #[test]
     fn tokens_keep_the_text_after_the_closing_fence() {
         let log = format!("{}\ntrailing text\n", template());
         let new = replace_tokens(&log, &render(&totals(&[("m", "o", 1)]))).expect("tokens");
@@ -2119,7 +2270,11 @@ mod edit_tests {
             assert!(set_status(LOG, bad).is_err(), "{bad:?}");
         }
         let long = format!("Living ({})", "a".repeat(1000));
-        rejects(set_status(LOG, &long), "--attach");
+        for bad in [long.as_str(), "Living (x)\nmore"] {
+            let err = set_status(LOG, bad).expect_err("rejected");
+            assert!(err.contains("status"), "{err}");
+            assert!(!err.contains("--attach"), "{err}");
+        }
         assert!(set_status(LOG, "Living (x)").is_ok());
     }
 

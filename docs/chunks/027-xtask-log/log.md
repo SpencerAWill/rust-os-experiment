@@ -36,6 +36,10 @@ Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 
 - 2026-12-18T16:21Z done step 8: before the appends, show --tag decision --tail 3 mixed date-only and timed entries; a 1001-byte append was rejected with the --attach hint; full log unit-test run attached (see attachments/log-tests-run.txt)
 - 2026-12-18T17:06Z done simplify pass (builder) changed one thing: git env-var list fetched once in log_concurrent.rs, not per child; 672 xtask tests pass
 - 2026-12-18T17:06Z decision simplify: duplicated flag parsing in log.rs stays, a merge would change error text
+- 2026-12-18T17:10Z decision review round 1 triage: fix symlink guard (sec1), Hinnant citation (sec2), deterministic lock test (cond1), chore-lane G12/G18, resume reviews G15, review-spec brief, rollout tag, workflow.md resuming line, cheap Rust nits (trailing ws, replace_tokens comments, show lock_shared, create_dir race, status error text, scratch cleanup). Not fixed: attach source restriction (spec accepts), '--' separator, attach cleanup on failed append (plan accepts), tokens real-output fixture (to Deviations), triage trial G6 (not this chunk's change; follow-up issue, maintainer asked in merge go-ahead)
+- 2026-12-18T17:12Z done Review fixes in log.rs and log_concurrent.rs: symlink rejection (log.md, chunk folder), Hinnant citation, held-lock test (mutation: removing file.lock() fails it), trailing-space, token comments, shared lock on reads, create_dir race, status error text, scratch drop guard.
+- 2026-12-18T17:12Z lesson? A deterministic lock test needs a wait longer than child start-up: at 200 ms it still passed with file.lock() removed (the child had not run yet); 1000 ms fails as it should.
+- 2026-12-18T17:12Z done review round 1 fixes: symlink guard, Hinnant citation, held-lock test (mutation: fails without file.lock at a 1000 ms wait), trailing-whitespace and replace_tokens comment fixes, shared lock in show, create_dir race, status error text, scratch cleanup; 677 xtask tests pass
 
 ## Metrics
 

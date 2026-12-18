@@ -3,6 +3,7 @@
 
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
 const LOG: &str = "# 001 log: t\n\n- **Status:** Living (2026-12-18)\n\n- 2026-12-18 done first\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
 
@@ -77,5 +78,71 @@ fn eight_processes_append_eight_entries() {
     assert_eq!(before.matches(" done entry number ").count(), 8);
     assert!(after.contains("code = 0"));
     assert!(text.starts_with("# 001 log: t\n\n- **Status:**"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 027-R3, deterministic: while another process holds the lock on `log.md`, `xtask log` waits and
+/// writes nothing; once the lock is released it writes its entry.
+#[test]
+fn a_held_lock_blocks_the_writer_until_it_is_released() {
+    let dir = std::env::temp_dir().join(format!("xtask-log-held-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let folder = dir.join("docs/chunks/001-t");
+    std::fs::create_dir_all(&folder).expect("create the chunk folder");
+    let path = folder.join("log.md");
+    std::fs::write(&path, LOG).expect("write the log");
+    assert!(
+        git(&dir, &["init", "-q"])
+            .status()
+            .expect("git init")
+            .success()
+    );
+
+    let held = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&path)
+        .expect("open the log");
+    held.lock().expect("take the lock");
+
+    let list = git(&dir, &["rev-parse", "--local-env-vars"])
+        .output()
+        .expect("git");
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_xtask"));
+    cmd.current_dir(&dir)
+        .args(["log", "done", "waited for the lock", "--chunk", "001"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    for var in String::from_utf8_lossy(&list.stdout).lines() {
+        cmd.env_remove(var);
+    }
+    let mut child = cmd.spawn().expect("spawn xtask log");
+
+    std::thread::sleep(Duration::from_millis(1000));
+    let early = child.try_wait().expect("poll the child");
+    let during = std::fs::read_to_string(&path).expect("read the log");
+    if early.is_some() || during != LOG {
+        // Do not leave a stray lock holder or child behind.
+        let _ = child.kill();
+    }
+    assert!(
+        early.is_none(),
+        "the child finished ({early:?}) while the lock was held"
+    );
+    assert_eq!(during, LOG, "the log changed while the lock was held");
+
+    held.unlock().expect("release the lock");
+    let out = child.wait_with_output().expect("wait");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = std::fs::read_to_string(&path).expect("read the log");
+    assert_eq!(
+        text.matches(" done waited for the lock\n").count(),
+        1,
+        "{text}"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
