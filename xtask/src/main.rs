@@ -147,8 +147,8 @@ fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
     let mut rest = args.iter();
     while let Some(&arg) = rest.next() {
         let slot = match arg {
-            "--range" => Some(&mut parsed.range),
-            "--title-env" => Some(&mut parsed.title_env),
+            "--range" => &mut parsed.range,
+            "--title-env" => &mut parsed.title_env,
             "--number-optional" => {
                 if parsed.number_optional {
                     return Err("`--number-optional` given twice".to_string());
@@ -158,16 +158,14 @@ fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
             }
             _ => return Err(format!("unknown argument `{arg}` for `check-commits`")),
         };
-        if let Some(slot) = slot {
-            if slot.is_some() {
-                return Err(format!("`{arg}` given twice"));
+        if slot.is_some() {
+            return Err(format!("`{arg}` given twice"));
+        }
+        match rest.next() {
+            Some(&value) if !value.starts_with('-') && !value.is_empty() => {
+                *slot = Some(value.to_string());
             }
-            match rest.next() {
-                Some(&value) if !value.starts_with('-') && !value.is_empty() => {
-                    *slot = Some(value.to_string());
-                }
-                _ => return Err(format!("`{arg}` needs a value")),
-            }
+            _ => return Err(format!("`{arg}` needs a value")),
         }
     }
     Ok(Command::CheckCommits(parsed))
