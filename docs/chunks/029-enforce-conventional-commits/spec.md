@@ -1,6 +1,6 @@
 # 029: Enforce conventional commits
 
-- **Status:** Draft (2026-12-18)
+- **Status:** Accepted (2026-12-19)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #162, the chunk issue (required; the pull request closes it)
 - **Estimated size:** about 330 changed lines, excluding tests, lockfiles and generated files
