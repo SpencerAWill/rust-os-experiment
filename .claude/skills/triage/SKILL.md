@@ -8,7 +8,7 @@ argument-hint: "[issue numbers, or empty for the whole Inbox]"
 
 Reviews and defines unscheduled issues before any work is done on them. The path, the vocabulary and the Definition of Ready are in [docs/workflow.md](../../../docs/workflow.md#from-issue-to-chunk); the Project's field and option names are in [docs/maintainers.md](../../../docs/maintainers.md#issue-tracking). Neither is repeated here.
 
-Issues: `$ARGUMENTS` (default: every open issue whose Project Status is Inbox or empty, open issues that are not Project items and do not carry `research`, and Project items that carry `research`, which are removed).
+Issues: `$ARGUMENTS` (default: every open issue whose Project Status is Inbox or empty, and open issues that are not Project items; a `research` issue is triaged like any other).
 
 ## The rule: machine-light
 
@@ -31,7 +31,7 @@ For each issue, one entry:
 - **Labels:** exactly one type label (the list is in `docs/maintainers.md`), `performance` where it applies, an `area:` label where the issue is about one module or tool, `needs-measurement` where it applies, and `ai-assisted` if the form's "An assistant drafted this issue" box is ticked (the box decides only this label, never who filed the issue).
 - **Priority** and **Size**, from the options in `docs/maintainers.md`, each with a one-line reason. XL means: split into a tracking issue with one sub-issue per chunk before it can be Ready.
 - **Definition:** the problem and its cost, the outcome that counts as done, the verification, dependencies, per the Definition of Ready. Missing facts that only the maintainer has are listed as questions, not invented.
-- For a Project item labelled `research`, the entry is only: remove it from the Project. No Priority, Size or definition.
+- A `research` issue gets the same entry as any other and is a Project item like any other (step 4 adds it if it is not one): research issues are scheduled work, always as a chunk and never as a chore ([docs/workflow.md](../../../docs/workflow.md#from-issue-to-chunk)).
 - **Status:** Ready if the definition is complete, otherwise Inbox with what is missing.
 - **Possible duplicates**, by number, with the reason.
 - For an issue whose author is not the maintainer's account (`gh issue view --json author` against `gh api --method GET user --jq .login`): a short, neutral reply that says where the issue stands. Priority wording is for the maintainer; do not post "Later" as a verdict.
@@ -43,7 +43,7 @@ Present the batch in one message, ordered by proposed Priority, and ask which en
 Only what the maintainer confirmed, and only these writes:
 
 - add or remove labels;
-- set Project fields, and add or remove Project items (a `research` issue is not an item; if one is, remove it);
+- set Project fields, and add Project items for open issues that are not one;
 - edit the body of an issue whose author is the maintainer's account (an assistant files through it), to add the definition. For any other author, post the definition as a comment instead, and never edit their text, whatever the form's boxes say;
 - post a comment;
 - close an issue as `duplicate`, only when the maintainer confirmed that issue by number.
