@@ -42,6 +42,15 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T16:02Z done review review-code 0/0/1: round 2: should-fix fixed; nit: round-trip test every_accepted_subject_survives_git_commit_and_log reads %s, not the reader check uses (xtask-20)
 - 2026-12-19T16:02Z decision triage round 2: fix the round-trip test nit via builder; then fresh review-security on the xtask/ fix commit, then full ci
 - 2026-12-19T16:03Z done review review-security 0/0/0: round 3: test-only commit 2211e95, no findings
+- 2026-12-19T16:05Z decision lesson? real-history verify (d814fe0): dropped, already covered by AGENTS.md 'Verify before claiming'; not a repeatable rule beyond that
+- 2026-12-19T16:05Z decision lesson? workflow env-only: added ci-3 (check-workflows enforcement would be a new CI policy the spec did not name; left to the maintainer, noted in PR follow-ups)
+- 2026-12-19T16:05Z decision lesson? repository_root twin: recurred: xtask-11 (wording sharpened to name the scrubbing helper)
+- 2026-12-19T16:05Z decision lesson? %s vs first line: added xtask-21
+- 2026-12-19T16:05Z decision trace: review-code should-fix %s first line -> xtask-21 added
+- 2026-12-19T16:05Z decision trace: review-spec should-fix root lookup unscrubbed -> recurred: xtask-11
+- 2026-12-19T16:05Z decision trace: review-spec should-fix NumberTooLarge/--range not in Deviations -> none: specs-7 exists and review-spec (its Enforced by) caught it
+- 2026-12-19T16:05Z decision trace: review-spec should-fix R5 wording 'ci output names check-commits' -> none: step prints nothing on success; spec verify wording was inexact, recorded in plan Deviations
+- 2026-12-19T16:05Z decision trace: review-docs should-fix x3 (maintainers.md required-check wording, CONTRIBUTING link target, xtask README ported list) -> none: one-off prose slips caught by review-docs, no recurring pattern yet
 
 ## Metrics
 
