@@ -11,6 +11,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T00:25Z decision dependabot: set commit-message prefix chore(deps) in dependabot.yml; a --number-optional flag lets a title/subject lack (#N), used only when the PR author is dependabot[bot] (maintainer choice)
 - 2026-12-19T00:25Z decision workflow: new .github/workflows/commits.yml, job 'commits', pull_request types opened/edited/synchronize/reopened, title via env var; added to requiredChecks (maintainer choice)
 - 2026-12-19T01:12Z decision grill 1 (main session's calls): R1 parser returns data (parse_subject/parse_title); Revert titles allowed for titles only; fixup!/squash! rejected; commit subjects stay checked (title-only noted as non-goal); commits.yml gets concurrency group, job timeout 10, rustup-show step timeout 5 (ci-2); no merge_group; CHANGELOG entry and requiredChecks comment updated; open-PR cleanup before pulumi up goes in the PR Follow-ups. Maintainer approved suggestions 1-6.
+- 2026-12-19T05:24Z decision grill 2: R6 live run happens in stage 7 after the PR opens (maintainer choice); review-spec treats the row as pending
 
 ## Metrics
 

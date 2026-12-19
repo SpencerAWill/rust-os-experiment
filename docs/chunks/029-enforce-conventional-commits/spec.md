@@ -127,6 +127,8 @@ The grammar is one parser that returns data, so #170 (changelog, breaking-change
 | R6 | `cargo xtask check-workflows` on the new file; `grep` of `infra/github/index.ts` for `"commits"`; on this chunk's pull request, the `commits` run passes with a conforming title, fails after the title is edited to a non-conforming one (run id in `log.md`), and passes again once restored |
 | R7 | `cargo xtask check-docs`, and `grep -r check-commits CONTRIBUTING.md xtask/README.md infra/github/README.md` |
 
+R6's live run happens in stage 7, once the chunk's pull request is open (the maintainer's choice; the loop is unchanged): the plan has its own step for it, `review-spec` treats that row as pending, and the close-out commit ticks the done-when item with the run ids. A bug it finds is fixed in a commit after review.
+
 Not verifiable before merge: the Dependabot prefix (§4.4) takes effect at the next Dependabot pull request; the maintainer checks its title then.
 
 ## 9. Done when
