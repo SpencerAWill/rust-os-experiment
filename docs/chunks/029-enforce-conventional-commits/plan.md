@@ -26,7 +26,7 @@ Choices the spec leaves open:
 
 ### Step 2: the command, its wiring and its tests (R2, R4, R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_commits.rs`, `xtask/src/main.rs`
 - **Test first:** tests that build a temporary git repository with `metrics::git_command` and clear git's environment (xtask-11; a test asks `git rev-parse --local-env-vars` for the list): a bad subject on a branch is found and named; a merge commit with a bad subject is skipped; an empty range passes; an unknown range base fails and does not pass by checking nothing; an unset or empty `--title-env` variable fails; a title with a newline fails; with `--number-optional` the same missing-number subject passes and a bad type still fails (R3); a subject containing `::error::`, U+202E and a zero-width space is printed quoted and escaped (R4). In `main.rs`: the parse test for the new flags, and `ci_steps_are_the_ported_set` and `check_unsafe_follows_check_docs_in_the_full_run_only` updated so `CheckCommits` comes directly after `CheckUnsafe` in the full run, and `ci_steps(true)` stays without it (R5). Each fails before the change because `Command::CheckCommits` does not exist.
 - **Change:** `run(args)`, the range default (`origin/main..HEAD`, then `main..HEAD`, else an error), `--range`, `--title-env`, `--number-optional`, `Command::CheckCommits`, the usage string, the `ci_steps` entry. Round-trip (lesson xtask-20): a test that takes every accepted subject of step 1's table through `git commit` and back through `git log` and checks it still parses.
@@ -82,4 +82,4 @@ Choices the spec leaves open:
 
 ## 5. Deviations
 
-None.
+Step 2: the real-history verify printed one subject, not nothing. `d814fe0` (`Merge pull request #1 from SpencerAWill/m0.0-foundations`) has one parent, so `--no-merges` does not skip it; it is one of the issue's two non-conforming subjects. Run on `origin/main` = `151ce32`: `bfb5f5c..origin/main` exits 1 naming `d814fe0`; `d814fe0..origin/main` exits 0 and prints nothing. The grammar is right; the plan's range was wrong. The builder wrote tests and code together and made up for it with a mutation run (dropping `--no-merges` and the escaping failed four tests).

@@ -3,6 +3,10 @@
 //! the breaking-change gate) share it.
 
 use std::fmt;
+use std::path::Path;
+
+use crate::chunk_status::escape;
+use crate::{check_docs, metrics};
 
 /// The commit types the repository accepts (CONTRIBUTING.md "Commits and pull requests").
 pub(crate) const TYPES: [&str; 8] = [
@@ -248,6 +252,114 @@ pub(crate) fn parse_title(text: &str, number_optional: bool) -> Result<Title, Re
         text: inner.to_owned(),
         issue,
     })
+}
+
+/// What `check-commits` was asked to check.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Args {
+    /// `--range`; the default is `origin/main..HEAD`, then `main..HEAD`.
+    pub range: Option<String>,
+    /// `--title-env`: the environment variable that holds a pull request title.
+    pub title_env: Option<String>,
+    /// `--number-optional`: the trailing ` (#<n>)` may be absent (Dependabot).
+    pub number_optional: bool,
+}
+
+/// `text` quoted in Rust `Debug` form, with format characters escaped too, so it cannot start a
+/// workflow command in a log (R4, xtask-10).
+fn quoted(text: &str) -> String {
+    escape(&format!("{text:?}"))
+}
+
+fn git(root: &Path, args: &[&str]) -> Result<Result<String, String>, String> {
+    let args: Vec<String> = args.iter().map(ToString::to_string).collect();
+    let out = metrics::git_command(root, &args)
+        .output()
+        .map_err(|e| format!("cannot run git: {e}"))?;
+    if out.status.success() {
+        Ok(Ok(String::from_utf8_lossy(&out.stdout).into_owned()))
+    } else {
+        Ok(Err(String::from_utf8_lossy(&out.stderr).trim().to_owned()))
+    }
+}
+
+/// The range to check: `--range`, else `origin/main..HEAD`, else `main..HEAD`.
+fn resolve_range(root: &Path, range: Option<&str>) -> Result<String, String> {
+    if let Some(range) = range {
+        if range.is_empty() || range.starts_with('-') {
+            return Err(format!(
+                "`--range` {} is not a revision range",
+                quoted(range)
+            ));
+        }
+        return Ok(range.to_owned());
+    }
+    for base in ["origin/main", "main"] {
+        let spec = format!("{base}^{{commit}}");
+        if git(root, &["rev-parse", "--verify", "--quiet", &spec])?.is_ok() {
+            return Ok(format!("{base}..HEAD"));
+        }
+    }
+    Err("neither `origin/main` nor `main` exists, so the range cannot be chosen; pass `--range <base>..<head>`".to_owned())
+}
+
+/// Checks the range's subjects and the title; returns one line per offence. `Err` when the
+/// check could not be made at all (an unresolvable range, an unset variable).
+fn check(
+    root: &Path,
+    args: &Args,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<Vec<String>, String> {
+    let mut problems = Vec::new();
+    if let Some(var) = &args.title_env {
+        let title = env(var)
+            .filter(|t| !t.is_empty())
+            .ok_or_else(|| format!("the environment variable `{var}` is unset or empty"))?;
+        if title.contains(['\n', '\r']) {
+            problems.push(format!("title {}: a title is one line", quoted(&title)));
+        } else if let Err(reason) = parse_title(&title, args.number_optional) {
+            problems.push(format!("title {}: {reason}", quoted(&title)));
+        }
+    }
+    let range = resolve_range(root, args.range.as_deref())?;
+    let log = git(
+        root,
+        &[
+            "log",
+            "--no-merges",
+            "--format=%h%x09%s%x00",
+            "--end-of-options",
+            &range,
+            "--",
+        ],
+    )?
+    .map_err(|e| format!("`git log {}` failed: {e}", quoted(&range)))?;
+    for record in log.split('\0').filter(|r| !r.trim().is_empty()) {
+        let (hash, subject) = record
+            .trim_start_matches('\n')
+            .split_once('\t')
+            .unwrap_or(("?", record));
+        if let Err(reason) = parse_subject(subject, args.number_optional) {
+            problems.push(format!("commit {hash} {}: {reason}", quoted(subject)));
+        }
+    }
+    Ok(problems)
+}
+
+/// Runs `check-commits`.
+pub(crate) fn run(args: &Args) -> Result<(), String> {
+    let root = check_docs::repository_root()?;
+    let problems = check(&root, args, &|var| std::env::var(var).ok())?;
+    if problems.is_empty() {
+        return Ok(());
+    }
+    for line in &problems {
+        println!("{line}");
+    }
+    Err(format!(
+        "{} subject(s) do not follow `<type>[(<scope>)][!]: <description> (#<n>)`",
+        problems.len()
+    ))
 }
 
 #[cfg(test)]
@@ -517,5 +629,298 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    // --- the command, on a temporary git repository ---
+
+    use std::path::PathBuf;
+
+    const NONE: [String; 0] = [];
+
+    struct Repo(PathBuf);
+
+    impl Repo {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir()
+                .join(format!("xtask-check-commits-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            let repo = Repo(dir);
+            repo.git(&["init", "--quiet", "--initial-branch=main"]);
+            repo
+        }
+
+        fn git(&self, args: &[&str]) -> String {
+            let mut full: Vec<String> = [
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.com",
+                "-c",
+                "commit.gpgsign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+            ]
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+            full.extend(args.iter().map(ToString::to_string));
+            let out = metrics::git_command(&self.0, &full).output().unwrap();
+            assert!(
+                out.status.success(),
+                "git {args:?}: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            String::from_utf8_lossy(&out.stdout).into_owned()
+        }
+
+        fn commit(&self, subject: &str) {
+            self.git(&["commit", "--quiet", "--allow-empty", "-m", subject]);
+        }
+
+        fn run(&self, args: &Args, env: &[(&str, &str)]) -> Result<Vec<String>, String> {
+            let env = |var: &str| {
+                env.iter()
+                    .find(|(k, _)| *k == var)
+                    .map(|(_, v)| (*v).to_owned())
+            };
+            check(&self.0, args, &env)
+        }
+    }
+
+    impl Drop for Repo {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn range(r: &str) -> Args {
+        Args {
+            range: Some(r.to_owned()),
+            ..Args::default()
+        }
+    }
+
+    /// A repository with a good root commit on `main` and `topic` branched from it.
+    fn repo_with_topic(name: &str) -> Repo {
+        let repo = Repo::new(name);
+        repo.commit("chore: root (#1)");
+        repo.git(&["checkout", "--quiet", "-b", "topic"]);
+        repo
+    }
+
+    #[test]
+    fn a_bad_subject_on_a_branch_is_found_and_named() {
+        let repo = repo_with_topic("bad");
+        repo.commit("feat: good (#2)");
+        repo.commit("update the thing");
+        let problems = repo.run(&Args::default(), &[]).unwrap();
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].contains("\"update the thing\""), "{problems:?}");
+        assert!(problems[0].contains("no `<type>:`"), "{problems:?}");
+    }
+
+    #[test]
+    fn every_offending_subject_is_reported() {
+        let repo = repo_with_topic("many");
+        repo.commit("one");
+        repo.commit("feat: two");
+        assert_eq!(repo.run(&range("main..HEAD"), &[]).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_merge_commit_with_a_bad_subject_is_skipped() {
+        let repo = repo_with_topic("merge");
+        repo.commit("fix: on topic (#2)");
+        repo.git(&["checkout", "--quiet", "main"]);
+        repo.commit("fix: on main (#3)");
+        repo.git(&[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "-m",
+            "Merge branch topic",
+            "topic",
+        ]);
+        // The range holds the merge commit and the two commits it joins.
+        let all = repo.run(&range("HEAD~2..HEAD"), &[]).unwrap();
+        assert!(all.is_empty(), "{all:?}");
+        let subjects = repo.git(&["log", "--format=%s", "HEAD~2..HEAD"]);
+        assert!(subjects.contains("Merge branch topic"), "{subjects}");
+    }
+
+    #[test]
+    fn an_empty_range_passes() {
+        let repo = repo_with_topic("empty");
+        assert_eq!(repo.run(&Args::default(), &[]).unwrap(), NONE);
+        assert_eq!(repo.run(&range("HEAD..HEAD"), &[]).unwrap(), NONE);
+    }
+
+    #[test]
+    fn the_default_range_uses_main_when_origin_main_is_missing() {
+        let repo = repo_with_topic("default");
+        repo.commit("bad");
+        assert_eq!(repo.run(&Args::default(), &[]).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn no_main_and_no_range_fails() {
+        let repo = Repo::new("nomain");
+        repo.commit("chore: root (#1)");
+        repo.git(&["branch", "--quiet", "-m", "trunk"]);
+        let err = repo.run(&Args::default(), &[]).unwrap_err();
+        assert!(err.contains("neither `origin/main` nor `main`"), "{err}");
+    }
+
+    #[test]
+    fn an_unknown_range_base_fails_and_does_not_pass() {
+        let repo = repo_with_topic("unknown");
+        repo.commit("bad");
+        let err = repo.run(&range("nosuchbase..HEAD"), &[]).unwrap_err();
+        assert!(err.contains("failed"), "{err}");
+    }
+
+    #[test]
+    fn a_range_that_looks_like_an_option_is_refused() {
+        let repo = repo_with_topic("option");
+        assert!(repo.run(&range("--all"), &[]).is_err());
+        assert!(repo.run(&range(""), &[]).is_err());
+    }
+
+    fn title_args(optional: bool) -> Args {
+        Args {
+            range: Some("HEAD..HEAD".to_owned()),
+            title_env: Some("T".to_owned()),
+            number_optional: optional,
+        }
+    }
+
+    #[test]
+    fn an_unset_or_empty_title_variable_fails() {
+        let repo = repo_with_topic("title-unset");
+        let unset = repo.run(&title_args(false), &[]).unwrap_err();
+        assert!(unset.contains("`T` is unset or empty"), "{unset}");
+        assert!(repo.run(&title_args(false), &[("T", "")]).is_err());
+    }
+
+    #[test]
+    fn a_title_is_checked() {
+        let repo = repo_with_topic("title");
+        assert_eq!(
+            repo.run(&title_args(false), &[("T", "feat: a (#1)")])
+                .unwrap(),
+            NONE
+        );
+        let bad = repo
+            .run(&title_args(false), &[("T", "update the thing")])
+            .unwrap();
+        assert_eq!(bad.len(), 1);
+        assert!(bad[0].starts_with("title \"update the thing\""), "{bad:?}");
+        // A revert title is allowed as a title.
+        let revert = [("T", "Revert \"feat: a (#1)\"")];
+        assert_eq!(repo.run(&title_args(false), &revert).unwrap(), NONE);
+    }
+
+    #[test]
+    fn a_title_with_a_newline_fails() {
+        let repo = repo_with_topic("title-newline");
+        for title in ["feat: a (#1)\nsecond line", "feat: a (#1)\r"] {
+            let bad = repo.run(&title_args(false), &[("T", title)]).unwrap();
+            assert_eq!(bad.len(), 1, "{title:?}");
+            assert!(bad[0].contains("one line"), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn number_optional_relaxes_only_the_number() {
+        let repo = repo_with_topic("optional");
+        repo.commit("chore(deps): Bump x");
+        repo.commit("wip: Bump y");
+        let strict = repo.run(&range("main..HEAD"), &[]).unwrap();
+        assert_eq!(strict.len(), 2, "{strict:?}");
+        let relaxed = Args {
+            number_optional: true,
+            ..range("main..HEAD")
+        };
+        let found = repo.run(&relaxed, &[]).unwrap();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("wip: Bump y") && found[0].contains("unknown type"));
+        let title = repo
+            .run(&title_args(true), &[("T", "chore(deps): Bump x")])
+            .unwrap();
+        assert_eq!(title, NONE);
+        assert_eq!(
+            repo.run(&title_args(true), &[("T", "wip: Bump x")])
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            repo.run(&title_args(false), &[("T", "chore(deps): Bump x")])
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn hostile_text_is_printed_quoted_and_escaped() {
+        let repo = repo_with_topic("hostile");
+        let subject = "::error::x\u{202e}y\u{200b}z";
+        repo.commit(subject);
+        let from_commit = repo.run(&range("main..HEAD"), &[]).unwrap();
+        let from_title = repo.run(&title_args(false), &[("T", subject)]).unwrap();
+        for line in from_commit.iter().chain(&from_title) {
+            assert!(!line.starts_with("::"), "{line}");
+            assert!(
+                line.contains("\"::error::x\\u{202e}y\\u{200b}z\""),
+                "{line}"
+            );
+            assert!(
+                !line.contains('\u{202e}') && !line.contains('\u{200b}'),
+                "{line}"
+            );
+        }
+        assert_eq!((from_commit.len(), from_title.len()), (1, 1));
+    }
+
+    #[test]
+    fn every_accepted_subject_survives_git_commit_and_log() {
+        let accepted: Vec<(&str, bool, Subject)> = rows()
+            .into_iter()
+            .filter_map(|(input, optional, r)| r.ok().map(|s| (input, optional, s)))
+            .collect();
+        assert!(accepted.len() > 15);
+        let repo = Repo::new("roundtrip");
+        for (input, _, _) in &accepted {
+            repo.commit(input);
+        }
+        let log = repo.git(&["log", "--reverse", "--format=%s%x00"]);
+        let read: Vec<&str> = log
+            .split('\0')
+            .map(str::trim_start)
+            .filter(|s| !s.is_empty())
+            .collect();
+        assert_eq!(read.len(), accepted.len());
+        for ((input, optional, expected), got) in accepted.iter().zip(read) {
+            assert_eq!(*input, got);
+            assert_eq!(parse_subject(got, *optional).as_ref(), Ok(expected));
+        }
+    }
+
+    #[test]
+    fn every_variable_git_lists_is_scrubbed() {
+        let out = std::process::Command::new("git")
+            .args(["rev-parse", "--local-env-vars"])
+            .output()
+            .unwrap();
+        let listed = String::from_utf8_lossy(&out.stdout).into_owned();
+        assert!(listed.contains("GIT_DIR"));
+        for var in listed.split_whitespace() {
+            assert!(
+                include_str!("metrics.rs").contains(&format!("\"{var}\"")),
+                "{var} is not removed by metrics::git_command"
+            );
+        }
     }
 }
