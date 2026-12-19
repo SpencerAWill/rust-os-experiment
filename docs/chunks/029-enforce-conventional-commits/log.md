@@ -41,6 +41,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T16:02Z done review review-security 0/0/0: round 2: %B record parsing cannot be forged (NUL cut by git, tab after hex hash), stderr escaped, root scrubbed
 - 2026-12-19T16:02Z done review review-code 0/0/1: round 2: should-fix fixed; nit: round-trip test every_accepted_subject_survives_git_commit_and_log reads %s, not the reader check uses (xtask-20)
 - 2026-12-19T16:02Z decision triage round 2: fix the round-trip test nit via builder; then fresh review-security on the xtask/ fix commit, then full ci
+- 2026-12-19T16:03Z done review review-security 0/0/0: round 3: test-only commit 2211e95, no findings
 
 ## Metrics
 
@@ -48,33 +49,33 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 2
+security = 3
+docs = 2
+spec = 2
 conditional = 0
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 4
 
 [findings.security]
 blocker = 0
 should_fix = 0
-nit = 0
+nit = 1
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 1
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 2
 
 [findings.conditional]
 blocker = 0
@@ -92,10 +93,10 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 3
+ids = ["xtask-1", "xtask-6", "xtask-20"]
 
 [simplify]
-files = 0
-lines = 0
+files = 1
+lines = 20
 ```
