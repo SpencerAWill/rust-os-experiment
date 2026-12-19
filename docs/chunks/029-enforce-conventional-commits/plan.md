@@ -83,3 +83,5 @@ Choices the spec leaves open:
 ## 5. Deviations
 
 Step 2: the real-history verify printed one subject, not nothing. `d814fe0` (`Merge pull request #1 from SpencerAWill/m0.0-foundations`) has one parent, so `--no-merges` does not skip it; it is one of the issue's two non-conforming subjects. Run on `origin/main` = `151ce32`: `bfb5f5c..origin/main` exits 1 naming `d814fe0`; `d814fe0..origin/main` exits 0 and prints nothing. The grammar is right; the plan's range was wrong. The builder wrote tests and code together and made up for it with a mutation run (dropping `--no-merges` and the escaping failed four tests).
+
+Review round 1: the code also rejects a number that overflows `u64` (`Reason::NumberTooLarge`; §4.1 says "one or more digits" and types `issue` as `u64`) and refuses a `--range` that is empty or starts with `-` (§4.2 is silent); both are hardening and stand. Spec §8 R5 says the `ci` output names `check-commits`; the step prints nothing on success, so the evidence is the `ci_steps` test and the step's presence in the list, not a line of output.

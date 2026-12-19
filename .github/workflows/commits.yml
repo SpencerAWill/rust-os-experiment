@@ -27,7 +27,7 @@ jobs:
     # A few times the normal run, so a hung build does not hold the required check open.
     timeout-minutes: 10
     # The title and the author are attacker-controlled text: they reach the script only through
-    # `env:`, never through an expression inside `run:` (lesson tooling-8).
+    # `env:`, never through an expression inside `run:` (spec 029 §4.3).
     env:
       RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
       PR_TITLE: ${{ github.event.pull_request.title }}
