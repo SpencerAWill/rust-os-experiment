@@ -37,9 +37,11 @@ pulumi up
 
 ## Notes
 
-- **Required checks** are the job names in `.github/workflows/ci.yml`. When a job is added,
+- **Required checks** are the job names in `.github/workflows/ci.yml` and the `commits` job (`cargo xtask check-commits`) of `.github/workflows/commits.yml`. When a job is added,
   renamed or removed, update `requiredChecks` in `index.ts` in the same pull request. A required
-  check that never reports blocks every pull request.
+  check that never reports blocks every pull request. `commits` is new with chunk 029: run
+  `pulumi up` after the merge, and before it update or retitle open pull requests, which have no
+  `commits` run yet and would block until one reports.
 - **Admin bypass** is limited to pull requests (`bypassMode: "pull_request"`). Direct pushes to
   `main` are refused for everyone, the admin included; the admin can still merge a pull request
   without waiting for its checks.

@@ -44,7 +44,7 @@ Choices the spec leaves open:
 
 ### Step 4: documents (R7)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `CONTRIBUTING.md`, `xtask/README.md`, `infra/github/README.md`, `CHANGELOG.md`
 - **Test first:** `grep -r check-commits CONTRIBUTING.md xtask/README.md infra/github/README.md CHANGELOG.md` prints no file before the change (specs-1: it names its paths).
 - **Change:** a "What CI enforces" bullet naming `check-commits` and the `commits` required check; the command's row in `xtask/README.md` saying what it reads (the range's subjects and one environment variable) and the new file in Contents (docs-9); the required-checks list and the `pulumi up` note in `infra/github/README.md`; a CHANGELOG entry `029 (#162): ...` in the file's style.

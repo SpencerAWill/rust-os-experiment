@@ -25,6 +25,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T15:38Z lesson? A 'Merge pull request' subject on main can be a single-parent commit (d814fe0), so --no-merges does not skip it; a plan's verify over real history must be run, not predicted
 - 2026-12-19T15:38Z decision step 2 checked: 780 tests pass, clippy clean; check-commits on d814fe0..origin/main (151ce32) exits 0; deviation recorded in plan
 - 2026-12-19T15:39Z done step 3: commits.yml, dependabot prefix, requiredChecks; check-workflows failed first for no permissions/unpinned/persist-credentials, then ok; check-settings ok; tsc unverified (npm registry blocked in sandbox, no local tsc bin)
+- 2026-12-19T15:39Z decision correction: tsc IS verified for step 3 (infra/github/node_modules/.bin/tsc --noEmit, rc 0); the earlier 'unverified' line was wrong
+- 2026-12-19T15:39Z done step 4: docs (CONTRIBUTING, xtask and infra READMEs, CHANGELOG); check-docs 0 problems, typos clean
 
 ## Metrics
 
