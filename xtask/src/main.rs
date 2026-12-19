@@ -4,6 +4,7 @@
 
 //! `cargo xtask <command>`: the single entry point that CI and humans both run.
 
+mod check_commits;
 mod check_docs;
 mod check_settings;
 mod check_unsafe;
@@ -49,6 +50,7 @@ enum Command {
     CheckSettings,
     CheckDocs,
     CheckUnsafe,
+    CheckCommits(check_commits::Args),
     Lessons {
         paths: Vec<String>,
     },
@@ -139,6 +141,36 @@ fn parse_spike(args: &[&str]) -> Result<SpikeCommand, String> {
     }
 }
 
+/// Parses what follows `check-commits`: `[--range <r>] [--title-env <VAR>] [--number-optional]`.
+fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
+    let mut parsed = check_commits::Args::default();
+    let mut rest = args.iter();
+    while let Some(&arg) = rest.next() {
+        let slot = match arg {
+            "--range" => &mut parsed.range,
+            "--title-env" => &mut parsed.title_env,
+            "--number-optional" => {
+                if parsed.number_optional {
+                    return Err("`--number-optional` given twice".to_string());
+                }
+                parsed.number_optional = true;
+                continue;
+            }
+            _ => return Err(format!("unknown argument `{arg}` for `check-commits`")),
+        };
+        if slot.is_some() {
+            return Err(format!("`{arg}` given twice"));
+        }
+        match rest.next() {
+            Some(&value) if !value.starts_with('-') && !value.is_empty() => {
+                *slot = Some(value.to_string());
+            }
+            _ => return Err(format!("`{arg}` needs a value")),
+        }
+    }
+    Ok(Command::CheckCommits(parsed))
+}
+
 /// Parses what follows `tokens`: `<NNN> [--branch <name>] [--logs <dir>]`.
 fn parse_tokens(args: &[&str]) -> Result<Command, String> {
     let mut number = None;
@@ -181,7 +213,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -207,6 +239,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-settings" => only(&[]).map(|()| Command::CheckSettings),
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
         "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
+        "check-commits" => parse_check_commits(flags),
         "lessons" => Ok(Command::Lessons {
             paths: flags.iter().map(ToString::to_string).collect(),
         }),
@@ -389,6 +422,7 @@ fn ci_steps(quick: bool) -> Vec<Command> {
             Command::CheckSettings,
             Command::CheckDocs,
             Command::CheckUnsafe,
+            Command::CheckCommits(check_commits::Args::default()),
             Command::Typos,
             Command::Deny,
             Command::Spike(SpikeCommand::Check),
@@ -439,6 +473,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckSettings => check_settings::run(),
         Command::CheckDocs => check_docs::run(),
         Command::CheckUnsafe => check_unsafe::run(),
+        Command::CheckCommits(args) => check_commits::run(args),
         Command::Lessons { paths } => select::run(paths),
         Command::Trials { paths } => select::run_trials(paths),
         Command::Doctor => doctor::run(),
@@ -992,6 +1027,7 @@ mod tests {
             Command::CheckSettings,
             Command::CheckDocs,
             Command::CheckUnsafe,
+            Command::CheckCommits(check_commits::Args::default()),
             Command::Typos,
             Command::Deny,
             Command::Spike(SpikeCommand::Check),
@@ -1005,5 +1041,58 @@ mod tests {
         let docs = full.iter().position(|c| *c == Command::CheckDocs).unwrap();
         assert_eq!(full.get(docs + 1), Some(&Command::CheckUnsafe));
         assert!(!ci_steps(true).contains(&Command::CheckUnsafe));
+    }
+
+    #[test]
+    fn check_commits_follows_check_unsafe_in_the_full_run_only() {
+        let full = ci_steps(false);
+        let unsafe_at = full
+            .iter()
+            .position(|c| *c == Command::CheckUnsafe)
+            .unwrap();
+        assert_eq!(
+            full.get(unsafe_at + 1),
+            Some(&Command::CheckCommits(check_commits::Args::default()))
+        );
+        assert!(
+            !ci_steps(true)
+                .iter()
+                .any(|c| matches!(c, Command::CheckCommits(_)))
+        );
+    }
+
+    #[test]
+    fn check_commits_flags_parse() {
+        use check_commits::Args;
+        assert_eq!(
+            parse(&["check-commits"]),
+            Ok(Command::CheckCommits(Args::default()))
+        );
+        assert_eq!(
+            parse(&[
+                "check-commits",
+                "--range",
+                "a..b",
+                "--title-env",
+                "T",
+                "--number-optional"
+            ]),
+            Ok(Command::CheckCommits(Args {
+                range: Some("a..b".into()),
+                title_env: Some("T".into()),
+                number_optional: true,
+            }))
+        );
+        for bad in [
+            &["check-commits", "--range"][..],
+            &["check-commits", "--range", "--title-env"],
+            &["check-commits", "--range", "a", "--range", "b"],
+            &["check-commits", "--title-env", ""],
+            &["check-commits", "--number-optional", "--number-optional"],
+            &["check-commits", "extra"],
+            &["check-commits", "--nope"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?}");
+        }
     }
 }
