@@ -17,7 +17,7 @@ Choices the spec leaves open:
 
 ### Step 1: the grammar (R1, R1a, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_commits.rs` (new, `mod check_commits;` in `xtask/src/main.rs`)
 - **Test first:** in the module's `tests`, a table of `(input, number_optional, expected)`. One row per reason in spec §8 R1 (no type, unknown type, uppercase type, bad scope, missing space after the colon, empty description, padded description, no number, non-digit number, number not last, `fixup!`, `squash!`, `Revert "x"` as a subject), and one per accepted shape (each of the eight types, a scope, `!`, `(#<m>)` inside the description, a hyphenated scope). Rows where a naive parse and the specified one disagree: `feat: a (#1) b` (number not last), `feat: fix (#1) (#2)` (description with its own number). Each row asserts the parsed fields or the exact `Reason` variant. Title rows: `Revert "feat: x (#1)"` with and without ` (#2)`, `Revert ""` rejected. Expected failure before the code: the module does not compile (no `parse_subject`); after stubbing with `todo!()`, every row fails.
 - **Change:** `Subject`, `Title`, `Reason`, `parse_subject(text, number_optional)`, `parse_title(text, number_optional)` as in spec §4.1. No regex crate: `xtask` has none, and `deny` would need a new dependency to be checked; parse by splitting.
