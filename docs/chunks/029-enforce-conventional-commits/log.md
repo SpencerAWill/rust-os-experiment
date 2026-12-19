@@ -27,6 +27,15 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T15:39Z done step 3: commits.yml, dependabot prefix, requiredChecks; check-workflows failed first for no permissions/unpinned/persist-credentials, then ok; check-settings ok; tsc unverified (npm registry blocked in sandbox, no local tsc bin)
 - 2026-12-19T15:39Z decision correction: tsc IS verified for step 3 (infra/github/node_modules/.bin/tsc --noEmit, rc 0); the earlier 'unverified' line was wrong
 - 2026-12-19T15:39Z done step 4: docs (CONTRIBUTING, xtask and infra READMEs, CHANGELOG); check-docs 0 problems, typos clean
+- 2026-12-19T15:57Z done stage 5 simplify: one cleanup in parse_check_commits (main.rs)
+- 2026-12-19T15:58Z done review review-docs 0/3/1: round 1: maintainers.md:7 required-check wording, CONTRIBUTING.md:79 dependabot link target, xtask/README.md:13 check_commits misplaced in ported list; nit infra README history note
+- 2026-12-19T15:59Z done review review-security 0/0/1: round 1: workflow env-only handling, argument/log/NUL injection checked, no blockers; nit: commits.yml comment cites tooling-8 wrongly
+- 2026-12-19T15:59Z lesson? workflow values from github.event (title, login, branch) must go in env:, never a ${{ }} expression in run:; check-workflows could enforce it (review-security)
+- 2026-12-19T15:59Z done review review-spec 0/3/2: round 1: R1-R7 met, R6 live pending by design; should-fix: check_docs::repository_root unscrubbed (xtask-1/11); NumberTooLarge and --range hardening not in spec/plan deviations; R5 wording 'ci output naming check-commits' not literally true
+- 2026-12-19T15:59Z lesson? check_docs::repository_root and metrics::repository_root look alike but only metrics scrubs git env; a plan naming one invites the other (review-spec)
+- 2026-12-19T16:00Z done review review-code 0/1/3: round 1: should-fix %s is first paragraph not first line (spec 4.1); nits: no test for origin/main preference, README ported-list wording, unescaped git stderr
+- 2026-12-19T16:00Z lesson? git log --format=%s is the first paragraph with newlines folded to spaces, not the first line; checks defined on the first line read %B and split at the first newline (review-code)
+- 2026-12-19T16:00Z decision triage round 1: fix all. builder: %B first line, metrics::repository_root, origin/main preference test, escape git stderr. main session: docs fixes (maintainers.md, CONTRIBUTING link, xtask README, infra README note, commits.yml comment), plan Deviations for NumberTooLarge/--range refusal/R5 wording
 
 ## Metrics
 

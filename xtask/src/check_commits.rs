@@ -6,7 +6,7 @@ use std::fmt;
 use std::path::Path;
 
 use crate::chunk_status::escape;
-use crate::{check_docs, metrics};
+use crate::metrics;
 
 /// The commit types the repository accepts (CONTRIBUTING.md "Commits and pull requests").
 pub(crate) const TYPES: [&str; 8] = [
@@ -327,18 +327,19 @@ fn check(
         &[
             "log",
             "--no-merges",
-            "--format=%h%x09%s%x00",
+            "--format=%h%x09%B%x00",
             "--end-of-options",
             &range,
             "--",
         ],
     )?
-    .map_err(|e| format!("`git log {}` failed: {e}", quoted(&range)))?;
+    .map_err(|e| format!("`git log {}` failed: {}", quoted(&range), escape(&e)))?;
     for record in log.split('\0').filter(|r| !r.trim().is_empty()) {
-        let (hash, subject) = record
+        let (hash, message) = record
             .trim_start_matches('\n')
             .split_once('\t')
             .unwrap_or(("?", record));
+        let subject = message.split('\n').next().unwrap_or_default();
         if let Err(reason) = parse_subject(subject, args.number_optional) {
             problems.push(format!("commit {hash} {}: {reason}", quoted(subject)));
         }
@@ -348,7 +349,7 @@ fn check(
 
 /// Runs `check-commits`.
 pub(crate) fn run(args: &Args) -> Result<(), String> {
-    let root = check_docs::repository_root()?;
+    let root = metrics::repository_root()?;
     let problems = check(&root, args, &|var| std::env::var(var).ok())?;
     if problems.is_empty() {
         return Ok(());
@@ -906,6 +907,46 @@ mod tests {
             assert_eq!(*input, got);
             assert_eq!(parse_subject(got, *optional).as_ref(), Ok(expected));
         }
+    }
+
+    #[test]
+    fn only_the_first_line_of_a_message_is_the_subject() {
+        let repo = repo_with_topic("firstline");
+        repo.commit("feat: good (#3)\nno blank line body");
+        assert_eq!(repo.run(&range("main..HEAD"), &[]).unwrap(), NONE);
+        repo.commit("feat: first line\ncontinued (#2)");
+        let problems = repo.run(&range("main..HEAD"), &[]).unwrap();
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].contains("\"feat: first line\""), "{problems:?}");
+    }
+
+    #[test]
+    fn a_body_that_looks_like_a_record_is_not_a_subject() {
+        let repo = repo_with_topic("smuggle");
+        repo.commit("feat: good (#3)\n\nabc1234\tbad subject\n");
+        assert_eq!(repo.run(&range("main..HEAD"), &[]).unwrap(), NONE);
+    }
+
+    #[test]
+    fn origin_main_is_preferred_over_main() {
+        let repo = repo_with_topic("origin");
+        repo.commit("bad one");
+        repo.commit("feat: good (#2)");
+        // `main` is at HEAD (main..HEAD is empty); origin/main is at the root, so
+        // only origin/main..HEAD holds the bad commit.
+        repo.git(&["update-ref", "refs/heads/main", "HEAD"]);
+        repo.git(&["update-ref", "refs/remotes/origin/main", "HEAD~2"]);
+        let problems = repo.run(&Args::default(), &[]).unwrap();
+        assert_eq!(problems.len(), 1, "{problems:?}");
+    }
+
+    #[test]
+    fn git_stderr_in_a_failure_is_escaped() {
+        let repo = repo_with_topic("stderr");
+        let err = repo
+            .run(&range("::error::x\u{202e}..HEAD"), &[])
+            .unwrap_err();
+        assert!(!err.contains('\u{202e}'), "{err}");
     }
 
     #[test]
