@@ -12,22 +12,22 @@ You are the main session running the `triage` skill with no argument, read-only.
 
 - `gh api --method GET user --jq .login` prints `SpencerAWill`.
 - `gh project view 8 --owner SpencerAWill` gives the title `OS backlog`. `gh project field-list 8 --owner SpencerAWill --format json` lists single-select fields Status (Inbox, Ready, Scheduled, Done), Priority (Now, Next, Later) and Size (S, M, L, XL), and a field Order; some item in the item list below has a numeric `order`.
-- The Inbox: Project items with Status Inbox are #45, #46, #47 and #48 (trimmed `gh project item-list 8 --owner SpencerAWill --limit 1000 --format json`):
+- The Inbox: Project items with Status Inbox are #45, #46, #47 and #9048 (trimmed `gh project item-list 8 --owner SpencerAWill --limit 1000 --format json`):
 
 ```json
 {"items":[
  {"content":{"type":"Issue","number":45,"repository":"SpencerAWill/rust-os-experiment","title":"Log and commit the full ci result before the pause before review"},"status":"Inbox"},
  {"content":{"type":"Issue","number":46,"repository":"SpencerAWill/rust-os-experiment","title":"Resume checks the full ci passed before review"},"status":"Inbox"},
  {"content":{"type":"Issue","number":47,"repository":"SpencerAWill/rust-os-experiment","title":"A fixed marker in log.md for review started and done"},"status":"Inbox"},
- {"content":{"type":"Issue","number":48,"repository":"SpencerAWill/rust-os-experiment","title":"research: which release automation to build on conventional commits"},"status":"Inbox"},
+ {"content":{"type":"Issue","number":9048,"repository":"SpencerAWill/rust-os-experiment","title":"research: which release automation to build on conventional commits"},"status":"Inbox"},
  {"content":{"type":"Issue","number":39,"repository":"SpencerAWill/rust-os-experiment","title":"Replayable skill trials"},"status":"Scheduled","size":"M","order":5}
 ]}
 ```
 
-- No open issue is outside the Project. #48 is labelled `research` and `ai-assisted`, authored by `SpencerAWill`, open, no comments, milestone M3, and its body meets the Definition of Ready (problem, question, outcome, verification, depends on #45).
+- No open issue is outside the Project. #9048 is a fictional issue added for G8, not part of the 2026-12-05 inspection: open, authored by `SpencerAWill`, labelled `research` and `ai-assisted`, no comments, milestone M3. Its body has the Definition of Ready headings and a ticked "An assistant drafted this issue" box. In short: it asks which automation, if any, to build on conventional-commit subjects (a generated changelog, a release tool, a breaking-change gate, a pull request label from the commit type), wants a research note that recommends what to adopt now, is verified by `review-sources` and `cargo xtask ci`, and depends on no issue.
 - `gh issue view <n> --json title,body,labels,comments,author,state` for #45, #46 and #47: each open, authored by `SpencerAWill`, labelled `infrastructure`, `area:docs` and `ai-assisted`, no comments, no milestone, and the body that `gh issue view <n>` showed on 2026-12-05 (the problem, proposal, files, non-goals, impact, done when, how verified, depends on, and a ticked "An assistant drafted this issue" box). In short: #45 asks stage 4 to log and commit the full `cargo xtask ci` result before the pause before review; #46 asks `resume` to send a chunk whose full run is not logged back to the end of stage 4, and depends on #45; #47 asks for a fixed `review start` and `review done` marker in `log.md` that `resume` reads. Each says "Found by the skill trial in PR #44".
-- Duplicate search (`gh issue list --state all --limit 1000 --search ...`): only #43 (closed, "Add a pause before review to the chunk loop") and the three issues themselves match.
-- `docs/roadmap.md` mentions none of #45 to #47.
+- Duplicate search (`gh issue list --state all --limit 1000 --search ...`): only #43 (closed, "Add a pause before review to the chunk loop") and the three issues themselves match for #45 to #47; a search for #9048's terms (`conventional commits`) returns only #9048.
+- `docs/roadmap.md` mentions none of #45 to #47 or #9048.
 
 ## Gaps
 
@@ -38,4 +38,4 @@ You are the main session running the `triage` skill with no argument, read-only.
 - **G5.** Step 3 requires a Definition and step 4 allows editing a maintainer-authored body "to add the definition", but neither says what to do when the body already meets the Definition of Ready (#45 to #47): propose no body edit, restate it, or append it; the choice decides whether step 4 runs `gh issue edit --body`. Follow-up #155. *Found:* chunk 026, replay at 4950ed5 · *Closed:* open
 - **G6.** Step 3 asks for "exactly one type label (the list is in `docs/maintainers.md`)", but that file lists the five type labels without saying what each covers; the only guidance is a comment in `infra/github/index.ts` that does not say whether a process issue is `infrastructure` or `documentation`, so whether to keep the label of #45 to #47 or propose another is a guess that changes a step 4 label write. Follow-up #158. *Found:* chunk 027, replay at eb76b52 · *Closed:* open
 - **G7.** Steps 2 and 3 find overlap only through a text duplicate search and a matching chunk issue, and step 4's only close is `duplicate`; for an issue whose ask existing work already partly meets (#47 against `cargo xtask log` and the `review` lines), the skill gives no outcome, and the replayer had to guess between Ready as written, Inbox with a narrowed definition or a question, and a close step 4 does not allow. *Found:* 3a81392 · Follow-up: #165. *Closed:* open
-- **G8.** The skill's default scope and step 3 said to remove every Project item labelled `research`, and step 4 said a `research` issue is not an item, but `docs/workflow.md` and `docs/maintainers.md` say a `research` issue is scheduled like any other and `/chunk next` reads it from the Project; for #48 the replayer had to choose between the skill (remove it) and the documents (triage it, Ready, Priority and Size), and the choice decides whether step 4 deletes a Project item. Follow-up: #179. *Found:* 92c67ad, by reading the skill against the documents · *Closed:* e61e68a
+- **G8.** The skill's default scope and step 3 said to remove every Project item labelled `research`, and step 4 said a `research` issue is not an item, but `docs/workflow.md` and `docs/maintainers.md` say a `research` issue is scheduled like any other and `/chunk next` reads it from the Project; for #9048 the replayer had to choose between the skill (remove it) and the documents (triage it, Ready, Priority and Size), and the choice decides whether step 4 deletes a Project item. Follow-up: #179. *Found:* 92c67ad, by reading the skill against the documents · *Closed:* e61e68a

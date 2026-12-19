@@ -31,7 +31,7 @@ For each issue, one entry:
 - **Labels:** exactly one type label (the list is in `docs/maintainers.md`), `performance` where it applies, an `area:` label where the issue is about one module or tool, `needs-measurement` where it applies, and `ai-assisted` if the form's "An assistant drafted this issue" box is ticked (the box decides only this label, never who filed the issue).
 - **Priority** and **Size**, from the options in `docs/maintainers.md`, each with a one-line reason. XL means: split into a tracking issue with one sub-issue per chunk before it can be Ready.
 - **Definition:** the problem and its cost, the outcome that counts as done, the verification, dependencies, per the Definition of Ready. Missing facts that only the maintainer has are listed as questions, not invented.
-- A `research` issue gets the same entry as any other and stays in the Project: research issues are scheduled work, always as a chunk and never as a chore ([docs/workflow.md](../../../docs/workflow.md#from-issue-to-chunk)).
+- A `research` issue gets the same entry as any other and is a Project item like any other (step 4 adds it if it is not one): research issues are scheduled work, always as a chunk and never as a chore ([docs/workflow.md](../../../docs/workflow.md#from-issue-to-chunk)).
 - **Status:** Ready if the definition is complete, otherwise Inbox with what is missing.
 - **Possible duplicates**, by number, with the reason.
 - For an issue whose author is not the maintainer's account (`gh issue view --json author` against `gh api --method GET user --jq .login`): a short, neutral reply that says where the issue stands. Priority wording is for the maintainer; do not post "Later" as a verdict.
