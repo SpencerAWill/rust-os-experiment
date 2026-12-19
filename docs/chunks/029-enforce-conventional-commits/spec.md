@@ -24,6 +24,8 @@ Non-goals:
 - Changelog, release or breaking-change automation: #170.
 - A local `commit-msg` hook (the issue calls it optional; my call: left out, `cargo xtask ci` gives the same answer before the push).
 - Checking commit message bodies or trailers.
+- A `merge_group` trigger: the repository uses no merge queue. Add it if one is enabled.
+- Checking only the title. Squash discards a branch's commits and the title alone decides the subject on `main` (`squashMergeCommitTitle: "PR_TITLE"` in `infra/github/index.ts`), so many projects check only the title. This repository also checks the branch commits (the issue's outcome, and AGENTS.md asks for ` (#N)` on each), at the price that `fixup!`, `squash!` and WIP subjects must be reworded before the push.
 
 ## 3. Guide-level explanation
 
@@ -53,7 +55,14 @@ A subject (a commit's first line, or the whole title) is accepted if and only if
 - `<description>` is non-empty and has no leading or trailing whitespace. My call: no length limit.
 - ` (#<n>)` ends the subject: `<n>` is one or more ASCII digits. A description may itself contain `(#<m>)`.
 
-With `--number-optional` the trailing ` (#<n>)` is not required, but is still accepted. Rejected whatever the mode (my call): `fixup!`, `squash!` and `Revert` subjects, any other text before the type, an uppercase type, an empty description.
+With `--number-optional` the trailing ` (#<n>)` is not required, but is still accepted. Rejected whatever the mode (my call): `fixup!` and `squash!` subjects, any other text before the type, an uppercase type, an empty description.
+
+A **title** (not a commit subject) is also accepted if it is a revert title as GitHub's revert button writes it: `Revert "<text>"`, where `<text>` is non-empty, optionally followed by ` (#<n>)`. A commit subject of that shape is rejected like any other non-conforming one (reword it to a conventional subject).
+
+The grammar is one parser that returns data, so #170 (changelog, breaking-change gate) can reuse it and the tests can assert fields:
+
+- `parse_subject(text: &str, number_optional: bool) -> Result<Subject, Reason>`, with `Subject { commit_type, scope: Option<String>, breaking: bool, description, issue: Option<u64> }` (`issue` is `None` only when `number_optional` and the number is absent) and `Reason` an enum with one variant per rejection and a `Display` message.
+- `parse_title(text: &str, number_optional: bool) -> Result<Title, Reason>`, `Title` being `Conventional(Subject)` or `Revert { text, issue: Option<u64> }`.
 
 ### 4.2 Command
 
@@ -67,7 +76,7 @@ With `--number-optional` the trailing ` (#<n>)` is not required, but is still ac
 
 ### 4.3 Workflow `commits`
 
-`.github/workflows/commits.yml`: trigger `pull_request` on `main`, types `opened`, `edited`, `synchronize`, `reopened`; top-level `permissions: contents: read`; one job `commits` on `ubuntu-latest`. It checks out with `fetch-depth: 0` and `persist-credentials: false`, builds xtask as the other jobs do (`rustup show`, the rust-cache action at the pin `ci.yml` uses), and runs `cargo xtask check-commits --range "$RANGE" --title-env PR_TITLE`. `RANGE`, `PR_TITLE` and the PR author come from `env:` (`github.event.pull_request.base.sha` and `.head.sha`, `.title`, `.user.login`); no `${{ ... }}` expression is interpolated into a `run:` script. When the PR author is `dependabot[bot]` the step adds `--number-optional`; for anyone else it does not. The job name is the check name `commits`.
+`.github/workflows/commits.yml`: trigger `pull_request` on `main`, types `opened`, `edited`, `synchronize`, `reopened`; top-level `permissions: contents: read`; `concurrency` group `commits-<pull request number>` with `cancel-in-progress: true`, so a superseded run (an old title) cannot finish after a newer one; one job `commits` on `ubuntu-latest` with `timeout-minutes: 10` (a few times its normal run, so a hung build does not hold the required check open) and `timeout-minutes: 5` on the `rustup show` step, which downloads the toolchain (lesson ci-2; rustup has no retry option, and cargo's own `CARGO_NET_RETRY` default applies to the crate fetch). *(main session's call; no other non-boot job has a timeout, and this one differs because it will be required.)* It checks out with `fetch-depth: 0` and `persist-credentials: false`, builds xtask as the other jobs do (`rustup show`, the rust-cache action at the pin `ci.yml` uses), and runs `cargo xtask check-commits --range "$RANGE" --title-env PR_TITLE`. `RANGE`, `PR_TITLE` and the PR author come from `env:` (`github.event.pull_request.base.sha` and `.head.sha`, `.title`, `.user.login`); no `${{ ... }}` expression is interpolated into a `run:` script. When the PR author is `dependabot[bot]` the step adds `--number-optional`; for anyone else it does not. The job name is the check name `commits`.
 
 ### 4.4 Dependabot
 
@@ -75,13 +84,14 @@ With `--number-optional` the trailing ` (#<n>)` is not required, but is still ac
 
 ## 5. Requirements
 
-- **029-R1** `check-commits` MUST accept exactly the subjects of §4.1 and reject every other subject, naming the offender and the reason.
+- **029-R1** `check-commits` MUST accept exactly the subjects of §4.1 (and, for the title only, the revert shape) and reject every other subject, naming the offender and the reason.
+- **029-R1a** The grammar MUST live in `parse_subject` and `parse_title` of §4.1, returning parsed fields, and the command MUST use them for both commits and the title.
 - **029-R2** `check-commits` MUST check every non-merge commit of the range and the title when `--title-env` is given, and MUST fail rather than check nothing when the range base cannot be resolved or the named variable is unset.
 - **029-R3** `--number-optional` MUST relax only the trailing ` (#<n>)`.
 - **029-R4** Text from a commit or title MUST be printed escaped.
 - **029-R5** `cargo xtask ci` MUST run `check-commits`; `ci --quick` MUST NOT.
-- **029-R6** The `commits` job MUST run on a title edit, MUST be declared a required check in `infra/github/index.ts`, and MUST pass the title and the base and head shas to xtask through `env:`; `cargo xtask check-workflows` MUST pass on the new workflow.
-- **029-R7** CONTRIBUTING.md "What CI enforces", `xtask/README.md` and `infra/github/README.md` MUST name the check, and `xtask/README.md`'s Contents the new file.
+- **029-R6** The `commits` job MUST run on a title edit, MUST have a per-pull-request concurrency group and a `timeout-minutes`, MUST be declared a required check in `infra/github/index.ts`, and MUST pass the title and the base and head shas to xtask through `env:`; `cargo xtask check-workflows` MUST pass on the new workflow.
+- **029-R7** CONTRIBUTING.md "What CI enforces", `xtask/README.md` and `infra/github/README.md` MUST name the check, `xtask/README.md`'s Contents the new file, and CHANGELOG.md "Unreleased" gets an entry; the comment above `requiredChecks` in `infra/github/index.ts` MUST say the names come from every workflow in `.github/workflows/`, not only `ci.yml`.
 
 ## 6. Cross-cutting concerns
 
@@ -95,7 +105,7 @@ With `--number-optional` the trailing ` (#<n>)` is not required, but is still ac
 - **Testing level:** host unit tests on the grammar (table of accepted and rejected subjects, one row per reason) and on the range reading against a temporary git repository, then one real pull request for the job.
 - **Performance:** n/a; the job adds one runner minute or so, dominated by the xtask build.
 - **Documentation:** CONTRIBUTING.md, `xtask/README.md`, `infra/github/README.md`, CHANGELOG.md if it lists tooling changes.
-- **Policy changes:** a new CI-enforced policy (the `commits` check, a line in "What CI enforces") and a new required status check, which needs `pulumi up` after merge (the maintainer runs it; stage 7's reminder).
+- **Policy changes:** a new CI-enforced policy (the `commits` check, a line in "What CI enforces") and a new required status check, which needs `pulumi up` after merge (the maintainer runs it; stage 7's reminder). The pull request's Follow-ups section says that, before `pulumi up`, the maintainer lists the open pull requests (`gh pr list --state open`) and retitles, recreates (`@dependabot recreate`) or pushes to those whose title or commits do not conform or that have not reported `commits`, since a required check that never reports blocks them. *(main session's call.)*
 
 ## 7. Alternatives considered
 
@@ -108,7 +118,8 @@ With `--number-optional` the trailing ` (#<n>)` is not required, but is still ac
 
 | Requirement | Verified by |
 |---|---|
-| R1 | Host tests: a table of accepted subjects (each type, scope, `!`, `(#<m>)` inside the description) and rejected ones, one row per reason in §4.1 (no type, unknown type, uppercase type, bad scope, missing space after the colon, empty description, padded description, no number, non-digit number, number not last, `fixup!`, `Revert`), each asserting the reason |
+| R1 | Host tests: a table of accepted subjects (each type, scope, `!`, `(#<m>)` inside the description) and rejected ones, one row per reason in §4.1 (no type, unknown type, uppercase type, bad scope, missing space after the colon, empty description, padded description, no number, non-digit number, number not last, `fixup!`, `squash!`, `Revert "x"` as a commit subject), each asserting the reason; accepted titles include `Revert "feat: x (#1)"` with and without ` (#2)`, and `Revert ""` is rejected |
+| R1a | The same tests assert the parsed fields (type, scope, breaking, description, issue); `grep` shows no second grammar in `xtask/src` or the workflow |
 | R2 | Host tests on a temporary git repository: bad subject on a branch found, merge commit skipped, empty range passes, unknown base fails, unset title variable fails |
 | R3 | Host test: the same subjects with and without the flag |
 | R4 | Host test: a subject with `::error::` and a control character is printed quoted and escaped |
