@@ -1,0 +1,47 @@
+name: Commits
+
+# Checks that the commit subjects and the title of a pull request are conventional
+# (`cargo xtask check-commits`; CONTRIBUTING.md "Commits and pull requests"). The title becomes the
+# squash commit's subject, so it is checked as well, and it is why this runs on `edited`.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+# A superseded run (an old title) must not finish after a newer one.
+concurrency:
+  group: commits-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# Least privilege: the job only reads the repository.
+permissions:
+  contents: read
+
+env:
+  RUSTFLAGS: -D warnings
+  CARGO_TERM_COLOR: always
+
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    # A few times the normal run, so a hung build does not hold the required check open.
+    timeout-minutes: 10
+    # The title and the author are attacker-controlled text: they reach the script only through
+    # `env:`, never through an expression inside `run:` (lesson tooling-8).
+    env:
+      RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup show
+        timeout-minutes: 5
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: env.PR_AUTHOR != 'dependabot[bot]'
+        run: cargo xtask check-commits --range "$RANGE" --title-env PR_TITLE
+      # Dependabot titles lack `(#<n>)` until the squash merge appends it (spec 029 §4.4).
+      - if: env.PR_AUTHOR == 'dependabot[bot]'
+        run: cargo xtask check-commits --range "$RANGE" --title-env PR_TITLE --number-optional

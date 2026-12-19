@@ -90,8 +90,8 @@ new PrivateVulnerabilityReporting("private-vulnerability-reporting", {
 // Ruleset on the default branch
 // ---------------------------------------------------------------------------------------------
 
-// Job names in .github/workflows/ci.yml. Keep in sync when jobs are added, renamed or removed:
-// a required check that never reports blocks every pull request.
+// Job names in .github/workflows/ci.yml and commits.yml. Keep in sync when jobs are added,
+// renamed or removed: a required check that never reports blocks every pull request.
 const requiredChecks = [
     "fmt",
     "clippy",
@@ -101,6 +101,7 @@ const requiredChecks = [
     "check-docs",
     "typos",
     "deny",
+    "commits",
     "macos",
     "boot (riscv64)",
     "boot (aarch64)",

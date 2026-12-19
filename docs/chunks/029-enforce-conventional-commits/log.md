@@ -24,6 +24,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T15:38Z surprise real-history run (origin/main=151ce32, local main identical; range root bfb5f5c..origin/main) exits 1 naming d814fe0 "Merge pull request #1 from SpencerAWill/m0.0-foundations": it has ONE parent (bfb5f5c), so --no-merges does not skip it; the plan's expectation of an empty output was wrong. It is a real non-conforming subject, out of scope for any PR range (default range origin/main..HEAD passes, exit 0). The root 'Initial commit' is excluded by the range.
 - 2026-12-19T15:38Z lesson? A 'Merge pull request' subject on main can be a single-parent commit (d814fe0), so --no-merges does not skip it; a plan's verify over real history must be run, not predicted
 - 2026-12-19T15:38Z decision step 2 checked: 780 tests pass, clippy clean; check-commits on d814fe0..origin/main (151ce32) exits 0; deviation recorded in plan
+- 2026-12-19T15:39Z done step 3: commits.yml, dependabot prefix, requiredChecks; check-workflows failed first for no permissions/unpinned/persist-credentials, then ok; check-settings ok; tsc unverified (npm registry blocked in sandbox, no local tsc bin)
 
 ## Metrics
 

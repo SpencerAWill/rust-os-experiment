@@ -35,7 +35,7 @@ Choices the spec leaves open:
 
 ### Step 3: workflow, Dependabot and required check (R6, spec §4.3 and §4.4)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/commits.yml` (new), `.github/dependabot.yml`, `infra/github/index.ts`
 - **Test first:** `cargo xtask check-workflows` on the new workflow before it is complete (no `permissions:`, an unpinned action) must fail for that reason; then it is completed. The `requiredChecks` entry is added only after the workflow exists, so the list never names a check that cannot report.
 - **Change:** `commits.yml` as in §4.3, with the checkout and cache actions at the same pins as `ci.yml`, `RANGE`, `PR_TITLE` and `PR_AUTHOR` in `env:`, and two `run:` steps selected by `if: env.PR_AUTHOR != 'dependabot[bot]'` and `==`, the second adding `--number-optional`. `dependabot.yml`: `commit-message: prefix: "chore(deps)"` under each of the three ecosystems. `index.ts`: `"commits"` in `requiredChecks`, and the comment above it updated.
