@@ -13,6 +13,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T01:12Z decision grill 1 (main session's calls): R1 parser returns data (parse_subject/parse_title); Revert titles allowed for titles only; fixup!/squash! rejected; commit subjects stay checked (title-only noted as non-goal); commits.yml gets concurrency group, job timeout 10, rustup-show step timeout 5 (ci-2); no merge_group; CHANGELOG entry and requiredChecks comment updated; open-PR cleanup before pulumi up goes in the PR Follow-ups. Maintainer approved suggestions 1-6.
 - 2026-12-19T05:24Z decision grill 2: R6 live run happens in stage 7 after the PR opens (maintainer choice); review-spec treats the row as pending
 - 2026-12-19T05:24Z decision spec approved by the maintainer; Accepted (2026-12-19)
+- 2026-12-19T15:32Z done lessons added at plan: xtask-10, xtask-11, xtask-20 (paths: xtask/src/check_commits.rs, xtask/src/main.rs, xtask/README.md, infra/github/README.md, CHANGELOG.md, .github/dependabot.yml)
+- 2026-12-19T15:32Z decision plan written: 5 steps (parser, command+wiring, workflow+dependabot+required check, docs, live run in stage 7); self-check: R1-R7 each have a step
 
 ## Metrics
 
