@@ -1,6 +1,6 @@
 # <NNN> log: <title>
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Historical: PR #172 (2026-12-19)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -51,6 +51,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T16:05Z decision trace: review-spec should-fix NumberTooLarge/--range not in Deviations -> none: specs-7 exists and review-spec (its Enforced by) caught it
 - 2026-12-19T16:05Z decision trace: review-spec should-fix R5 wording 'ci output names check-commits' -> none: step prints nothing on success; spec verify wording was inexact, recorded in plan Deviations
 - 2026-12-19T16:05Z decision trace: review-docs should-fix x3 (maintainers.md required-check wording, CONTRIBUTING link target, xtask README ported list) -> none: one-off prose slips caught by review-docs, no recurring pattern yet
+- 2026-12-19T16:08Z decision R6 live run on PR #172, head 144421f: commits run 50508810693 passed on the conforming title; after retitling to 'update the thing' run 50508910927 FAILED; after restoring the title run 50509013037 passed (job logs not readable in the sandbox, so the failure reason is inferred from the title edit being the only change)
 
 ## Metrics
 
@@ -108,4 +109,46 @@ ids = ["xtask-1", "xtask-6", "xtask-20"]
 [simplify]
 files = 1
 lines = 20
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 124
+output = 42025
+cache_read = 2860929
+cache_create = 255595
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 278
+output = 67483
+cache_read = 11974148
+cache_create = 475501
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 44
+output = 20896
+cache_read = 773147
+cache_create = 106100
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 20
+output = 4392
+cache_read = 210726
+cache_create = 64738
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 38
+output = 12590
+cache_read = 392883
+cache_create = 92545
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 24
+output = 7658
+cache_read = 315990
+cache_create = 74935
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 20
+output = 10946
+cache_read = 240198
+cache_create = 40766
 ```

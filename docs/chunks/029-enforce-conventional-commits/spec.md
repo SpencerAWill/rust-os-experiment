@@ -1,6 +1,6 @@
 # 029: Enforce conventional commits
 
-- **Status:** Accepted (2026-12-19)
+- **Status:** Implemented (PR #172, 2026-12-19)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #162, the chunk issue (required; the pull request closes it)
 - **Estimated size:** about 330 changed lines, excluding tests, lockfiles and generated files
@@ -133,12 +133,12 @@ Not verifiable before merge: the Dependabot prefix (§4.4) takes effect at the n
 
 ## 9. Done when
 
-- [ ] `cargo xtask check-commits` implements §4.1 and §4.2, with the tests of §8 R1 to R4.
-- [ ] `cargo xtask ci` runs it (R5).
-- [ ] `.github/workflows/commits.yml` and `requiredChecks` in `infra/github/index.ts` are in place, and the failing-then-passing run on the chunk's pull request is recorded (R6).
-- [ ] `.github/dependabot.yml` has the prefix (§4.4).
-- [ ] The three documents name the check (R7).
-- [ ] `cargo xtask ci` passes.
+- [x] `cargo xtask check-commits` implements §4.1 and §4.2, with the tests of §8 R1 to R4. (26 `check_commits` tests pass; `cargo xtask test`.)
+- [x] `cargo xtask ci` runs it (R5). (The step is in `ci_steps`, tested by `check_commits_follows_check_unsafe_in_the_full_run_only`; it prints nothing on success.)
+- [x] `.github/workflows/commits.yml` and `requiredChecks` in `infra/github/index.ts` are in place, and the failing-then-passing run on the chunk's pull request is recorded (R6). (PR #172, head 144421f: run 50508810693 passed, run 50508910927 failed on the title `update the thing`, run 50509013037 passed after restoring it; `commits` becomes required only after the maintainer's `pulumi up`.)
+- [x] `.github/dependabot.yml` has the prefix (§4.4). (Unverified until the next Dependabot pull request.)
+- [x] The three documents name the check (R7).
+- [x] `cargo xtask ci` passes. (rc=0 locally on 144421f; the pull request's other checks are read at the merge go-ahead.)
 
 ## 10. Open questions
 

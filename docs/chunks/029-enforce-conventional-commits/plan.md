@@ -1,6 +1,6 @@
 # 029 plan: Enforce conventional commits
 
-- **Status:** Accepted (2026-12-19)
+- **Status:** Historical: executed in PR #172 (2026-12-19); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
@@ -53,7 +53,7 @@ Choices the spec leaves open:
 
 ### Step 5: the live run (R6 live, run in stage 7)
 
-- [ ] **Who:** main session, after the pull request is open
+- [x] **Who:** main session, after the pull request is open
 - **Files:** `log.md` (the run ids); the spec's done-when items, ticked by the close-out commit
 - **Test first:** the failing run is the test: edit the pull request's title to one that does not conform (`update the thing`).
 - **Change:** none to code. Edit the title back to the conforming title.
