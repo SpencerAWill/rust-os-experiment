@@ -6,6 +6,10 @@
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-19T00:23Z done lessons: xtask/**, .github/workflows/**, CONTRIBUTING.md, infra/github/**, docs/chunks/** -> ci-2, docs-9, xtask-1, xtask-2, xtask-6, specs-1, specs-3, specs-11, tooling-8
+- 2026-12-19T00:23Z decision tier: full, touches xtask code, a workflow and 'What CI enforces' (conditions 2 and 4 fail)
+- 2026-12-19T00:25Z decision dependabot: set commit-message prefix chore(deps) in dependabot.yml; a --number-optional flag lets a title/subject lack (#N), used only when the PR author is dependabot[bot] (maintainer choice)
+- 2026-12-19T00:25Z decision workflow: new .github/workflows/commits.yml, job 'commits', pull_request types opened/edited/synchronize/reopened, title via env var; added to requiredChecks (maintainer choice)
 
 ## Metrics
 

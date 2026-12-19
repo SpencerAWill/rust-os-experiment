@@ -1,77 +1,132 @@
-# <NNN>: <title>
+# 029: Enforce conventional commits
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
-
-Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+- **Status:** Draft (2026-12-18)
+- **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
+- **Issue:** #162, the chunk issue (required; the pull request closes it)
+- **Estimated size:** about 330 changed lines, excluding tests, lockfiles and generated files
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+CONTRIBUTING.md requires conventional commit messages and a conventional pull request title ending with its issue number, but nothing checks either; 2 of the 44 subjects on `main` when #162 was written did not match. This chunk adds `cargo xtask check-commits`, which validates the commit subjects of a range and a pull request title, runs it in `cargo xtask ci`, and adds a `commits` job as a required check on every pull request, including title edits. At the end, a pull request with a non-conforming title fails the `commits` check.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- One grammar for a subject, in one place (`xtask/src/check_commits.rs`), used for commit subjects and the title.
+- The check runs locally in `cargo xtask ci` and in a pull request job that re-runs when the title is edited.
+- CONTRIBUTING.md "What CI enforces", the xtask README and the infra README name the check.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- Rewriting history. The range is the branch's own commits; `main`'s history is never checked.
+- Changing the type list in CONTRIBUTING.md.
+- Changelog, release or breaking-change automation: #170.
+- A local `commit-msg` hook (the issue calls it optional; my call: left out, `cargo xtask ci` gives the same answer before the push).
+- Checking commit message bodies or trailers.
+
+## 3. Guide-level explanation
+
+```sh
+cargo xtask check-commits                      # origin/main..HEAD, merges skipped
+cargo xtask check-commits --range abc..def     # an explicit range
+cargo xtask check-commits --title-env PR_TITLE # also the title held in $PR_TITLE
+```
+
+A failure names each offending subject and why:
+
+```
+commit 1a2b3c4: "Fix the thing": no `type:` prefix
+title: "feat: add x": must end with ` (#<issue>)`
+```
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Grammar
+
+A subject (a commit's first line, or the whole title) is accepted if and only if it matches `<type>[(<scope>)][!]: <description> (#<n>)`:
+
+- `<type>` is one of `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `ci`, `chore` (the list in CONTRIBUTING.md "Commits and pull requests").
+- `<scope>` is optional: lowercase letters and digits in groups joined by single `-` (`xtask`, `check-docs`, `deps`).
+- `!` is optional, directly before the colon.
+- `: ` is a colon and one space.
+- `<description>` is non-empty and has no leading or trailing whitespace. My call: no length limit.
+- ` (#<n>)` ends the subject: `<n>` is one or more ASCII digits. A description may itself contain `(#<m>)`.
+
+With `--number-optional` the trailing ` (#<n>)` is not required, but is still accepted. Rejected whatever the mode (my call): `fixup!`, `squash!` and `Revert` subjects, any other text before the type, an uppercase type, an empty description.
+
+### 4.2 Command
+
+`check-commits [--range <rev-range>] [--title-env <VAR>] [--number-optional]`:
+
+- The range defaults to `origin/main..HEAD`; if `origin/main` does not exist, `main..HEAD`; if neither, the command fails with a message (it never passes by checking nothing). Merge commits in the range are skipped (`--no-merges`); an empty range passes.
+- Git runs from the repository root found with `git rev-parse --show-toplevel`, with git's environment scrubbed, as the other xtask commands do.
+- `--title-env <VAR>` reads the title from the environment variable `VAR`. An unset or empty `VAR` is an error. A title is the whole value; a value with a newline is rejected.
+- Every offending subject is reported, then the command exits non-zero. Text taken from a commit or title is printed in Rust `Debug` form (quoted, control characters escaped), so it cannot start a workflow command (`::error::`) in the log.
+- `ci` runs `check-commits` with its defaults after `check-unsafe`, in the full run only (`ci --quick` stays fmt, clippy and tests).
+
+### 4.3 Workflow `commits`
+
+`.github/workflows/commits.yml`: trigger `pull_request` on `main`, types `opened`, `edited`, `synchronize`, `reopened`; top-level `permissions: contents: read`; one job `commits` on `ubuntu-latest`. It checks out with `fetch-depth: 0` and `persist-credentials: false`, builds xtask as the other jobs do (`rustup show`, the rust-cache action at the pin `ci.yml` uses), and runs `cargo xtask check-commits --range "$RANGE" --title-env PR_TITLE`. `RANGE`, `PR_TITLE` and the PR author come from `env:` (`github.event.pull_request.base.sha` and `.head.sha`, `.title`, `.user.login`); no `${{ ... }}` expression is interpolated into a `run:` script. When the PR author is `dependabot[bot]` the step adds `--number-optional`; for anyone else it does not. The job name is the check name `commits`.
+
+### 4.4 Dependabot
+
+`.github/dependabot.yml` gets `commit-message: prefix: "chore(deps)"` for each of its three ecosystems, so Dependabot titles and commit subjects read `chore(deps): Bump ...`. Squash-merging appends the pull request number, which is why they lack `(#<n>)` until then.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **029-R1** `check-commits` MUST accept exactly the subjects of §4.1 and reject every other subject, naming the offender and the reason.
+- **029-R2** `check-commits` MUST check every non-merge commit of the range and the title when `--title-env` is given, and MUST fail rather than check nothing when the range base cannot be resolved or the named variable is unset.
+- **029-R3** `--number-optional` MUST relax only the trailing ` (#<n>)`.
+- **029-R4** Text from a commit or title MUST be printed escaped.
+- **029-R5** `cargo xtask ci` MUST run `check-commits`; `ci --quick` MUST NOT.
+- **029-R6** The `commits` job MUST run on a title edit, MUST be declared a required check in `infra/github/index.ts`, and MUST pass the title and the base and head shas to xtask through `env:`; `cargo xtask check-workflows` MUST pass on the new workflow.
+- **029-R7** CONTRIBUTING.md "What CI enforces", `xtask/README.md` and `infra/github/README.md` MUST name the check, and `xtask/README.md`'s Contents the new file.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none.
+- **Privilege and trust boundaries:** a pull request title and commit subjects are untrusted text, from forks too. They reach xtask only through an environment variable and a git range, are matched, never executed, and are printed escaped (R4). The workflow's token is read-only and the job has no secrets.
+- **Architecture portability:** n/a, because it is host tooling and a Linux CI job; no per-architecture code.
+- **Concurrency and memory ordering:** n/a, because it is a single-threaded command.
+- **Interfaces and ABI:** a new `cargo xtask` command and a new required check name, `commits`; nothing else depends on either yet.
+- **Goals and scenarios (ADR 0003):** no effect, because it changes contributor tooling only.
+- **Hardware and specification assumptions:** the Conventional Commits 1.0.0 shape (`type(scope)!: description`), narrowed to the type list above; the narrowing is this repository's rule. No hardware.
+- **Testing level:** host unit tests on the grammar (table of accepted and rejected subjects, one row per reason) and on the range reading against a temporary git repository, then one real pull request for the job.
+- **Performance:** n/a; the job adds one runner minute or so, dominated by the xtask build.
+- **Documentation:** CONTRIBUTING.md, `xtask/README.md`, `infra/github/README.md`, CHANGELOG.md if it lists tooling changes.
+- **Policy changes:** a new CI-enforced policy (the `commits` check, a line in "What CI enforces") and a new required status check, which needs `pulumi up` after merge (the maintainer runs it; stage 7's reminder).
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **A job in `ci.yml` with `edited` added to its pull request types:** every job, including the three QEMU boots and macOS, would re-run on a title edit. Rejected.
+- **Regex in the workflow's shell, no xtask command:** a second copy of the grammar that `cargo xtask ci` cannot run locally. Rejected.
+- **A third-party action or npm package (commitlint, action-semantic-pull-request):** a new dependency and pinned action for a one-line regex, and the check would not run in `cargo xtask ci`. Rejected.
+- **Exempting Dependabot by skipping the job:** simpler, but its titles would go unchecked. The maintainer chose the prefix and `--number-optional`.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1 | Host tests: a table of accepted subjects (each type, scope, `!`, `(#<m>)` inside the description) and rejected ones, one row per reason in §4.1 (no type, unknown type, uppercase type, bad scope, missing space after the colon, empty description, padded description, no number, non-digit number, number not last, `fixup!`, `Revert`), each asserting the reason |
+| R2 | Host tests on a temporary git repository: bad subject on a branch found, merge commit skipped, empty range passes, unknown base fails, unset title variable fails |
+| R3 | Host test: the same subjects with and without the flag |
+| R4 | Host test: a subject with `::error::` and a control character is printed quoted and escaped |
+| R5 | The `ci_steps` test (updated), and `cargo xtask ci` output naming `check-commits` |
+| R6 | `cargo xtask check-workflows` on the new file; `grep` of `infra/github/index.ts` for `"commits"`; on this chunk's pull request, the `commits` run passes with a conforming title, fails after the title is edited to a non-conforming one (run id in `log.md`), and passes again once restored |
+| R7 | `cargo xtask check-docs`, and `grep -r check-commits CONTRIBUTING.md xtask/README.md infra/github/README.md` |
+
+Not verifiable before merge: the Dependabot prefix (§4.4) takes effect at the next Dependabot pull request; the maintainer checks its title then.
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] `cargo xtask check-commits` implements §4.1 and §4.2, with the tests of §8 R1 to R4.
+- [ ] `cargo xtask ci` runs it (R5).
+- [ ] `.github/workflows/commits.yml` and `requiredChecks` in `infra/github/index.ts` are in place, and the failing-then-passing run on the chunk's pull request is recorded (R6).
+- [ ] `.github/dependabot.yml` has the prefix (§4.4).
+- [ ] The three documents name the check (R7).
+- [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
-
-## 11. Prior art and sources (optional for a small chunk)
-
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+None.
