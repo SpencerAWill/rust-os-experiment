@@ -36,6 +36,11 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T16:00Z done review review-code 0/1/3: round 1: should-fix %s is first paragraph not first line (spec 4.1); nits: no test for origin/main preference, README ported-list wording, unescaped git stderr
 - 2026-12-19T16:00Z lesson? git log --format=%s is the first paragraph with newlines folded to spaces, not the first line; checks defined on the first line read %B and split at the first newline (review-code)
 - 2026-12-19T16:00Z decision triage round 1: fix all. builder: %B first line, metrics::repository_root, origin/main preference test, escape git stderr. main session: docs fixes (maintainers.md, CONTRIBUTING link, xtask README, infra README note, commits.yml comment), plan Deviations for NumberTooLarge/--range refusal/R5 wording
+- 2026-12-19T16:01Z done review review-docs 0/0/0: round 2: all four findings fixed, check-docs 0 problems
+- 2026-12-19T16:01Z done review review-spec 0/0/0: round 2: root lookup scrubbed, deviations recorded, first-line parse holds; R6 live pending by design
+- 2026-12-19T16:02Z done review review-security 0/0/0: round 2: %B record parsing cannot be forged (NUL cut by git, tab after hex hash), stderr escaped, root scrubbed
+- 2026-12-19T16:02Z done review review-code 0/0/1: round 2: should-fix fixed; nit: round-trip test every_accepted_subject_survives_git_commit_and_log reads %s, not the reader check uses (xtask-20)
+- 2026-12-19T16:02Z decision triage round 2: fix the round-trip test nit via builder; then fresh review-security on the xtask/ fix commit, then full ci
 
 ## Metrics
 

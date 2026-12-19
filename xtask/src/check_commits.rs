@@ -892,20 +892,17 @@ mod tests {
             .filter_map(|(input, optional, r)| r.ok().map(|s| (input, optional, s)))
             .collect();
         assert!(accepted.len() > 15);
-        let repo = Repo::new("roundtrip");
-        for (input, _, _) in &accepted {
+        let repo = repo_with_topic("roundtrip");
+        // Each accepted subject is committed, then read back by the reader
+        // `check` uses, with the number rule the row was accepted under.
+        for (input, optional, _) in &accepted {
             repo.commit(input);
-        }
-        let log = repo.git(&["log", "--reverse", "--format=%s%x00"]);
-        let read: Vec<&str> = log
-            .split('\0')
-            .map(str::trim_start)
-            .filter(|s| !s.is_empty())
-            .collect();
-        assert_eq!(read.len(), accepted.len());
-        for ((input, optional, expected), got) in accepted.iter().zip(read) {
-            assert_eq!(*input, got);
-            assert_eq!(parse_subject(got, *optional).as_ref(), Ok(expected));
+            let args = Args {
+                number_optional: *optional,
+                ..range("HEAD~1..HEAD")
+            };
+            let problems = repo.run(&args, &[]).unwrap();
+            assert_eq!(problems, NONE, "{input:?}");
         }
     }
 
