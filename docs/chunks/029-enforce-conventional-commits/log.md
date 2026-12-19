@@ -15,6 +15,11 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-19T05:24Z decision spec approved by the maintainer; Accepted (2026-12-19)
 - 2026-12-19T15:32Z done lessons added at plan: xtask-10, xtask-11, xtask-20 (paths: xtask/src/check_commits.rs, xtask/src/main.rs, xtask/README.md, infra/github/README.md, CHANGELOG.md, .github/dependabot.yml)
 - 2026-12-19T15:32Z decision plan written: 5 steps (parser, command+wiring, workflow+dependabot+required check, docs, live run in stage 7); self-check: R1-R7 each have a step
+- 2026-12-19T15:33Z decision resume: stage 4 step 1; dispatching builder via agent type builder
+- 2026-12-19T15:35Z done step 1: xtask/src/check_commits.rs parse_subject/parse_title with table tests (red with todo!(), then green); xtask test 763 passed, clippy clean
+- 2026-12-19T15:35Z decision check_commits items are pub(crate) (unreachable_pub is denied); mod has #[allow(dead_code, reason)] in main.rs until step 2 uses it - remove it then
+- 2026-12-19T15:35Z surprise with --number-optional, 'feat: a (#x)' is still NonDigitNumber, but 'feat: a (#x) b' is accepted (a description with its own parens)
+- 2026-12-19T15:35Z decision step 1 checked: tests 763 pass, clippy clean; with --number-optional 'feat: a (#x) b' is accepted (the (#x) is description), 'feat: a (#x)' rejected NonDigitNumber; kept, review-spec to glance
 
 ## Metrics
 
