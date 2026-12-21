@@ -292,7 +292,7 @@ fn write_problem(
 
 /// Checks every workflow in `.github/workflows` and prints the findings.
 pub(crate) fn run() -> Result<(), String> {
-    run_in(&crate::check_docs::repository_root()?)
+    run_in(&crate::metrics::repository_root()?)
 }
 
 /// Checks the workflows under `root`; findings name each file as `.github/workflows/<name>`.
