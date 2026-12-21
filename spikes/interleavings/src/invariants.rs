@@ -22,6 +22,12 @@ pub enum Violation {
     StaleGeneration,
     /// Q6: a parent or child link is not mirrored by the other end.
     BadLink,
+    /// Q3: a notify bit is in no place the guest can find it.
+    Q3Lost,
+    /// Q3: more than one notify record is unread.
+    Q3Duplicate,
+    /// Q3: a run of the OR made more than *N* attempts.
+    Q3Bound,
 }
 
 /// Q1: no live slot, record or binding names an object whose memory has been freed.

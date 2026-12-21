@@ -10,6 +10,7 @@ use crate::model::{
     Domain, Error, Kind, Link, MAX_DEPTH, NDOM, NIL, NREC, NSLOTS, SLOTS_PER_DOM, Slot, State,
     dom_of,
 };
+use crate::notify::q3;
 use crate::program::{Pool, Programs, for_each_set};
 use crate::steps::{Config, Opts, StepInfo, enabled, step};
 use std::collections::HashMap;
@@ -352,6 +353,27 @@ impl Hash for Key {
             h.write(&cs.held.to_le_bytes());
         }
         h.write(&c.reclaim);
+        let q = &c.queue;
+        for r in &q.recs {
+            h.write_u32(r.bits);
+            h.write_u8(r.kind as u8);
+        }
+        h.write(&[q.overflow as u8, q.lock]);
+        h.write_u32(q.sent);
+        h.write_u32(q.seen);
+        for l in &c.nl {
+            h.write(&[
+                l.ph,
+                l.active as u8,
+                l.attempts,
+                l.publish as u8,
+                l.word_changed as u8,
+                l.intent,
+            ]);
+            for w in [l.bits, l.run_bits, l.old, l.idx] {
+                h.write_u32(w);
+            }
+        }
     }
 }
 
@@ -402,19 +424,20 @@ pub fn property(v: Violation) -> usize {
         Violation::Dangling => 0,
         Violation::AddedAfterMark | Violation::StillNamed => 1,
         Violation::OrphanRecord => 2,
+        Violation::Q3Lost | Violation::Q3Duplicate | Violation::Q3Bound => 4,
         _ => 3,
     }
 }
 
 /// The names of [`Found::q`], in order.
-pub const PROPS: [&str; 4] = ["Q1", "Q2", "Q5", "Q6"];
+pub const PROPS: [&str; 5] = ["Q1", "Q2", "Q5", "Q6", "Q3"];
 
 /// The shortest counterexample seen for each property (a violation and the core taking each
 /// step to it), when collecting.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Found {
     /// Q1, Q2, Q5, Q6 (see [`PROPS`]).
-    pub q: [Option<(Violation, Vec<u8>)>; 4],
+    pub q: [Option<(Violation, Vec<u8>)>; 5],
     /// Q7: a deadlock after this schedule.
     pub q7: Option<Vec<u8>>,
     /// A cycle in the state graph (a try-lock retry loop; Q4 is judged by a later step).
@@ -514,7 +537,7 @@ impl Explorer {
         self.nodes += 1;
         self.memo.insert(key, Entry::Open);
         self.bounds.see_state(&cfg.state);
-        if let Err(v) = check_all(&cfg.state) {
+        if let Err(v) = check_all(&cfg.state).and_then(|()| q3(&cfg, &self.opts)) {
             if !self.collect {
                 return Err(Failure::Violation(v, self.path.clone()));
             }
@@ -650,7 +673,7 @@ pub struct Verdicts {
     /// Complete schedules.
     pub schedules: u64,
     /// The shortest counterexample of Q1, Q2, Q5 and Q6 (see [`PROPS`]).
-    pub q: [Option<Cx>; 4],
+    pub q: [Option<Cx>; 5],
     /// Q7.
     pub q7: Option<Cx>,
     /// A cycle in the state graph.
@@ -713,7 +736,7 @@ pub fn survey(
         opts,
         runs: 0,
         schedules: 0,
-        q: [None, None, None, None],
+        q: [None, None, None, None, None],
         q7: None,
         cycle: None,
         cut: None,

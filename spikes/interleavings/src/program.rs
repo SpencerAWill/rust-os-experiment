@@ -3,8 +3,8 @@
 //! item. The generator is allocation-free: it hands each program or program set to a closure.
 //!
 //! The call set of §4.4 is derive (into the own or the other domain), delete, revoke step,
-//! destroy step, map, unmap and set event queue. Notify and consume come with the notify protocol
-//! (a later step), and so do the guest's own steps.
+//! destroy step, map, unmap and set event queue; notify, consume and the guest's own steps are in
+//! [`crate::notify`]; the full pool does not include them yet.
 
 use crate::model::{NIL, R_ALL, R_MAP, R_READ};
 
@@ -51,6 +51,23 @@ pub enum Call {
     Unmap(u8),
     /// Bind the event queue to the frame in a slot.
     SetEventQueue(u8),
+    /// Notify the guest's own queue with `bits` (the core's side, G.3 item 3).
+    Notify {
+        /// The badge OR-ed into the word.
+        bits: u8,
+    },
+    /// The guest takes events: G3's load of the producer index, read of the records, store of
+    /// the consumer index, then swap of the word (one step each).
+    Consume,
+    /// Guest step: swap the notify word to zero.
+    GuestSwap,
+    /// Guest step: read the records up to the producer index and store the consumer index there.
+    GuestStoreCons,
+    /// Guest step: store `bits` into the word (a context notifying its own word).
+    GuestOr {
+        /// The bits.
+        bits: u8,
+    },
 }
 
 /// A program of up to [`MAX_ITEMS`] calls.

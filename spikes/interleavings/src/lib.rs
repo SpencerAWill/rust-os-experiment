@@ -14,5 +14,6 @@ pub mod explore;
 pub mod invariants;
 pub mod locks;
 pub mod model;
+pub mod notify;
 pub mod program;
 pub mod steps;

@@ -49,7 +49,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 5: the guest actor and the notify protocol (R1)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `src/notify.rs`, `src/steps.rs`
 - **Test first:** a toy where the guest swaps the word between the core's OR and its record write loses a bit in a model with no *unpublished* path; the test asserts Q3 reports it.
 - **Change:** notify, the ring, the gate on the consumer index, the unpublished bits, the publish points and *N* attempts, as the numbered steps of G.3 item 3 and C1 to C5 and G1 to G3 (interfaces-1: the step list is the spike's own comment header, one line per step); the guest steps of §4.2; Q3's checks.
@@ -149,4 +149,6 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ## 5. Deviations
 
-None yet.
+- **Step 5, toy wording.** The loss in Q3's toy comes from a guest store between the core's load and its compare-and-swap (the OR modelled as load plus CAS), not from a swap between the OR and the record write, which is harmless. `GuestSwap` and `Consume` cover the swap.
+- **Step 5, left for later steps.** The unbind interaction (Q5's delivery race), wait and a hostile consumer-index store are not modelled yet; `Pool::full` has no notify calls yet; the full-ring drop path has no reach test; B is not exercised by Q3's run because no program revokes. Step 7 (unbind not serialised) and step 9 must add what they need, and the note's bounds table (R8) must say what was not reached.
+- **Step 4, reclamation.** Q1 and Q2 cannot tell Immediate from Quiescent while every access is under a lock; only the step 7 variants separate them. A result of "Immediate held" is not evidence for immediate reclamation.

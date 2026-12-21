@@ -187,5 +187,11 @@ pub fn need(structure: Structure, s: &State, call: Call, cs: &CallState) -> Mask
             }
             slot(s.records[r as usize].slot)
         }
+        // the notify protocol has its own per-queue lock (`notify`), not a structure's
+        Call::Notify { .. }
+        | Call::Consume
+        | Call::GuestSwap
+        | Call::GuestStoreCons
+        | Call::GuestOr { .. } => 0,
     }
 }

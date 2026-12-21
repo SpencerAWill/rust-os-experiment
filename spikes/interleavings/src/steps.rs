@@ -27,6 +27,7 @@
 
 use crate::locks;
 use crate::model::{Error, Kind, NDOM, NIL, NSLOTS, Progress, State};
+use crate::notify::{self, Local, NotifyOpts, Queue};
 use crate::program::{Call, MAX_CORES, Programs};
 
 /// The lock structure under test.
@@ -71,6 +72,8 @@ pub struct Opts {
     pub mode: LockMode,
     /// The reclamation point.
     pub reclaim: Reclaim,
+    /// The notify parameters (*N*, the ring, the unpublished path).
+    pub nfy: NotifyOpts,
 }
 
 impl Opts {
@@ -80,7 +83,14 @@ impl Opts {
             structure,
             mode: LockMode::Blocking,
             reclaim,
+            nfy: NotifyOpts::new(2, 2),
         }
+    }
+
+    /// The same with other notify parameters.
+    pub fn with_notify(mut self, nfy: NotifyOpts) -> Self {
+        self.nfy = nfy;
+        self
     }
 
     /// The same with another lock mode.
@@ -143,6 +153,10 @@ pub struct Config {
     pub cs: [CallState; MAX_CORES],
     /// Each domain's reclamation wait ([`WAITING`] and the cores yet to pass).
     pub reclaim: [u8; NDOM],
+    /// The notify queue: ring records, per-queue lock, Q3's ledger.
+    pub queue: Queue,
+    /// Each core's place inside a notify or consume.
+    pub nl: [Local; MAX_CORES],
 }
 
 impl Config {
@@ -153,6 +167,8 @@ impl Config {
             pc: [0; MAX_CORES],
             cs: [CallState::new(); MAX_CORES],
             reclaim: [0; NDOM],
+            queue: Queue::new(),
+            nl: [Local::new(); MAX_CORES],
         }
     }
 
@@ -190,7 +206,7 @@ pub struct StepInfo {
 }
 
 impl StepInfo {
-    const fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         StepInfo {
             error: None,
             not_finished: false,
@@ -217,12 +233,20 @@ pub fn enabled(o: impl Into<Opts>, cfg: &Config, progs: &Programs, c: usize) -> 
     if cfg.finished(progs, c) {
         return false;
     }
+    let call = progs.progs[c].items[cfg.pc[c] as usize];
+    if notify::is_notify_call(call) {
+        return notify::enabled(cfg, c, call);
+    }
     o.mode != LockMode::Blocking || need(o, cfg, progs, c) & cfg.held_by_others(c) == 0
 }
 
 /// Core `c` takes one step (it must be enabled).
 pub fn step(o: impl Into<Opts>, cfg: &mut Config, progs: &Programs, c: usize) -> StepInfo {
     let o = o.into();
+    let call = progs.progs[c].items[cfg.pc[c] as usize];
+    if notify::is_notify_call(call) {
+        return notify::step(o, cfg, c, call);
+    }
     match o.structure {
         Structure::A => step_a(o, cfg, progs, c),
         _ => step_b(o, cfg, progs, c),
@@ -257,7 +281,7 @@ fn destroyed(o: Opts, cfg: &mut Config, c: usize, d: usize) {
 
 /// Core `c` has left its call: a quiescent point. A free waiting on it goes ahead when the last
 /// core has passed.
-fn quiesce(cfg: &mut Config, c: usize) {
+pub(crate) fn quiesce(cfg: &mut Config, c: usize) {
     for d in 0..NDOM {
         if cfg.reclaim[d] & WAITING != 0 {
             cfg.reclaim[d] &= !(1 << c);
@@ -286,6 +310,7 @@ fn step_a(o: Opts, cfg: &mut Config, progs: &Programs, c: usize) -> StepInfo {
         Call::Map(i) => s.map(i as usize).map(|()| Progress::Done),
         Call::Unmap(r) => s.unmap(r as usize).map(|()| Progress::Done),
         Call::SetEventQueue(i) => s.set_event_queue(i as usize).map(|()| Progress::Done),
+        _ => unreachable!("notify-protocol calls take notify::step"),
     };
     if let Some(d) = destroy_done {
         // no core is inside a call between A's steps, so both points coincide
@@ -385,6 +410,7 @@ fn body(o: Opts, cfg: &mut Config, c: usize, call: Call) -> Body {
                 .set_event_queue(i as usize)
                 .map(|()| Progress::Done),
         ),
+        _ => unreachable!("notify-protocol calls take notify::step"),
     }
 }
 
