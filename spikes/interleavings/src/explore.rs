@@ -68,7 +68,8 @@ pub enum Failure {
     Violation(Violation, Vec<u8>),
     /// Q7: an unfinished state with no enabled step, after this schedule.
     Deadlock(Vec<u8>),
-    /// The state graph has a cycle (progress is checked by a later step; here it is a defect).
+    /// The state graph has a cycle (the exploring run stops; whether it is a progress failure is
+    /// judged by [`crate::progress`] under fairness).
     Cycle(Vec<u8>),
 }
 
@@ -282,7 +283,7 @@ impl Default for Totals {
 // key writes their fields.
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Key(Config);
+pub(crate) struct Key(pub(crate) Config);
 
 fn hash_slot<H: Hasher>(s: &Slot, h: &mut H) {
     let kind = match s.kind {
@@ -440,7 +441,7 @@ pub struct Found {
     pub q: [Option<(Violation, Vec<u8>)>; 5],
     /// Q7: a deadlock after this schedule.
     pub q7: Option<Vec<u8>>,
-    /// A cycle in the state graph (a try-lock retry loop; Q4 is judged by a later step).
+    /// A cycle in the state graph (a try-lock retry loop; `progress` judges it under fairness).
     pub cycle: Option<Vec<u8>>,
 }
 
@@ -714,7 +715,9 @@ impl Verdicts {
             Some(c) => out += &format!("  Q7: COUNTEREXAMPLE {c}\n"),
         }
         if let Some(c) = &self.cycle {
-            out += &format!("  cycle (try-lock retry loop; Q4, a later step): {c}\n");
+            out += &format!(
+                "  cycle (a retry loop; whether it starves the revoker is judged under fairness by progress.rs): {c}\n"
+            );
         }
         out
     }

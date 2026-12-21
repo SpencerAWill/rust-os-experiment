@@ -58,7 +58,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 6: progress by cycle search (R1)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `src/progress.rs`
 - **Test first:** a hand-built three-state graph with a cycle in which the revoker takes steps without finishing is reported; the same without the cycle is not.
 - **Change:** a search for cycles in the visited-state graph under weak fairness for Q4's two clauses and Q3's delivery; the derive stream of *K* = ⌈*D*/*B*⌉ + 2 (§4.2); the count of revoke steps that delete a descendant, checked against ⌈*D*/*B*⌉.
@@ -152,3 +152,5 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 - **Step 5, toy wording.** The loss in Q3's toy comes from a guest store between the core's load and its compare-and-swap (the OR modelled as load plus CAS), not from a swap between the OR and the record write, which is harmless. `GuestSwap` and `Consume` cover the swap.
 - **Step 5, left for later steps.** The unbind interaction (Q5's delivery race), wait and a hostile consumer-index store are not modelled yet; `Pool::full` has no notify calls yet; the full-ring drop path has no reach test; B is not exercised by Q3's run because no program revokes. Step 7 (unbind not serialised) and step 9 must add what they need, and the note's bounds table (R8) must say what was not reached.
 - **Step 4, reclamation.** Q1 and Q2 cannot tell Immediate from Quiescent while every access is under a lock; only the step 7 variants separate them. A result of "Immediate held" is not evidence for immediate reclamation.
+- **Step 6, fairness reading.** Spec §4.2 says "weak fairness (every core with an enabled step eventually takes one)". Two readings give different Q4 verdicts: `Eventually` (a core enabled anywhere in a cycle steps in it, the spec's words) and textbook `Weak` (a core enabled in every state of the cycle steps in it). Blocking B1, B2 and B3 hold clause 2 under `Eventually` and fail it under `Weak` (the revoker is starved while blocked; the lock is free only between the stream's calls). Both are reported with the reading named. Step 9 and the note report both; the structure choice (spec §4.6) must say which reading it rests on, and a blocking lock that needs a fair (queue) lock to pass is recorded as such.
+- **Step 6, bounds.** The endless derive stream is checked with one stream core, from base-like initial states, B in {1,2}; no 3-core run yet (step 9).

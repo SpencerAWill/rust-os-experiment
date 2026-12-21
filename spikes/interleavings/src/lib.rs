@@ -16,4 +16,6 @@ pub mod locks;
 pub mod model;
 pub mod notify;
 pub mod program;
+#[cfg(test)]
+pub mod progress;
 pub mod steps;
