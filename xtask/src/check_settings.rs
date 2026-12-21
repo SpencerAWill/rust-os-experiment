@@ -36,11 +36,11 @@
 //! 7. The file is valid JSON and each field above has the right type.
 //!
 //! It reads only `.claude/settings.json` (the shared file, not `settings.local.json`), writes
-//! nothing and runs no program. The repository root is the parent of this crate's directory, so
-//! the result does not depend on the caller's current directory.
+//! nothing. The repository root comes from `metrics::repository_root` (`git rev-parse` with
+//! git's local variables cleared): the repository that holds the current directory, so any
+//! of its subdirectories gives the same result, but a nested repository is checked as itself.
 
 use std::fs;
-use std::path::Path;
 
 use serde_json::Value;
 
@@ -509,9 +509,7 @@ fn check_text(text: &str) -> Vec<String> {
 }
 
 pub(crate) fn run() -> Result<(), String> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .ok_or("cannot find the repository root")?;
+    let root = crate::metrics::repository_root()?;
     let text = fs::read_to_string(root.join(SETTINGS_PATH))
         .map_err(|e| format!("{SETTINGS_PATH}: {e}"))?;
     let findings = check_text(&text);

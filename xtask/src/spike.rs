@@ -5,7 +5,8 @@ mod metadata;
 
 pub(crate) use metadata::Arch;
 
-use crate::doctor::{Line, SystemRunner, repository_root};
+use crate::doctor::{Line, SystemRunner};
+use crate::metrics::repository_root;
 use crate::qemu::{COMMON, run_one_in, sweep};
 use metadata::{Run, Variant, parse, valid_name, variants};
 use std::ffi::{OsStr, OsString};
@@ -90,13 +91,13 @@ impl Steps for System {
 
 /// `cargo xtask spike run <topic> [--arch <arch>]`.
 pub(crate) fn run(topic: &str, arch: Option<Arch>) -> Result<(), String> {
-    let root = repository_root(&SystemRunner)?;
+    let root = repository_root()?;
     run_with(&System, &root, topic, arch, &mut std::io::stdout())
 }
 
 /// `cargo xtask spike check`.
 pub(crate) fn check() -> Result<(), String> {
-    let root = repository_root(&SystemRunner)?;
+    let root = repository_root()?;
     check_with(&System, &root, &mut std::io::stdout())
 }
 

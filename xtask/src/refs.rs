@@ -493,7 +493,7 @@ pub(crate) fn statuses(root: &Path) -> Result<Vec<(String, RefStatus)>, String> 
 
 /// Runs `cargo xtask refs [--fetch]`.
 pub(crate) fn run(fetch: bool) -> Result<(), String> {
-    let root = crate::doctor::repository_root(&crate::doctor::SystemRunner)?;
+    let root = crate::metrics::repository_root()?;
     let docs = load(&root)?;
     if fetch {
         return fetch_all(&root, &docs, &curl_download, &real_convert);

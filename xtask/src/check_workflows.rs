@@ -18,7 +18,7 @@
 //! for the plain block-style workflows this repository uses.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// One violation, with the file and 1-based line it was found on.
 #[derive(Debug, PartialEq, Eq)]
@@ -292,7 +292,13 @@ fn write_problem(
 
 /// Checks every workflow in `.github/workflows` and prints the findings.
 pub(crate) fn run() -> Result<(), String> {
-    let entries = fs::read_dir(WORKFLOW_DIR).map_err(|e| format!("{WORKFLOW_DIR}: {e}"))?;
+    run_in(&crate::metrics::repository_root()?)
+}
+
+/// Checks the workflows under `root`; findings name each file as `.github/workflows/<name>`.
+fn run_in(root: &Path) -> Result<(), String> {
+    let entries =
+        fs::read_dir(root.join(WORKFLOW_DIR)).map_err(|e| format!("{WORKFLOW_DIR}: {e}"))?;
     let mut files: Vec<PathBuf> = entries
         .filter_map(Result::ok)
         .map(|e| e.path())
@@ -302,7 +308,12 @@ pub(crate) fn run() -> Result<(), String> {
     let mut failures = Vec::new();
     for path in &files {
         let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        for f in scan_workflow(&path.display().to_string(), &text, WRITE_ALLOWLIST) {
+        let shown = path
+            .strip_prefix(root)
+            .unwrap_or(path)
+            .display()
+            .to_string();
+        for f in scan_workflow(&shown, &text, WRITE_ALLOWLIST) {
             failures.push(format!("{}:{}: {}", f.file, f.line, f.message));
         }
     }
@@ -317,6 +328,12 @@ pub(crate) fn run() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn run_finds_the_workflows_from_the_test_directory() {
+        // xtask-1. nextest runs from `xtask/`. Mutation: `run_in(Path::new("."))`.
+        run().expect("the repository's workflows pass from any directory");
+    }
 
     const SHA: &str = "11d5960a326750d5838078e36cf38b85af677262";
 
@@ -596,5 +613,24 @@ mod tests {
             &[],
         );
         assert_eq!(found[0].file, "ci.yml");
+    }
+
+    #[test]
+    fn run_in_reads_the_given_root_not_the_current_directory() {
+        let root = std::env::temp_dir().join(format!("xtask-cw-root-{}", std::process::id()));
+        let dir = root.join(WORKFLOW_DIR);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("w.yml"),
+            "name: W\non:\n  push:\npermissions:\n  contents: read\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n",
+        )
+        .unwrap();
+        let result = run_in(&root);
+        fs::remove_dir_all(&root).unwrap();
+        let err = result.expect_err("the unpinned action must be found");
+        assert!(
+            err.starts_with(".github/workflows/w.yml:10: `actions/checkout@v4` is not pinned"),
+            "{err}"
+        );
     }
 }

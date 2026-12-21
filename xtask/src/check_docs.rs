@@ -138,18 +138,22 @@ pub(crate) fn is_markdown(path: &str) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("md"))
 }
 
+/// `git ls-files` in `root` with git's repository variables cleared (xtask-11).
+fn tracked_files_command(root: &Path) -> Command {
+    let args = [
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+    ];
+    crate::metrics::git_command(root, &args.map(String::from))
+}
+
 /// The tracked files: `git ls-files --cached --others --exclude-standard`, without paths that
 /// are not on disk (`--cached` still lists a deleted file).
 fn tracked_files(root: &Path) -> Result<BTreeSet<String>, String> {
-    let output = Command::new("git")
-        .current_dir(root)
-        .args([
-            "ls-files",
-            "-z",
-            "--cached",
-            "--others",
-            "--exclude-standard",
-        ])
+    let output = tracked_files_command(root)
         .output()
         .map_err(|e| format!("cannot run git: {e}"))?;
     if !output.status.success() {
@@ -161,26 +165,6 @@ fn tracked_files(root: &Path) -> Result<BTreeSet<String>, String> {
     Ok(existing_files(
         root,
         &String::from_utf8_lossy(&output.stdout),
-    ))
-}
-
-/// The repository root, from `git rev-parse --show-toplevel`, so the check gives the same
-/// answer from any subdirectory.
-pub(crate) fn repository_root() -> Result<std::path::PathBuf, String> {
-    let output = Command::new("git")
-        .args(["rev-parse", "--show-toplevel"])
-        .output()
-        .map_err(|e| format!("cannot run git: {e}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "`git rev-parse --show-toplevel` failed: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let line = stdout.strip_suffix('\n').unwrap_or(&stdout);
-    Ok(std::path::PathBuf::from(
-        line.strip_suffix('\r').unwrap_or(line),
     ))
 }
 
@@ -196,7 +180,7 @@ pub(crate) fn existing_files(root: &Path, listing: &str) -> BTreeSet<String> {
 
 /// `cargo xtask check-docs`: prints each problem and a count line, and fails if there is any.
 pub(crate) fn run() -> Result<(), String> {
-    let root = repository_root()?;
+    let root = crate::metrics::repository_root()?;
     let files = tracked_files(&root)?;
     let problems = check(&files, &|path| {
         fs::read_to_string(root.join(path)).map_err(|e| e.to_string())
@@ -229,6 +213,20 @@ fn fixture(entries: &[(&str, &str)]) -> (BTreeSet<String>, BTreeMap<String, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tracked_files_runs_git_without_the_callers_repository_variables() {
+        // xtask-11. Mutation: building the command with `Command::new("git")` directly.
+        let cmd = tracked_files_command(Path::new("."));
+        let removed: Vec<_> = cmd
+            .get_envs()
+            .filter(|(_, v)| v.is_none())
+            .map(|(k, _)| k.to_string_lossy().into_owned())
+            .collect();
+        for var in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
+            assert!(removed.iter().any(|k| k == var), "{var} not removed");
+        }
+    }
 
     fn run(entries: &[(&str, &str)]) -> Vec<String> {
         let (files, texts) = fixture(entries);

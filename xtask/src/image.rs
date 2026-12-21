@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use crate::doctor::{SystemRunner, find_firmware, repository_root};
+use crate::doctor::{SystemRunner, find_firmware};
+use crate::metrics::repository_root;
 // The pinned archive's name and digest only: this file never calls the download (a guard test
 // in `main.rs` allows exactly this one line).
 use crate::limine::{ARCHIVE, LIMINE_SHA256};
@@ -103,7 +104,7 @@ pub(crate) fn build(arch: Arch) -> Result<(), String> {
 /// Compiles the image, prints the path of the ELF and returns it (for `run`).
 pub(crate) fn build_elf(arch: Arch, panic: bool) -> Result<PathBuf, String> {
     check_runnable(arch)?;
-    let root = repository_root(&SystemRunner)?;
+    let root = repository_root()?;
     let parent: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     let script = script_path(&root, arch);
     let bytes = std::fs::read(&script)
@@ -334,7 +335,7 @@ fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
 pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
     // Looked up once, before any build: a missing entry, Limine binary or firmware fails here.
     let facts = facts(arch)?;
-    let root = repository_root(&SystemRunner)?;
+    let root = repository_root()?;
     let uefi_inputs = match facts.boot {
         Boot::Kernel => None,
         Boot::LimineUefi => Some((

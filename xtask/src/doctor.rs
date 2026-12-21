@@ -520,17 +520,6 @@ fn execute(checks: &[Check<'_>], print: &mut dyn FnMut(&Line)) -> Result<(), Str
     }
 }
 
-/// The repository root, from `git rev-parse --show-toplevel` (lesson xtask-1).
-pub(crate) fn repository_root(runner: &dyn Runner) -> Result<PathBuf, String> {
-    match runner.capture("git", &["rev-parse", "--show-toplevel"])? {
-        c if c.success => Ok(PathBuf::from(c.text.trim())),
-        c => Err(format!(
-            "`git rev-parse --show-toplevel` failed: {}",
-            c.text.trim()
-        )),
-    }
-}
-
 fn read_toolchain_file(root: &Result<PathBuf, String>) -> Result<String, String> {
     let root: &Path = root.as_deref().map_err(Clone::clone)?;
     std::fs::read_to_string(root.join("rust-toolchain.toml"))
@@ -572,7 +561,7 @@ fn checks<'a>(
 /// Runs `cargo xtask doctor`.
 pub(crate) fn run() -> Result<(), String> {
     let runner = SystemRunner;
-    let root = repository_root(&runner);
+    let root = crate::metrics::repository_root();
     let mac_arm64 = cfg!(all(target_os = "macos", target_arch = "aarch64"));
     let list = checks(&runner, &root, mac_arm64);
     let list: Vec<Check<'_>> = list

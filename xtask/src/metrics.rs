@@ -391,7 +391,7 @@ fn fetch_main_args() -> Vec<String> {
 }
 
 /// Variables that would point git at another repository than `-C` names.
-fn scrub_git_env(cmd: &mut std::process::Command) {
+pub(crate) fn scrub_git_env(cmd: &mut std::process::Command) {
     // `git rev-parse --local-env-vars`; GIT_CONFIG_COUNT also disables
     // GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n>.
     for var in [
@@ -550,20 +550,35 @@ fn repository_root_args() -> Vec<String> {
     ["rev-parse", "--show-toplevel"].map(String::from).to_vec()
 }
 
-pub(crate) fn repository_root() -> Result<PathBuf, String> {
+/// The command that asks git for the root, without the caller's repository variables.
+fn repository_root_command() -> std::process::Command {
     let mut cmd = std::process::Command::new("git");
     cmd.args(repository_root_args());
     scrub_git_env(&mut cmd);
-    let out = cmd.output().map_err(|e| format!("cannot run git: {e}"))?;
+    cmd
+}
+
+/// The path in the root command's output: one trailing `\n`, then one `\r`, are
+/// removed, so a path ending in a space or another blank survives.
+fn parse_repository_root(stdout: &[u8]) -> PathBuf {
+    let text = String::from_utf8_lossy(stdout);
+    let text = text.strip_suffix('\n').unwrap_or(&text);
+    let text = text.strip_suffix('\r').unwrap_or(text);
+    PathBuf::from(text)
+}
+
+pub(crate) fn repository_root() -> Result<PathBuf, String> {
+    let out = repository_root_command()
+        .output()
+        .map_err(|e| format!("cannot run git: {e}"))?;
     if !out.status.success() {
         return Err(format!(
-            "`git rev-parse --show-toplevel` failed: {}",
+            "`git {}` failed: {}",
+            repository_root_args().join(" "),
             String::from_utf8_lossy(&out.stderr).trim()
         ));
     }
-    Ok(PathBuf::from(
-        String::from_utf8_lossy(&out.stdout).trim_end(),
-    ))
+    Ok(parse_repository_root(&out.stdout))
 }
 
 // ---- chunks, rows and the table ----
@@ -1265,6 +1280,49 @@ mod tests {
         assert_eq!(merge_time(&main, 1), None);
     }
 
+    /// Lesson xtask-11: every command gets the root from `repository_root`, which clears
+    /// git's local environment. Nothing else may ask git for the top level.
+    #[test]
+    fn only_metrics_asks_git_for_the_repository_root() {
+        // Built in two parts so this file's test does not match itself.
+        let needle = concat!("show-", "toplevel");
+        let mut files = Vec::new();
+        let mut dirs = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(&dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    files.push(path);
+                }
+            }
+        }
+        assert!(files.len() > 10, "found only {} source files", files.len());
+        let mut offenders = Vec::new();
+        for path in &files {
+            let text = std::fs::read_to_string(path).unwrap();
+            let count = text.matches(needle).count();
+            let allowed = usize::from(path.file_name().is_some_and(|n| n == "metrics.rs"));
+            if count > allowed {
+                offenders.push(format!("{} ({count})", path.display()));
+            }
+        }
+        assert!(
+            offenders.is_empty(),
+            "ask git for the root only in metrics::repository_root_args: {offenders:?}"
+        );
+        let own =
+            std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/metrics.rs"))
+                .unwrap();
+        let args_fn = own.split("fn repository_root_args").nth(1).unwrap();
+        let body = args_fn.split("\n}\n").next().unwrap();
+        assert!(
+            body.contains(needle),
+            "the one use is not in repository_root_args"
+        );
+    }
+
     #[test]
     fn git_commands_are_reads_or_fetches_of_digit_refs() {
         let fetches = [fetch_main_args(), fetch_pr_args(12)];
@@ -1336,15 +1394,29 @@ mod tests {
             .collect();
         assert!(local.iter().any(|v| v == "GIT_DIR"), "{local:?}");
         // The command `git_output` runs, not just the helper.
-        let cmd = git_command(Path::new("."), &log_args(ORIGIN_MAIN));
-        let removed: Vec<_> = cmd
-            .get_envs()
-            .filter(|(_, v)| v.is_none())
-            .map(|(k, _)| k.to_string_lossy().into_owned())
-            .collect();
-        for var in &local {
-            assert!(removed.iter().any(|k| k == var), "{var} not removed");
+        // Mutation: removing the `scrub_git_env` call from either command fails here.
+        for cmd in [
+            git_command(Path::new("."), &log_args(ORIGIN_MAIN)),
+            repository_root_command(),
+        ] {
+            let removed: Vec<_> = cmd
+                .get_envs()
+                .filter(|(_, v)| v.is_none())
+                .map(|(k, _)| k.to_string_lossy().into_owned())
+                .collect();
+            for var in &local {
+                assert!(removed.iter().any(|k| k == var), "{var} not removed");
+            }
         }
+    }
+
+    #[test]
+    fn the_root_keeps_trailing_blanks_and_loses_one_line_ending() {
+        let root = |s: &str| parse_repository_root(s.as_bytes());
+        assert_eq!(root("/a/b\n"), PathBuf::from("/a/b"));
+        assert_eq!(root("/a/b \n"), PathBuf::from("/a/b "));
+        assert_eq!(root("/a/b\r\n"), PathBuf::from("/a/b"));
+        assert_eq!(root("/a/b\n\n"), PathBuf::from("/a/b\n"));
     }
 
     #[test]
