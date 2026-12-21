@@ -22,7 +22,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 2: the table, the tree, the domain object and the invariants (R1, R2)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/interleavings/src/model.rs`, `src/invariants.rs`, `src/lib.rs`
 - **Test first:** one test per row of §4.1 (specs-3), each building a state by hand and asserting the invariant function reports it: Q1 (a slot naming a freed object), Q2 (a slot added after the mark), Q5 (a mapping record that outlives its slot), Q6 (two parents, a cycle, a stale generation); and one test per ADR 0007 rule the sequential operations implement (derive refused below a marked slot, delete re-attaches, delete of an original fails *use destroy*), written to fail against stub operations that return `Ok`.
 - **Change:** `State` (`Copy`, fixed arrays: the slots of two domains with parent, first child, next sibling, generation, rights, mark; the domain objects with *being destroyed*, `freed`, recorded copy slot; the mapping and queue-binding records; the notify word, ring indices, unpublished bits and last-record position), the sequential operations (derive, delete, revoke unit, destroy units, map, unmap, set event queue) and the invariant functions of Q1, Q2, Q5, Q6. The initial states of §4.2 as constructors. No scheduler yet.

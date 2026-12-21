@@ -18,6 +18,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-21T23:11Z decision spec amended (maintainer approved): spike check needs a declared run and a bare-metal bin, so R4 now has a forbid(unsafe_code) library plus a crate-layout-style stub binary with the one unsafe entry attribute; found while planning
 - 2026-12-21T23:12Z decision plan accepted: 13 steps (builder 1-8, main 9-10 and 13, researcher 11-12); Kani only as a cross-check in step 8 (user said it is installed); #182's text is for the maintainer to edit
 - 2026-12-21T23:14Z done step 1: scaffolded spikes/interleavings (Cargo.toml with aarch64-declared run, toolchain, lib.rs forbid, stub main.rs, README, spikes/README line); spike check and check-docs green. Test-first: check-docs failed 4 problems with the Contents line and no README; spike check failed 'no [[package.metadata.spike.run]] table' on a run-less Cargo.toml.
+- 2026-12-21T23:17Z done step 2 tests written first against stubs: 20 of 22 failed (e.g. q6_cycle left Ok(()) right Err(Cycle); derive_refusals Ok vs Err); delete_of_a_root_child and delete_removes_the_records passed vacuously on stubs (stub leaves state as it was); now implementing
+- 2026-12-21T23:18Z decision step 2: clippy --all-targets fails on the no_std bin (spikes-7), used --lib --profile test -D warnings, clean. Q2 also flags any live slot with added_after_mark at once. Revoke deleting a Domain descendant runs a destroy unit as its unit. raw_add/raw_record/raw_bind are the unchecked constructors broken variants will use.
+- 2026-12-21T23:18Z done step 2 done: model.rs, invariants.rs, lib.rs; 22 tests pass
 
 ## Metrics
 
