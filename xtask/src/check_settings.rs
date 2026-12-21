@@ -37,8 +37,8 @@
 //!
 //! It reads only `.claude/settings.json` (the shared file, not `settings.local.json`), writes
 //! nothing. The repository root comes from `metrics::repository_root` (`git rev-parse` with
-//! git's local variables cleared), so the result does not depend on the caller's current
-//! directory.
+//! git's local variables cleared): the repository that holds the current directory, so any
+//! of its subdirectories gives the same result, but a nested repository is checked as itself.
 
 use std::fs;
 
