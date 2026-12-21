@@ -5,6 +5,7 @@
 use crate::model::{NDOM, NIL, NREC, NSLOTS, State, dom_of};
 use crate::program::Call;
 use crate::steps::{CallState, Structure};
+use crate::variants::Variant;
 
 /// A set of locks or slots, a bit each.
 pub type Mask = u16;
@@ -114,14 +115,22 @@ pub fn to_locks(structure: Structure, s: &State, slots: Mask) -> Mask {
 /// call takes the tables of the slots it changes. B2: the tree of the source or slot, and for an
 /// add the destination's table. B3: the slots a call reads or changes, ancestor path of a
 /// derive's source included.
-pub fn need(structure: Structure, s: &State, call: Call, cs: &CallState) -> Mask {
+pub fn need(structure: Structure, variant: Variant, s: &State, call: Call, cs: &CallState) -> Mask {
     use Structure::{B1, B2, B3};
     let ok = |i: u8| (i as usize) < NSLOTS;
     let slot = |i: u8| to_locks(structure, s, bit(i as usize));
     match call {
         Call::Derive { src, dst, .. } => {
-            if cs.ph != 0 || !ok(src) || !ok(dst) {
+            if !ok(src) || !ok(dst) {
                 return 0;
+            }
+            if cs.ph != 0 {
+                // the variant of Q7 takes the source's table second, after the destination's
+                return if variant == Variant::OppositeOrder && structure == B1 {
+                    table_lock(dom_of(src as usize))
+                } else {
+                    0
+                };
             }
             match structure {
                 B1 => table_lock(dom_of(dst as usize)),
@@ -162,7 +171,8 @@ pub fn need(structure: Structure, s: &State, call: Call, cs: &CallState) -> Mask
             to_locks(structure, s, slots) | extra
         }
         Call::Destroy { d, .. } => {
-            if d as usize >= NDOM {
+            // the variant of Q2 sets the mark with no lock taken
+            if d as usize >= NDOM || variant == Variant::MarkOutside {
                 return 0;
             }
             let extra = if structure == B3 {
@@ -187,6 +197,8 @@ pub fn need(structure: Structure, s: &State, call: Call, cs: &CallState) -> Mask
             }
             slot(s.records[r as usize].slot)
         }
+        // the lookup is the access outside the locks
+        Call::Peek(_) => 0,
         // the notify protocol has its own per-queue lock (`notify`), not a structure's
         Call::Notify { .. }
         | Call::Consume

@@ -19,3 +19,4 @@ pub mod program;
 #[cfg(test)]
 pub mod progress;
 pub mod steps;
+pub mod variants;

@@ -8,6 +8,8 @@
 //!
 //! - derive: check (take the locks, then every refusal of `State::derive`, with the ancestor walk
 //!   to a marked slot), add (the new slot, with the parent link; releases)
+//! - peek (the variant tests' lookup outside every lock): look up (no lock), then touch the
+//!   slot's table
 //! - delete, map, unmap, set event queue, destroy unit: one step (take the locks, act, release)
 //! - revoke iteration: mark (take the locks, set the revoke mark), then one step per unit (take
 //!   the locks the leaf needs, delete it) up to the budget, then finish (unmark when no
@@ -26,9 +28,10 @@
 //! path reach a distinct state and the visited set could not merge them.
 
 use crate::locks;
-use crate::model::{Error, Kind, NDOM, NIL, NSLOTS, Progress, State};
+use crate::model::{Error, Kind, NDOM, NIL, NSLOTS, Progress, State, dom_of};
 use crate::notify::{self, Local, NotifyOpts, Queue};
 use crate::program::{Call, MAX_CORES, Programs};
+use crate::variants::Variant;
 
 /// The lock structure under test.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -74,6 +77,8 @@ pub struct Opts {
     pub reclaim: Reclaim,
     /// The notify parameters (*N*, the ring, the unpublished path).
     pub nfy: NotifyOpts,
+    /// The broken variant switched on (spec §4.5), [`Variant::None`] for the real protocol.
+    pub variant: Variant,
 }
 
 impl Opts {
@@ -84,7 +89,14 @@ impl Opts {
             mode: LockMode::Blocking,
             reclaim,
             nfy: NotifyOpts::new(2, 2),
+            variant: Variant::None,
         }
+    }
+
+    /// The same with a broken variant switched on.
+    pub fn with_variant(mut self, variant: Variant) -> Self {
+        self.variant = variant;
+        self
     }
 
     /// The same with other notify parameters.
@@ -117,6 +129,10 @@ pub struct CallState {
     pub held: u16,
     /// The kind a derive's check found in its source, for its add.
     pub kind: Kind,
+    /// The parent a delete read at its first step (the split delete of the Q6 variant).
+    pub parent: u8,
+    /// That parent's generation.
+    pub parent_gen: u8,
 }
 
 impl CallState {
@@ -127,6 +143,8 @@ impl CallState {
             units: 0,
             held: 0,
             kind: Kind::Empty,
+            parent: NIL,
+            parent_gen: 0,
         }
     }
 }
@@ -223,7 +241,31 @@ fn need(o: Opts, cfg: &Config, progs: &Programs, c: usize) -> u16 {
         return 0;
     }
     let call = progs.progs[c].items[cfg.pc[c] as usize];
-    locks::need(o.structure, &cfg.state, call, &cfg.cs[c])
+    locks::need(o.structure, o.variant, &cfg.state, call, &cfg.cs[c])
+}
+
+/// How a step of `call` finds a lock another core holds: the variant of an unfair revoke tries
+/// where every other call waits.
+fn mode_for(o: Opts, call: Call) -> LockMode {
+    if o.variant == Variant::TryRevoke && matches!(call, Call::Revoke { .. }) {
+        LockMode::Try
+    } else {
+        o.mode
+    }
+}
+
+/// Whether core `c`'s next step may remove an event-queue binding and must wait while a delivery
+/// holds the per-queue lock (spec Q5: the unbind is serialised with a delivery).
+fn unbind_waits(o: Opts, cfg: &Config, c: usize, call: Call) -> bool {
+    let unbinds = match call {
+        Call::Delete(_) | Call::Destroy { .. } | Call::SetEventQueue(_) => true,
+        Call::Revoke { .. } => cfg.cs[c].ph != 0,
+        _ => false,
+    };
+    unbinds
+        && o.variant != Variant::UnbindUnserialised
+        && cfg.queue.lock != 0
+        && cfg.queue.lock != c as u8 + 1
 }
 
 /// Whether core `c` can take a step now. Blocking: not while a lock the step needs is held by
@@ -237,7 +279,10 @@ pub fn enabled(o: impl Into<Opts>, cfg: &Config, progs: &Programs, c: usize) -> 
     if notify::is_notify_call(call) {
         return notify::enabled(cfg, c, call);
     }
-    o.mode != LockMode::Blocking || need(o, cfg, progs, c) & cfg.held_by_others(c) == 0
+    if unbind_waits(o, cfg, c, call) {
+        return false;
+    }
+    mode_for(o, call) != LockMode::Blocking || need(o, cfg, progs, c) & cfg.held_by_others(c) == 0
 }
 
 /// Core `c` takes one step (it must be enabled).
@@ -265,7 +310,12 @@ fn destroyed(o: Opts, cfg: &mut Config, c: usize, d: usize) {
     if cfg.state.domains[d].freed || cfg.reclaim[d] != 0 {
         return;
     }
-    match o.reclaim {
+    let reclaim = if o.variant == Variant::FreeEarly {
+        Reclaim::Immediate
+    } else {
+        o.reclaim
+    };
+    match reclaim {
         Reclaim::Immediate => free(cfg, d),
         Reclaim::Quiescent => {
             let mut mask = WAITING | 1 << c;
@@ -292,14 +342,31 @@ pub(crate) fn quiesce(cfg: &mut Config, c: usize) {
     }
 }
 
+/// `State::derive`, except that the variant of Q4's first clause does not refuse a derive under
+/// a slot with a revoke mark: the derive goes through and the revoke must sweep it up.
+fn derive_checked(o: Opts, s: &mut State, src: usize, dst: usize, rights: u8) -> Result<(), Error> {
+    if o.variant != Variant::SweptDerive {
+        return s.derive(src, dst, rights);
+    }
+    let marks = s.slots.map(|sl| sl.mark);
+    for sl in &mut s.slots {
+        sl.mark = false;
+    }
+    let r = s.derive(src, dst, rights);
+    for (sl, m) in s.slots.iter_mut().zip(marks) {
+        sl.mark = m;
+    }
+    r
+}
+
 fn step_a(o: Opts, cfg: &mut Config, progs: &Programs, c: usize) -> StepInfo {
     let call = progs.progs[c].items[cfg.pc[c] as usize];
     let mut destroy_done = None;
     let s = &mut cfg.state;
     let result: Result<Progress, Error> = match call {
-        Call::Derive { src, dst, rights } => s
-            .derive(src as usize, dst as usize, rights)
-            .map(|()| Progress::Done),
+        Call::Derive { src, dst, rights } => {
+            derive_checked(o, s, src as usize, dst as usize, rights).map(|()| Progress::Done)
+        }
         Call::Delete(i) => s.delete(i as usize).map(|()| Progress::Done),
         Call::Revoke { x, budget } => s.revoke_unit(x as usize, budget as usize),
         Call::Destroy { d, via } => s.destroy_unit(d as usize, via).inspect(|&p| {
@@ -307,6 +374,11 @@ fn step_a(o: Opts, cfg: &mut Config, progs: &Programs, c: usize) -> StepInfo {
                 destroy_done = Some(d as usize);
             }
         }),
+        Call::Peek(i) if (i as usize) < NSLOTS && !s.domains[dom_of(i as usize)].destroyed => {
+            s.touch(i as usize);
+            Ok(Progress::Done)
+        }
+        Call::Peek(_) => Err(Error::BadSlot),
         Call::Map(i) => s.map(i as usize).map(|()| Progress::Done),
         Call::Unmap(r) => s.unmap(r as usize).map(|()| Progress::Done),
         Call::SetEventQueue(i) => s.set_event_queue(i as usize).map(|()| Progress::Done),
@@ -346,7 +418,11 @@ fn step_b(o: Opts, cfg: &mut Config, progs: &Programs, c: usize) -> StepInfo {
     let missing = want & !cfg.cs[c].held;
     if missing & cfg.held_by_others(c) != 0 {
         // try-lock: give up what the call holds and start it again
-        debug_assert_eq!(o.mode, LockMode::Try, "a blocked step is not enabled");
+        debug_assert_eq!(
+            mode_for(o, call),
+            LockMode::Try,
+            "a blocked step is not enabled"
+        );
         cfg.cs[c] = CallState::new();
         info.retry = true;
         return info;
@@ -380,7 +456,7 @@ fn body(o: Opts, cfg: &mut Config, c: usize, call: Call) -> Body {
             if ph == 0 {
                 // the check: every refusal, on a copy; the add comes at the next step
                 let mut t = cfg.state;
-                match t.derive(src as usize, dst as usize, rights) {
+                match derive_checked(o, &mut t, src as usize, dst as usize, rights) {
                     Ok(()) => {
                         cfg.cs[c].kind = cfg.state.slots[src as usize].kind;
                         Body::Next(1)
@@ -394,6 +470,7 @@ fn body(o: Opts, cfg: &mut Config, c: usize, call: Call) -> Body {
                 Body::End(Ok(Progress::Done))
             }
         }
+        Call::Delete(i) if o.variant == Variant::ReattachDeleted => split_delete(cfg, c, i),
         Call::Delete(i) => Body::End(cfg.state.delete(i as usize).map(|()| Progress::Done)),
         Call::Revoke { x, budget } => revoke_body(o, cfg, c, x as usize, budget),
         Call::Destroy { d, via } => {
@@ -402,6 +479,22 @@ fn body(o: Opts, cfg: &mut Config, c: usize, call: Call) -> Body {
                 destroyed(o, cfg, c, d as usize);
             }
             Body::End(r)
+        }
+        Call::Peek(i) => {
+            if cfg.cs[c].ph == 0 {
+                if i as usize >= NSLOTS {
+                    return Body::End(Err(Error::BadSlot));
+                }
+                // the lookup: no lock, the core only holds its place in the call; a table of a
+                // destroyed domain is not found
+                if cfg.state.domains[dom_of(i as usize)].destroyed {
+                    return Body::End(Err(Error::BadSlot));
+                }
+                Body::Next(1)
+            } else {
+                cfg.state.touch(i as usize);
+                Body::End(Ok(Progress::Done))
+            }
         }
         Call::Map(i) => Body::End(cfg.state.map(i as usize).map(|()| Progress::Done)),
         Call::Unmap(r) => Body::End(cfg.state.unmap(r as usize).map(|()| Progress::Done)),
@@ -412,6 +505,28 @@ fn body(o: Opts, cfg: &mut Config, c: usize, call: Call) -> Body {
         ),
         _ => unreachable!("notify-protocol calls take notify::step"),
     }
+}
+
+/// The delete of the Q6 variant: it reads the slot's parent, lets go of its locks, and then
+/// re-attaches the children to the parent it read, which another core may have deleted.
+fn split_delete(cfg: &mut Config, c: usize, i: u8) -> Body {
+    let i = i as usize;
+    if cfg.cs[c].ph == 0 {
+        let mut t = cfg.state;
+        if let Err(e) = t.delete(i) {
+            return Body::End(Err(e));
+        }
+        cfg.cs[c].parent = cfg.state.slots[i].parent;
+        cfg.cs[c].parent_gen = cfg.state.slots[i].parent_gen;
+        cfg.cs[c].held = 0;
+        return Body::Next(1);
+    }
+    if i >= NSLOTS || !cfg.state.slots[i].live() {
+        return Body::End(Err(Error::BadSlot));
+    }
+    let (p, g) = (cfg.cs[c].parent, cfg.cs[c].parent_gen);
+    cfg.state.remove_slot_under(i, p, g);
+    Body::End(Ok(Progress::Done))
 }
 
 fn revoke_body(o: Opts, cfg: &mut Config, c: usize, x: usize, budget: u8) -> Body {

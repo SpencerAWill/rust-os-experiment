@@ -32,6 +32,9 @@ pub enum Violation {
 
 /// Q1: no live slot, record or binding names an object whose memory has been freed.
 pub fn q1_no_dangling(s: &State) -> Result<(), Violation> {
+    if s.domains.iter().any(|d| d.stale) {
+        return Err(Violation::Dangling);
+    }
     for (i, sl) in s.slots.iter().enumerate() {
         if !sl.live() {
             continue;
@@ -79,6 +82,9 @@ pub fn q2_no_add_after_mark(s: &State) -> Result<(), Violation> {
 /// Q5: every record and binding is backed by the live frame slot, at the generation, it was
 /// made from.
 pub fn q5_records_removed(s: &State) -> Result<(), Violation> {
+    if s.notify.late_write {
+        return Err(Violation::OrphanRecord);
+    }
     for l in s.records.iter().chain(s.bindings.iter()).filter(|l| l.live) {
         let sl = &s.slots[l.slot as usize];
         if sl.kind != Kind::Frame || sl.gen_ != l.gen_ {

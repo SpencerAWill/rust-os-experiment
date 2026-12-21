@@ -309,7 +309,8 @@ fn hash_domain<H: Hasher>(d: &Domain, h: &mut H) {
         d.being_destroyed as u8
             | (d.destroyed as u8) << 1
             | (d.freed as u8) << 2
-            | (d.window as u8) << 3,
+            | (d.window as u8) << 3
+            | (d.stale as u8) << 4,
         d.original,
         d.copy_slot,
     ]);
@@ -342,6 +343,7 @@ impl Hash for Key {
         ] {
             h.write_u32(w);
         }
+        h.write_u8(n.late_write as u8);
         h.write(&c.pc);
         for cs in &c.cs {
             let kind = match cs.kind {
@@ -350,7 +352,7 @@ impl Hash for Key {
                 Kind::Frame => 2,
                 Kind::Domain(d) => 3 + d,
             };
-            h.write(&[cs.ph, cs.units, kind]);
+            h.write(&[cs.ph, cs.units, kind, cs.parent, cs.parent_gen]);
             h.write(&cs.held.to_le_bytes());
         }
         h.write(&c.reclaim);
@@ -370,6 +372,8 @@ impl Hash for Key {
                 l.publish as u8,
                 l.word_changed as u8,
                 l.intent,
+                l.bound,
+                l.bound_gen,
             ]);
             for w in [l.bits, l.run_bits, l.old, l.idx] {
                 h.write_u32(w);

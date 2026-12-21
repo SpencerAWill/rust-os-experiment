@@ -96,6 +96,8 @@ pub struct Domain {
     pub destroyed: bool,
     /// The object's memory has been freed (an access after this is the Q1 violation).
     pub freed: bool,
+    /// A step touched the object's memory after it was freed (Q1; see [`State::touch`]).
+    pub stale: bool,
     /// The domain's insert window is open (others may derive into its table).
     pub window: bool,
     /// The slot of the original capability, or `NIL`.
@@ -110,6 +112,7 @@ impl Domain {
             being_destroyed: false,
             destroyed: false,
             freed: false,
+            stale: false,
             window: true,
             original: NIL,
             copy_slot: NIL,
@@ -155,6 +158,8 @@ pub struct Notify {
     pub last_record: u32,
     /// The core's own producer index.
     pub core_prod: u32,
+    /// A delivery wrote to the frame its queue was bound to after the binding was removed (Q5).
+    pub late_write: bool,
 }
 
 /// A failed call.
@@ -234,6 +239,7 @@ impl State {
                 unpublished: 0,
                 last_record: 0,
                 core_prod: 0,
+                late_write: false,
             },
         }
     }
@@ -253,6 +259,15 @@ impl State {
             self.slots[p].first_child = idx as u8;
         }
         self.slots[idx] = slot;
+    }
+
+    /// A step reads or writes the memory of slot `i`'s table. After the free that is the Q1
+    /// violation, recorded in the domain.
+    pub fn touch(&mut self, i: usize) {
+        let d = &mut self.domains[dom_of(i)];
+        if d.freed {
+            d.stale = true;
+        }
     }
 
     /// Add a mapping record for the frame in `slot`, with no checks.
@@ -340,14 +355,22 @@ impl State {
     /// parent and removing the records and bindings recorded in it (ADR 0007 decision 4).
     pub fn remove_slot(&mut self, i: usize) {
         let old = self.slots[i];
+        self.remove_slot_under(i, old.parent, old.parent_gen);
+    }
+
+    /// [`State::remove_slot`] with the children re-attached to `parent` (generation
+    /// `parent_gen`) instead of the slot's own parent. A parent that was read earlier and has
+    /// been deleted since is the broken variant of Q6.
+    pub fn remove_slot_under(&mut self, i: usize, parent: u8, parent_gen: u8) {
+        let old = self.slots[i];
         let mut c = old.first_child;
         while c != NIL {
             let ci = c as usize;
             let next = self.slots[ci].next_sibling;
-            self.slots[ci].parent = old.parent;
-            self.slots[ci].parent_gen = old.parent_gen;
-            if old.parent != NIL {
-                let p = old.parent as usize;
+            self.slots[ci].parent = parent;
+            self.slots[ci].parent_gen = parent_gen;
+            if parent != NIL {
+                let p = parent as usize;
                 self.slots[ci].next_sibling = self.slots[p].first_child;
                 self.slots[p].first_child = c;
             } else {

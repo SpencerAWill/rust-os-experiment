@@ -51,6 +51,9 @@ pub enum Call {
     Unmap(u8),
     /// Bind the event queue to the frame in a slot.
     SetEventQueue(u8),
+    /// Look up slot `i` with no lock held, then read its table: the access outside the locks
+    /// that a free before the quiescent point breaks (Q1). Not in [`Pool::full`].
+    Peek(u8),
     /// Notify the guest's own queue with `bits` (the core's side, G.3 item 3).
     Notify {
         /// The badge OR-ed into the word.

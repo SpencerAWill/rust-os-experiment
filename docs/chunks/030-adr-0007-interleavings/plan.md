@@ -67,7 +67,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 7: the broken variants (R2)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `src/variants.rs`, `src/steps.rs`
 - **Test first:** one test per variant of §4.5 (nine, as §4.5 lists them: mark outside the serialisation, free before the quiescent point, unbind not serialised, notify gate removed, unbounded OR, swept derive, unfair try-lock revoke, delete re-attaching to a deleted parent, opposite lock order), asserting the explorer rejects it and prints a schedule, which fails while the switch does nothing.
 - **Change:** `Variant` as a switch read by the steps; each one's rejection prints `rejected` and its schedule (as capability-model's tests do, run with `--nocapture`).
@@ -154,3 +154,6 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 - **Step 4, reclamation.** Q1 and Q2 cannot tell Immediate from Quiescent while every access is under a lock; only the step 7 variants separate them. A result of "Immediate held" is not evidence for immediate reclamation.
 - **Step 6, fairness reading.** Spec §4.2 says "weak fairness (every core with an enabled step eventually takes one)". Two readings give different Q4 verdicts: `Eventually` (a core enabled anywhere in a cycle steps in it, the spec's words) and textbook `Weak` (a core enabled in every state of the cycle steps in it). Blocking B1, B2 and B3 hold clause 2 under `Eventually` and fail it under `Weak` (the revoker is starved while blocked; the lock is free only between the stream's calls). Both are reported with the reading named. Step 9 and the note report both; the structure choice (spec §4.6) must say which reading it rests on, and a blocking lock that needs a fair (queue) lock to pass is recorded as such.
 - **Step 6, bounds.** The endless derive stream is checked with one stream core, from base-like initial states, B in {1,2}; no 3-core run yet (step 9).
+- **Step 7, test first.** The switches and tests were written together, so the tests were not seen failing before the code; instead `Opts::with_variant` was made a no-op (all nine failed as "accepted") and the GateRemoved switch alone was made a no-op (its test failed), then both restored.
+- **Step 7, model additions.** Q1 needed an access outside the locks: `Call::Peek(slot)`, `State::touch`, `Domain.stale` (not in `Pool::full`). Q5 needed a delivery that writes after the unbind: a notify remembers the bound frame and writes at C2/C2B, setting `Notify.late_write` if the binding is gone; unbinders now wait for the per-queue lock in every lock mode. These widen the model beyond step 2 to 5; the note's model section (a-model.md) must list them.
+- **Step 7, where rejected.** Several variants are shown rejected on one structure only (Q5 on A and B2, Q3 variants on A, Q7 on B1, TryRevoke on B2). That shows the check can fail, not that the property fails for the other structures; the verdict matrix of step 9 is what R3 rests on.

@@ -54,6 +54,11 @@
 use crate::invariants::Violation;
 use crate::program::{Call, MAX_CORES};
 use crate::steps::{CallState, Config, Opts, StepInfo};
+use crate::variants::Variant;
+
+/// The domain whose event-queue binding names the frame a delivery writes to (the child's: the
+/// owner's context is not a guest).
+pub const QUEUE_DOM: usize = 1;
 
 /// The most records a ring holds (§4.4: a ring of 2).
 pub const MAX_RING: usize = 2;
@@ -171,6 +176,10 @@ pub struct Local {
     pub intent: u8,
     /// The consumer index C1 loaded (notify) or the producer index G3 loaded (consume).
     pub idx: u32,
+    /// The slot plus one of the frame the queue was bound to when the delivery began, or 0.
+    pub bound: u8,
+    /// That slot's generation.
+    pub bound_gen: u8,
 }
 
 impl Local {
@@ -187,6 +196,8 @@ impl Local {
             word_changed: false,
             intent: 0,
             idx: 0,
+            bound: 0,
+            bound_gen: 0,
         }
     }
 }
@@ -345,8 +356,12 @@ fn notify_step(o: Opts, cfg: &mut Config, c: usize, bits: u32, info: &mut StepIn
             cfg.cs[c].ph = 1; // inside a core call, for the quiescent point
             cfg.queue.sent |= bits;
             let held = cfg.state.notify.unpublished;
+            // the queue's frame, which the record and the producer index are written to
+            let b = cfg.state.bindings[QUEUE_DOM];
             let nl = &mut cfg.nl[c];
             nl.active = true;
+            nl.bound = if b.live { b.slot + 1 } else { 0 };
+            nl.bound_gen = b.gen_;
             nl.bits = bits;
             nl.word_changed = false;
             nl.intent = 0;
@@ -363,7 +378,7 @@ fn notify_step(o: Opts, cfg: &mut Config, c: usize, bits: u32, info: &mut StepIn
         P_CAS => {
             let word = cfg.state.notify.word;
             let nl = &mut cfg.nl[c];
-            nl.attempts += 1;
+            nl.attempts = nl.attempts.saturating_add(1);
             if word == nl.old {
                 cfg.state.notify.word = word | nl.run_bits;
                 if nl.publish {
@@ -373,7 +388,7 @@ fn notify_step(o: Opts, cfg: &mut Config, c: usize, bits: u32, info: &mut StepIn
                     nl.word_changed = word == 0;
                     after_runs(cfg, c);
                 }
-            } else if nl.attempts < n {
+            } else if nl.attempts < n || o.variant == Variant::UnboundedOr {
                 nl.ph = P_LOAD;
             } else if nl.publish {
                 // the publish run failed: the bits stay held, the notify makes its own run
@@ -399,7 +414,7 @@ fn notify_step(o: Opts, cfg: &mut Config, c: usize, bits: u32, info: &mut StepIn
             let nt = &mut cfg.state.notify;
             let cons = cfg.nl[c].idx;
             let outstanding = nt.last_record.wrapping_sub(cons) < nt.core_prod.wrapping_sub(cons);
-            if outstanding {
+            if outstanding && o.variant != Variant::GateRemoved {
                 // the gate: bits stay in the word or held
                 end(cfg, c, info);
             } else if nt.core_prod.wrapping_sub(cons) >= ring {
@@ -407,6 +422,8 @@ fn notify_step(o: Opts, cfg: &mut Config, c: usize, bits: u32, info: &mut StepIn
                 cfg.queue.overflow = true;
                 end(cfg, c, info);
             } else {
+                write_to_frame(cfg, c);
+                let nt = &mut cfg.state.notify;
                 let pos = (nt.core_prod % ring) as usize;
                 if cfg.nl[c].intent == 2 {
                     cfg.queue.recs[pos] = Rec {
@@ -426,9 +443,23 @@ fn notify_step(o: Opts, cfg: &mut Config, c: usize, bits: u32, info: &mut StepIn
             }
         }
         _ => {
+            write_to_frame(cfg, c);
             cfg.state.notify.ring_prod = cfg.state.notify.core_prod;
             end(cfg, c, info);
         }
+    }
+}
+
+/// Core `c` writes to the frame its delivery found the queue bound to. If the binding has been
+/// removed since (or replaced), the write lands after the unbind returned: the violation of Q5.
+fn write_to_frame(cfg: &mut Config, c: usize) {
+    let l = cfg.nl[c];
+    if l.bound == 0 {
+        return;
+    }
+    let b = cfg.state.bindings[QUEUE_DOM];
+    if !(b.live && b.slot + 1 == l.bound && b.gen_ == l.bound_gen) {
+        cfg.state.notify.late_write = true;
     }
 }
 
