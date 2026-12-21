@@ -21,6 +21,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-21T23:17Z done step 2 tests written first against stubs: 20 of 22 failed (e.g. q6_cycle left Ok(()) right Err(Cycle); derive_refusals Ok vs Err); delete_of_a_root_child and delete_removes_the_records passed vacuously on stubs (stub leaves state as it was); now implementing
 - 2026-12-21T23:18Z decision step 2: clippy --all-targets fails on the no_std bin (spikes-7), used --lib --profile test -D warnings, clean. Q2 also flags any live slot with added_after_mark at once. Revoke deleting a Domain descendant runs a destroy unit as its unit. raw_add/raw_record/raw_bind are the unchecked constructors broken variants will use.
 - 2026-12-21T23:18Z done step 2 done: model.rs, invariants.rs, lib.rs; 22 tests pass
+- 2026-12-21T23:22Z done step 3: program.rs, steps.rs (structure A, one call = one step, destroy frees at its last unit), explore.rs (test-only DFS with schedule-count memo, state cap min(20M, 4GiB/entry_bytes), deadline, Q7 check, bounds report). Test-first: with the explorer taking only the first enabled core, two_derives_into_one_slot_reach_both_orders and a_two_core_schedule_count_is_the_interleavings failed; restored, 34 tests pass. A, 2 cores, 4 calls, <=2 items: 1600 runs, 23144 schedules, 24672 states.
+- 2026-12-21T23:22Z decision step 3: notify, consume and guest steps are left to step 5 (the call set here is derive, delete, revoke, destroy, map, unmap, set event queue); visited set is per program set (cleared each run), the memo doubles as schedule counter; explorer is generic over an enabled hook so Q7 is testable
+- 2026-12-21T23:22Z surprise step 3: the small-set report never reached: program of 3 items, derive refused at depth limit, window closed, call refused on a destroying domain (spikes-8 list; the full pool and len 3 are for step 9)
 
 ## Metrics
 

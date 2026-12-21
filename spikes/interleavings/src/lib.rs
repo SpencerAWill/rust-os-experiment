@@ -1,6 +1,7 @@
 //! The interleavings spike's model library: the capability table, the derivation tree and the
 //! domain object (`model`), and the invariants of spec §4.1 that hold on one state
-//! (`invariants`). The scheduler and explorer come in later steps.
+//! (`invariants`). The programs and atomic steps
+//! (`program`, `steps`) and the schedule explorer (`explore`, test-only) run them.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -8,5 +9,9 @@
 #[cfg(test)]
 extern crate std;
 
+#[cfg(test)]
+pub mod explore;
 pub mod invariants;
 pub mod model;
+pub mod program;
+pub mod steps;

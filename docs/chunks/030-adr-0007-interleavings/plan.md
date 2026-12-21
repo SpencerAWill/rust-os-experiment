@@ -31,7 +31,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 3: atomic steps, structure A and the explorer (R1, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `src/steps.rs`, `src/program.rs`, `src/explore.rs` (the explorer is `#[cfg(test)]`)
 - **Test first:** the explorer on a program set with one core finds the sequential result (the schedule count is 1 per program); on two cores a deliberately racy toy (two derives into one slot) reaches both orders, so the test fails if the explorer visits one.
 - **Change:** the call set of §4.4 split into atomic steps; the program generator (at most 3 items, a stepped item being a re-issue loop, §4.2); structure A (one lock, so a call is one step); the DFS with a visited set, a schedule counter, the memory and time bounds (the state cap of §4.4 reduced to what 4 GiB holds at `size_of::<State>()`, and a wall-clock deadline), and an abort that prints and fails the run when a bound is hit; Q7's check (no enabled step in an unfinished state); a report of each bound the generator never reached (spikes-8).
