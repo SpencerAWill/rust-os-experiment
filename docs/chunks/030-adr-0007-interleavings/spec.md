@@ -33,28 +33,36 @@ The question: do the rules [ADR 0007](../../adr/0007-exokernel-interface.md) dec
 
 ### 4.1 Properties
 
-Each property is checked on every reachable state, or for progress on every schedule, of every program set in §4.4. Names are the chunk's own (this chunk's numbers, not the capability-model spike's P1 to P6).
+*D* is the number of *X*'s descendants when the revoke starts (ADR 0007 and the note write it *N*; *N* here is only the notify attempt limit). Each property is checked on every reachable state, or for progress on every schedule, of every program set in §4.4. Names are the chunk's own (this chunk's numbers, not the capability-model spike's P1 to P6).
 
 | ID | Property | ADR 0007 rule it tests |
 |---|---|---|
-| Q1 | **No dangling reference.** No live slot, mapping record, event-queue binding or alarm names an object whose memory has been freed (and so may be reused). | decisions 4, 7, 11; interfaces-2 |
+| Q1 | **No dangling reference.** No live slot, mapping record or event-queue binding names an object whose memory has been freed (and so may be reused). | decisions 4, 7, 11; interfaces-2 |
 | Q2 | **No add between the mark and the sweep.** When a domain's destruction finishes, no table of any domain holds a slot, record or copy that names it, and nothing was added to its table after the mark was set. | decision 7, E.5 |
 | Q3 | **No lost, no duplicated notify record.** For each notify, its bits reach the guest (in the word, a record or an *unpublished* record); at most one notify record is unread in the ring at a time; the core's read-modify-write is bounded by *N*. | decision 9, G.3 item 3 |
-| Q4 | **Revoke progress.** A re-issued revoke of *X* finishes in at most ⌈*N*/*B*⌉ steps that delete a descendant, against any stream of derives from other cores, and the steps without progress (a try-lock failing) cannot repeat without end. | decision 7, E.4, I.6 |
+| Q4 | **Revoke progress.** A re-issued revoke of *X* finishes in at most ⌈*D*/*B*⌉ steps that delete a descendant, against any stream of derives from other cores, and the steps without progress (a try-lock failing) cannot repeat without end. | decision 7, E.4, I.6 |
 | Q5 | **Records are removed with the capability.** Delete, revoke and destroy units remove each mapping record and unbind each queue binding recorded in the deleted slot, and a delivery that races with the unbind never writes to the frame after the unbind returns. | decision 9, G.3 set event queue, interfaces-2 |
+| Q7 | **No deadlock.** No schedule reaches a state where an unfinished core has no step it can take (a lock-order cycle, or a wait on a stop that cannot take effect). | I.6 (lock order is M3's), E.5 |
 | Q6 | **Tree consistency.** After every step the derivation tree has one parent per live slot, no cycle, and each live slot's generation matches the references to it. | decision 4, 5, C.3 |
 
 ### 4.2 The model
 
-*My call (§10):* the model has a table of 4 to 6 slots in each of two domains (the *owner* and a *child*), one memory-range capability that the child's object, table and page-table pages come from, and one frame capability carrying a mapping record and an event-queue binding. State holds: slot, parent, child list, generation, the domain's *being destroyed* mark, a per-object `freed` flag set by the sweep's last unit (an access to a freed object is the violation Q1 detects), the notify word, the ring's producer and consumer indices, the core's unpublished bits and last-record position, and the core's own producer index. A *reference* is a slot (index and generation) or a record.
+*My call (§10):* the model has a table of 4 to 6 slots in each of two domains (the *owner* and a *child*), one memory-range capability that the child's object, table and page-table pages come from, and one frame capability carrying a mapping record and an event-queue binding. State holds: slot, parent, child list, generation, the domain's *being destroyed* mark, a per-object `freed` flag set by the sweep's last unit (an access to a freed object is the violation Q1 detects), the notify word, the ring's producer and consumer indices, the core's unpublished bits and last-record position, and the core's own producer index. A *reference* is a slot (index and generation) or a record. *(All of the following are the main session's calls.)*
 
-A call is split into **atomic steps** at the points where the candidate structure's serialisation can be released: the walk to a marked slot, the mark, each add, each unit of a revoke or destroy, the free. The scheduler picks which core steps next, in every order, up to the bounds of §4.4; two cores never take a step at once. A schedule is the sequence of choices. The check is a depth-first enumeration with a visited-state set; a state is the whole model state plus each core's position in its program.
+- **Initial states** are a fixed set, not generated: a chain to the depth limit, a fan of children under one slot, and a mixed tree with a copy of the child's domain capability held by the owner; the note lists them. The depth limit and every bound the code enforces are reached by at least one (spikes-8).
+- **A call is one invocation.** A stepped operation (revoke, destroy) in a program is a loop: it re-issues its call until the call returns *done* or *failed*, and each iteration is its own atomic call, so other cores' steps fall between iterations. A program of "at most 3 items" is 3 such calls or loops.
+- **The guest is an actor too.** Besides calls, a core may take a **guest step** on memory the guest owns: swap the notify word to zero, store the consumer index, or store bits into the word (a context on another core notifying its own word, as interfaces-1 requires). Q3's checks and the unbounded-OR variant need these.
+- **Locks** are modelled both ways: blocking, with Q7 detecting a state with no enabled step, and try-lock (a failed try returns *retry* or *not finished* without progress), which Q4's second clause tests.
+- **A quiescent point** for a core is any step outside a call, and a core that has finished its program is quiescent for good (it is in user mode and holds no kernel reference). The reclamation variant (b) frees when every core has been quiescent since the destroy's last unit.
+- **Alarms** are not modelled (§2): a destroy's alarm entries follow the same reclamation point as the object, and the note says so without a check.
+
+A call is split into **atomic steps** at the points where the candidate structure's serialisation can be released: the walk to a marked slot, the mark, each add, each unit of a revoke or destroy, the free. The scheduler picks which core steps next, in every order, up to the bounds of §4.4; two cores never take a step at once. A schedule is the sequence of choices. The check is a depth-first enumeration with a visited-state set; a state is the whole model state plus each core's position in its program. Safety properties (Q1, Q2, Q5, Q6, Q7) are checked on each state. Progress (Q3's delivery, Q4) is checked on the state graph: each is violated by a **cycle** in which the revoker or consumer takes steps forever without finishing, under weak fairness (every core with an enabled step eventually takes one), found by a search for cycles of the visited-state graph; the derive stream that Q4's broken variant needs is a derive looped *K* times, *K* = ⌈*D*/*B*⌉ + 2, and a derive loop that never ends is a cycle.
 
 ### 4.3 The structures compared
 
 For each of the following the model runs every property, and the note says which fail:
 
-- **A, one lock** over all tables: each call is a single atomic step (the reference; every property is expected to hold, which checks the properties, not the structure).
+- **A, one lock** over all tables (its lock-order and try-lock variants do not exist; Q7 holds trivially): each call is a single atomic step (the reference; every property is expected to hold, which checks the properties, not the structure).
 - **B1, one lock per domain table**: the lock ADR 0007 decision 7 names. A derive's ancestor walk and a revoke cross tables (I.6), so Q4 and Q6 are the properties it is expected to fail.
 - **B2, one lock per derivation tree**, taken by every call that walks or changes the tree.
 - **B3, hand-over-hand along the walk**, with a fixed lock order.
@@ -63,22 +71,22 @@ Each with a **reclamation point** variant: the free happens (a) at the destroy's
 
 ### 4.4 Bounds
 
-Two cores for the full property set and three cores for Q1, Q2 and Q4 (the properties a third actor can change). A table of up to 6 slots per domain, derivation depth up to 3, revoke budget *B* of 1 and 2, notify limit *N* of 1 and 2, a ring of 2 records. A **program** is a sequence of at most 3 calls from the set: derive (into own and into the other domain, the latter through an insert window), delete, revoke step, destroy step, map, unmap, set event queue, notify, consume. The programs are generated, not hand-written; the number of schedules explored is logged for each run, and the run reports a bound it never reached (spikes-8's generator check).
+Two cores for the full property set and three cores for Q1, Q2 and Q4 (the properties a third actor can change). A table of up to 6 slots per domain, the initial states of §4.2, derivation depth up to 3, revoke budget *B* of 1 and 2, notify limit *N* of 1 and 2, a ring of 2 records. A **program** is a sequence of at most 3 calls from the set: derive (into own and into the other domain, the latter through an insert window), delete, revoke step, destroy step, map, unmap, set event queue, notify, consume. The programs are generated, not hand-written; the number of schedules explored is logged for each run, and the run reports a bound it never reached (spikes-8's generator check). **Cap:** the visited set has a hard limit of 20 million states and the run aborts, printing that it did, if it reaches it (a run is never reported as complete when it was cut; a long run is capped in memory, started with a watchdog, and announced to the maintainer first). If a run is cut, the bounds are reduced in this order: *N* and *B* to one value each, then the ring to 1 record, then program length 3 to 2 for three cores; R8's table lists what was reduced.
 
 ### 4.5 Broken variants
 
-One per property, each a switch in the model that the check MUST reject with a counterexample schedule printed: the mark set outside the table serialisation (Q2); the free before the quiescent point (Q1); an unbind not serialised with a delivery (Q5); the notify gate removed, then the OR unbounded (two variants, Q3); a derive swept instead of refused with a stream of derives (Q4); a delete that re-attaches children to a deleted parent (Q6).
+One per property, each a switch in the model that the check MUST reject with a counterexample schedule printed: the mark set outside the table serialisation (Q2); the free before the quiescent point (Q1); an unbind not serialised with a delivery (Q5); the notify gate removed, then the OR unbounded (two variants, Q3); a derive swept instead of refused with a stream of derives (Q4, a cycle); a try-lock revoke that is not fair against derives (Q4, second clause); a delete that re-attaches children to a deleted parent (Q6); two locks taken in opposite orders (Q7).
 
 ## 5. Requirements
 
 - **030-R1** The spike MUST enumerate every schedule of two cores, and of three cores for Q1, Q2 and Q4, of every program in §4.4, and MUST report each property as holding or give a counterexample schedule.
-- **030-R2** The spike MUST include one broken variant per property of §4.1 that its check rejects, and a test MUST fail if a variant is accepted.
+- **030-R2** The spike MUST include one broken variant per property of §4.1 (two for Q3, and for Q4 both clauses) that its check rejects, and a test MUST fail if a variant is accepted.
 - **030-R3** The spike MUST run structures A, B1, B2 and B3 with both reclamation variants, and the note MUST state for each combination which properties hold.
 - **030-R4** The spike MUST NOT use `unsafe` or an external crate, and MUST be a host-only crate outside the workspace (spikes/README.md).
 - **030-R5** The note MUST cite every claim to a source or to a logged command's output (docs-3); each claim about weak-memory ordering that the scheduler cannot show MUST be marked *unverified here* with the rule it rests on.
 - **030-R6** The note MUST state the M3 lock structure and the reclamation point the evidence supports, and for any rejected combination the schedule that rules it out.
 - **030-R7** Each counterexample against a rule of ADR 0007 MUST be recorded as a change to that decision in the ADR of this chunk (§10), with the amended rule's text.
-- **030-R8** The note MUST list, for each of Q1 to Q6, the model's bounds (§4.4) and what the bounds do not cover, and MUST NOT claim a property for sizes beyond them.
+- **030-R8** The note MUST list, for each of Q1 to Q7, the model's bounds (§4.4) and what the bounds do not cover, and MUST NOT claim a property for sizes beyond them.
 - **030-R9** The spike's README MUST say what it shows and its Not modelled list, and the list MUST be compared with the note's "what the spike implements" list bullet by bullet (spikes-8).
 - **030-R10** `docs/research/README.md`, `spikes/README.md` and ADR 0007's follow-up list MUST link the new note, spike and ADR.
 
