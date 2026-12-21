@@ -1,77 +1,137 @@
-# <NNN>: <title>
+# 030: Do ADR 0007's destroy, revoke, derive and notify rules hold under interleavings?
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+- **Status:** Draft (2026-12-21)
+- **Kind:** research · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** ADR 0007 (chunk 014, PR #92) · **Decides:** ADR 0012 (M3 table serialisation and reclamation point), or an annotation of ADR 0007 if the evidence does not separate the options (§10)
+- **Issue:** #93, the chunk issue (the pull request closes it; #182 is blocked by it)
+- **Estimated size:** about 500 changed lines of documents (note and ADR) and about 900 lines of spike code, excluding tests (an estimate)
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+The question: do the rules [ADR 0007](../../adr/0007-exokernel-interface.md) decided by argument (decisions 4, 7, 9 and 11) hold when two or three cores run them at once? Chunk 014's review found a blocker or should-fix cluster in rounds 7 to 9, nearly all a destroy or delete leaving a reference to freed memory, and its spike modelled no concurrency (ADR 0007, Consequences). M3's first build chunk (#182) builds the capability table on a lock structure and a reclamation point that the ADR leaves open (I.6), so the check comes first. The chunk produces a host-run model that enumerates every schedule of two or three cores over a table of a few slots, a research note with the result for each property, and the M3 lock structure the evidence supports.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+**Goals.**
 
-## 3. Guide-level explanation (optional for a small chunk)
+- A list of properties (§4.1), each either shown to hold over every schedule of the model's bounds or given a counterexample schedule.
+- A broken variant per property that the check rejects, so the check is known able to fail ([spikes-8](../../lessons/spikes.md)).
+- The lock structure and the memory-reclamation point M3 should use, with the schedules that rule out the alternatives modelled (§4.3).
+- Each counterexample written back to ADR 0007 as a decision to change (§10).
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+**Non-goals** (the template asks a spike to say what it leaves out, and why).
+
+- **Weak memory.** The scheduler runs sequentially consistent interleavings of atomic steps. G.3's release, acquire and fence rules (`interfaces-1`) stay argued, not shown, and the note says so for each property that rests on them. *Why:* loom would add a dependency and a cold-cache fetch outside the sandbox, and covers C11 orderings, not the three architectures' models ([ADR 0006](../../adr/0006-test-strategy-and-unsafe-policy.md)). A later chunk may add it for the notify word alone.
+- **Multicore structure C** (a kernel per core, with messages) is not modelled: it is a different state machine (ownership and messages). The note records why it is left, and what A and B's results say about it (my call, §10).
+- TLB shootdown, devices and IOMMU, the batch and alarm structures, time grants and accounting, and the retype and create-domain operations beyond their add to a table.
+- Real addresses, page tables and the three architectures: slots and objects are small integers, so nothing here is architecture-specific.
+- A performance measure. "Bounded" means a count of steps (I.6, E.3).
+- Kernel code. The spike is never built on ([spikes/README.md](../../../spikes/README.md#rules)).
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Properties
+
+Each property is checked on every reachable state, or for progress on every schedule, of every program set in §4.4. Names are the chunk's own (this chunk's numbers, not the capability-model spike's P1 to P6).
+
+| ID | Property | ADR 0007 rule it tests |
+|---|---|---|
+| Q1 | **No dangling reference.** No live slot, mapping record, event-queue binding or alarm names an object whose memory has been freed (and so may be reused). | decisions 4, 7, 11; interfaces-2 |
+| Q2 | **No add between the mark and the sweep.** When a domain's destruction finishes, no table of any domain holds a slot, record or copy that names it, and nothing was added to its table after the mark was set. | decision 7, E.5 |
+| Q3 | **No lost, no duplicated notify record.** For each notify, its bits reach the guest (in the word, a record or an *unpublished* record); at most one notify record is unread in the ring at a time; the core's read-modify-write is bounded by *N*. | decision 9, G.3 item 3 |
+| Q4 | **Revoke progress.** A re-issued revoke of *X* finishes in at most ⌈*N*/*B*⌉ steps that delete a descendant, against any stream of derives from other cores, and the steps without progress (a try-lock failing) cannot repeat without end. | decision 7, E.4, I.6 |
+| Q5 | **Records are removed with the capability.** Delete, revoke and destroy units remove each mapping record and unbind each queue binding recorded in the deleted slot, and a delivery that races with the unbind never writes to the frame after the unbind returns. | decision 9, G.3 set event queue, interfaces-2 |
+| Q6 | **Tree consistency.** After every step the derivation tree has one parent per live slot, no cycle, and each live slot's generation matches the references to it. | decision 4, 5, C.3 |
+
+### 4.2 The model
+
+*My call (§10):* the model has a table of 4 to 6 slots in each of two domains (the *owner* and a *child*), one memory-range capability that the child's object, table and page-table pages come from, and one frame capability carrying a mapping record and an event-queue binding. State holds: slot, parent, child list, generation, the domain's *being destroyed* mark, a per-object `freed` flag set by the sweep's last unit (an access to a freed object is the violation Q1 detects), the notify word, the ring's producer and consumer indices, the core's unpublished bits and last-record position, and the core's own producer index. A *reference* is a slot (index and generation) or a record.
+
+A call is split into **atomic steps** at the points where the candidate structure's serialisation can be released: the walk to a marked slot, the mark, each add, each unit of a revoke or destroy, the free. The scheduler picks which core steps next, in every order, up to the bounds of §4.4; two cores never take a step at once. A schedule is the sequence of choices. The check is a depth-first enumeration with a visited-state set; a state is the whole model state plus each core's position in its program.
+
+### 4.3 The structures compared
+
+For each of the following the model runs every property, and the note says which fail:
+
+- **A, one lock** over all tables: each call is a single atomic step (the reference; every property is expected to hold, which checks the properties, not the structure).
+- **B1, one lock per domain table**: the lock ADR 0007 decision 7 names. A derive's ancestor walk and a revoke cross tables (I.6), so Q4 and Q6 are the properties it is expected to fail.
+- **B2, one lock per derivation tree**, taken by every call that walks or changes the tree.
+- **B3, hand-over-hand along the walk**, with a fixed lock order.
+
+Each with a **reclamation point** variant: the free happens (a) at the destroy's last unit, immediately (the broken variant of Q1), or (b) only after every core has passed a quiescent point (a per-core counter the free waits on, as I.2 and decision 11 require). The note records which pair the evidence supports for M3 and what each costs in crossings and lock acquisitions per call (counted, not timed).
+
+### 4.4 Bounds
+
+Two cores for the full property set and three cores for Q1, Q2 and Q4 (the properties a third actor can change). A table of up to 6 slots per domain, derivation depth up to 3, revoke budget *B* of 1 and 2, notify limit *N* of 1 and 2, a ring of 2 records. A **program** is a sequence of at most 3 calls from the set: derive (into own and into the other domain, the latter through an insert window), delete, revoke step, destroy step, map, unmap, set event queue, notify, consume. The programs are generated, not hand-written; the number of schedules explored is logged for each run, and the run reports a bound it never reached (spikes-8's generator check).
+
+### 4.5 Broken variants
+
+One per property, each a switch in the model that the check MUST reject with a counterexample schedule printed: the mark set outside the table serialisation (Q2); the free before the quiescent point (Q1); an unbind not serialised with a delivery (Q5); the notify gate removed, then the OR unbounded (two variants, Q3); a derive swept instead of refused with a stream of derives (Q4); a delete that re-attaches children to a deleted parent (Q6).
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **030-R1** The spike MUST enumerate every schedule of two cores, and of three cores for Q1, Q2 and Q4, of every program in §4.4, and MUST report each property as holding or give a counterexample schedule.
+- **030-R2** The spike MUST include one broken variant per property of §4.1 that its check rejects, and a test MUST fail if a variant is accepted.
+- **030-R3** The spike MUST run structures A, B1, B2 and B3 with both reclamation variants, and the note MUST state for each combination which properties hold.
+- **030-R4** The spike MUST NOT use `unsafe` or an external crate, and MUST be a host-only crate outside the workspace (spikes/README.md).
+- **030-R5** The note MUST cite every claim to a source or to a logged command's output (docs-3); each claim about weak-memory ordering that the scheduler cannot show MUST be marked *unverified here* with the rule it rests on.
+- **030-R6** The note MUST state the M3 lock structure and the reclamation point the evidence supports, and for any rejected combination the schedule that rules it out.
+- **030-R7** Each counterexample against a rule of ADR 0007 MUST be recorded as a change to that decision in the ADR of this chunk (§10), with the amended rule's text.
+- **030-R8** The note MUST list, for each of Q1 to Q6, the model's bounds (§4.4) and what the bounds do not cover, and MUST NOT claim a property for sizes beyond them.
+- **030-R9** The spike's README MUST say what it shows and its Not modelled list, and the list MUST be compared with the note's "what the spike implements" list bullet by bullet (spikes-8).
+- **030-R10** `docs/research/README.md`, `spikes/README.md` and ADR 0007's follow-up list MUST link the new note, spike and ADR.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none (R4).
+- **Privilege and trust boundaries:** the model's guests are hostile: a program is any sequence of calls in §4.4's set, so a guest that derives in a loop, destroys through a copy, or notifies in a tight loop is in the set.
+- **Architecture portability:** n/a, slots and objects are integers; the note says which rules are per-architecture (the OR on x86_64 and aarch64 without LSE, interfaces-1) and leaves them to a later check.
+- **Concurrency and memory ordering:** this chunk's subject. Sequentially consistent only; ordering rules unverified here (§2).
+- **Interfaces and ABI:** a counterexample can change ADR 0007 decisions 4, 7, 9 or 11; no layout or number is fixed here.
+- **Goals and scenarios (ADR 0003):** a fix that adds a wait to a destroy or revoke could weaken S4 ("needs no cooperation"); the note checks each fix against S1 to S4.
+- **Hardware and specification assumptions:** none beyond sequential consistency; the cited memory-model sections (`intel-sdm` Vol. 3A §11.2.2, `arm-arm` §B2.3, `riscv-isa-manual` Vol. I §3.1, as I.6 cites) are read in `reference/text/` before the note repeats them.
+- **Testing level:** host unit tests in the spike (`cargo test --lib`, spikes-7); no QEMU run.
+- **Performance:** a count of steps and lock acquisitions per call, not time.
+- **Documentation:** the note, the spike README, ADR 0012 or an annotation, the index entries of R10.
+- **Policy changes:** none.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **loom**, or loom for the notify word only: rejected for this chunk (§2). **TLA+ or another external model checker:** adds a tool the host does not have and a second language for M3 to read.
+- **Extend `spikes/capability-model/`:** rejected: it is `no_std` with QEMU runs, and a concurrent model would change its README's claims.
+- **Check only the four issue properties:** rejected; Q5 and Q6 are where chunk 014's round 7 to 9 blockers lay (interfaces-2).
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1, R3 | `cargo test --lib` in the spike: the schedule counts and each property's verdict per structure, output in `log.md` |
+| R2 | the same command: each broken variant prints `rejected` with its schedule |
+| R4 | `cargo xtask spike check`, `cargo deny`, no `unsafe` (the crate root forbids it) |
+| R5, R6, R7 | `review-sources`; `review-spec` for R7 against the ADR |
+| R8, R9 | `review-spec`: the bounds table and the two lists compared |
+| R10 | `cargo xtask check-docs` |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] the spike runs and each property has a verdict per structure, logged with its command and commit
+- [ ] each broken variant is rejected
+- [ ] the note and ADR 0012 (or the annotation) state the M3 structure and reclamation point
+- [ ] `cargo xtask ci` passes; `review-sources`, `review-spec`, `review-docs`, `review-code` and `review-security` have no open blocker
+- [ ] #182's issue text is updated to the chosen structure, if it names one
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+For the grill:
 
-## 11. Prior art and sources (optional for a small chunk)
+1. Whether to model structure C, or leave it as §2 does.
+2. Whether a counterexample against ADR 0007 is amended by ADR 0012 or by superseding ADR 0007 (its text says only a new ADR that supersedes it changes a decision).
+3. The model's size (§4.2, §4.4) and which three of Q1 to Q6 need three cores.
+4. Whether the ADR is needed when no counterexample is found and A is chosen.
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+## 11. Prior art and sources
+
+- [ADR 0007](../../adr/0007-exokernel-interface.md) decisions 4, 5, 7, 9, 11, and Consequences; the note [exokernel-interface/](../../research/exokernel-interface/README.md): C.3, E.3 to E.5, G.3 items 1 to 3, I.2, I.6, J.8.
+- Nevill, *Capability Systems in a Multikernel* §2.1, §3.1 (as the note cites it); Blackham 2012 §2.1, §3.3 to §3.4. Both are read in `reference/` or fetched from the publisher before the note cites them.
+- [`spikes/capability-model/`](../../../spikes/capability-model/README.md): the sequential model this one extends; its types are re-written, not copied between spikes.

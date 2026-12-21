@@ -1,11 +1,16 @@
-# <NNN> log: <title>
+# 030 log: Do ADR 0007's destroy, revoke, derive and notify rules hold under interleavings?
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-21)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-21T23:03Z decision tool: hand-written exhaustive scheduler, no dependencies; sequentially consistent schedules only, G.3 ordering stays argued and unverified (maintainer, brainstorm)
+- 2026-12-21T23:03Z decision location: new host-only spike spikes/interleavings/, capability-model untouched (maintainer, brainstorm)
+- 2026-12-21T23:03Z decision scope: the issue's four properties plus map/unmap and set-event-queue unbind reference cases; no TLB shootdown, devices, batch or alarm structures (maintainer, brainstorm)
+- 2026-12-21T23:03Z done lessons: docs/chunks/**, docs/research/**, docs/adr/**, spikes/** -> docs-3, interfaces-1, interfaces-2, interfaces-3, interfaces-5, specs-1, specs-2, specs-3, specs-10, specs-11, spikes-7, spikes-8
+- 2026-12-21T23:03Z decision tier: full, a research chunk is never light
 
 ## Metrics
 
