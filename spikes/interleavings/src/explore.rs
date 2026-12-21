@@ -11,7 +11,7 @@ use crate::model::{
     dom_of,
 };
 use crate::program::{Pool, Programs, for_each_set};
-use crate::steps::{Config, StepInfo, Structure, enabled, step};
+use crate::steps::{Config, Opts, StepInfo, enabled, step};
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fmt;
@@ -106,6 +106,12 @@ pub struct Bounds {
     pub not_finished: bool,
     /// The errors seen, one bit each (see [`err_bit`]).
     pub errors: u16,
+    /// Locks taken, over the explored steps.
+    pub locks: u64,
+    /// Calls (iterations of stepped calls) ended, over the explored steps.
+    pub calls: u64,
+    /// Try-lock steps that found a lock held.
+    pub retries: u64,
 }
 
 fn err_bit(e: Error) -> u16 {
@@ -143,6 +149,9 @@ impl Bounds {
 
     fn see_step(&mut self, info: &StepInfo) {
         self.not_finished |= info.not_finished;
+        self.locks += info.acquired as u64;
+        self.calls += info.call_done as u64;
+        self.retries += info.retry as u64;
         if let Some(e) = info.error {
             self.errors |= err_bit(e);
         }
@@ -156,6 +165,14 @@ impl Bounds {
         self.max_program = self.max_program.max(o.max_program);
         self.not_finished |= o.not_finished;
         self.errors |= o.errors;
+        self.locks += o.locks;
+        self.calls += o.calls;
+        self.retries += o.retries;
+    }
+
+    /// Mean locks taken per call (counted over the explored steps, not timed).
+    pub fn locks_per_call(&self) -> f64 {
+        self.locks as f64 / self.calls.max(1) as f64
     }
 
     /// The bounds the code enforces that no explored state or step reached.
@@ -324,6 +341,17 @@ impl Hash for Key {
             h.write_u32(w);
         }
         h.write(&c.pc);
+        for cs in &c.cs {
+            let kind = match cs.kind {
+                Kind::Empty => 0u8,
+                Kind::Memory => 1,
+                Kind::Frame => 2,
+                Kind::Domain(d) => 3 + d,
+            };
+            h.write(&[cs.ph, cs.units, kind]);
+            h.write(&cs.held.to_le_bytes());
+        }
+        h.write(&c.reclaim);
     }
 }
 
@@ -353,16 +381,44 @@ enum Entry {
 
 /// The explorer for one lock structure.
 pub struct Explorer {
-    structure: Structure,
+    opts: Opts,
     limits: Limits,
     started: Instant,
-    enabled: fn(Structure, &Config, &Programs, usize) -> bool,
+    enabled: fn(Opts, &Config, &Programs, usize) -> bool,
+    collect: bool,
+    /// With collecting on: the first counterexample schedule of each property of this run.
+    pub found: Found,
     memo: HashMap<Key, Entry, BuildHasherDefault<Fx>>,
     path: Vec<u8>,
     nodes: u64,
     bounds: Bounds,
     /// The distinct final configurations of the last run.
     pub finals: HashSet<Config2, BuildHasherDefault<Fx>>,
+}
+
+/// The property a violation belongs to, as an index into [`Found::q`]: Q1, Q2, Q5, Q6.
+pub fn property(v: Violation) -> usize {
+    match v {
+        Violation::Dangling => 0,
+        Violation::AddedAfterMark | Violation::StillNamed => 1,
+        Violation::OrphanRecord => 2,
+        _ => 3,
+    }
+}
+
+/// The names of [`Found::q`], in order.
+pub const PROPS: [&str; 4] = ["Q1", "Q2", "Q5", "Q6"];
+
+/// The shortest counterexample seen for each property (a violation and the core taking each
+/// step to it), when collecting.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Found {
+    /// Q1, Q2, Q5, Q6 (see [`PROPS`]).
+    pub q: [Option<(Violation, Vec<u8>)>; 4],
+    /// Q7: a deadlock after this schedule.
+    pub q7: Option<Vec<u8>>,
+    /// A cycle in the state graph (a try-lock retry loop; Q4 is judged by a later step).
+    pub cycle: Option<Vec<u8>>,
 }
 
 /// A final configuration, hashable (the key of [`Explorer::finals`]).
@@ -384,9 +440,11 @@ impl Hash for Config2 {
 
 impl Explorer {
     /// An explorer for `structure` within `limits`; the deadline counts from now.
-    pub fn new(structure: Structure, limits: Limits) -> Self {
+    pub fn new(opts: impl Into<Opts>, limits: Limits) -> Self {
         Explorer {
-            structure,
+            opts: opts.into(),
+            collect: false,
+            found: Found::default(),
             limits,
             started: Instant::now(),
             enabled,
@@ -399,8 +457,15 @@ impl Explorer {
     }
 
     /// Replace the rule that says which steps are enabled (Q7's test).
-    pub fn with_enabled(mut self, f: fn(Structure, &Config, &Programs, usize) -> bool) -> Self {
+    pub fn with_enabled(mut self, f: fn(Opts, &Config, &Programs, usize) -> bool) -> Self {
         self.enabled = f;
+        self
+    }
+
+    /// Record the first counterexample of each property and go on (pruning below it) instead of
+    /// stopping at the first one.
+    pub fn collecting(mut self) -> Self {
+        self.collect = true;
         self
     }
 
@@ -408,6 +473,7 @@ impl Explorer {
     /// On a bound, an invariant failure or a deadlock it prints the cause and returns it.
     pub fn run(&mut self, init: State, progs: &Programs) -> Result<(u64, usize), Failure> {
         self.memo.clear();
+        self.found = Found::default();
         self.finals.clear();
         self.path.clear();
         let p = progs.progs[..progs.cores]
@@ -430,7 +496,13 @@ impl Explorer {
         let key = Key(cfg);
         match self.memo.get(&key) {
             Some(Entry::Done(n)) => return Ok(*n),
-            Some(Entry::Open) => return Err(Failure::Cycle(self.path.clone())),
+            Some(Entry::Open) => {
+                if self.collect {
+                    self.found.cycle.get_or_insert_with(|| self.path.clone());
+                    return Ok(0);
+                }
+                return Err(Failure::Cycle(self.path.clone()));
+            }
             None => {}
         }
         if self.memo.len() >= self.limits.max_states {
@@ -442,17 +514,31 @@ impl Explorer {
         self.nodes += 1;
         self.memo.insert(key, Entry::Open);
         self.bounds.see_state(&cfg.state);
-        check_all(&cfg.state).map_err(|v| Failure::Violation(v, self.path.clone()))?;
+        if let Err(v) = check_all(&cfg.state) {
+            if !self.collect {
+                return Err(Failure::Violation(v, self.path.clone()));
+            }
+            let slot = &mut self.found.q[property(v)];
+            if slot.as_ref().is_none_or(|(_, s)| s.len() > self.path.len()) {
+                *slot = Some((v, self.path.clone()));
+            }
+            self.memo.insert(key, Entry::Done(0));
+            return Ok(0);
+        }
         let mut total: u64 = 0;
         let mut any = false;
         for c in 0..progs.cores {
-            if !(self.enabled)(self.structure, &cfg, progs, c) {
+            if !(self.enabled)(self.opts, &cfg, progs, c) {
+                continue;
+            }
+            let mut next = cfg;
+            let info = step(self.opts, &mut next, progs, c);
+            self.bounds.see_step(&info);
+            if next == cfg {
+                // a try-lock that found nothing to do and changed nothing
                 continue;
             }
             any = true;
-            let mut next = cfg;
-            let info = step(self.structure, &mut next, progs, c);
-            self.bounds.see_step(&info);
             self.path.push(c as u8);
             let n = self.dfs(next, progs)?;
             self.path.pop();
@@ -461,6 +547,14 @@ impl Explorer {
         if !any {
             // Q7: an unfinished state needs an enabled step
             if !cfg.all_finished(progs) {
+                if self.collect {
+                    let p = &self.path;
+                    if self.found.q7.as_ref().is_none_or(|s| s.len() > p.len()) {
+                        self.found.q7 = Some(p.clone());
+                    }
+                    self.memo.insert(key, Entry::Done(0));
+                    return Ok(0);
+                }
                 return Err(Failure::Deadlock(self.path.clone()));
             }
             self.finals.insert(Config2(cfg));
@@ -479,14 +573,14 @@ impl Explorer {
 /// Explore every program set of `cores` programs of up to `max_len` calls from `pool`, from each
 /// of `inits`. Stops at the first failure (printing it).
 pub fn explore_all(
-    structure: Structure,
+    opts: impl Into<Opts>,
     inits: &[State],
     pool: &Pool,
     max_len: usize,
     cores: usize,
     limits: Limits,
 ) -> Result<Totals, Failure> {
-    let mut ex = Explorer::new(structure, limits);
+    let mut ex = Explorer::new(opts, limits);
     let mut totals = Totals::new();
     let mut failure = None;
     for init in inits {
@@ -520,11 +614,164 @@ pub fn explore_all(
     }
 }
 
+/// A counterexample: the program set, its initial state and the core taking each step.
+#[derive(Clone, Debug)]
+pub struct Cx {
+    /// Which initial state (index into the survey's list).
+    pub init: usize,
+    /// The programs.
+    pub progs: Programs,
+    /// The violation, for Q1, Q2, Q5 and Q6.
+    pub violation: Option<Violation>,
+    /// The core taking each step.
+    pub sched: Vec<u8>,
+}
+
+impl fmt::Display for Cx {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "init {} ", self.init)?;
+        for (c, p) in self.progs.progs[..self.progs.cores].iter().enumerate() {
+            write!(f, "core{c}={:?} ", &p.items[..p.len as usize])?;
+        }
+        if let Some(v) = self.violation {
+            write!(f, "{v:?} ")?;
+        }
+        write!(f, "schedule {:?}", self.sched)
+    }
+}
+
+/// The verdicts of one structure over a set of programs.
+#[derive(Clone, Debug)]
+pub struct Verdicts {
+    /// The options surveyed.
+    pub opts: Opts,
+    /// Program sets explored.
+    pub runs: u64,
+    /// Complete schedules.
+    pub schedules: u64,
+    /// The shortest counterexample of Q1, Q2, Q5 and Q6 (see [`PROPS`]).
+    pub q: [Option<Cx>; 4],
+    /// Q7.
+    pub q7: Option<Cx>,
+    /// A cycle in the state graph.
+    pub cycle: Option<Cx>,
+    /// The run was cut (a verdict is not given).
+    pub cut: Option<Failure>,
+    /// The bounds and counts reached.
+    pub bounds: Bounds,
+}
+
+impl Verdicts {
+    /// The report: one line per property, held or the counterexample, then the lock counts.
+    pub fn report(&self) -> String {
+        let mut out = format!(
+            "{:?} {:?} {:?}: {} program sets, {} schedules; locks/call {:.2} ({} locks, {} calls, {} retries)\n",
+            self.opts.structure,
+            self.opts.mode,
+            self.opts.reclaim,
+            self.runs,
+            self.schedules,
+            self.bounds.locks_per_call(),
+            self.bounds.locks,
+            self.bounds.calls,
+            self.bounds.retries,
+        );
+        if let Some(c) = &self.cut {
+            out += &format!("  {c}: no verdict\n");
+            return out;
+        }
+        for (name, cx) in PROPS.iter().zip(&self.q) {
+            match cx {
+                None => out += &format!("  {name}: held\n"),
+                Some(c) => out += &format!("  {name}: COUNTEREXAMPLE {c}\n"),
+            }
+        }
+        match &self.q7 {
+            None => out += "  Q7: held\n",
+            Some(c) => out += &format!("  Q7: COUNTEREXAMPLE {c}\n"),
+        }
+        if let Some(c) = &self.cycle {
+            out += &format!("  cycle (try-lock retry loop; Q4, a later step): {c}\n");
+        }
+        out
+    }
+}
+
+/// Explore every program set as [`explore_all`] does, but collect the shortest counterexample of
+/// each property instead of stopping at the first.
+pub fn survey(
+    opts: impl Into<Opts>,
+    inits: &[State],
+    pool: &Pool,
+    max_len: usize,
+    cores: usize,
+    limits: Limits,
+) -> Verdicts {
+    let opts = opts.into();
+    let mut ex = Explorer::new(opts, limits).collecting();
+    let mut v = Verdicts {
+        opts,
+        runs: 0,
+        schedules: 0,
+        q: [None, None, None, None],
+        q7: None,
+        cycle: None,
+        cut: None,
+        bounds: Bounds::default(),
+    };
+    fn keep(slot: &mut Option<Cx>, cx: Cx) {
+        if slot.as_ref().is_none_or(|o| o.sched.len() > cx.sched.len()) {
+            *slot = Some(cx);
+        }
+    }
+    'outer: for (k, init) in inits.iter().enumerate() {
+        let ok = for_each_set(
+            pool,
+            max_len,
+            cores,
+            &mut |progs| match ex.run(*init, progs) {
+                Ok((n, _)) => {
+                    v.runs += 1;
+                    v.schedules = v.schedules.saturating_add(n);
+                    let mk = |violation, sched: &Vec<u8>| Cx {
+                        init: k,
+                        progs: *progs,
+                        violation,
+                        sched: sched.clone(),
+                    };
+                    for (slot, f) in v.q.iter_mut().zip(&ex.found.q) {
+                        if let Some((viol, s)) = f {
+                            keep(slot, mk(Some(*viol), s));
+                        }
+                    }
+                    if let Some(s) = &ex.found.q7 {
+                        keep(&mut v.q7, mk(None, s));
+                    }
+                    if let Some(s) = &ex.found.cycle {
+                        keep(&mut v.cycle, mk(None, s));
+                    }
+                    true
+                }
+                Err(f) => {
+                    v.cut = Some(f);
+                    false
+                }
+            },
+        );
+        if !ok {
+            break 'outer;
+        }
+    }
+    v.bounds = ex.bounds();
+    v
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::model::{R_ALL, R_MAP, R_READ};
     use crate::program::{Call, Program};
+    use crate::steps::{LockMode, Reclaim, Structure};
 
     fn limits() -> Limits {
         Limits::new(Duration::from_secs(60))
@@ -655,6 +902,54 @@ mod tests {
         assert!(t.bounds.not_finished, "a revoke ran out of budget");
         assert_eq!(t.bounds.max_depth, MAX_DEPTH);
         assert!(t.bounds.never_reached().contains(&"a program of 3 items"));
+    }
+
+    /// The small program set of the report: six calls, programs of up to two, two cores, from
+    /// the mixed and the chain initial state. (The full pool and length 3 are the full run's.)
+    fn small_pool() -> Pool {
+        Pool::new(&[
+            derive(6, 5, R_ALL),
+            derive(3, 7, R_ALL),
+            Call::Delete(3),
+            Call::Revoke { x: 2, budget: 1 },
+            Call::Destroy { d: 1, via: NIL },
+            Call::Map(6),
+        ])
+    }
+
+    fn all_opts() -> Vec<Opts> {
+        let mut v = Vec::new();
+        for st in [Structure::A, Structure::B1, Structure::B2, Structure::B3] {
+            for mode in [LockMode::Blocking, LockMode::Try] {
+                if st == Structure::A && mode == LockMode::Try {
+                    continue;
+                }
+                for r in [Reclaim::Immediate, Reclaim::Quiescent] {
+                    v.push(Opts::new(st, r).with_mode(mode));
+                }
+            }
+        }
+        v
+    }
+
+    #[test]
+    fn the_small_report_lists_each_property_per_structure_and_reclamation() {
+        let inits = [State::mixed(), State::chain()];
+        let pool = small_pool();
+        for o in all_opts() {
+            let v = survey(o, &inits, &pool, 2, 2, limits());
+            println!("{}", v.report());
+            assert!(v.cut.is_none(), "{o:?}");
+            assert_eq!(v.runs, 2 * 42 * 42);
+            assert!(v.q7.is_none(), "no deadlock in this set: {o:?}");
+            let expect_q6 = o.structure == Structure::B1;
+            assert_eq!(v.q[3].is_some(), expect_q6, "{o:?}");
+            assert!(v.q[..3].iter().all(Option::is_none), "{o:?}");
+            if o.mode == LockMode::Blocking {
+                assert!(v.cycle.is_none(), "{o:?}");
+            }
+            assert!(v.bounds.locks_per_call() >= 1.0);
+        }
     }
 
     #[test]

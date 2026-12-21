@@ -12,6 +12,7 @@ extern crate std;
 #[cfg(test)]
 pub mod explore;
 pub mod invariants;
+pub mod locks;
 pub mod model;
 pub mod program;
 pub mod steps;

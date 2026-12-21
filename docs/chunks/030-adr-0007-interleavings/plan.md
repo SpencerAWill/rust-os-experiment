@@ -40,7 +40,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 4: structures B1, B2, B3 and the reclamation variants (R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `src/steps.rs`, `src/locks.rs`
 - **Test first:** for each of B1, B2, B3, a hand-written two-core schedule from the note's I.6 table that the structure must reject (B1: a derive's ancestor walk crossing tables while a revoke marks) fails to be rejected against a structure that takes no lock, before the lock is written.
 - **Change:** `Structure::{A, B1, B2, B3}` and `Reclaim::{Immediate, Quiescent}`; blocking and try-lock modes; per-core quiescent counters (§4.2: any step outside a call, and a finished core counts); a count of lock acquisitions per call, reported with the verdicts.
