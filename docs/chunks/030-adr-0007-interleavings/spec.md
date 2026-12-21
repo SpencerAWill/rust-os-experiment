@@ -1,6 +1,6 @@
 # 030: Do ADR 0007's destroy, revoke, derive and notify rules hold under interleavings?
 
-- **Status:** Accepted (2026-12-21)
+- **Status:** Accepted (2026-12-21). Amended (2026-12-21): R4, §6, §8 (approved by the maintainer)
 - **Kind:** research · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** ADR 0007 (chunk 014, PR #92) · **Decides:** ADR 0012 (M3 table serialisation and reclamation point)
 - **Issue:** #93, the chunk issue (the pull request closes it; #182 is blocked by it)
 - **Estimated size:** about 500 changed lines of documents (note and ADR) and about 900 lines of spike code, excluding tests (an estimate)
@@ -86,7 +86,7 @@ One per property, each a switch in the model that the check MUST reject with a c
 - **030-R1** The spike MUST enumerate every schedule of two cores, and of three cores for Q1, Q2 and Q4, of every program in §4.4, and MUST report each property as holding or give a counterexample schedule.
 - **030-R2** The spike MUST include one broken variant per property of §4.1 (two for Q3, and for Q4 both clauses) that its check rejects, and a test MUST fail if a variant is accepted.
 - **030-R3** The spike MUST run structures A, B1, B2 and B3 with both reclamation variants, and the note MUST state for each combination which properties hold.
-- **030-R4** The spike MUST NOT use `unsafe` or an external crate, and MUST be a host-only crate outside the workspace (spikes/README.md).
+- **030-R4** The spike's model library MUST be `#![forbid(unsafe_code)]`, use no external crate and be tested on the host. `cargo xtask spike check` needs a declared run and one bare-metal `no_main` binary, so the spike also has a stub binary and one run, copied in shape from [`spikes/crate-layout/`](../../../spikes/crate-layout/README.md), built and never booted; the stub's entry symbol is the spike's only `unsafe`, in one `allow(unsafe_code)` module. The spike is outside the workspace (spikes/README.md).
 - **030-R5** The note MUST cite every claim to a source or to a logged command's output (docs-3); each claim about weak-memory ordering that the scheduler cannot show MUST be marked *unverified here* with the rule it rests on.
 - **030-R6** The note MUST state the M3 lock structure and the reclamation point the evidence supports, by §4.6's rule, and for any rejected combination the schedule that rules it out.
 - **030-R7** ADR 0012 MUST be written whether or not a property fails. For each counterexample against a rule of ADR 0007 it MUST restate only that rule's amended text and say it replaces that item; ADR 0007 gets an annotation pointing to it, as its two existing annotations do.
@@ -96,7 +96,7 @@ One per property, each a switch in the model that the check MUST reject with a c
 
 ## 6. Cross-cutting concerns
 
-- **`unsafe`:** none (R4).
+- **`unsafe`:** none in the model library; the stub binary's `#[unsafe(no_mangle)]` entry only (R4).
 - **Privilege and trust boundaries:** the model's guests are hostile: a program is any sequence of calls in §4.4's set, so a guest that derives in a loop, destroys through a copy, or notifies in a tight loop is in the set.
 - **Architecture portability:** n/a, slots and objects are integers; the note says which rules are per-architecture (the OR on x86_64 and aarch64 without LSE, interfaces-1) and leaves them to a later check.
 - **Concurrency and memory ordering:** this chunk's subject. Sequentially consistent only; ordering rules unverified here (§2).
@@ -120,7 +120,7 @@ One per property, each a switch in the model that the check MUST reject with a c
 |---|---|
 | R1, R3 | `cargo test --lib` in the spike: the schedule counts and each property's verdict per structure, output in `log.md` |
 | R2 | the same command: each broken variant prints `rejected` with its schedule |
-| R4 | `cargo xtask spike check`, `cargo deny`, no `unsafe` (the crate root forbids it) |
+| R4 | `cargo xtask spike check` (builds the stub, runs `cargo deny`); the library's `forbid(unsafe_code)`; a grep for `unsafe` in the spike's `src/` that finds it only in the stub (the paths named in the plan) |
 | R5, R6, R7 | `review-sources`; `review-spec` for R7 against the ADR |
 | R8, R9 | `review-spec`: the bounds table and the two lists compared |
 | R10 | `cargo xtask check-docs` |

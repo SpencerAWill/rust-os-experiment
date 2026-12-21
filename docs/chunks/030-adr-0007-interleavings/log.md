@@ -15,6 +15,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-21T23:08Z decision grill, maintainer: ADR 0012 is written always and amends only the named ADR 0007 items; choice rule is simplest that passes in the order A, B2, B1, B3, with contention counted in lock acquisitions per call
 - 2026-12-21T23:08Z decision grill: ADR 0012 replacing single ADR 0007 items has precedent in ADR 0008 (amends 0003's riscv64 row only); structure C stays out; no question left open
 - 2026-12-21T23:10Z decision spec approved by the maintainer; Accepted (2026-12-21)
+- 2026-12-21T23:11Z decision spec amended (maintainer approved): spike check needs a declared run and a bare-metal bin, so R4 now has a forbid(unsafe_code) library plus a crate-layout-style stub binary with the one unsafe entry attribute; found while planning
 
 ## Metrics
 
