@@ -40,7 +40,6 @@
 //! the result does not depend on the caller's current directory.
 
 use std::fs;
-use std::path::Path;
 
 use serde_json::Value;
 
@@ -509,9 +508,7 @@ fn check_text(text: &str) -> Vec<String> {
 }
 
 pub(crate) fn run() -> Result<(), String> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .ok_or("cannot find the repository root")?;
+    let root = crate::metrics::repository_root()?;
     let text = fs::read_to_string(root.join(SETTINGS_PATH))
         .map_err(|e| format!("{SETTINGS_PATH}: {e}"))?;
     let findings = check_text(&text);

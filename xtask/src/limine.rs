@@ -183,7 +183,7 @@ fn fetch_at(
 
 /// Runs `cargo xtask fetch-limine`.
 pub(crate) fn run() -> Result<(), String> {
-    let root = crate::doctor::repository_root(&crate::doctor::SystemRunner)?;
+    let root = crate::metrics::repository_root()?;
     let dir = fetch_at(&root, LIMINE_URL, LIMINE_SHA256, &curl_download)?;
     println!("ok {}", dir.join(MEMBER).display());
     Ok(())

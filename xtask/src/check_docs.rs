@@ -164,26 +164,6 @@ fn tracked_files(root: &Path) -> Result<BTreeSet<String>, String> {
     ))
 }
 
-/// The repository root, from `git rev-parse --show-toplevel`, so the check gives the same
-/// answer from any subdirectory.
-pub(crate) fn repository_root() -> Result<std::path::PathBuf, String> {
-    let output = Command::new("git")
-        .args(["rev-parse", "--show-toplevel"])
-        .output()
-        .map_err(|e| format!("cannot run git: {e}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "`git rev-parse --show-toplevel` failed: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let line = stdout.strip_suffix('\n').unwrap_or(&stdout);
-    Ok(std::path::PathBuf::from(
-        line.strip_suffix('\r').unwrap_or(line),
-    ))
-}
-
 /// The paths of the NUL-separated `listing` that are regular files under `root`. A symlink is
 /// dropped (not followed), and so is a path that is not on disk.
 pub(crate) fn existing_files(root: &Path, listing: &str) -> BTreeSet<String> {
@@ -196,7 +176,7 @@ pub(crate) fn existing_files(root: &Path, listing: &str) -> BTreeSet<String> {
 
 /// `cargo xtask check-docs`: prints each problem and a count line, and fails if there is any.
 pub(crate) fn run() -> Result<(), String> {
-    let root = repository_root()?;
+    let root = crate::metrics::repository_root()?;
     let files = tracked_files(&root)?;
     let problems = check(&files, &|path| {
         fs::read_to_string(root.join(path)).map_err(|e| e.to_string())

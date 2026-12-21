@@ -12,7 +12,6 @@ use crate::check_docs::trials::{check_trial, is_kebab, recorded};
 use crate::chunk_status::{escape, git, is_chunk_number, issue_and_tier, status_line};
 use crate::log::{
     edit_locked, find_chunk_folder, format_stamp, read_locked, reject_symlink, replace_status_line,
-    repo_top,
 };
 
 /// `close-out <NNN> --pr <n>`.
@@ -364,7 +363,7 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
 
 /// Runs `close-out`.
 pub(crate) fn run(args: &Args) -> Result<(), String> {
-    let root = repo_top()?;
+    let root = crate::metrics::repository_root()?;
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|e| format!("the clock is before 1970: {e}"))?

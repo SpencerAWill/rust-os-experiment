@@ -7,9 +7,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use crate::log::{
-    REVIEW_AGENTS, find_chunk_folder, is_counts, read_locked, reject_symlink, repo_top, show,
-};
+use crate::log::{REVIEW_AGENTS, find_chunk_folder, is_counts, read_locked, reject_symlink, show};
 use crate::metrics::git_command;
 
 /// `chunk status [--chunk <NNN>]`.
@@ -517,7 +515,7 @@ fn gather(root: &Path, chunk: Option<&str>) -> Result<Vec<String>, String> {
 
 /// Runs `chunk status`.
 pub(crate) fn run(args: &Args) -> Result<(), String> {
-    let root = repo_top()?;
+    let root = crate::metrics::repository_root()?;
     for line in gather(&root, args.chunk.as_deref())? {
         println!("{line}");
     }

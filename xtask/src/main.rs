@@ -460,7 +460,7 @@ fn execute(command: &Command) -> Result<(), String> {
         ),
         Command::Deny => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
-            for args in deny_invocations(&check_docs::repository_root()?) {
+            for args in deny_invocations(&metrics::repository_root()?) {
                 run("cargo", &as_strs(&args), &[])?;
             }
             Ok(())
@@ -574,7 +574,7 @@ mod tests {
 
     #[test]
     fn repository_root_is_the_repository_root() {
-        assert_eq!(check_docs::repository_root().unwrap(), repo_root().unwrap());
+        assert_eq!(metrics::repository_root().unwrap(), repo_root().unwrap());
     }
 
     #[test]

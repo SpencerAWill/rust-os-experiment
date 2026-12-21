@@ -12,7 +12,8 @@ use std::path::Path;
 use crate::chunk_status::{
     git, header_line, is_chunk_number, issue_and_tier, read_optional, review_lines,
 };
-use crate::log::{find_chunk_folder, reject_symlink, repo_top};
+use crate::log::{find_chunk_folder, reject_symlink};
+use crate::metrics::repository_root;
 
 /// `pr-body <NNN>`.
 #[derive(Debug, PartialEq, Eq)]
@@ -176,7 +177,7 @@ fn render(root: &Path, chunk: &str) -> Result<Vec<String>, String> {
 
 /// Runs `pr-body`.
 pub(crate) fn run(args: &Args) -> Result<(), String> {
-    let root = repo_top()?;
+    let root = repository_root()?;
     for line in render(&root, &args.chunk)? {
         println!("{line}");
     }

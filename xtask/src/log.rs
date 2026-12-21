@@ -656,22 +656,6 @@ fn attach_and_append(
     append_to_file(&log, tag, &text, secs)
 }
 
-/// The repository root, from the current directory.
-pub(crate) fn repo_top() -> Result<PathBuf, String> {
-    let out = git_command(
-        Path::new("."),
-        &["rev-parse".into(), "--show-toplevel".into()],
-    )
-    .output()
-    .map_err(|e| format!("cannot run git: {e}"))?;
-    if !out.status.success() {
-        return Err("not inside a git repository".to_string());
-    }
-    Ok(PathBuf::from(
-        String::from_utf8_lossy(&out.stdout).trim_end_matches('\n'),
-    ))
-}
-
 /// Runs `log`.
 pub(crate) fn run(args: &Args) -> Result<(), String> {
     match args {
@@ -695,7 +679,7 @@ fn run_review(args: &Review) -> Result<(), String> {
 
 fn run_append(args: &Append) -> Result<(), String> {
     validate_entry(&args.tag, &args.text)?;
-    let top = repo_top()?;
+    let top = crate::metrics::repository_root()?;
     let folder = find_chunk_folder(&top, args.chunk.as_deref())?;
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -719,7 +703,7 @@ fn run_edit(
     chunk: Option<&str>,
     edit: impl FnOnce(&str) -> Result<String, String>,
 ) -> Result<(), String> {
-    let top = repo_top()?;
+    let top = crate::metrics::repository_root()?;
     let log = find_chunk_folder(&top, chunk)?.join("log.md");
     edit_locked(&log, edit)?;
     println!(
@@ -760,7 +744,7 @@ fn read_log(folder: &Path) -> Result<String, String> {
 }
 
 fn run_show(args: &Show) -> Result<(), String> {
-    let top = repo_top()?;
+    let top = crate::metrics::repository_root()?;
     let text = read_log(&find_chunk_folder(&top, args.chunk.as_deref())?)?;
     for line in show(&text, &args.tags, args.tail, args.full) {
         println!("{line}");

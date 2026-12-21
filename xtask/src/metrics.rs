@@ -557,7 +557,8 @@ pub(crate) fn repository_root() -> Result<PathBuf, String> {
     let out = cmd.output().map_err(|e| format!("cannot run git: {e}"))?;
     if !out.status.success() {
         return Err(format!(
-            "`git rev-parse --show-toplevel` failed: {}",
+            "`git {}` failed: {}",
+            repository_root_args().join(" "),
             String::from_utf8_lossy(&out.stderr).trim()
         ));
     }
@@ -1263,6 +1264,49 @@ mod tests {
         assert_eq!(merge_time(&main, 40), Some(20));
         assert_eq!(merge_time(&main, 7), Some(40));
         assert_eq!(merge_time(&main, 1), None);
+    }
+
+    /// Lesson xtask-11: every command gets the root from `repository_root`, which clears
+    /// git's local environment. Nothing else may ask git for the top level.
+    #[test]
+    fn only_metrics_asks_git_for_the_repository_root() {
+        // Built in two parts so this file's test does not match itself.
+        let needle = concat!("show-", "toplevel");
+        let mut files = Vec::new();
+        let mut dirs = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(&dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    files.push(path);
+                }
+            }
+        }
+        assert!(files.len() > 10, "found only {} source files", files.len());
+        let mut offenders = Vec::new();
+        for path in &files {
+            let text = std::fs::read_to_string(path).unwrap();
+            let count = text.matches(needle).count();
+            let allowed = usize::from(path.file_name().is_some_and(|n| n == "metrics.rs"));
+            if count > allowed {
+                offenders.push(format!("{} ({count})", path.display()));
+            }
+        }
+        assert!(
+            offenders.is_empty(),
+            "ask git for the root only in metrics::repository_root_args: {offenders:?}"
+        );
+        let own =
+            std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/metrics.rs"))
+                .unwrap();
+        let args_fn = own.split("fn repository_root_args").nth(1).unwrap();
+        let body = args_fn.split("\n}\n").next().unwrap();
+        assert!(
+            body.contains(needle),
+            "the one use is not in repository_root_args"
+        );
     }
 
     #[test]

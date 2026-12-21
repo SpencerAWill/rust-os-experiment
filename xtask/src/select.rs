@@ -6,7 +6,7 @@
 //! [`run`] finds the root and reads the tree, as `check-docs` does.
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use crate::check_docs::trials::{
@@ -180,14 +180,6 @@ fn git_stdout(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     }
 }
 
-/// The repository root, from `git rev-parse --show-toplevel` (xtask-1).
-fn root() -> Result<PathBuf, String> {
-    let out = git_stdout(Path::new("."), &["rev-parse", "--show-toplevel"])?;
-    let text = String::from_utf8_lossy(&out);
-    let line = text.strip_suffix('\n').unwrap_or(&text);
-    Ok(PathBuf::from(line.strip_suffix('\r').unwrap_or(line)))
-}
-
 /// The tracked and untracked-but-not-ignored regular files under `root`.
 fn tracked(root: &Path) -> Result<BTreeSet<String>, String> {
     let out = git_stdout(
@@ -213,7 +205,7 @@ pub(crate) fn run(paths: &[String]) -> Result<(), String> {
     for arg in &args {
         check_argument(arg)?;
     }
-    let root = root()?;
+    let root = crate::metrics::repository_root()?;
     let files = tracked(&root)?;
     let text = lessons(
         &files,
@@ -328,7 +320,7 @@ pub(crate) fn run_trials(paths: &[String]) -> Result<(), String> {
     for arg in &args {
         check_argument(arg)?;
     }
-    println!("{}", trials_in(&root()?, &args)?);
+    println!("{}", trials_in(&crate::metrics::repository_root()?, &args)?);
     Ok(())
 }
 
@@ -353,6 +345,7 @@ fn trials_in(root: &Path, args: &[&str]) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::path::PathBuf;
 
     use super::*;
 
