@@ -1,0 +1,22 @@
+[package]
+name = "interleavings"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Spike: host model of the capability table and domain object under concurrent cores, exploring interleavings"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+missing_safety_doc = "deny"
+
+# It only satisfies `cargo xtask spike check`; nothing is booted.
+[[package.metadata.spike.run]]
+name = "aarch64-declared"
+arch = "aarch64"
+qemu = ["-M", "virt", "-cpu", "max", "-accel", "tcg"]
+marker = "SPIKE DONE"
+deadline_secs = 10

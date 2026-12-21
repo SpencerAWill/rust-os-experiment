@@ -13,7 +13,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 1: scaffold the spike (R4, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `spikes/interleavings/{Cargo.toml,Cargo.lock,rust-toolchain.toml,README.md,src/lib.rs,src/main.rs}`, `spikes/README.md` (one Contents line)
 - **Test first:** `cargo xtask check-docs` fails while `spikes/README.md` lists the spike and its directory has no README; `cargo xtask spike check` fails before `Cargo.toml` has a run.
 - **Change:** a package `interleavings` (edition 2024, `license = "MIT OR Apache-2.0"`, `publish = false`, no dependencies, the lint table of the capability-model spike) with one declared run (`aarch64-declared`, as crate-layout's, never booted); `src/lib.rs` is `#![no_std]`, `#![forbid(unsafe_code)]`, with `#[cfg(test)] extern crate std;`; `src/main.rs` is crate-layout's stub (`no_std`, `no_main`, one `allow(unsafe_code)` module with the `#[unsafe(no_mangle)]` entry and the panic handler). The README has the template's sections as headers with the question and how to run (`cargo test --lib --release`, spikes-7).
