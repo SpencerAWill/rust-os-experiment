@@ -36,8 +36,9 @@
 //! 7. The file is valid JSON and each field above has the right type.
 //!
 //! It reads only `.claude/settings.json` (the shared file, not `settings.local.json`), writes
-//! nothing and runs no program. The repository root is the parent of this crate's directory, so
-//! the result does not depend on the caller's current directory.
+//! nothing. The repository root comes from `metrics::repository_root` (`git rev-parse` with
+//! git's local variables cleared), so the result does not depend on the caller's current
+//! directory.
 
 use std::fs;
 

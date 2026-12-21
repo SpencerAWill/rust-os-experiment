@@ -138,18 +138,22 @@ pub(crate) fn is_markdown(path: &str) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("md"))
 }
 
+/// `git ls-files` in `root` with git's repository variables cleared (xtask-11).
+fn tracked_files_command(root: &Path) -> Command {
+    let args = [
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+    ];
+    crate::metrics::git_command(root, &args.map(String::from))
+}
+
 /// The tracked files: `git ls-files --cached --others --exclude-standard`, without paths that
 /// are not on disk (`--cached` still lists a deleted file).
 fn tracked_files(root: &Path) -> Result<BTreeSet<String>, String> {
-    let output = Command::new("git")
-        .current_dir(root)
-        .args([
-            "ls-files",
-            "-z",
-            "--cached",
-            "--others",
-            "--exclude-standard",
-        ])
+    let output = tracked_files_command(root)
         .output()
         .map_err(|e| format!("cannot run git: {e}"))?;
     if !output.status.success() {
@@ -209,6 +213,20 @@ fn fixture(entries: &[(&str, &str)]) -> (BTreeSet<String>, BTreeMap<String, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tracked_files_runs_git_without_the_callers_repository_variables() {
+        // xtask-11. Mutation: building the command with `Command::new("git")` directly.
+        let cmd = tracked_files_command(Path::new("."));
+        let removed: Vec<_> = cmd
+            .get_envs()
+            .filter(|(_, v)| v.is_none())
+            .map(|(k, _)| k.to_string_lossy().into_owned())
+            .collect();
+        for var in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
+            assert!(removed.iter().any(|k| k == var), "{var} not removed");
+        }
+    }
 
     fn run(entries: &[(&str, &str)]) -> Vec<String> {
         let (files, texts) = fixture(entries);

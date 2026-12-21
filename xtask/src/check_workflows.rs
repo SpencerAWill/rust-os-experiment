@@ -329,6 +329,12 @@ fn run_in(root: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn run_finds_the_workflows_from_the_test_directory() {
+        // xtask-1. nextest runs from `xtask/`. Mutation: `run_in(Path::new("."))`.
+        run().expect("the repository's workflows pass from any directory");
+    }
+
     const SHA: &str = "11d5960a326750d5838078e36cf38b85af677262";
 
     /// A workflow that follows every rule.
