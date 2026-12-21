@@ -12,6 +12,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-21T23:03Z done lessons: docs/chunks/**, docs/research/**, docs/adr/**, spikes/** -> docs-3, interfaces-1, interfaces-2, interfaces-3, interfaces-5, specs-1, specs-2, specs-3, specs-10, specs-11, spikes-7, spikes-8
 - 2026-12-21T23:03Z decision tier: full, a research chunk is never light
 - 2026-12-21T23:06Z decision grill, main session's calls from the cold read: stepped ops are re-issue loops; guest actor steps added; blocking and try locks both modelled with Q7 deadlock freedom; progress by cycle search under weak fairness, derive stream K=ceil(D/B)+2; fixed initial states; 20M-state cap with ordered bound cuts; quiescent = any step outside a call or a finished core; alarms dropped from the model; D names the descendant count
+- 2026-12-21T23:08Z decision grill, maintainer: ADR 0012 is written always and amends only the named ADR 0007 items; choice rule is simplest that passes in the order A, B2, B1, B3, with contention counted in lock acquisitions per call
 
 ## Metrics
 

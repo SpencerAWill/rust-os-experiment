@@ -1,7 +1,7 @@
 # 030: Do ADR 0007's destroy, revoke, derive and notify rules hold under interleavings?
 
 - **Status:** Draft (2026-12-21)
-- **Kind:** research · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** ADR 0007 (chunk 014, PR #92) · **Decides:** ADR 0012 (M3 table serialisation and reclamation point), or an annotation of ADR 0007 if the evidence does not separate the options (§10)
+- **Kind:** research · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** ADR 0007 (chunk 014, PR #92) · **Decides:** ADR 0012 (M3 table serialisation and reclamation point)
 - **Issue:** #93, the chunk issue (the pull request closes it; #182 is blocked by it)
 - **Estimated size:** about 500 changed lines of documents (note and ADR) and about 900 lines of spike code, excluding tests (an estimate)
 
@@ -18,7 +18,7 @@ The question: do the rules [ADR 0007](../../adr/0007-exokernel-interface.md) dec
 - A list of properties (§4.1), each either shown to hold over every schedule of the model's bounds or given a counterexample schedule.
 - A broken variant per property that the check rejects, so the check is known able to fail ([spikes-8](../../lessons/spikes.md)).
 - The lock structure and the memory-reclamation point M3 should use, with the schedules that rule out the alternatives modelled (§4.3).
-- Each counterexample written back to ADR 0007 as a decision to change (§10).
+- Each counterexample written back as a change to the named ADR 0007 rule, in ADR 0012 (§4.6).
 
 **Non-goals** (the template asks a spike to say what it leaves out, and why).
 
@@ -77,6 +77,10 @@ Two cores for the full property set and three cores for Q1, Q2 and Q4 (the prope
 
 One per property, each a switch in the model that the check MUST reject with a counterexample schedule printed: the mark set outside the table serialisation (Q2); the free before the quiescent point (Q1); an unbind not serialised with a delivery (Q5); the notify gate removed, then the OR unbounded (two variants, Q3); a derive swept instead of refused with a stream of derives (Q4, a cycle); a try-lock revoke that is not fair against derives (Q4, second clause); a delete that re-attaches children to a deleted parent (Q6); two locks taken in opposite orders (Q7).
 
+### 4.6 The choice rule and the ADR
+
+*Decided by the maintainer (grill).* If more than one structure passes every property with its reclamation variant (b), the structure for M3 is the first that passes in the order A, B2, B1, B3 (the least code first); the note states what the choice costs in cross-core contention, counted as lock acquisitions per call, not measured. The reclamation point is (b), or the first alternative the note shows safe if (b) fails. ADR 0012 records the structure, the reclamation point and the amended rules, and is accepted with this spec. It does not supersede ADR 0007 as a whole: it replaces only the named items, and says so. *Open (§10):* whether this partial replacement is allowed by ADR 0007's own text ("only a new ADR that supersedes this one changes a decision").
+
 ## 5. Requirements
 
 - **030-R1** The spike MUST enumerate every schedule of two cores, and of three cores for Q1, Q2 and Q4, of every program in §4.4, and MUST report each property as holding or give a counterexample schedule.
@@ -84,8 +88,8 @@ One per property, each a switch in the model that the check MUST reject with a c
 - **030-R3** The spike MUST run structures A, B1, B2 and B3 with both reclamation variants, and the note MUST state for each combination which properties hold.
 - **030-R4** The spike MUST NOT use `unsafe` or an external crate, and MUST be a host-only crate outside the workspace (spikes/README.md).
 - **030-R5** The note MUST cite every claim to a source or to a logged command's output (docs-3); each claim about weak-memory ordering that the scheduler cannot show MUST be marked *unverified here* with the rule it rests on.
-- **030-R6** The note MUST state the M3 lock structure and the reclamation point the evidence supports, and for any rejected combination the schedule that rules it out.
-- **030-R7** Each counterexample against a rule of ADR 0007 MUST be recorded as a change to that decision in the ADR of this chunk (§10), with the amended rule's text.
+- **030-R6** The note MUST state the M3 lock structure and the reclamation point the evidence supports, by §4.6's rule, and for any rejected combination the schedule that rules it out.
+- **030-R7** ADR 0012 MUST be written whether or not a property fails. For each counterexample against a rule of ADR 0007 it MUST restate only that rule's amended text and say it replaces that item; ADR 0007 gets an annotation pointing to it, as its two existing annotations do.
 - **030-R8** The note MUST list, for each of Q1 to Q7, the model's bounds (§4.4) and what the bounds do not cover, and MUST NOT claim a property for sizes beyond them.
 - **030-R9** The spike's README MUST say what it shows and its Not modelled list, and the list MUST be compared with the note's "what the spike implements" list bullet by bullet (spikes-8).
 - **030-R10** `docs/research/README.md`, `spikes/README.md` and ADR 0007's follow-up list MUST link the new note, spike and ADR.
@@ -133,10 +137,9 @@ One per property, each a switch in the model that the check MUST reject with a c
 
 For the grill:
 
-1. Whether to model structure C, or leave it as §2 does.
-2. Whether a counterexample against ADR 0007 is amended by ADR 0012 or by superseding ADR 0007 (its text says only a new ADR that supersedes it changes a decision).
-3. The model's size (§4.2, §4.4) and which three of Q1 to Q6 need three cores.
-4. Whether the ADR is needed when no counterexample is found and A is chosen.
+1. Whether to model structure C, or leave it as §2 does (my call: leave it).
+2. Whether ADR 0012 may replace single items of ADR 0007 (§4.6), or must supersede it as a whole.
+3. The model's size (§4.2, §4.4) and which three of Q1 to Q7 need three cores.
 
 ## 11. Prior art and sources
 
