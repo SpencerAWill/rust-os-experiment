@@ -79,7 +79,7 @@ One per property, each a switch in the model that the check MUST reject with a c
 
 ### 4.6 The choice rule and the ADR
 
-*Decided by the maintainer (grill).* If more than one structure passes every property with its reclamation variant (b), the structure for M3 is the first that passes in the order A, B2, B1, B3 (the least code first); the note states what the choice costs in cross-core contention, counted as lock acquisitions per call, not measured. The reclamation point is (b), or the first alternative the note shows safe if (b) fails. ADR 0012 records the structure, the reclamation point and the amended rules, and is accepted with this spec. It does not supersede ADR 0007 as a whole: it replaces only the named items, and says so. *Open (§10):* whether this partial replacement is allowed by ADR 0007's own text ("only a new ADR that supersedes this one changes a decision").
+*Decided by the maintainer (grill).* If more than one structure passes every property with its reclamation variant (b), the structure for M3 is the first that passes in the order A, B2, B1, B3 (the least code first); the note states what the choice costs in cross-core contention, counted as lock acquisitions per call, not measured. The reclamation point is (b), or the first alternative the note shows safe if (b) fails. ADR 0012 records the structure, the reclamation point and the amended rules, and is accepted with this spec. It does not supersede ADR 0007 as a whole: it replaces only the named items, and says so. A partial replacement has precedent: [ADR 0008](../../adr/0008-riscv64-atomics.md) amends ADR 0003's riscv64 row only, and the ADR index lists it as such. ADR 0007's sentence "only a new ADR that supersedes this one changes a decision" is read as: the new ADR names the items it supersedes *(main session's call)*.
 
 ## 5. Requirements
 
@@ -135,11 +135,7 @@ One per property, each a switch in the model that the check MUST reject with a c
 
 ## 10. Open questions
 
-For the grill:
-
-1. Whether to model structure C, or leave it as §2 does (my call: leave it).
-2. Whether ADR 0012 may replace single items of ADR 0007 (§4.6), or must supersede it as a whole.
-3. The model's size (§4.2, §4.4) and which three of Q1 to Q7 need three cores.
+None. Settled in the grill: structure C is left out (§2, main session's call); partial replacement of ADR 0007's items (§4.6); the model's size (§4.2, §4.4), with Q1, Q2 and Q4 on three cores.
 
 ## 11. Prior art and sources
 
