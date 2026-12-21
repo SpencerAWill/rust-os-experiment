@@ -1,6 +1,6 @@
 # 030: Do ADR 0007's destroy, revoke, derive and notify rules hold under interleavings?
 
-- **Status:** Draft (2026-12-21)
+- **Status:** Accepted (2026-12-21)
 - **Kind:** research · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** ADR 0007 (chunk 014, PR #92) · **Decides:** ADR 0012 (M3 table serialisation and reclamation point)
 - **Issue:** #93, the chunk issue (the pull request closes it; #182 is blocked by it)
 - **Estimated size:** about 500 changed lines of documents (note and ADR) and about 900 lines of spike code, excluding tests (an estimate)
