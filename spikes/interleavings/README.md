@@ -59,7 +59,7 @@ Within the bounds below, from the runs logged in the chunk's `log.md` (2026-12-2
 | | A | B1 | B2 | B3 |
 |---|---|---|---|---|
 | Q1 to Q3, Q5 to Q7, two cores | held | Q6 fails (derive under a parent being deleted) | held | Q7 fails with blocking locks (a modelling gap, last row of the list below) |
-| Q4, spec's reading ("eventually") | held | held with blocking locks | held with blocking locks | held with blocking locks |
+| Q4, spec's reading ("eventually"), stream of up to 2 derives | held | held with blocking locks (a stream of up to 4 derives once showed a clause 1 failure, `6e52a36`) | held with blocking locks | held with blocking locks |
 | Q4, textbook reading ("weak") | held | fails | fails | fails |
 | Q4, try-lock revoke | n/a | fails | fails | fails |
 | Q1, Q2, three cores | held | held (Q6 fails again, incidentally) | held | held |

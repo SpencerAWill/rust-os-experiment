@@ -112,7 +112,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 12: the note, parts b and c: results and the choice (R5, R6, R8)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/interleavings/b-results.md`, `c-choice.md`
 - **Test first:** each result row names its log entry (date, commit) and every counterexample its schedule; the evidence that would settle the choice is the verdict matrix of step 9.
 - **Change:** per property and structure, the verdict; the choice by spec §4.6's rule and what it costs in lock acquisitions per call; against S1 to S4; the rules ADR 0007 must change, each by item (interfaces-2, interfaces-3, interfaces-5).

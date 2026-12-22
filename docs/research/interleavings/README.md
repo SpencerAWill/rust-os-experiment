@@ -16,11 +16,13 @@ Read the smallest thing that answers the question.
 | File | Sections | What it covers |
 |---|---|---|
 | [`a-model.md`](a-model.md) | a.1 to a.8 | The properties Q1 to Q7, what the spike models and leaves out, the bounds per property and what they do not cover, the weak-memory claims left unverified, and why multicore structure C is not modelled |
+| [`b-results.md`](b-results.md) | b.1 to b.7 | The two runs and their bounds, one verdict row per property, structure, reclamation point and lock mode, every counterexample with its schedule, and what the bounds leave out |
+| [`c-choice.md`](c-choice.md) | c.1 to c.8 | The structure and reclamation point the evidence supports by the choice rule, the fairness reading, lock acquisitions per call, S1 to S4, the ADR 0007 items that need a change and those that do not, and what would reopen it |
 
-The verdict for each property and structure, and the structure the evidence supports, are in the parts that follow the runs: part b (results) and part c (the choice). They are not in the table because they are not written yet; part a says nothing about whether any property holds.
+Part a says nothing about whether any property holds; the verdicts and the choice are in b and c, which are Drafts.
 
 ## Conventions
 
-- Section labels `a.1` and so on are stable once cited; the other parts will use `b.` and `c.`.
+- Section labels `a.1` and so on are stable once cited; parts b and c use `b.` and `c.`.
 - A property is named **Q1** to **Q7**. These are this note's own names, not the capability-model spike's P1 to P6 ([`spikes/capability-model/`](../../../spikes/capability-model/README.md)).
 - *D* is the number of descendants of the revoke target when the revoke starts (ADR 0007 and note E.4 write it *N*; here *N* is only the notify attempt limit). *B* is the revoke budget, the units one call does.
