@@ -120,7 +120,7 @@ One per property, each a switch in the model that the check MUST reject with a c
 
 | Requirement | Verified by |
 |---|---|
-| R1, R3 | `cargo test --lib` in the spike: the schedule counts and each property's verdict per structure, output in `log.md` |
+| R1, R3 | `cargo test --lib` in the spike: the schedule counts and each property's verdict per structure, output in `log.md` (three-core Q4 has no verdict: §4.4 amendment) |
 | R2 | the same command: each broken variant prints `rejected` with its schedule |
 | R4 | `cargo xtask spike check` (builds the stub, runs `cargo deny`); the library's `forbid(unsafe_code)`; a grep for `unsafe` in the spike's `src/` that finds it only in the stub (the paths named in the plan) |
 | R5, R6, R7 | `review-sources`; `review-spec` for R7 against the ADR |
@@ -129,7 +129,7 @@ One per property, each a switch in the model that the check MUST reject with a c
 
 ## 9. Done when
 
-- [ ] the spike runs and each property has a verdict per structure, logged with its command and commit
+- [ ] the spike runs and each property has a verdict per structure, logged with its command and commit (three-core Q4 excepted: cut at the state cap, no verdict, per the §4.4 amendment)
 - [ ] each broken variant is rejected
 - [ ] the note and ADR 0012 (or the annotation) state the M3 structure and reclamation point
 - [ ] `cargo xtask ci` passes; `review-sources`, `review-spec`, `review-docs`, `review-code` and `review-security` have no open blocker
