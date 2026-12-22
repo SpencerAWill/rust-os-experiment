@@ -55,6 +55,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-22T11:33Z surprise Step 12: the two-core full runs used Pool::run (18 calls, with notify, consume, guest) from chain, fan, mixed, and Peek is in no run pool (full.rs asserts it): a-model.md a.3/a.5 said Q3/Q5 run on the notify pool from base only; corrected there. The matrix's Q1/Q2 cannot separate immediate from quiescent.
 - 2026-12-22T11:33Z surprise Step 12: B1 Q4 clause 1 failure (count 4>3, stream up to 4 derives, logged 23:42Z at 6e52a36) is not reproduced in the two-core matrix (stream <=2 derives): B1 Q4 Eventually blocking reads held there; note says so and does not claim B1 passes clause 1 for longer streams. A's Q4 Weak pass is by model construction (A's call is one atomic step, no waiting).
 - 2026-12-22T11:33Z done Step 12: wrote docs/research/interleavings/b-results.md (112 two-core + 56 three-core verdict rows, grep -c checked, X1-X3 counterexamples) and c-choice.md (A + quiescent by the rule, B2 runner-up, ADR 0007 items 7 and 11 need change, 4/5/9 do not; no other-kernel comparison, none sourced); README table and a-model.md a.3/a.5/a.8 updated; check-docs 0 problems, typos clean. Status Draft.
+- 2026-12-22T11:35Z done step 13 and final verification: ADR 0012 written, ADR 0007 annotated, index entries and Draft statuses done; full cargo xtask ci exits 0 at 7b77b0d.
 
 ## Metrics
 
