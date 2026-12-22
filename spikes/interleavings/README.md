@@ -1,6 +1,6 @@
 # spikes/interleavings/
 
-Status: Living (2026-12-21). A host model of the capability table and domain object under concurrent cores, exploring every interleaving of small programs against serialisation structures. Serves #93 (evidence for [ADR 0007](../../docs/adr/0007-exokernel-interface.md) and [ADR 0012](../../docs/adr/0012-capability-table-serialisation.md)).
+Status: Living (2026-12-22). A host model of the capability table and domain object under concurrent cores, exploring every interleaving of small programs against serialisation structures. Serves #93 (evidence for [ADR 0007](../../docs/adr/0007-exokernel-interface.md) and [ADR 0012](../../docs/adr/0012-capability-table-serialisation.md)).
 
 ## When this applies
 
