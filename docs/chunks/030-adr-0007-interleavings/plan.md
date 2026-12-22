@@ -121,7 +121,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 13: ADR 0012 and the index entries (R6, R7, R10)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0012-capability-table-serialisation.md`, `docs/adr/0007-exokernel-interface.md` (an annotation, and the #93 follow-up entry), `docs/adr/README.md`, `docs/research/README.md`, `spikes/README.md` (already, step 1)
 - **Test first:** `cargo xtask check-docs` and `typos` over the chunk folder (docs-4) before the commit.
 - **Change:** ADR 0012 with the structure, the reclamation point and, for each counterexample, the amended item's text and the statement that it replaces that item (R7); the annotation in ADR 0007; accepted with the spec (status line, docs-8: grep the note's README and part statuses for "Draft").

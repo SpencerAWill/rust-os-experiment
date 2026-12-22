@@ -1,6 +1,6 @@
 # a. The properties, the model and its bounds
 
-Status: Draft (2026-12-21). Part of [the interleavings note](README.md); not a decision.
+Status: Reference: not a decision (2026-12-22). Part of [the interleavings note](README.md); the decision is [ADR 0012](../../adr/0012-capability-table-serialisation.md).
 
 ## a.1 What is checked, and from which rules
 

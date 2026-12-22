@@ -1,6 +1,6 @@
 # c. The choice
 
-Status: Draft (2026-12-22). Part of [the interleavings note](README.md); not a decision. The decision is an ADR's; this part says what the evidence supports.
+Status: Reference: not a decision (2026-12-22). Part of [the interleavings note](README.md); the decision is [ADR 0012](../../adr/0012-capability-table-serialisation.md). The decision is an ADR's; this part says what the evidence supports.
 
 ## c.1 The rule, and what it gives
 

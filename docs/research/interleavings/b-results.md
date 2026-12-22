@@ -1,6 +1,6 @@
 # b. The results
 
-Status: Draft (2026-12-22). Part of [the interleavings note](README.md); not a decision.
+Status: Reference: not a decision (2026-12-22). Part of [the interleavings note](README.md); the decision is [ADR 0012](../../adr/0012-capability-table-serialisation.md).
 
 Every verdict here means **held within these bounds**, never proved: the model enumerates the schedules of programs of at most two calls, and says nothing about longer programs, other sizes or the interface features [a.4](a-model.md#a4-what-the-spike-does-not-model) lists. A counterexample is a schedule the model reached and is exact for the model; whether it shows a flaw of the structure or of the model is said for each in b.4.
 
