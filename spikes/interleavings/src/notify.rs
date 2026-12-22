@@ -283,6 +283,7 @@ pub fn step(o: Opts, cfg: &mut Config, c: usize, call: Call) -> StepInfo {
         Call::GuestOr { bits } => {
             cfg.state.notify.word |= bits as u32;
             cfg.queue.sent |= bits as u32;
+            cfg.queue.seen &= !(bits as u32); // a new send: the old sight of the badge is no cover
             end(cfg, c, &mut info);
         }
         Call::GuestSwap => {
@@ -355,6 +356,7 @@ fn notify_step(o: Opts, cfg: &mut Config, c: usize, bits: u32, info: &mut StepIn
             cfg.queue.lock = c as u8 + 1;
             cfg.cs[c].ph = 1; // inside a core call, for the quiescent point
             cfg.queue.sent |= bits;
+            cfg.queue.seen &= !bits; // a new send: the old sight of the badge is no cover
             let held = cfg.state.notify.unpublished;
             // the queue's frame, which the record and the producer index are written to
             let b = cfg.state.bindings[QUEUE_DOM];
@@ -526,6 +528,28 @@ mod tests {
             matches!(r, Err(Failure::Violation(Violation::Q3Lost, _))),
             "{r:?}"
         );
+    }
+
+    /// The loss on the second send of one badge: the first was consumed, so the guest has seen
+    /// the badge, and the second send is then dropped. A ledger that never forgets a seen badge
+    /// cannot tell (hand-built: no schedule of a small program isolates the repeat from a loss
+    /// of the first send).
+    #[test]
+    fn a_lost_repeat_of_a_consumed_badge_is_caught() {
+        let mut nfy = NotifyOpts::new(1, 2);
+        nfy.unpublished = false;
+        let o = opts(nfy);
+        let mut cfg = Config::new(State::base());
+        // the first send of badge 1, taken by the guest
+        cfg.queue.sent = 1;
+        cfg.queue.seen = 1;
+        // the second send starts: the badge is in the core's hands
+        step(o, &mut cfg, 0, Call::Notify { bits: 1 });
+        assert!(cfg.nl[0].active);
+        assert_eq!(q3(&cfg, &o), Ok(()));
+        // and is dropped: the core's call is gone, no word, no record
+        cfg.nl[0] = Local::new();
+        assert_eq!(q3(&cfg, &o), Err(Violation::Q3Lost));
     }
 
     /// The calls Q3's small program set is built from: two notifies with different badges, the
