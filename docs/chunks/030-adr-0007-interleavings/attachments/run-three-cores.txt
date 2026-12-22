@@ -1,0 +1,36 @@
+# Three-core full run (Q1, Q2, Q4), length 2, B=1 N=1 ring=1, state cap 3000000, 90 min per part. Commit 8a64eb1 (code as 4fa14c3).
+## verdicts
+  Q6: COUNTEREXAMPLE init 0 core0=[Derive { src: 2, dst: 5, rights: 15 }] core1=[Derive { src: 2, dst: 9, rights: 6 }] core2=[Delete(2)] BadLink schedule [1, 2, 1]
+MATRIX a,immediate,blocking: Q1 held; Q2 held;
+MATRIX a,quiescent,blocking: Q1 held; Q2 held;
+MATRIX b1,immediate,blocking: Q1 held; Q2 held;
+MATRIX b1,immediate,try: Q1 held; Q2 held;
+MATRIX b1,quiescent,blocking: Q1 held; Q2 held;
+MATRIX b1,quiescent,try: Q1 held; Q2 held;
+MATRIX b2,immediate,blocking: Q1 held; Q2 held;
+MATRIX b2,immediate,try: Q1 held; Q2 held;
+MATRIX b2,quiescent,blocking: Q1 held; Q2 held;
+MATRIX b2,quiescent,try: Q1 held; Q2 held;
+MATRIX b3,immediate,blocking: Q1 held; Q2 held;
+MATRIX b3,immediate,try: Q1 held; Q2 held;
+MATRIX b3,quiescent,blocking: Q1 held; Q2 held;
+MATRIX b3,quiescent,try: Q1 held; Q2 held;
+  14 Q4 Eventually fairness: CUT: state cap of 3000000 states reached: no verdict
+  14 Q4 Weak fairness: CUT: state cap of 3000000 states reached: no verdict
+## bounds never reached (A row)
+bounds never reached (spikes-8): a program of 3 items; a derive refused at the depth limit; a derive refused: window closed
+## row summaries
+A,quiescent,blocking: done exit=0 secs=1451 peak_delta=556MiB
+B2,quiescent,blocking: done exit=0 secs=2781 peak_delta=3916MiB
+B1,quiescent,blocking: done exit=0 secs=2861 peak_delta=3092MiB
+B3,quiescent,blocking: done exit=0 secs=2900 peak_delta=3728MiB
+B2,quiescent,try: done exit=0 secs=2776 peak_delta=3148MiB
+B1,quiescent,try: done exit=0 secs=2911 peak_delta=3159MiB
+B3,quiescent,try: done exit=0 secs=2944 peak_delta=3281MiB
+A,immediate,blocking: done exit=0 secs=1445 peak_delta=2580MiB
+B2,immediate,blocking: done exit=0 secs=2773 peak_delta=2723MiB
+B1,immediate,blocking: done exit=0 secs=2846 peak_delta=3025MiB
+B3,immediate,blocking: done exit=0 secs=2877 peak_delta=2951MiB
+B2,immediate,try: done exit=0 secs=2788 peak_delta=2644MiB
+B1,immediate,try: done exit=0 secs=2924 peak_delta=2758MiB
+B3,immediate,try: done exit=0 secs=2920 peak_delta=3121MiB

@@ -1,0 +1,248 @@
+    Finished `release` profile [optimized] target(s) in 0.03s
+     Running unittests src/lib.rs (target/release/build/interleavings/80851c1184002cd0/out/interleavings-80851c1184002cd0)
+
+running 75 tests
+test explore::tests::nil_is_not_a_slot ... explorer: CUT: wall-clock deadline reachedok
+
+test explore::tests::the_cap_follows_the_state_size ... ok
+test full::full_three_cores ... ignored, a full run: see the README for the environment variables and the watchdog
+explorer: VIOLATION StaleGeneration after schedule []
+test full::full_two_cores ... ignored, a full run: see the README for the environment variables and the watchdog
+explorer: Q7 DEADLOCK after schedule []
+explorer: CUT: state cap of 3 states reached
+test explore::tests::a_deadline_cuts_the_run ... ok
+test full::sample_cost ... ignored, a sampling run: see the README
+test explore::tests::two_derives_into_one_slot_reach_both_orders ... ok
+test explore::tests::a_two_core_schedule_count_is_the_interleavings ... ok
+test explore::tests::an_invariant_failure_prints_its_schedule ... ok
+test explore::tests::q7_no_enabled_step_in_an_unfinished_state_is_reported ... ok
+test explore::tests::a_state_cap_cuts_the_run ... ok
+test full::tests::the_defaults_are_a_ten_minute_row_and_a_cap_under_the_budget ... ok
+test full::tests::the_environment_sets_the_deadline_cap_row_and_commit ... ok
+test full::tests::the_header_names_the_parameters_and_the_limits ... ok
+test full::tests::the_run_pool_has_the_notify_and_consume_calls ... ok
+test full::tests::without_a_row_every_row_runs ... ok
+test invariants::tests::q1_record_in_a_freed_domains_table ... ok
+test invariants::tests::q1_slot_naming_a_freed_object ... ok
+test invariants::tests::q2_destroyed_domain_still_named ... ok
+test invariants::tests::q2_slot_added_after_the_mark ... ok
+test invariants::tests::q5_binding_outlives_its_slot ... ok
+test invariants::tests::q5_record_outlives_its_slot ... ok
+test invariants::tests::q6_cycle ... ok
+test invariants::tests::q6_stale_generation ... ok
+test invariants::tests::q6_two_parents ... ok
+test model::tests::delete_of_a_memory_range_with_children_fails ... ok
+test model::tests::delete_of_a_root_child_makes_roots ... ok
+test model::tests::delete_of_an_original_fails_use_destroy ... ok
+test model::tests::delete_reattaches_children_to_the_parent ... ok
+test model::tests::delete_removes_the_records_of_the_slot ... ok
+test model::tests::derive_refusals ... ok
+test model::tests::derive_refused_below_a_marked_slot ... ok
+test model::tests::destroy_sweeps_copies_table_and_original ... ok
+test model::tests::free_needs_a_finished_destroy ... ok
+test model::tests::initial_states_hold_every_invariant ... ok
+explorer: VIOLATION Q3Lost after schedule [0, test model::tests::revoke_deletes_descendants_in_bounded_units ... ok
+0, 1, 0]
+test model::tests::map_and_set_event_queue_record_the_frame ... ok
+test model::tests::revoke_of_a_memory_range_destroys_the_domain ... ok
+test notify::tests::a_failed_run_holds_the_bits_in_an_unpublished_record ... ok
+test notify::tests::the_gate_writes_no_second_record ... ok
+test program::tests::program_counts ... ok
+test notify::tests::a_lost_repeat_of_a_consumed_badge_is_caught ... ok
+test notify::tests::a_failed_run_with_no_unpublished_path_loses_a_bit ... ok
+test program::tests::the_generator_stops_when_asked ... ok
+test progress::tests::a_core_enabled_only_between_the_others_steps_needs_the_stronger_reading ... ok
+test progress::tests::a_cycle_a_waiting_core_could_leave_is_not_a_fair_one ... ok
+test progress::tests::a_cycle_with_the_revoker_stepping_is_reported ... ok
+test progress::tests::a_state_cap_cuts_the_graph ... ok
+test progress::tests::the_derive_stream_has_k_derives ... ok
+test progress::tests::the_same_graph_without_the_cycle_is_not ... ok
+Q3 delivery, set 0, looped 0b0, Eventually: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 154 states, 0 fair other cycles, 0 unfair cycles; worst count 0/0
+test steps::tests::a_b_revoke_unbinds_at_its_unit_steps_not_at_its_mark ... ok
+test steps::tests::a_revoke_unbinds_in_its_only_step_so_it_waits_for_a_delivery ... ok
+test steps::tests::b1_does_not_cover_a_source_in_another_table_than_the_destination ... ok
+test steps::tests::b1_the_destination_table_lock_stops_the_revoke_between_check_and_add ... ok
+test steps::tests::b2_the_tree_lock_stops_the_revoke_between_check_and_add ... ok
+test steps::tests::b3_revokes_take_locks_in_step_order_and_deadlock ... ok
+test steps::tests::b3_the_slot_locks_stop_the_revoke_between_check_and_add ... ok
+test steps::tests::the_quiescent_free_waits_for_a_core_inside_a_call ... ok
+test steps::tests::without_a_lock_the_derive_adds_under_a_deleted_parent ... ok
+rejected FreeEarly (Q1) under B1 Blocking Quiescent: Dangling; init 0 core0=[Peek(6)] core1=[Destroy { d: 1, via: 255 }] schedule [0, 1, 1, 0]
+rejected MarkOutside (Q2) under B1 Blocking Quiescent: AddedAfterMark; init 0 core0=[Derive { src: 2, dst: 7, rights: 15 }] core1=[Destroy { d: 1, via: 255 }] schedule [0, 1, 0]
+rejected GateRemoved (Q3) under A Blocking Quiescent: Q3Duplicate; init 0 core0=[Notify { bits: 1 }, GuestSwap, Notify { bits: 2 }] schedule [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+rejected FreeEarly (Q1) under B2 Blocking Quiescent: Dangling; init 0 core0=[Peek(6)] core1=[Destroy { d: 1, via: 255 }] schedule [0, 1, 1, 0]
+test variants::tests::q3_the_notify_gate_removed ... ok
+rejected MarkOutside (Q2) under B2 Blocking Quiescent: AddedAfterMark; init 0 core0=[Derive { src: 2, dst: 7, rights: 15 }] core1=[Destroy { d: 1, via: 255 }] schedule [0, 1, 0]
+rejected FreeEarly (Q1) under B3 Blocking Quiescent: Dangling; init 0 core0=[Peek(6)] core1=[Destroy { d: 1, via: 255 }] schedule [0, 1, 1, 0]
+test variants::tests::q1_free_before_the_quiescent_point ... ok
+rejected MarkOutside (Q2) under B3 Blocking Quiescent: AddedAfterMark; init 0 core0=[Derive { src: 2, dst: 7, rights: 15 }] core1=[Destroy { d: 1, via: 255 }] schedule [0, 1, 0]
+rejected UnboundedOr (Q3) under A Blocking Quiescent: Q3Bound; init 0 core0=[Notify { bits: 1 }] core1=[GuestOr { bits: 2 }, GuestOr { bits: 4 }] schedule [0, 0, 1, 0, 0, 0]
+test variants::tests::q2_mark_outside_the_serialisation ... ok
+test variants::tests::q3_the_or_unbounded ... ok
+rejected ReattachDeleted (Q6) under B1 Blocking Quiescent: BadLink; init 0 core0=[Delete(3)] core1=[Delete(2)] schedule [0, 1, 1, 0]
+rejected UnbindUnserialised (Q5) under A Blocking Quiescent: OrphanRecord; init 0 core0=[Notify { bits: 1 }] core1=[Delete(6)] schedule [0, 0, 0, 0, 1, 0]
+rejected OppositeOrder (Q7) under B1 Blocking Quiescent: no core can step; init 0 core0=[Derive { src: 2, dst: 7, rights: 15 }] core1=[Derive { src: 6, dst: 3, rights: 15 }] schedule [0, 1]
+rejected ReattachDeleted (Q6) under B2 Blocking Quiescent: BadLink; init 0 core0=[Delete(3)] core1=[Delete(2)] schedule [0, 1, 1, 0]
+Q3 delivery, set 0, looped 0b10, Weak: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 302 states, 2 fair other cycles, 21 unfair cycles; worst count 0/0
+test variants::tests::q7_two_locks_in_opposite_orders ... ok
+rejected ReattachDeleted (Q6) under B3 Blocking Quiescent: BadLink; init 0 core0=[Delete(3)] core1=[Delete(2)] schedule [0, 1, 1, 0]
+test variants::tests::q6_a_delete_re_attaching_to_a_deleted_parent ... ok
+rejected UnbindUnserialised (Q5) under B2 Blocking Quiescent: OrphanRecord; init 0 core0=[Notify { bits: 1 }] core1=[Delete(6)] schedule [0, 0, 0, 0, 1, 0]
+test variants::tests::q5_unbind_not_serialised_with_a_delivery ... ok
+Q3 delivery, set 0, looped 0b10, Eventually: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 302 states, 2 fair other cycles, 21 unfair cycles; worst count 0/0
+Q3 delivery, set 1, looped 0b0, Eventually: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 37 states, 0 fair other cycles, 0 unfair cycles; worst count 0/0
+Q3 delivery, set 1, looped 0b10, Weak: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 37 states, 2 fair other cycles, 24 unfair cycles; worst count 0/0
+Q4, derive stream of K = ceil(D/B)+2, A Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 812 states, 0 fair other cycles, 0 unfair cycles; worst count 4/4
+Q3 delivery, set 1, looped 0b10, Eventually: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 37 states, 2 fair other cycles, 24 unfair cycles; worst count 0/0
+test progress::tests::q3_delivery_has_no_fair_cycle ... ok
+test explore::tests::one_core_gives_the_sequential_result_in_one_schedule ... ok
+Q4, derive stream of K = ceil(D/B)+2, B1 Blocking: Q4 clause 1 count VIOLATED schedule [2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0] then a cycle of cores 0b000; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 3256 states, 0 fair other cycles, 0 unfair cycles; worst count 4/3
+Q4, derive stream of K = ceil(D/B)+2, B1 Try: Q4 clause 1 count VIOLATED schedule [2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0] then a cycle of cores 0b000; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 3388 states, 0 fair other cycles, 1303 unfair cycles; worst count 4/3
+Q4, endless derive stream, Eventually fairness, A Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 9216 states, 4 fair other cycles, 2052 unfair cycles; worst count 3/3
+Q4, derive stream of K = ceil(D/B)+2, B2 Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 2042 states, 0 fair other cycles, 0 unfair cycles; worst count 4/4
+Q4, derive stream of K = ceil(D/B)+2, B2 Try: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 2042 states, 0 fair other cycles, 746 unfair cycles; worst count 4/4
+Q4, derive stream of K = ceil(D/B)+2, B3 Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 2022 states, 0 fair other cycles, 0 unfair cycles; worst count 4/4
+Q4, derive stream of K = ceil(D/B)+2, B3 Try: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 2022 states, 0 fair other cycles, 738 unfair cycles; worst count 4/4
+test progress::tests::q4_with_a_finite_stream_of_derives ... ok
+Q4, endless derive stream, Weak fairness, A Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 9216 states, 4 fair other cycles, 2052 unfair cycles; worst count 3/3
+A, two cores, 4 calls, up to 2 items: 1600 runs, 23144 schedules, 24672 states (largest run 71), 4353 distinct final states; bounds reached: depth 3/3, live slots 6/6, records 4/4, program 2/3; never reached: a program of 3 items; a derive refused at the depth limit; a derive refused: window closed; a call refused: domain being destroyed
+test explore::tests::a_small_program_set_on_two_cores_reports_its_count_and_bounds ... ok
+A Blocking Immediate: 3528 program sets, 34772 schedules; locks/call 1.00 (61964 locks, 61964 calls, 0 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+Q4, endless derive stream, Eventually fairness, B1 Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 24576 states, 4 fair other cycles, 2052 unfair cycles; worst count 3/3
+rejected TryRevoke (Q4 clause 2) under B2 Blocking Quiescent: a fair cycle of retries, B=1, core 1 looped, schedule [] then a cycle of cores 0b011; init 0 core0=[Revoke { x: 2, budget: 1 }] core1=[Derive { src: 2, dst: 10, rights: 15 }, Delete(10)] schedule []
+Q4, endless derive stream, Weak fairness, B1 Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 VIOLATED (revoker starved while blocked) schedule [] then a cycle of cores 0b010; Q3 delivery held; 24576 states, 4 fair other cycles, 2048 unfair cycles; worst count 3/3
+A Blocking Quiescent: 3528 program sets, 34772 schedules; locks/call 1.00 (61964 locks, 61964 calls, 0 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+rejected TryRevoke (Q4 clause 2) under B2 Blocking Quiescent: a fair cycle of retries, B=2, core 1 looped, schedule [] then a cycle of cores 0b011; init 0 core0=[Revoke { x: 2, budget: 2 }] core1=[Derive { src: 2, dst: 10, rights: 15 }, Delete(10)] schedule []
+test variants::tests::q4_an_unfair_try_lock_revoke ... ok
+Q4, endless derive stream, Eventually fairness, B1 Try: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 VIOLATED (retry loop) schedule [] then a cycle of cores 0b011; Q3 delivery held; 24576 states, 4 fair other cycles, 15360 unfair cycles; worst count 3/3
+Q4, endless derive stream, Weak fairness, B1 Try: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 VIOLATED (retry loop) schedule [] then a cycle of cores 0b011; Q3 delivery held; 24576 states, 4 fair other cycles, 15360 unfair cycles; worst count 3/3
+B1 Blocking Immediate: 3528 program sets, 50024 schedules; locks/call 1.26 (87500 locks, 69454 calls, 0 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: COUNTEREXAMPLE init 1 core0=[Derive { src: 3, dst: 7, rights: 15 }] core1=[Delete(3)] BadLink schedule [0, 1, 0]
+  Q3: held
+  Q7: held
+
+Q4, endless derive stream, Eventually fairness, B2 Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 26112 states, 4 fair other cycles, 2052 unfair cycles; worst count 3/3
+Q4, endless derive stream, Weak fairness, B2 Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 VIOLATED (revoker starved while blocked) schedule [] then a cycle of cores 0b010; Q3 delivery held; 26112 states, 4 fair other cycles, 2048 unfair cycles; worst count 3/3
+B1 Blocking Quiescent: 3528 program sets, 50024 schedules; locks/call 1.26 (87500 locks, 69454 calls, 0 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: COUNTEREXAMPLE init 1 core0=[Derive { src: 3, dst: 7, rights: 15 }] core1=[Delete(3)] BadLink schedule [0, 1, 0]
+  Q3: held
+  Q7: held
+
+Q4, endless derive stream, Eventually fairness, B2 Try: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 VIOLATED (retry loop) schedule [] then a cycle of cores 0b011; Q3 delivery held; 26112 states, 4 fair other cycles, 11264 unfair cycles; worst count 3/3
+Q4, endless derive stream, Weak fairness, B2 Try: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 VIOLATED (retry loop) schedule [] then a cycle of cores 0b011; Q3 delivery held; 26112 states, 4 fair other cycles, 11264 unfair cycles; worst count 3/3
+B1 Try Immediate: 3528 program sets, 51274 schedules; locks/call 1.26 (88148 locks, 69742 calls, 14464 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: COUNTEREXAMPLE init 1 core0=[Derive { src: 3, dst: 7, rights: 15 }] core1=[Delete(3)] BadLink schedule [0, 1, 0]
+  Q3: held
+  Q7: held
+  cycle (a retry loop; whether it starves the revoker is judged under fairness by progress.rs): init 0 core0=[Derive { src: 3, dst: 7, rights: 15 }] core1=[Revoke { x: 2, budget: 1 }] schedule [0, 1, 1, 1]
+
+Q4, endless derive stream, Eventually fairness, B3 Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 held; Q3 delivery held; 24576 states, 4 fair other cycles, 2052 unfair cycles; worst count 3/3
+Q4, endless derive stream, Weak fairness, B3 Blocking: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 VIOLATED (revoker starved while blocked) schedule [] then a cycle of cores 0b010; Q3 delivery held; 24576 states, 4 fair other cycles, 2048 unfair cycles; worst count 3/3
+Q3 held: 7056 program sets, 8505808 schedules (2 cores, <=2 calls)
+test notify::tests::q3_holds_for_two_cores_over_programs_of_two_calls ... ok
+B1 Try Quiescent: 3528 program sets, 51274 schedules; locks/call 1.26 (88148 locks, 69742 calls, 14464 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: COUNTEREXAMPLE init 1 core0=[Derive { src: 3, dst: 7, rights: 15 }] core1=[Delete(3)] BadLink schedule [0, 1, 0]
+  Q3: held
+  Q7: held
+  cycle (a retry loop; whether it starves the revoker is judged under fairness by progress.rs): init 0 core0=[Derive { src: 3, dst: 7, rights: 15 }] core1=[Revoke { x: 2, budget: 1 }] schedule [0, 1, 1, 1]
+
+Q4, endless derive stream, Eventually fairness, B3 Try: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 VIOLATED (retry loop) schedule [] then a cycle of cores 0b011; Q3 delivery held; 24576 states, 4 fair other cycles, 11264 unfair cycles; worst count 3/3
+Q4, endless derive stream, Weak fairness, B3 Try: Q4 clause 1 count held; Q4 clause 1 loop held; Q4 clause 2 VIOLATED (retry loop) schedule [] then a cycle of cores 0b011; Q3 delivery held; 24576 states, 4 fair other cycles, 11264 unfair cycles; worst count 3/3
+test progress::tests::q4_with_a_stream_of_derives_that_never_ends ... ok
+B2 Blocking Immediate: 3528 program sets, 50546 schedules; locks/call 1.28 (87708 locks, 68432 calls, 0 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+B2 Blocking Quiescent: 3528 program sets, 50546 schedules; locks/call 1.28 (87708 locks, 68432 calls, 0 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+B2 Try Immediate: 3528 program sets, 50546 schedules; locks/call 1.28 (87708 locks, 68432 calls, 12422 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+B2 Try Quiescent: 3528 program sets, 50546 schedules; locks/call 1.28 (87708 locks, 68432 calls, 12422 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+B3 Blocking Immediate: 3528 program sets, 66266 schedules; locks/call 3.77 (264514 locks, 70098 calls, 0 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+B3 Blocking Quiescent: 3528 program sets, 66266 schedules; locks/call 3.72 (266990 locks, 71684 calls, 0 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+B3 Try Immediate: 3528 program sets, 66266 schedules; locks/call 3.77 (264514 locks, 70098 calls, 10388 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+B3 Try Quiescent: 3528 program sets, 66266 schedules; locks/call 3.72 (266990 locks, 71684 calls, 10782 retries)
+  Q1: held
+  Q2: held
+  Q5: held
+  Q6: held
+  Q3: held
+  Q7: held
+
+test explore::tests::the_small_report_lists_each_property_per_structure_and_reclamation ... ok
+rejected SweptDerive (Q4 clause 1) under A Blocking Quiescent: a fair cycle of the revoke, B=1, core 1 looped, schedule [0, 0, 0, 0, 0] then a cycle of cores 0b011; init 0 core0=[Revoke { x: 2, budget: 1 }] core1=[Derive { src: 2, dst: 10, rights: 15 }, Delete(10)] schedule [0, 0, 0, 0, 0]
+rejected SweptDerive (Q4 clause 1) under A Blocking Quiescent: iterations past ceil(D/B), B=2, core 1 looped, schedule [0, 0, 1, 0, 0] then a cycle of cores 0b000; init 0 core0=[Revoke { x: 2, budget: 2 }] core1=[Derive { src: 2, dst: 10, rights: 15 }, Delete(10)] schedule [0, 0, 1, 0, 0]
+test variants::tests::q4_a_swept_derive_with_a_stream_of_derives ... ok
+
+test result: ok. 72 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 5.07s
+

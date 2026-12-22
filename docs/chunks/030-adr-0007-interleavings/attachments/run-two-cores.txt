@@ -1,0 +1,61 @@
+# Two-core full run (length 2); B/N/ring in {1,2}; all 14 rows at 01ecee1 plus the uncommitted review fixes (Q3 ledger clears the seen bits at each new send; unsafe_code deny). Each row run alone, memory-capped watchdog.
+## verdicts
+MATRIX a,immediate,blocking (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 held;
+MATRIX a,immediate,blocking (2 cores): Q4 under Eventually fairness held
+MATRIX a,immediate,blocking (2 cores): Q4 under Weak fairness held
+MATRIX a,quiescent,blocking (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 held;
+MATRIX a,quiescent,blocking (2 cores): Q4 under Eventually fairness held
+MATRIX a,quiescent,blocking (2 cores): Q4 under Weak fairness held
+MATRIX b1,immediate,blocking (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 COUNTEREXAMPLE init 0 core0=[Derive { src: 2, dst: 9, rights: 6 }] core1=[Delete(2)] BadLink schedule [0, 1, 0]; Q7 held;
+MATRIX b1,immediate,blocking (2 cores): Q4 under Eventually fairness held
+MATRIX b1,immediate,blocking (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b1,immediate,try (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 COUNTEREXAMPLE init 0 core0=[Derive { src: 2, dst: 9, rights: 6 }] core1=[Delete(2)] BadLink schedule [0, 1, 0]; Q7 held;
+MATRIX b1,immediate,try (2 cores): Q4 under Eventually fairness VIOLATED
+MATRIX b1,immediate,try (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b1,quiescent,blocking (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 COUNTEREXAMPLE init 0 core0=[Derive { src: 2, dst: 9, rights: 6 }] core1=[Delete(2)] BadLink schedule [0, 1, 0]; Q7 held;
+MATRIX b1,quiescent,blocking (2 cores): Q4 under Eventually fairness held
+MATRIX b1,quiescent,blocking (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b1,quiescent,try (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 COUNTEREXAMPLE init 0 core0=[Derive { src: 2, dst: 9, rights: 6 }] core1=[Delete(2)] BadLink schedule [0, 1, 0]; Q7 held;
+MATRIX b1,quiescent,try (2 cores): Q4 under Eventually fairness VIOLATED
+MATRIX b1,quiescent,try (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b2,immediate,blocking (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 held;
+MATRIX b2,immediate,blocking (2 cores): Q4 under Eventually fairness held
+MATRIX b2,immediate,blocking (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b2,immediate,try (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 held;
+MATRIX b2,immediate,try (2 cores): Q4 under Eventually fairness VIOLATED
+MATRIX b2,immediate,try (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b2,quiescent,blocking (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 held;
+MATRIX b2,quiescent,blocking (2 cores): Q4 under Eventually fairness held
+MATRIX b2,quiescent,blocking (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b2,quiescent,try (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 held;
+MATRIX b2,quiescent,try (2 cores): Q4 under Eventually fairness VIOLATED
+MATRIX b2,quiescent,try (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b3,immediate,blocking (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 COUNTEREXAMPLE init 0 core0=[Revoke { x: 2, budget: 2 }] core1=[Revoke { x: 0, budget: 2 }] schedule [0, 1, 1];
+MATRIX b3,immediate,blocking (2 cores): Q4 under Eventually fairness held
+MATRIX b3,immediate,blocking (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b3,immediate,try (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 held;
+MATRIX b3,immediate,try (2 cores): Q4 under Eventually fairness VIOLATED
+MATRIX b3,immediate,try (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b3,quiescent,blocking (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 COUNTEREXAMPLE init 0 core0=[Revoke { x: 2, budget: 2 }] core1=[Revoke { x: 0, budget: 2 }] schedule [0, 1, 1];
+MATRIX b3,quiescent,blocking (2 cores): Q4 under Eventually fairness held
+MATRIX b3,quiescent,blocking (2 cores): Q4 under Weak fairness VIOLATED
+MATRIX b3,quiescent,try (2 cores): Q1 held; Q2 held; Q3 held; Q5 held; Q6 held; Q7 held;
+MATRIX b3,quiescent,try (2 cores): Q4 under Eventually fairness VIOLATED
+MATRIX b3,quiescent,try (2 cores): Q4 under Weak fairness VIOLATED
+## row summaries
+A,immediate,blocking: done exit=0 secs=92 peak_delta=212MiB
+A,quiescent,blocking: done exit=0 secs=92 peak_delta=137MiB
+B1,immediate,blocking: done exit=0 secs=150 peak_delta=209MiB
+B1,immediate,try: done exit=0 secs=150 peak_delta=47MiB
+B1,quiescent,blocking: done exit=0 secs=150 peak_delta=52MiB
+B1,quiescent,try: done exit=0 secs=150 peak_delta=227MiB
+B2,immediate,blocking: done exit=0 secs=148 peak_delta=238MiB
+B2,immediate,try: done exit=0 secs=148 peak_delta=471MiB
+B2,quiescent,blocking: done exit=0 secs=148 peak_delta=70MiB
+B2,quiescent,try: done exit=0 secs=148 peak_delta=101MiB
+B3,immediate,blocking: done exit=0 secs=150 peak_delta=74MiB
+B3,immediate,try: done exit=0 secs=150 peak_delta=58MiB
+B3,quiescent,blocking: done exit=0 secs=150 peak_delta=155MiB
+B3,quiescent,try: done exit=0 secs=150 peak_delta=20MiB
+## bounds never reached (two-core run, all 14 rows)
+bounds never reached (spikes-8): a program of 3 items; a derive refused at the depth limit; a derive refused: window closed
