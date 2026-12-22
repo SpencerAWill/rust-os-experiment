@@ -2,7 +2,7 @@
 //! `0..NSLOTS` are slot locks (B3) or tree locks named by the tree's root slot (B2), and
 //! `NSLOTS + d` is domain `d`'s table lock (B1, and the add serialisation of B2).
 
-use crate::model::{NDOM, NIL, NREC, NSLOTS, State, dom_of};
+use crate::model::{Kind, NDOM, NIL, NREC, NSLOTS, State, dom_of};
 use crate::program::Call;
 use crate::steps::{CallState, Structure};
 use crate::variants::Variant;
@@ -62,7 +62,7 @@ pub fn closure1(s: &State, i: usize) -> Mask {
 pub fn destroy_touched(s: &State, d: usize) -> Mask {
     let mut m = 0;
     for (i, sl) in s.slots.iter().enumerate() {
-        if sl.kind == crate::model::Kind::Domain(d as u8) || dom_of(i) == d {
+        if sl.kind == Kind::Domain(d as u8) || dom_of(i) == d {
             m |= bit(i);
         }
     }
@@ -73,20 +73,6 @@ pub fn destroy_touched(s: &State, d: usize) -> Mask {
         }
     }
     m
-}
-
-/// A leaf of the subtree under `x` (not `x` itself), or `None`.
-pub fn leaf_below(s: &State, x: usize) -> Option<usize> {
-    let mut c = s.slots[x].first_child;
-    if c == NIL {
-        return None;
-    }
-    let mut n = 0;
-    while s.slots[c as usize].first_child != NIL && n < NSLOTS {
-        c = s.slots[c as usize].first_child;
-        n += 1;
-    }
-    Some(c as usize)
 }
 
 /// The locks of `structure` that cover the slots in `slots`.
@@ -155,12 +141,12 @@ pub fn need(structure: Structure, variant: Variant, s: &State, call: Call, cs: &
             if cs.units >= budget {
                 return 0;
             }
-            let Some(leaf) = leaf_below(s, x as usize) else {
+            let Some(leaf) = s.leaf_below(x as usize) else {
                 return 0;
             };
             let mut slots = closure1(s, leaf);
             let mut extra = 0;
-            if let crate::model::Kind::Domain(d) = s.slots[leaf].kind
+            if let Kind::Domain(d) = s.slots[leaf].kind
                 && !s.domains[d as usize].destroyed
             {
                 slots |= destroy_touched(s, d as usize);

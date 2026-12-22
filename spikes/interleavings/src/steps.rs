@@ -392,6 +392,14 @@ fn step_a(o: Opts, cfg: &mut Config, progs: &Programs, c: usize) -> StepInfo {
     }
     let mut info = StepInfo::new();
     info.acquired = 1;
+    end_call(cfg, c, &mut info, result);
+    quiesce(cfg, c);
+    info
+}
+
+/// A call (an iteration of a stepped call) ended with `result`: record it in `info` and move on
+/// to the next item unless the call must be re-issued.
+fn end_call(cfg: &mut Config, c: usize, info: &mut StepInfo, result: Result<Progress, Error>) {
     info.call_done = true;
     match result {
         Ok(Progress::NotFinished) => info.not_finished = true,
@@ -401,8 +409,6 @@ fn step_a(o: Opts, cfg: &mut Config, progs: &Programs, c: usize) -> StepInfo {
             info.error = Some(e);
         }
     }
-    quiesce(cfg, c);
-    info
 }
 
 /// What the body of a step of a B structure did.
@@ -436,15 +442,7 @@ fn step_b(o: Opts, cfg: &mut Config, progs: &Programs, c: usize) -> StepInfo {
         Body::Next(ph) => cfg.cs[c].ph = ph,
         Body::End(result) => {
             cfg.cs[c] = CallState::new();
-            info.call_done = true;
-            match result {
-                Ok(Progress::NotFinished) => info.not_finished = true,
-                Ok(Progress::Done) => cfg.pc[c] += 1,
-                Err(e) => {
-                    cfg.pc[c] += 1;
-                    info.error = Some(e);
-                }
-            }
+            end_call(cfg, c, &mut info, result);
             quiesce(cfg, c);
         }
     }
@@ -543,7 +541,7 @@ fn revoke_body(o: Opts, cfg: &mut Config, c: usize, x: usize, budget: u8) -> Bod
     }
     if cfg.cs[c].units < budget
         && x < NSLOTS
-        && let Some(leaf) = locks::leaf_below(s, x)
+        && let Some(leaf) = s.leaf_below(x)
     {
         cfg.cs[c].units += 1;
         match s.slots[leaf].kind {
@@ -579,9 +577,8 @@ fn revoke_body(o: Opts, cfg: &mut Config, c: usize, x: usize, budget: u8) -> Bod
 mod tests {
     use super::*;
     use crate::invariants::{Violation, check_all};
-    use crate::model::{Kind, NIL, R_ALL, State};
+    use crate::model::R_ALL;
     use crate::program::Program;
-    use crate::variants::Variant;
     use std::prelude::rust_2024::*;
 
     /// Run the given cores' steps in order. `Err(k)` if step `k` was not enabled.

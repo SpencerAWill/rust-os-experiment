@@ -162,7 +162,7 @@ pub fn check_all(s: &State) -> Result<(), Violation> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Kind, NIL, R_ALL, State};
+    use crate::model::{R_ALL, Slot};
 
     #[test]
     fn q1_slot_naming_a_freed_object() {
@@ -176,9 +176,9 @@ mod tests {
     fn q1_record_in_a_freed_domains_table() {
         let mut s = State::mixed();
         s.domains[1].freed = true;
-        s.slots[1] = crate::model::Slot::empty(1);
-        s.slots[4] = crate::model::Slot::empty(1);
-        s.slots[6] = crate::model::Slot::empty(1);
+        s.slots[1] = Slot::empty(1);
+        s.slots[4] = Slot::empty(1);
+        s.slots[6] = Slot::empty(1);
         // slots gone, but the record and binding of domain 1's table remain
         s.records[0].gen_ = 1;
         assert_eq!(q1_no_dangling(&s), Err(Violation::Dangling));
@@ -204,7 +204,7 @@ mod tests {
     fn q5_record_outlives_its_slot() {
         let mut s = State::mixed();
         assert_eq!(q5_records_removed(&s), Ok(()));
-        s.slots[6] = crate::model::Slot::empty(1); // deleted without removing the record
+        s.slots[6] = Slot::empty(1); // deleted without removing the record
         assert_eq!(q5_records_removed(&s), Err(Violation::OrphanRecord));
     }
 
@@ -212,7 +212,7 @@ mod tests {
     fn q5_binding_outlives_its_slot() {
         let mut s = State::mixed();
         s.records[0].live = false;
-        s.slots[6] = crate::model::Slot::empty(1);
+        s.slots[6] = Slot::empty(1);
         assert_eq!(q5_records_removed(&s), Err(Violation::OrphanRecord));
     }
 

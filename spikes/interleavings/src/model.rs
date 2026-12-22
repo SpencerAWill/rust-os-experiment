@@ -502,7 +502,7 @@ impl State {
     }
 
     /// A leaf of the subtree under `x` (not `x` itself), or `None`.
-    fn leaf_below(&self, x: usize) -> Option<usize> {
+    pub fn leaf_below(&self, x: usize) -> Option<usize> {
         let mut c = self.slots[x].first_child;
         if c == NIL {
             return None;

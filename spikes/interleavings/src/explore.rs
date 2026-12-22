@@ -285,15 +285,18 @@ impl Default for Totals {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Key(pub(crate) Config);
 
-fn hash_slot<H: Hasher>(s: &Slot, h: &mut H) {
-    let kind = match s.kind {
-        Kind::Empty => 0u8,
+fn kind_code(k: Kind) -> u8 {
+    match k {
+        Kind::Empty => 0,
         Kind::Memory => 1,
         Kind::Frame => 2,
         Kind::Domain(d) => 3 + d,
-    };
+    }
+}
+
+fn hash_slot<H: Hasher>(s: &Slot, h: &mut H) {
     h.write(&[
-        kind,
+        kind_code(s.kind),
         s.parent,
         s.parent_gen,
         s.first_child,
@@ -346,13 +349,13 @@ impl Hash for Key {
         h.write_u8(n.late_write as u8);
         h.write(&c.pc);
         for cs in &c.cs {
-            let kind = match cs.kind {
-                Kind::Empty => 0u8,
-                Kind::Memory => 1,
-                Kind::Frame => 2,
-                Kind::Domain(d) => 3 + d,
-            };
-            h.write(&[cs.ph, cs.units, kind, cs.parent, cs.parent_gen]);
+            h.write(&[
+                cs.ph,
+                cs.units,
+                kind_code(cs.kind),
+                cs.parent,
+                cs.parent_gen,
+            ]);
             h.write(&cs.held.to_le_bytes());
         }
         h.write(&c.reclaim);
@@ -754,7 +757,7 @@ pub fn survey(
             *slot = Some(cx);
         }
     }
-    'outer: for (k, init) in inits.iter().enumerate() {
+    for (k, init) in inits.iter().enumerate() {
         let ok = for_each_set(
             pool,
             max_len,
@@ -789,7 +792,7 @@ pub fn survey(
             },
         );
         if !ok {
-            break 'outer;
+            break;
         }
     }
     v.bounds = ex.bounds();
