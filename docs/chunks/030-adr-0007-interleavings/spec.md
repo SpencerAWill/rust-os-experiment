@@ -1,6 +1,6 @@
 # 030: Do ADR 0007's destroy, revoke, derive and notify rules hold under interleavings?
 
-- **Status:** Accepted (2026-12-21). Amended (2026-12-21): R4, §6, §8, §4.4; amended (2026-12-22): R1, §4.4 (approved by the maintainer)
+- **Status:** Implemented (PR #185, 2026-12-22)
 - **Kind:** research · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** ADR 0007 (chunk 014, PR #92) · **Decides:** ADR 0012 (M3 table serialisation and reclamation point)
 - **Issue:** #93, the chunk issue (the pull request closes it; #182 is blocked by it)
 - **Estimated size:** about 500 changed lines of documents (note and ADR) and about 900 lines of spike code, excluding tests (an estimate)
@@ -129,11 +129,11 @@ One per property, each a switch in the model that the check MUST reject with a c
 
 ## 9. Done when
 
-- [ ] the spike runs and each property has a verdict per structure, logged with its command and commit (three-core Q4 excepted: cut at the state cap, no verdict, per the §4.4 amendment)
-- [ ] each broken variant is rejected
-- [ ] the note and ADR 0012 (or the annotation) state the M3 structure and reclamation point
-- [ ] `cargo xtask ci` passes; `review-sources`, `review-spec`, `review-docs`, `review-code` and `review-security` have no open blocker
-- [ ] #182's issue text is updated to the chosen structure, if it names one
+- [x] the spike runs and each property has a verdict per structure, logged with its command and commit (three-core Q4 excepted: cut at the state cap, no verdict, per the §4.4 amendment)
+- [x] each broken variant is rejected (nine variants, each rejected by a test in `variants::tests`; `cargo test --lib --release` 72 passed, 3 ignored)
+- [x] the note and ADR 0012 (or the annotation) state the M3 structure and reclamation point
+- [x] `cargo xtask ci` passes; `review-sources`, `review-spec`, `review-docs`, `review-code` and `review-security` have no open blocker (full `cargo xtask ci` exit 0 after the lessons commit; no blocker in any round)
+- [ ] #182's issue text is updated to the chosen structure, if it names one (pending: the maintainer updates #182; this session could not run `gh`)
 
 ## 10. Open questions
 

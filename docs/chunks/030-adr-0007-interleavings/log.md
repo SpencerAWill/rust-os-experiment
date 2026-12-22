@@ -1,6 +1,6 @@
 # 030 log: Do ADR 0007's destroy, revoke, derive and notify rules hold under interleavings?
 
-- **Status:** Living (2026-12-21)
+- **Status:** Historical: PR #185 (2026-12-22)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -88,43 +88,43 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
-sources = 0
+code = 2
+security = 2
+docs = 2
+spec = 3
+conditional = 3
+sources = 2
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 2
 
 [findings.security]
 blocker = 0
-should_fix = 0
+should_fix = 1
 nit = 0
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 4
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 4
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 3
 
 [findings.sources]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 8
+nit = 7
 
 [findings.trial_replay]
 blocker = 0
@@ -132,10 +132,76 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 4
+ids = ["docs-3", "docs-8", "specs-7", "spikes-8"]
 
 [simplify]
-files = 0
-lines = 0
+files = 5
+lines = 92
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 444
+output = 309153
+cache_read = 15678227
+cache_create = 1258568
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 616
+output = 163501
+cache_read = 28824578
+cache_create = 822347
+
+[tokens."main"."claude-sonnet-5-6"]
+input = 8
+output = 2061
+cache_read = 161781
+cache_create = 50102
+
+[tokens."researcher"."claude-sonnet-5-5"]
+input = 228
+output = 119426
+cache_read = 10251955
+cache_create = 449610
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 112
+output = 35360
+cache_read = 3218201
+cache_create = 291152
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 66
+output = 24197
+cache_read = 1042364
+cache_create = 162283
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 34
+output = 11404
+cache_read = 475207
+cache_create = 110957
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 40
+output = 9208
+cache_read = 514000
+cache_create = 74834
+
+[tokens."review-sources"."claude-opus-5-5"]
+input = 198
+output = 50947
+cache_read = 6438241
+cache_create = 301039
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 50
+output = 18648
+cache_read = 858623
+cache_create = 164686
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 12
+output = 4930
+cache_read = 114157
+cache_create = 37116
 ```
