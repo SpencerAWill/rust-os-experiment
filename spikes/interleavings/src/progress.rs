@@ -220,7 +220,7 @@ impl Aux {
 }
 
 /// Live descendants of slot `x` (by the child lists).
-fn descendants(s: &State, x: usize) -> u8 {
+pub(crate) fn descendants(s: &State, x: usize) -> u8 {
     let mut n = 0u8;
     let mut stack = vec![x];
     let mut seen = 0;

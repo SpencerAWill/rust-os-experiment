@@ -4,7 +4,7 @@
 //!
 //! The call set of §4.4 is derive (into the own or the other domain), delete, revoke step,
 //! destroy step, map, unmap and set event queue; notify, consume and the guest's own steps are in
-//! [`crate::notify`]; the full pool does not include them yet.
+//! [`crate::notify`]; [`Pool::full`] leaves them out and [`Pool::run`] has them.
 
 use crate::model::{NIL, R_ALL, R_MAP, R_READ};
 
@@ -168,6 +168,28 @@ impl Pool {
             Call::Unmap(0),
             Call::SetEventQueue(2),
         ])
+    }
+
+    /// The pool of the full runs: [`Pool::full`] and the notify side of §4.4, notify with two
+    /// badges, consume, and the guest's own steps (swap the word, store the consumer index, store
+    /// bits into the word). [`Call::Peek`] stays out (it is for the broken variants).
+    pub fn run(budget: u8) -> Self {
+        let mut calls = [Call::Delete(0); POOL_MAX];
+        let full = Pool::full(budget);
+        calls[..full.n].copy_from_slice(&full.calls[..full.n]);
+        let extra = [
+            Call::Notify { bits: 1 },
+            Call::Notify { bits: 2 },
+            Call::Consume,
+            Call::GuestSwap,
+            Call::GuestStoreCons,
+            Call::GuestOr { bits: 4 },
+        ];
+        calls[full.n..full.n + extra.len()].copy_from_slice(&extra);
+        Pool {
+            calls,
+            n: full.n + extra.len(),
+        }
     }
 }
 
