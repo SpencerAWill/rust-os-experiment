@@ -71,6 +71,16 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-22T13:25Z decision review round 2: plan Deviations, spec 8/9 and ADR index line fixed by the main session; log line 'Rows 20-236s' (step 9 two-core entry) is superseded by the re-run: rows 92-150 s (attachment run-two-cores.txt)
 - 2026-12-22T13:25Z lesson? an amendment that cuts a requirement edits spec 8 and 9 in the same commit; an ADR index line repeats the ADR's own hedge
 - 2026-12-22T13:26Z surprise Round 2 docs fixes: derive_stream and endless_stream are in progress.rs not program.rs; full runs' cap is Run::cap (full.rs), explorer tests' is state_cap(); three-core 'bounds never reached' is the A row only. ADR 0012 gains obligation 5.4 (no wait for another core's ack while holding the table lock); aarch64 broadcast TLBI claim is unverified beyond TLBI VAE1IS existing (arm-arm M.d C5.5.60).
+- 2026-12-22T13:29Z done review review-spec 0/0/0: Round 2: earlier findings fixed; CI re-run pending
+- 2026-12-22T13:29Z done review review-conditional 0/1/1: Round 2: 5.4 must cover the per-queue lock; plain-words nit; fixed in 3042b0a
+- 2026-12-22T13:29Z done review review-sources 0/1/1: Round 2: never-reached report excludes Q4 graphs; cite I.3 in 5.4; fixed
+- 2026-12-22T13:29Z done review review-conditional 0/0/1: Round 3: nit, plain words name the per-queue lock; fixed
+- 2026-12-22T13:31Z decision recurred: specs-7 (030, review-spec: amendment without Deviation or §8/§9 edit); wording sharpened with the §8/§9 clause
+- 2026-12-22T13:31Z decision recurred: docs-3 (030, notes cited the chunk's own spec, plan and log); #56 comment NOT posted: gh fails in the sandbox (config read denied)
+- 2026-12-22T13:31Z decision recurred: docs-8 (030, stale deferrals j-devices:83, items-and-verdicts:15); NOT recorded in docs-8: two entries need an enforcement field and a follow-up issue, and gh fails in the sandbox; maintainer to decide
+- 2026-12-22T13:31Z decision recurred: spikes-8 (030, never-reached bounds disclosed late; report's feeding runs); wording sharpened
+- 2026-12-22T13:31Z decision lessons added: spikes-11 (fairness reading), spikes-12 (cumulative ledger, variants), interfaces-7 (rule applied to every lock), tooling-28 (sandbox caps); docs-5 not touched: ADR index hedge line dropped as a one-off, none
+- 2026-12-22T13:31Z decision trace: review-conditional F1/F2 -> interfaces-7; review-sources should-fix (file name, caps, never-reached feeds) -> spikes-8 sharpened, docs-3; review-code Q3 -> spikes-12; none: Q4 three-core cut (a bound, amended in spec)
 
 ## Metrics
 
