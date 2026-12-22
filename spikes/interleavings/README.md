@@ -14,13 +14,13 @@ Status: Living (2026-12-21). A host model of the capability table and domain obj
 - `src/lib.rs`: the model library's root, `no_std`, `forbid(unsafe_code)`; it declares the modules below, the test-only ones under `cfg(test)`.
 - `src/model.rs`: the capability table, derivation tree and domain object, the four initial states and the sequential operations (derive, delete, revoke, destroy, map, unmap, set event queue).
 - `src/invariants.rs`: the checks on a single state: Q1, Q2, Q5 and Q6.
-- `src/program.rs`: the calls, the programs, the call pools and the derive streams of Q4.
+- `src/program.rs`: the calls, the programs, the call pools.
 - `src/locks.rs`: the lock identities and the locks each call needs under B1, B2 and B3.
 - `src/steps.rs`: the atomic steps of a call under each structure, the lock modes, the reclamation points and the per-queue lock wait.
 - `src/notify.rs`: the notify protocol, the guest actor and Q3's ledger.
 - `src/variants.rs`: the nine broken variants, and the tests that check each is rejected on the property it breaks.
 - `src/explore.rs`: the schedule explorer (a depth-first enumeration with a visited set), test-only.
-- `src/progress.rs`: the state graph and the cycle search for Q4 and held-bit delivery under the two fairness readings, test-only.
+- `src/progress.rs`: the state graph and the cycle search for Q4 and held-bit delivery under the two fairness readings, and the derive streams of Q4 (`derive_stream`, `endless_stream`), test-only.
 - `src/full.rs`: the ignored entry points of the full runs (`full_two_cores`, `full_three_cores`, `sample_cost`), test-only.
 - `src/main.rs`: the `no_main` stub binary; its `unsafe(no_mangle)` attribute sits in a module with the one `allow`.
 
@@ -57,7 +57,7 @@ INTERLEAVINGS_ROW=B2,quiescent,blocking cargo test --lib --release sample_cost -
 | `INTERLEAVINGS_COMMIT` | commit hash to print | `unset` |
 | `INTERLEAVINGS_CORES` | `sample_cost` only: 2 or 3 | 2 |
 
-Run one row at a time under a watchdog; a full row at program length 3 takes hours (about 7 to 10 hours per combination and row on two cores, from a stride sample whose output is not attached). The three-core run uses the pool without the notify side (Q1, Q2 and Q4 do not depend on it); Q4 on two cores uses a stream of at most two derives from one core.
+Run one row at a time under a watchdog; a full row at program length 3 takes hours (about 7 to 10 hours per combination and row on two cores, from a stride sample recorded in the chunk's work log, output not attached). The three-core run uses the pool without the notify side (Q1, Q2 and Q4 do not depend on it); Q4 on two cores uses a stream of at most two derives from one core.
 
 No Kani harness is kept: a symbolic-schedule check of Q1, Q2, Q5, Q6, Q7 did not finish, even for a 4-step Q6 harness on a broken variant, within 10 minutes (`cargo kani --lib`; the bin target does not build under Kani). R1 does not rest on it.
 
