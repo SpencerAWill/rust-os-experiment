@@ -103,7 +103,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 11: the note, part a: model and bounds (R5, R8)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/interleavings/README.md`, `a-model.md`
 - **Test first:** the evidence that settles it: every statement of an ADR 0007 rule or the note's parts C, E, G, I is quoted or pointed to by section; the memory-model sections are read in `reference/text/` (`intel-sdm`, `arm-arm`, `riscv-isa-manual`); Nevill and Blackham are read from the publisher before they are cited (docs-3).
 - **Change:** the properties, the model, the bounds with what they do not cover, the weak-memory claims marked *unverified here* with the rule each rests on, and the state of structure C (left out, why).
@@ -157,3 +157,5 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 - **Step 7, test first.** The switches and tests were written together, so the tests were not seen failing before the code; instead `Opts::with_variant` was made a no-op (all nine failed as "accepted") and the GateRemoved switch alone was made a no-op (its test failed), then both restored.
 - **Step 7, model additions.** Q1 needed an access outside the locks: `Call::Peek(slot)`, `State::touch`, `Domain.stale` (not in `Pool::full`). Q5 needed a delivery that writes after the unbind: a notify remembers the bound frame and writes at C2/C2B, setting `Notify.late_write` if the binding is gone; unbinders now wait for the per-queue lock in every lock mode. These widen the model beyond step 2 to 5; the note's model section (a-model.md) must list them.
 - **Step 7, where rejected.** Several variants are shown rejected on one structure only (Q5 on A and B2, Q3 variants on A, Q7 on B1, TryRevoke on B2). That shows the check can fail, not that the property fails for the other structures; the verdict matrix of step 9 is what R3 rests on.
+- **Step 11, run early.** Part a was written while step 8 ran (it depends only on the committed model); it also adds the `docs/research/README.md` index line, so `check-docs` stays green. Step 13 keeps the rest of R10.
+- **Step 11, findings against the spec's wording** (the researcher's report; each is in a.3 to a.5): Nevill's title is corrected in spec §11; Q7's "wait on a stop" form is unreachable (no contexts or stops modelled); Q5's delivery race is exercised only by hand-built sets (`Pool::full` has no notify or consume calls; Q3 has its own pool on the `base` state); a B-structure step takes all its locks at once and a derive's check, ancestor walk included, is one atomic step, so only check-to-add races exist and B1's unlocked walk cannot be torn; the gate's modulo and the `u8` generation never wrap in a bounded run; the Q4 derive stream is at most 4 derives. Part b must give each run's parameters, and step 9 should consider adding notify and consume to the pool for the 2-core run.

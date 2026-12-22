@@ -140,5 +140,5 @@ None. Settled in the grill: structure C is left out (§2, main session's call); 
 ## 11. Prior art and sources
 
 - [ADR 0007](../../adr/0007-exokernel-interface.md) decisions 4, 5, 7, 9, 11, and Consequences; the note [exokernel-interface/](../../research/exokernel-interface/README.md): C.3, E.3 to E.5, G.3 items 1 to 3, I.2, I.6, J.8.
-- Nevill, *Capability Systems in a Multikernel* §2.1, §3.1 (as the note cites it); Blackham 2012 §2.1, §3.3 to §3.4. Both are read in `reference/` or fetched from the publisher before the note cites them.
+- Nevill, *An Evaluation of Capabilities for a Multikernel* (ETH Zurich master's thesis) §2.1, §3.1 (as the note cites it); Blackham 2012 §2.1, §3.3 to §3.4. Both are read in `reference/` or fetched from the publisher before the note cites them.
 - [`spikes/capability-model/`](../../../spikes/capability-model/README.md): the sequential model this one extends; its types are re-written, not copied between spikes.
