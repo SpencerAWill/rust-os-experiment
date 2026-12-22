@@ -46,6 +46,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-22T00:14Z lesson? Sandbox: ps, top, ulimit -v/-d fail, so a per-process RSS watchdog is impossible; use python subprocess with start_new_session + killpg, polling vm_stat (Anonymous pages + Pages occupied by compressor) delta and wall clock. No GNU timeout on macOS. Kani needs cargo kani --lib for a no_std bin+lib crate.
 - 2026-12-22T00:19Z decision Full-run entry points in spikes/interleavings/src/full.rs (cfg(test), ignored): full_two_cores, full_three_cores, sample_cost; env INTERLEAVINGS_{ROW,DEADLINE_SECS,STATE_CAP,LEN,PARAMS,COMMIT,CORES}. Pool::run adds notify/consume/guest steps (18 calls); 3 cores use Pool::full (no notify side; combos B only). Q4 gets its own deadline; 2-core Q4 stream is one core's program (<=2 derives). progress::descendants made pub(crate).
 - 2026-12-22T00:19Z surprise Sampled cost (unbiased stride sample, 1 combo = B1 N2 ring2): 2 cores len3 = 114M runs, ~7-10 h per combo, x8 combos x14 rows infeasible; len2 = 351k runs ~0.05-0.08 ms/run, ~20-30 s per combo. 3 cores len2 = 11.4M runs, ~0.6-1.1 h per combo (B only: 2 combos); 3-core Q4 graph (B2, endless streams) hit the 3.1M state cap in a 20 s sample.
+- 2026-12-22T00:21Z decision spec §4.4 amended (maintainer approved, asked in stage 4): two cores run all properties at program length 2 (B, N, ring in {1,2}); three cores run Q1, Q2, Q4 at length 2 with B=1; length 3 is not covered (measured: about 7 to 10 hours per combination per row at two cores length 3)
 
 ## Metrics
 
