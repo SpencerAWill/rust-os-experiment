@@ -85,7 +85,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 9: the full runs, logged (R1, R3, R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md`
 - **Test first:** none; the failing state is a verdict missing from the log. Tell the maintainer before the three-core runs and cap them (`ulimit` where it works, the explorer's memory and time bounds otherwise, started with a watchdog; the user's long-jobs rule).
 - **Change:** run `cargo test --lib --release -- --nocapture` for two cores (full property set) and for three cores (Q1, Q2, Q4); log, as `done` lines with `--attach` for the output, the commit each ran on, the schedule and state counts, the verdict matrix of structure × reclamation × property, every counterexample schedule, every bound that was cut or never reached (specs-4, specs-10, specs-11).
