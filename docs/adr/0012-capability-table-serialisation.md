@@ -4,7 +4,7 @@ Status: Accepted (2026-12-22), in [chunk 030](../chunks/030-adr-0007-interleavin
 
 ## In plain words
 
-The core serialises capability-table calls (derive, delete, revoke, destroy, map, set event queue) with **one lock over all tables**. An object a call can still refer to is freed only after every core has passed a quiescent point. The lock must be **starvation-free** (for example a FIFO queue lock): that is an **obligation on the implementation (#182) that the model did not test**, because the model's structure A never waits for the table lock. Parallel per-tree locking (the note's B2) is the fallback if the one lock proves too slow; it was not chosen because the rule prefers the least code and the model does not measure contention. The model result is a result within stated bounds, not a proof; the obligations of Decisions 2 and 5 are not results.
+The core serialises capability-table calls (derive, delete, revoke, destroy, map, set event queue) with **one lock over all tables**. An object a call can still refer to is freed only after every core has passed a quiescent point. The lock must be **starvation-free** (for example a FIFO queue lock): that is an **obligation on the implementation (#182) that the model did not test**, because the model's structure A never waits for the table lock. The per-queue lock must be starvation-free too, and that is not shown either (Decision 5.2). Parallel per-tree locking (the note's B2) is the fallback if the one lock proves too slow; it was not chosen because the rule prefers the least code and the model does not measure contention. The model result is a result within stated bounds, not a proof; the obligations of Decisions 2 and 5 are not results.
 
 ## Context
 
