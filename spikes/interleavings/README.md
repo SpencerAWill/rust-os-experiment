@@ -24,6 +24,8 @@ cd ../..
 cargo xtask spike check                       # builds the stub binary, runs cargo deny
 ```
 
+No Kani harness is kept: a symbolic-schedule check of Q1, Q2, Q5, Q6, Q7 did not finish, even for a 4-step Q6 harness on a broken variant, within 10 minutes (`cargo kani --lib`; the bin target does not build under Kani). R1 does not rest on it.
+
 ## What it showed
 
 Not yet run.

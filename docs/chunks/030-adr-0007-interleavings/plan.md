@@ -76,7 +76,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 8: Kani cross-check of the safety properties (not a requirement)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `src/kani.rs` (`#[cfg(kani)]`), the README
 - **Test first:** a harness for Q6 on a broken-variant state fails under `cargo kani`.
 - **Change:** harnesses that choose each core's next step with `kani::any()` for a bounded number of steps and assert Q1, Q2, Q5, Q6, Q7 for structure A and B2; independent of the explorer's visited set. If Kani cannot finish at the bounds within its memory cap, log what was reached and drop the harness; no spec change, since R1 does not rest on it. Kani runs capped (a memory bound and a watchdog) and is announced first.
@@ -159,3 +159,4 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 - **Step 7, where rejected.** Several variants are shown rejected on one structure only (Q5 on A and B2, Q3 variants on A, Q7 on B1, TryRevoke on B2). That shows the check can fail, not that the property fails for the other structures; the verdict matrix of step 9 is what R3 rests on.
 - **Step 11, run early.** Part a was written while step 8 ran (it depends only on the committed model); it also adds the `docs/research/README.md` index line, so `check-docs` stays green. Step 13 keeps the rest of R10.
 - **Step 11, findings against the spec's wording** (the researcher's report; each is in a.3 to a.5): Nevill's title is corrected in spec §11; Q7's "wait on a stop" form is unreachable (no contexts or stops modelled); Q5's delivery race is exercised only by hand-built sets (`Pool::full` has no notify or consume calls; Q3 has its own pool on the `base` state); a B-structure step takes all its locks at once and a derive's check, ancestor walk included, is one atomic step, so only check-to-add races exist and B1's unlocked walk cannot be torn; the gate's modulo and the `u8` generation never wrap in a bounded run; the Q4 derive stream is at most 4 derives. Part b must give each run's parameters, and step 9 should consider adding notify and consume to the pool for the 2-core run.
+- **Step 8, dropped.** Kani did not finish the smallest Q6 harness (4 steps, structure B2, `ReattachDeleted`) within the 10-minute cap (two attempts, killed at the wall clock; memory growth at most about 2 GiB), so no harness is kept; the README says so. No spec change (R1 does not rest on it). The memory cap was a system-wide `vm_stat` proxy plus wall clock, since the sandbox hides per-process RSS.
