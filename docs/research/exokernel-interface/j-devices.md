@@ -94,7 +94,7 @@ The questions are those of *Interposition* in [goals-and-hardware](../goals-and-
 
 **Left to a follow-up issue opened at the chunk's close-out, for the later chunk that adds ADR 0004's option B, which the roadmap does not yet schedule:** a virtualization-mode guest kind beyond its call path (L.5, item 32, #90).
 
-**Tracked beyond the open items, in issues opened at the chunk's close-out:** the check of destroy, revoke and the G.3 protocol under interleavings (#93, before M3's first build chunk, since the lock structure of I.6 depends on it); the measurement of the accepted costs (#94); the mapping of this list to chunks, with the entry-path check in M3's first chunk (#95).
+**Tracked beyond the open items, in issues opened at the chunk's close-out:** the check of destroy, revoke and the G.3 protocol under interleavings (#93, before M3's first build chunk, since the lock structure of I.6 depends on it; settled by [ADR 0012](../../adr/0012-capability-table-serialisation.md), within the bounds of [the interleavings note](../interleavings/README.md)); the measurement of the accepted costs (#94); the mapping of this list to chunks, with the entry-path check in M3's first chunk (#95).
 
 **Still *unverified* in parts I, J and L:** whether two x86_64 processors' TSCs agree (I.2); the aarch64 IPI mechanism (I.4); whether OpenSBI sets `mcounteren.TM` (G.3, J.3); an x86_64 and riscv64 bounds-check speculation barrier (J.3); the aarch64 and riscv64 performance-counter controls (J.5); whether the aarch64 and riscv64 Linux system-call conventions match F.1's registers (L.5).
 

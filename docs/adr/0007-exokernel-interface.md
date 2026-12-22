@@ -6,7 +6,7 @@ Annotation (2026-12-11): [ADR 0009](0009-interposition-placement-and-first-featu
 
 Annotation (2026-12-13): the interface crate is named `abi` and the workspace layout is decided in [ADR 0010](0010-crate-and-workspace-layout.md); no decision here changes.
 
-Annotation (2026-12-22): [ADR 0012](0012-capability-table-serialisation.md) settles the lock structure and the reclamation point from the interleaving checks of chunk 030: one fair lock over all capability tables, quiescent reclamation. It replaces the sentence "the lock structure is M3's" in decision 7 (and adds fair service to its progress clause) and the last sentence of decision 11; no other decision here changes.
+Annotation (2026-12-22): [ADR 0012](0012-capability-table-serialisation.md) settles the lock structure and the reclamation point from the interleaving checks of chunk 030: one lock over all capability tables, quiescent reclamation, with a starvation-free lock as an obligation the model did not test. It replaces the sentence "the lock structure is M3's" in decision 7 (and adds that obligation to its progress clause) and the last sentence of decision 11; no other decision here changes.
 
 ## In plain words
 
