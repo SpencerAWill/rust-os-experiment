@@ -259,7 +259,9 @@ fn mode_for(o: Opts, call: Call) -> LockMode {
 fn unbind_waits(o: Opts, cfg: &Config, c: usize, call: Call) -> bool {
     let unbinds = match call {
         Call::Delete(_) | Call::Destroy { .. } | Call::SetEventQueue(_) => true,
-        Call::Revoke { .. } => cfg.cs[c].ph != 0,
+        // in A a revoke is one step that removes units, so it always unbinds; in B the mark
+        // (ph 0) removes nothing and the unit steps (ph != 0) do
+        Call::Revoke { .. } => o.structure == Structure::A || cfg.cs[c].ph != 0,
         _ => false,
     };
     unbinds
@@ -579,6 +581,7 @@ mod tests {
     use crate::invariants::{Violation, check_all};
     use crate::model::{Kind, NIL, R_ALL, State};
     use crate::program::Program;
+    use crate::variants::Variant;
     use std::prelude::rust_2024::*;
 
     /// Run the given cores' steps in order. `Err(k)` if step `k` was not enabled.
@@ -741,5 +744,61 @@ mod tests {
         // a core outside a call (not yet started, or finished) does not hold the free back
         let cfg = replay(qui, State::base(), &progs, &[0]).unwrap();
         assert!(cfg.state.domains[1].freed);
+    }
+
+    /// Core 0 revokes slot 2 of the mixed tree (it removes the bound frame 6); core 1 notifies.
+    fn revoke_against_notify() -> Programs {
+        let r = Program::new(&[Call::Revoke { x: 2, budget: 1 }]);
+        let n = Program::new(&[Call::Notify { bits: 1 }]);
+        Programs::new(&[r, n])
+    }
+
+    #[test]
+    fn a_revoke_unbinds_in_its_only_step_so_it_waits_for_a_delivery() {
+        // A's call is one step (ph is always 0), which removes the leaf and its binding; it must
+        // wait while the notify holds the queue lock (the schedule of the first two-core run)
+        let progs = revoke_against_notify();
+        let real = opts(Structure::A, LockMode::Blocking);
+        let r = replay(real, State::mixed(), &progs, &[1, 0]);
+        assert!(matches!(r, Err(1)), "{:?}", r.map(|_| ()));
+        let bad = real.with_variant(Variant::UnbindUnserialised);
+        assert!(replay(bad, State::mixed(), &progs, &[1, 0]).is_ok());
+    }
+
+    #[test]
+    fn a_b_revoke_unbinds_at_its_unit_steps_not_at_its_mark() {
+        let progs = revoke_against_notify();
+        for st in [Structure::B1, Structure::B2, Structure::B3] {
+            let real = opts(st, LockMode::Blocking);
+            // the mark (step 0 of the revoke) goes ahead while the notify holds the queue
+            let r = replay(real, State::mixed(), &progs, &[1, 0]);
+            assert!(r.is_ok(), "{st:?}: the mark does not unbind");
+            // the unit that removes the bound frame waits
+            let r = replay(real, State::mixed(), &progs, &[1, 0, 0]);
+            assert!(matches!(r, Err(2)), "{st:?}: {:?}", r.map(|_| ()));
+            let bad = real.with_variant(Variant::UnbindUnserialised);
+            assert!(
+                replay(bad, State::mixed(), &progs, &[1, 0, 0]).is_ok(),
+                "{st:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn b3_revokes_take_locks_in_step_order_and_deadlock() {
+        // chain 0 - 2 - 3 - 4. Core 0 marks 2 (holds {2}); core 1 marks 0 (holds {0}); core 1's
+        // first unit takes {3, 4} for leaf 4 and keeps {0, 3, 4}; its next unit would need {2, 3}
+        // (leaf 3), and core 0's unit needs {3, 4}: each waits for the other (Q7). The locks are
+        // taken as the steps come, not in one fixed order: slot 2 is asked for after 3 and 4.
+        let a = Program::new(&[Call::Revoke { x: 2, budget: 2 }]);
+        let b = Program::new(&[Call::Revoke { x: 0, budget: 2 }]);
+        let progs = Programs::new(&[a, b]);
+        let o = opts(Structure::B3, LockMode::Blocking);
+        let cfg = replay(o, State::chain(), &progs, &[0, 1, 1]).expect("enabled");
+        assert_eq!(cfg.cs[0].held, 1 << 2);
+        assert_eq!(cfg.cs[1].held, 1 << 0 | 1 << 3 | 1 << 4);
+        assert!(!enabled(o, &cfg, &progs, 0), "core 0 waits for 3, 4");
+        assert!(!enabled(o, &cfg, &progs, 1), "core 1 waits for 2");
+        assert!(!cfg.all_finished(&progs));
     }
 }
