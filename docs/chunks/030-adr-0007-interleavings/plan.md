@@ -94,7 +94,7 @@ The spike is a `no_std` model library with `Copy` fixed-size state (so a visited
 
 ### Step 10: the spike README (R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `spikes/interleavings/README.md`
 - **Test first:** `cargo xtask check-docs` stays green; the check that can fail is the bullet-by-bullet comparison (R9): list the spike's "implements" bullets and its Not modelled list next to the note's, and fix any bullet in both.
 - **Change:** what it showed (from step 9, citing the log by date and commit), the Not modelled list from spec §2 and §4.2, how to run, and whether the spike is kept (kept: to re-run it, as capability-model).

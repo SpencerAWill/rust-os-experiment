@@ -54,8 +54,44 @@ No Kani harness is kept: a symbolic-schedule check of Q1, Q2, Q5, Q6, Q7 did not
 
 ## What it showed
 
-Not yet run.
+Within the bounds below, from the runs logged in the chunk's `log.md` (2026-12-21 and 2026-12-22; the two-core B rows at `e9d0d34`, the A rows at `4fa14c3`, the three-core runs at `8a64eb1`), with the verdict matrix attached to each entry. "Held" means no counterexample within the bounds, not a proof.
+
+| | A | B1 | B2 | B3 |
+|---|---|---|---|---|
+| Q1 to Q3, Q5 to Q7, two cores | held | Q6 fails (derive under a parent being deleted) | held | Q7 fails with blocking locks (a modelling gap, last row of the list below) |
+| Q4, spec's reading ("eventually") | held | held with blocking locks | held with blocking locks | held with blocking locks |
+| Q4, textbook reading ("weak") | held | fails | fails | fails |
+| Q4, try-lock revoke | n/a | fails | fails | fails |
+| Q1, Q2, three cores | held | held (Q6 fails again, incidentally) | held | held |
+
+- Reclamation (immediate or quiescent) changed no verdict; the model separates them only through an access outside the locks (`Call::Peek`).
+- Q4 on three cores was cut at the state cap in every row: no verdict. Program length 3 was not run (spec §4.4, as amended).
+- The first two-core run of A showed a Q5 counterexample that was a model bug (a revoke in A did not wait for a delivery's queue lock); fixed in `4fa14c3`, rerun.
+- Kani was tried for the safety properties and dropped; there is no independent cross-check of the explorer.
+- The note `docs/research/interleavings/` has the bounds, the results and the choice.
 
 ## Not modelled
 
-To be listed with the model.
+Each bullet is one fact; the list is compared line by line with `a.4` of the note.
+
+- Weak memory: every step is sequentially consistent (a.6).
+- Multicore structure C, a kernel per core with messages (a.7).
+- TLB shootdown, address-space tags, and the freeing of page-table pages.
+- Devices, the IOMMU, interrupt bindings and masking, and the pending flag, the mask and the upcall (G.3 items 4, C3 to C5 and G1, G2): the notify model has no flag and no mask.
+- Contexts, their stops, and the wait and resume calls: the destroy's "stop the contexts, and run no later unit until every stop has taken effect" (E.5) is absent, so the destroy has no step that waits.
+- Alarms: a destroyed domain's alarm entries follow the object's reclamation point (ADR 0007 item 11) without a check.
+- Time grants, carved amounts, accounting, and the retype and create-domain calls beyond their add to a table: the only carve-like refusal is a memory range's *has children*. The destroy deletes a domain's memory ranges as plain slots, not "revoke it and then delete it" (E.5).
+- Bind interrupt, set timer and set handler as adds; the adds modelled are derive (into the own table, and the other domain's through the window), map and set event queue.
+- The batch structure and the validation of what a guest passes (F.6).
+- Real addresses, page tables and the three architectures: nothing here is architecture-specific.
+- Performance: "bounded" is a count of steps, and locks per call is a count, not a time.
+- Kernel code: the spike is never built on.
+- A fixed bound on a delete's work (C.3 leaves it open for M3): the model's delete re-attaches all children in one step.
+- More than one event queue, several contexts per domain, sequence numbers and wait; the queue and the notify model have one queue (the child's) and one guest.
+- A hostile guest's arbitrary stores to the consumer index (G.3 item 3 argues it misleads only itself); the guest's stores are the consumer index stored by the guest's own protocol steps, a store of bits into the word, and a swap of the word.
+- Publish points other than a delivery (an upcall, a resume, the guest's core calls): the held bits are published at the start of the next notify, the only publish point present.
+- A lock acquisition that is not atomic with the step it belongs to: a step takes all its locks at once, so a deadlock arises only between steps, and a torn read inside a step (a derive's ancestor walk read with no lock while another core writes) cannot happen; only the gap between a derive's check and its add is modelled.
+- A fair or unfair lock as a mechanism: fairness is a reading of the cycle search (a.3), not a lock's behaviour.
+- Index wrap-around: the ring's indices start at zero and a bounded run does not reach 2^32, so the modulo-2^32 comparison of the gate runs but never wraps.
+- Generation wrap-around: the generation is a `u8`, and a bounded run raises a slot's generation only a few times.
+- A fixed global lock order in B3: the model takes B3's locks in the order a call's steps need them, so two revokes can deadlock on lock order (Q7) where the specification's fixed order would not; the verdict is for the model, not for B3 with an enforced order (spec §4.3).
