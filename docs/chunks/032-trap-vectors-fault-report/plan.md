@@ -67,7 +67,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 7: riscv64 vector (R1, R6, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/riscv64.rs`
 - **Test first:** The live run fails first: `cargo xtask run --arch riscv64 --fault` fails because the stub parks without a report.
 - **Change:** `stvec` (direct mode, 4-byte aligned) stub that saves `x1`-`x31`, `sepc`, `sstatus`, `scause`, `stval` using `offset_of!` `const` operands, on a valid stack; `install`; the trigger as a hand-written assembly routine (not a Rust load, so the optimizer cannot remove it).
