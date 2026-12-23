@@ -7,6 +7,7 @@
 // The edge to `abi` is declared before any code uses it.
 use abi as _;
 
+pub mod cap;
 pub mod poll;
 pub mod report;
 

@@ -36,7 +36,7 @@ Choices the spec leaves to the builder:
 
 ### Step 3: `Rights`, `Slot`, `Table::new`, the lookup, `insert_root`, `inspect` (R2, R7, R8, R16)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/lib.rs` (adds `pub mod cap;`), `crates/kernel/src/cap/mod.rs` (new), `crates/kernel/src/cap/table.rs` (new)
 - **Test first:** one test per row of spec §4.5 (word 0, `u64::MAX`, generation 0 with a valid index, index past the table, empty slot, retired slot, old generation) each expecting the §4.3 error; `insert_root` tests, one per refusal of §4.6 (zero length, wrapping range, bad rights bits, slot past the table, overlap with another root, full slot, retired slot); `inspect` of a root; `Table::new` with `u32::MAX` slots refuses `InvalidArgument` (the test uses a zero-sized check via a length-only helper, not a real slice, since a slice of that size cannot exist; the plan's builder may make the limit a `const` and test the function that compares against it); `size_of::<Slot>() * 8 <= 1024`.
 - **Change:** `Rights` (five bits, `ALL`, `EMPTY`, subset test), `Slot`, `Table::new`, the private `index`, `lookup`, `slot`/`slot_mut` accessors (with the `cfg(test)` counter), `insert_root` as `pub(crate)`, `inspect` returning `Info`. `Slot` opaque and `Copy`.
@@ -144,4 +144,4 @@ Choices the spec leaves to the builder:
 
 ## 5. Deviations
 
-None yet.
+- Step 3: the builder did not write the tests first; a mutation check replaced the red run (log decision).

@@ -20,6 +20,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T18:27Z done Step 1: ADR 0012 annotated (2026-12-23); four #182 places point to it; check-docs 0 problems
 - 2026-12-23T18:28Z done step 2: abi CapRef, Error, OK added; 7 host tests; test/clippy/check-unsafe clean; abi README not updated (not in step's files)
 - 2026-12-23T18:28Z lesson? abi: workspace clippy pedantic needs #[allow(clippy::missing_panics_doc)] on test modules (repo convention, see kernel/src/poll.rs) and an allow on u64->u32 index truncation
+- 2026-12-23T18:41Z surprise step 3: clippy missing_errors_doc fires on private fns too (needs # Errors); unused enum variant Retired and unused slot_mut/lookup need allow(dead_code) with a reason until steps 4-5. Tests were written with the code in one pass, so no separate red run was seen; the only failure was a test bug (Table::new resets slots set Retired beforehand).
+- 2026-12-23T18:42Z decision step 3: builder wrote tests and code together (no red run). Substituted a mutation check by the main session: dropping the generation check and the Full-state check each fail tests; dropping the u64::MAX word check survives, an equivalent mutant (index u32::MAX is past any table, same BadReference). Accepted.
 
 ## Metrics
 
