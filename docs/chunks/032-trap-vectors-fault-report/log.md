@@ -58,6 +58,15 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T22:26Z done review review-docs 0/0/3: round 3: wording nits fixed, plan step 2 marked superseded
 - 2026-12-23T22:26Z done review review-spec 0/0/2: round 3: all requirements met; PR claims only the logged runs
 - 2026-12-23T22:26Z done review review-conditional 0/0/1: round 3, interfaces and ABI, portability, concurrency: guard has no read-modify-write (objdump on all three images); LSE wording fixed
+- 2026-12-23T22:27Z done stage 5 step 6: full cargo xtask ci exit 0 on b4c1935 (final code is 50d7a66 plus doc-comment change)
+- 2026-12-23T22:28Z decision lesson? test fn shadowing an imported fn: dropped, a compile error that names itself, not costly
+- 2026-12-23T22:28Z decision lesson? riscv64 stub and llvm tool notes: dropped, machine notes found by reading the code and one failed build
+- 2026-12-23T22:28Z decision lesson? nomem asm moves stores: added kernel-2 (also covers preserves_flags finding)
+- 2026-12-23T22:28Z decision lesson? aarch64 stack per vector group and guard for a faulting report: added kernel-3
+- 2026-12-23T22:28Z decision lesson? early-exit marker must be the report's last line: recurred xtask-14, wording widened
+- 2026-12-23T22:28Z decision lesson? atomic RMW before MMU on: added kernel-1; no xtask objdump check made (new check is a stop-and-ask, left to the maintainer)
+- 2026-12-23T22:28Z decision lesson? amendment changes a signature, grep for old names: recurred docs-9, Not enforced with a reason; fix commit-after-measure line already covered by docs-9
+- 2026-12-23T22:28Z decision trace: early marker should-fix recurred xtask-14; aarch64 sp and faulting console should-fix kernel-3; nomem and preserves_flags kernel-2; aarch64 exclusives kernel-1; spec drift recurred docs-9; install safe vs unsafe none: spec said unsafe and the builder departed from it, review caught it; lesson_covered count none: own metrics slip, fixed
 
 ## Metrics
 
