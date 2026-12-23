@@ -76,7 +76,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 8: aarch64 vectors (R1, R6, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/aarch64.rs`
 - **Test first:** The live run fails first, as in step 7.
 - **Change:** The 16-entry table (2 KiB aligned, 0x80 per entry), every entry to one stub that records the entry index in `source`, `VBAR_EL1` set in `install` followed by `isb`, a 16-byte-aligned `sp` in the stub, the trigger in assembly.

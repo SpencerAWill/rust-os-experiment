@@ -31,6 +31,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T21:55Z done step7 test-first: run --arch riscv64 --fault failed: 'the marker did not appear within 20 s', log ends at 'fault test: trigger at 0x80200ca8' (stub parks) (see attachments/f0.txt)
 - 2026-12-23T21:56Z done step7 riscv64 vector done (hw/riscv64.rs): run --fault passes: 'trap: riscv64 load access fault cause=0x5 pc=0x80200cb8 addr=0x8000000' pc equals trigger line; plain log identical to pre-change; --panic passes (differs from plain only by the panic line); nm normal image has hw_trap_entry but no test_fault/trigger, fault image has hw_test_fault(_insn); objdump -h: .text 0x4ca8 holds the stub; ci --quick exit 0; check-unsafe 0 problems; aarch64/x86_64 plain runs still pass (see attachments/step7-checks.txt)
 - 2026-12-23T21:56Z lesson? riscv64 stub: use an unsafe extern block with fn hw_trap_entry() and cast to usize for stvec; global_asm sym HANDLER and const offset_of! work; llvm tools (objdump) live in ~/.rustup/.../bin, system nm/objdump print xcrun cache errors in the sandbox but still work
+- 2026-12-23T21:58Z done step8 test-first: run --arch aarch64 --fault failed: 'the marker did not appear within 20 s', log ends 'fault test: trigger at 0x402012d4' (placeholder parks) (see attachments/step8.txt)
+- 2026-12-23T21:58Z done step8 aarch64 vectors done (hw/aarch64.rs): run --fault passes: 'trap: aarch64 data abort current cause=0x96000010 pc=0x40202020 addr=0xc000000', pc equals trigger; plain log IDENTICAL to pre-change; --panic passes; nm normal image: hw_vectors 0x40201800 (2KiB aligned), hw_trap_common, no test_fault/trigger symbols; objdump -h .text 0x7f60 non-empty; ci --quick exit 0; check-unsafe 0 problems
+- 2026-12-23T21:58Z decision step8: entries 0-3 record SP_EL0 as interrupted sp (else sp+frame); entry saves x0,x1 then x0=index and branches to hw_trap_common
 
 ## Metrics
 

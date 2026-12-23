@@ -1,0 +1,23 @@
+--- fault run
+12:fault test: trigger at 0x40202020
+13:trap: aarch64 data abort current cause=0x0000000096000010 pc=0x0000000040202020 addr=0x000000000c000000
+24:trap: stopped
+--- first failing run
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask run --arch aarch64 --fault`
+   Compiling kernel-image v0.1.0 (/Users/spencer/Repos/rust-os-experiment/crates/kernel-image)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s
+/Users/spencer/Repos/rust-os-experiment/target/aarch64-unknown-none-softfloat/debug/kernel-image
+xtask: the marker did not appear within 20 s; last lines of the log:
+cap: derive offset 0+0x400 rw+derive -> ok
+cap: derive offset 0x200+0x100 (overlap) -> range outside the source
+cap: derive offset 0+0x100 execute (rights) -> rights exceed source
+cap: delete root -> capability has children
+cap: inspect root -> carved 1024
+cap: delete child -> ok
+--- ci tail
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
