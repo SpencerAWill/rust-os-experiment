@@ -181,13 +181,18 @@ unsafe extern "C" {
 /// Installs the trap entry so that an exception reaches `handler` (spec 032 R1).
 ///
 /// Records `handler` and points `stvec` at the stub in direct mode.
-pub fn install(handler: Handler) {
+///
+/// # Safety
+///
+/// Call it once, on the boot core, in S-mode, before any other hart runs.
+pub unsafe fn install(handler: Handler) {
     HANDLER.store(handler as usize, Ordering::Relaxed);
     let entry = hw_trap_entry as unsafe extern "C" fn() as usize;
     // SAFETY: `stvec` is a supervisor CSR the kernel owns; `entry` is the 4-byte-aligned
     // stub, so the low two bits are 0 (direct mode). The handler address is stored first,
-    // so the stub never reads an empty `HANDLER` once `stvec` points at it.
-    unsafe { core::arch::asm!("csrw stvec, {0}", in(reg) entry, options(nomem, nostack)) };
+    // so the stub never reads an empty `HANDLER` once `stvec` points at it. The block is not
+    // `nomem`, so the compiler cannot move that store after it.
+    unsafe { core::arch::asm!("csrw stvec, {0}", in(reg) entry, options(nostack)) };
 }
 
 // The test fault (spec 032 §4.6): a load from 0x8000000, which `virt` leaves unmapped between

@@ -83,7 +83,9 @@ const FRAME_BYTES: usize = size_of::<Aarch64Frame>().next_multiple_of(16);
 // x0 and x1, puts its index (0 to 15) in x0 and branches to the common stub, which saves the
 // rest into an `Aarch64Frame` (offsets from `offset_of!`) and calls the installed handler with
 // a pointer to it. The handler does not return, so there is no restore path. Entries 0 to 3
-// interrupt code running on `SP_EL0`; the frame records that stack pointer, not `SP_EL1`.
+// interrupt code running on `SP_EL0` (the current EL with `SPSel` 0) and entries 8 to 15 come
+// from a lower EL (its `SP_EL0`); the frame records `SP_EL0` for both. Only entries 4 to 7
+// (current EL on `SP_ELx`) interrupt code on the stack the stub is using.
 core::arch::global_asm!(
     ".section .text.trap_entry,\"ax\"",
     ".macro hw_vec idx",
@@ -118,10 +120,12 @@ core::arch::global_asm!(
     "stp x28, x29, [sp, #{o_x28}]",
     "str x30, [sp, #{o_x30}]",
     "str x0, [sp, #{o_source}]",
-    // The interrupted stack pointer: SP_EL0 for entries 0 to 3, else the one before the `sub`.
+    // The interrupted stack pointer: the one before the `sub` for entries 4 to 7 (current EL on
+    // SP_ELx), SP_EL0 for the others (0 to 3, and 8 to 15 from a lower EL).
     "add x1, sp, #{frame_bytes}",
-    "cmp x0, #4",
-    "b.ge 1f",
+    "sub x2, x0, #4",
+    "cmp x2, #4",
+    "b.lo 1f",
     "mrs x1, sp_el0",
     "1:",
     "str x1, [sp, #{o_sp}]",
@@ -174,15 +178,20 @@ unsafe extern "C" {
 /// Installs the trap entry so that an exception reaches `handler` (spec 032 R1).
 ///
 /// Records `handler`, points `VBAR_EL1` at the vector table and synchronises.
-pub fn install(handler: Handler) {
+///
+/// # Safety
+///
+/// Call it once, on the boot core, at EL1, before any other core runs.
+pub unsafe fn install(handler: Handler) {
     HANDLER.store(handler as usize, Ordering::Relaxed);
     let table = hw_vectors as unsafe extern "C" fn() as usize;
     // SAFETY: `VBAR_EL1` is an EL1 system register the kernel owns; `table` is the 2 KiB
     // aligned vector table, so the reserved low bits are 0. The handler address is stored
     // first, so the stub never reads an empty `HANDLER` once `VBAR_EL1` points at the table.
-    // `isb` makes the write take effect before the next instruction.
+    // `isb` makes the write take effect before the next instruction. The block is not `nomem`,
+    // so the compiler cannot move the `HANDLER` store after it.
     unsafe {
-        core::arch::asm!("msr vbar_el1, {0}", "isb", in(reg) table, options(nomem, nostack));
+        core::arch::asm!("msr vbar_el1, {0}", "isb", in(reg) table, options(nostack));
     }
 }
 

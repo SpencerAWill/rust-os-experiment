@@ -97,6 +97,21 @@ static HANDLER: AtomicUsize = AtomicUsize::new(0);
 // order of the pushes below (spec 032 §4.2); these pin the two ends and the middle.
 const _: () = {
     assert!(offset_of!(X86Frame, cr2) == 0);
+    // The common stub pushes rax first and r15 last, so rax is highest and r15 lowest.
+    assert!(offset_of!(X86Frame, r15) == 8);
+    assert!(offset_of!(X86Frame, r14) == 2 * 8);
+    assert!(offset_of!(X86Frame, r13) == 3 * 8);
+    assert!(offset_of!(X86Frame, r12) == 4 * 8);
+    assert!(offset_of!(X86Frame, r11) == 5 * 8);
+    assert!(offset_of!(X86Frame, r10) == 6 * 8);
+    assert!(offset_of!(X86Frame, r9) == 7 * 8);
+    assert!(offset_of!(X86Frame, r8) == 8 * 8);
+    assert!(offset_of!(X86Frame, rdi) == 9 * 8);
+    assert!(offset_of!(X86Frame, rsi) == 10 * 8);
+    assert!(offset_of!(X86Frame, rbp) == 11 * 8);
+    assert!(offset_of!(X86Frame, rbx) == 12 * 8);
+    assert!(offset_of!(X86Frame, rdx) == 13 * 8);
+    assert!(offset_of!(X86Frame, rcx) == 14 * 8);
     assert!(offset_of!(X86Frame, rax) == 15 * 8);
     assert!(offset_of!(X86Frame, vector) == 16 * 8);
     assert!(offset_of!(X86Frame, error_code) == 17 * 8);
@@ -217,8 +232,13 @@ struct TablePtr {
 ///
 /// Records `handler`, builds a GDT (kernel code and data, TSS), a TSS with `rsp0` and the
 /// double-fault `ist1` stacks, and an IDT of 32 gates; then loads them (`lgdt`, `cs` by far
-/// return, data segments, `ltr`, `lidt`). Interrupts stay off; it must run once, on one core.
-pub fn install(handler: Handler) {
+/// return, data segments, `ltr`, `lidt`). Interrupts stay off.
+///
+/// # Safety
+///
+/// Call it once, on the boot core, in ring 0, before any other core runs and before any trap
+/// or other use of the GDT, TSS, IDT and trap stacks it writes.
+pub unsafe fn install(handler: Handler) {
     HANDLER.store(handler as usize, Ordering::Relaxed);
     let stubs = hw_trap_stubs as unsafe extern "C" fn() as usize as u64;
     let gdt = &raw mut GDT;
@@ -267,7 +287,7 @@ pub fn install(handler: Handler) {
             "mov ds, {data:x}",
             "mov es, {data:x}",
             "mov ss, {data:x}",
-            "xor {tmp:e}, {tmp:e}",
+            "mov {tmp:e}, 0",
             "mov fs, {tmp:x}",
             "mov gs, {tmp:x}",
             "ltr {tss:x}",

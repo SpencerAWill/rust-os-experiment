@@ -12,7 +12,7 @@
 /// With the `boot-panic` feature, always, on purpose.
 pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     // First, so that a fault anywhere below is reported (spec 032 R1).
-    install_traps();
+    crate::entry::install_traps();
     let mut console = crate::entry::console();
     #[cfg(target_arch = "x86_64")]
     if !crate::entry::base_revision_supported() {
@@ -45,16 +45,6 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     panic!("deliberate");
     #[cfg(not(any(feature = "boot-panic", feature = "boot-fault")))]
     crate::entry::park()
-}
-
-/// Installs this architecture's trap entry, with the image's handler.
-fn install_traps() {
-    #[cfg(target_arch = "riscv64")]
-    hw::riscv64::install(crate::trap::handle);
-    #[cfg(target_arch = "aarch64")]
-    hw::aarch64::install(crate::trap::handle);
-    #[cfg(target_arch = "x86_64")]
-    hw::x86_64::install(crate::trap::handle);
 }
 
 /// The address of this architecture's faulting instruction.

@@ -221,3 +221,20 @@ pub(crate) fn base_revision_supported() -> bool {
     let word = unsafe { BASE_REVISION.0.get().cast::<u64>().add(2).read_volatile() };
     word == 0
 }
+
+/// Installs this architecture's trap entry, with the image's handler.
+pub(crate) fn install_traps() {
+    // SAFETY: called once, from `kmain` as its first statement, on the boot core: `rust_entry`
+    // is the only caller of `kmain`, no other core or hart is started by this image, and no
+    // trap can have been taken before (the stubs are not installed until this returns). The
+    // image runs in the privilege level `install` requires (ring 0, EL1, S-mode) by its entry
+    // stubs above.
+    unsafe {
+        #[cfg(target_arch = "riscv64")]
+        hw::riscv64::install(crate::trap::handle);
+        #[cfg(target_arch = "aarch64")]
+        hw::aarch64::install(crate::trap::handle);
+        #[cfg(target_arch = "x86_64")]
+        hw::x86_64::install(crate::trap::handle);
+    }
+}
