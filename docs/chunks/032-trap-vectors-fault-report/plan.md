@@ -125,3 +125,6 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 - Step 4: all three architectures give an addressed fault, so no instruction-trap fallback.
 - Step 5: `xtask/src/targets.rs` also changed (the expected cause and `addr` form sit in the one architecture table, xtask-15).
+- Step 1: the aarch64 cause is the full `ESR_EL1`, named from its EC; the table adds `breakpoint lower`/`current` and `watchpoint lower`/`current`, and an unlisted EC prints the plain name `other ec` (spec §4.3 amended in review).
+- Step 10: ADR 0007 held no entry table to change, so it is untouched; follow-up #200 is linked in the spec as text.
+- Review (stage 5): the nested-trap guard became three-state (spec §4.5 and R4 amended with the maintainer's agreement); `install` stays `unsafe` as spec §6 says.
