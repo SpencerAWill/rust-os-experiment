@@ -3,6 +3,7 @@
 //! code and compiles on every target, so the host tests cover it.
 
 use core::fmt::{self, Write};
+use core::sync::atomic::{AtomicBool, Ordering};
 
 /// Defines one frame struct (`#[repr(C)]`, all `u64`, fields in the order given) and checks its
 /// layout at compile time: no padding, and every field at `8 * its index`.
@@ -260,6 +261,33 @@ pub fn report<F: Frame>(w: &mut dyn Write, frame: &F) -> fmt::Result {
     writeln!(w, "trap: stopped")
 }
 
+/// The nested-trap guard (spec 032 §4.5): the first [`Guard::enter`] succeeds, every later one
+/// fails, so a fault while a report is being written cannot loop. One core, so `Relaxed`.
+#[derive(Debug, Default)]
+pub struct Guard(AtomicBool);
+
+impl Guard {
+    /// A guard that has not been entered.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self(AtomicBool::new(false))
+    }
+
+    /// Returns `true` the first time it is called and `false` ever after.
+    pub fn enter(&self) -> bool {
+        !self.0.swap(true, Ordering::Relaxed)
+    }
+}
+
+/// Writes the nested-trap line, `trap: nested`, and no frame.
+///
+/// # Errors
+///
+/// Returns `Err` if the writer does.
+pub fn report_nested(w: &mut dyn Write) -> fmt::Result {
+    writeln!(w, "trap: nested")
+}
+
 #[cfg(test)]
 #[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
 mod tests {
@@ -498,5 +526,31 @@ mod tests {
             }
         }
         assert!(report(&mut Broken, &x86(6, 0)).is_err());
+    }
+
+    #[test]
+    fn guard_enters_once() {
+        let g = Guard::new();
+        assert!(g.enter());
+        assert!(!g.enter());
+        assert!(!g.enter());
+    }
+
+    #[test]
+    fn nested_path_writes_only_the_marker() {
+        let g = Guard::new();
+        let mut out = String::new();
+        if g.enter() {
+            report(&mut out, &x86(6, 0)).unwrap();
+        } else {
+            report_nested(&mut out).unwrap();
+        }
+        let first = out.clone();
+        out.clear();
+        if !g.enter() {
+            report_nested(&mut out).unwrap();
+        }
+        assert!(first.starts_with("trap: x86_64"));
+        assert_eq!(out, "trap: nested\n");
     }
 }

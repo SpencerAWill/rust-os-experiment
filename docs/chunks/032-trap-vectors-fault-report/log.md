@@ -16,6 +16,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T21:37Z decision plan written (stage 3): 11 steps; lessons added docs-4, docs-9, interfaces-6 (in part); spec Accepted 2026-12-23
 - 2026-12-23T21:41Z decision step1: Frame::cause for aarch64 is the full ESR (name from EC); cause_name is &'static str so unlisted EC is 'other ec' (raw value in cause=); aarch64 adds breakpoint lower/current and watchpoint lower/current rows; pc alignment has addr; riscv misaligned causes 0,4,6 have addr; x86 field order r15..r8,rdi,rsi,rbp,rbx,rdx,rcx,rax; frame! macro defines structs plus const layout asserts; report is generic over F: Frame
 - 2026-12-23T21:41Z done step1: kernel::trap frames, Frame trait, report, host tests (9) pass; clippy, fmt, check-unsafe clean
+- 2026-12-23T21:43Z done Step 2: trap::Guard (AtomicBool, Relaxed), enter(), report_nested; 2 host tests; test failed first on missing Guard
 
 ## Metrics
 

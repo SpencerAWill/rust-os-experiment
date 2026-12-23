@@ -22,7 +22,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 2: Nested-trap guard in `kernel::trap` (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/trap.rs`
 - **Test first:** Tests: `enter()` returns true once, then false; the nested path writes `trap: nested` on a recording writer and writes no frame. Fail first: no `Guard`.
 - **Change:** `Guard` over an `AtomicBool`, `enter() -> bool`, `report_nested(&mut dyn Write)`.
