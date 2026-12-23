@@ -41,6 +41,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T19:06Z decision R15 CNode_Delete vs delete (manual 10.3.1.3, 3.3). Errors listed: FailedLookup, IllegalOperation, InvalidCapability, RangeError. Kept: FailedLookup->Bad/StaleReference. N/A: wrong-type and depth errors. Added by us: HasChildren (seL4 Delete succeeds with CDT children and destroys the object when the last cap goes); ours refuses, since revoke is not in this chunk. Not compared (unverified here): destruction recursion on last-cap deletion.
 - 2026-12-23T19:06Z decision R15 CNode_Revoke (manual 10.3.1.7, 3.3): errors FailedLookup, IllegalOperation, InvalidCapability, RangeError, none new vs Delete; the manual notes Revoke may partially complete in two cases (sec 3.3 text). No revoke exists in this chunk, so nothing is kept or dropped; the partial-completion cases are for the revoke chunk. No follow-up issue opened: the dropped fan-out limit is already an obligation in the ADR 0012 annotation (spec 4.7).
 - 2026-12-23T19:07Z decision R15 correction: the Revoke partial-completion note is in manual section 3.2 (Deletion and Revocation), not 3.3 as the Revoke entry above says; 3.3 is the source of the depth/lookup errors only.
+- 2026-12-23T19:11Z done step 12: READMEs (abi, kernel, xtask run row), kernel crate doc, spec Done-when ticked; typos clean; full cargo xtask ci exit 0 (after fixing a broken intra-doc link to cfg(test) wait_for_marker left by step 9)
 
 ## Metrics
 

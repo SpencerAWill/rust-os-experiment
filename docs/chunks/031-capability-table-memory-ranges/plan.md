@@ -117,7 +117,7 @@ Choices the spec leaves to the builder:
 
 ### Step 12: READMEs and the full check (docs-9, R14)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `crates/abi/README.md`, `crates/kernel/README.md`, `xtask/README.md` (the `run` row), the spec's Done-when ticks
 - **Test first:** `cargo xtask check-docs` before the change shows no failure; the check that fails is review: the `run` row of `xtask/README.md` names a single marker, which is no longer true.
 - **Change:** document `abi`'s contents, `kernel::cap`, and the new `run` marker; tick the spec's Done-when items that are done.
@@ -148,3 +148,4 @@ Choices the spec leaves to the builder:
 - Step 4: `derive` also stops a child walk after the slot count (returns `OutsideSource`) as a guard against a corrupted list; not in the spec, kept.
 - Step 6: `Table::check` is `cfg(test)` only for now; step 7 widens it to `cfg(any(test, kani))` once `cfg(kani)` is in the lint table. The `rejected` lines show with `--nocapture`, not in nextest output.
 - Step 7: the 4 GiB memory watchdog could not run (`ps` blocked in the sandbox); only the 10 minute wall-clock bound held. Kani finished in 85 s. The workspace lint table had no `unexpected_cfgs` entry, so one was added.
+- Step 9 left a doc link to a `cfg(test)` function that broke `cargo doc`; fixed in a separate `fix:` commit before step 12.

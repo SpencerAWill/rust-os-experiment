@@ -1,5 +1,5 @@
 //! The architecture-independent kernel logic, in safe code: the panic report and boot banner
-//! formatting ([`report`]) and the bounded poll ([`poll`]).
+//! formatting ([`report`]), the bounded poll ([`poll`]) and the capability table ([`cap`]).
 #![no_std]
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]

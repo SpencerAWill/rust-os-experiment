@@ -170,13 +170,13 @@ The table has none. ADR 0012's Consequences says the first M3 chunk, #182, "must
 
 ## 9. Done when
 
-- [ ] The table, its memory-range kind, derive, inspect and delete exist in `kernel`, with host tests for each refusal.
-- [ ] The reference-model check passes, and each broken variant is rejected.
-- [ ] The boot prints the operations' results on all three architectures, and `cargo xtask run --arch <arch>` checks them.
-- [ ] `abi` holds the status codes and the reference type, and no interface version, probe or operation number.
-- [ ] Kani has been tried on the table, with its result or the reason it could not run in the chunk log.
-- [ ] §4 records each decision of the issue's list: the reference split and wrap (§4.2), unused space (§4.7), delete's bound and the parent links (§4.4, §4.6), maximum depth (§4.6), empty rights (§4.6), the Rust names and result types (§4.1 to §4.6), what `abi` leaves unassigned (§2), and the one lookup for speculation hardening (§4.5).
-- [ ] ADR 0012 carries the annotation of §4.9.
+- [x] The table, its memory-range kind, derive, inspect and delete exist in `kernel`, with host tests for each refusal.
+- [x] The reference-model check passes, and each broken variant is rejected.
+- [x] The boot prints the operations' results on all three architectures, and `cargo xtask run --arch <arch>` checks them.
+- [x] `abi` holds the status codes and the reference type, and no interface version, probe or operation number.
+- [x] Kani has been tried on the table, with its result or the reason it could not run in the chunk log.
+- [x] §4 records each decision of the issue's list: the reference split and wrap (§4.2), unused space (§4.7), delete's bound and the parent links (§4.4, §4.6), maximum depth (§4.6), empty rights (§4.6), the Rust names and result types (§4.1 to §4.6), what `abi` leaves unassigned (§2), and the one lookup for speculation hardening (§4.5).
+- [x] ADR 0012 carries the annotation of §4.9.
 - [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
