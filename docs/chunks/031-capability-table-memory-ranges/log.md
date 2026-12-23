@@ -57,6 +57,13 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T19:46Z decision review round 1 triage: security should-fix (address right) fixed by spec amendment (maintainer chose fix); code should-fix wait_for_any tests, docs/code should-fix ADR index row, conditional should-fix model depth (default 5, depth 6 ignored, run by CI release step), spec S1-S3 (evidence re-run at d50eced). Not fixed nits: ci.yml comment says banner only (.github edit would need a security review; follow-up), rights bits move to abi with the call path (noted for that chunk), Kani watchdog (recorded)
 - 2026-12-23T19:49Z decision Added ninth Fault variant DeriveStoresWrongBase (child without ADDRESS stored at base+1); model step now also compares Table::raw_base (test-only) with the model's absolute base. Without the raw compare the fault is caught only at depth 2 via an overlap divergence (inspect hides the base); with it at depth 1. Spec R11 says eight variants.
 - 2026-12-23T19:51Z done evidence at code commit 270de2c: cargo xtask ci exit 0 (includes the release --include-ignored model run to depth 6). Kani and the boots were last run at d50eced; the non-test code since then differs only by a doc rewrap and a cfg_attr allow, so they were not re-run
+- 2026-12-23T19:51Z done review review-code 0/1/3: round 2 at 26cc87f: earlier two fixed; spec §3 example used absolute bases (fixed); nits: §4.2 SELF, R11 row, doc wrap (fixed)
+- 2026-12-23T19:51Z done review review-security 0/0/2: round 2 at 26cc87f: address-right leak fixed, no other base dependence; nits: R11 row, R17 order (fixed)
+- 2026-12-23T19:51Z done review review-docs 0/1/3: round 2 at 26cc87f: ADR row fixed; spec §3 example (fixed); nits §4.2, R17 order, §6 history (fixed)
+- 2026-12-23T19:51Z done review review-spec 0/2/2: round 2 at 26cc87f: R17, R4, R7 met; §3 example and plan Deviations (fixed); nits R17 order, ci.yml comment (not fixed, deferred)
+- 2026-12-23T19:51Z done review review-conditional 0/0/3: round 2 at 26cc87f; interfaces and ABI, performance: depth fix verified; nits: model compared hidden base (ninth variant added), refuses arg name, R11 row (fixed)
+- 2026-12-23T19:52Z decision lessons: interfaces-4 edited (hidden value checked against every output and refusal order); specs-12 added (recompile spec examples after a signature amendment; model raw accessor for hidden fields); specs-4 recurred (evidence predated the simplify commit; #53 commented); tooling-28 already covers the perl alarm line, none
+- 2026-12-23T19:52Z decision trace: R1 security should-fix (base leak) -> interfaces-4 edited; R1 spec should-fix evidence commit -> recurred: specs-4; R2 §3 example should-fix -> specs-12; R2 spec plan deviations -> none: step exists in plan template; R1 code wait_for_any test and ADR index row -> none: single case, no recurring rule; slow depth-6 model test -> none: CI release step enforces it
 
 ## Metrics
 
@@ -64,38 +71,38 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 2
+security = 2
+docs = 2
+spec = 2
+conditional = 2
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 7
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 2
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 6
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 5
+nit = 6
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 6
 
 [findings.sources]
 blocker = 0
@@ -108,10 +115,10 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 6
+ids = ["interfaces-4", "specs-1", "specs-4", "specs-6", "specs-10", "docs-9"]
 
 [simplify]
-files = 0
-lines = 0
+files = 3
+lines = 25
 ```
