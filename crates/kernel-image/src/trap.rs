@@ -1,19 +1,24 @@
 //! The trap handler: reports over the UART, then parks (spec 032 §4.5). It does not allocate.
 
-use kernel::trap::{Frame, Guard, report, report_nested};
+use kernel::trap::{Entry, Frame, Guard, report, report_nested};
 
-/// Set by the first trap; a trap while its report is being written is reported as nested.
+/// Counts trap entries: the first reports, the second says `trap: nested`, later ones park
+/// silently (a console that faults on every write cannot loop).
 static GUARD: Guard = Guard::new();
 
-/// Writes the report for `frame`, or `trap: nested` if one is already being written, then parks.
+/// Writes the report for `frame`, `trap: nested` if one is already being written, or nothing if
+/// even that trapped; then parks.
 fn handler<F: Frame>(frame: &mut F) -> ! {
-    let mut console = crate::entry::console();
-    // A failed write is ignored: there is nowhere else to report.
-    let _ = if GUARD.enter() {
-        report(&mut console, frame)
-    } else {
-        report_nested(&mut console)
-    };
+    match GUARD.enter() {
+        // A failed write is ignored: there is nowhere else to report.
+        Entry::First => {
+            let _ = report(&mut crate::entry::console(), frame);
+        }
+        Entry::Nested => {
+            let _ = report_nested(&mut crate::entry::console());
+        }
+        Entry::Parked => {}
+    }
     crate::entry::park()
 }
 

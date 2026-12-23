@@ -3,7 +3,7 @@
 //! code and compiles on every target, so the host tests cover it.
 
 use core::fmt::{self, Write};
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicU8, Ordering};
 
 /// Defines one frame struct (`#[repr(C)]`, all `u64`, fields in the order given) and checks its
 /// layout at compile time: no padding, and every field at `8 * its index`.
@@ -166,11 +166,17 @@ impl Frame for Aarch64Frame {
         self.elr
     }
     fn fault_addr(&self) -> Option<u64> {
-        matches!(
-            esr_class(self.esr),
-            0x20 | 0x21 | 0x22 | 0x24 | 0x25 | 0x26 | 0x34 | 0x35
-        )
-        .then_some(self.far)
+        // Arm ARM DDI 0487 D1.4 (exception entry): `FAR_EL1` holds a VA for instruction and data
+        // aborts, PC alignment faults and watchpoints; for every other exception, SP alignment
+        // included, it is UNKNOWN. For the aborts and watchpoints, `ESR_EL1.FnV` (ISS bit 10)
+        // set means it is UNKNOWN too (D24.2, `ESR_ELx` ISS encodings; RES0 unless the fault
+        // is a synchronous external abort).
+        let fnv = self.esr & (1 << 10) != 0;
+        match esr_class(self.esr) {
+            0x22 => Some(self.far),
+            0x20 | 0x21 | 0x24 | 0x25 | 0x34 | 0x35 if !fnv => Some(self.far),
+            _ => None,
+        }
     }
     fn registers(&self, f: &mut dyn FnMut(&'static str, u64)) {
         self.fields(f);
@@ -261,21 +267,43 @@ pub fn report<F: Frame>(w: &mut dyn Write, frame: &F) -> fmt::Result {
     writeln!(w, "trap: stopped")
 }
 
-/// The nested-trap guard (spec 032 §4.5): the first [`Guard::enter`] succeeds, every later one
-/// fails, so a fault while a report is being written cannot loop. One core, so `Relaxed`.
+/// What the nested-trap guard says to do with one trap entry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Entry {
+    /// The first entry: write the report.
+    First,
+    /// The second: the report itself trapped; write `trap: nested` only.
+    Nested,
+    /// The third and later: writing even that line trapped; park without writing.
+    Parked,
+}
+
+/// The nested-trap guard (spec 032 §4.5): three states, so that a console that faults on every
+/// write cannot loop. The first [`Guard::enter`] gives [`Entry::First`], the second
+/// [`Entry::Nested`], every later one [`Entry::Parked`]. One core, so `Relaxed`.
 #[derive(Debug, Default)]
-pub struct Guard(AtomicBool);
+pub struct Guard(AtomicU8);
 
 impl Guard {
     /// A guard that has not been entered.
     #[must_use]
     pub const fn new() -> Self {
-        Self(AtomicBool::new(false))
+        Self(AtomicU8::new(0))
     }
 
-    /// Returns `true` the first time it is called and `false` ever after.
-    pub fn enter(&self) -> bool {
-        !self.0.swap(true, Ordering::Relaxed)
+    /// Counts one entry (saturating at 2) and says what it is.
+    pub fn enter(&self) -> Entry {
+        let before = self
+            .0
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+                Some(n.saturating_add(1).min(2))
+            })
+            .unwrap_or(2);
+        match before {
+            0 => Entry::First,
+            1 => Entry::Nested,
+            _ => Entry::Parked,
+        }
     }
 }
 
@@ -376,8 +404,28 @@ mod tests {
     fn x86_layout() {
         assert_eq!(size_of::<X86Frame>(), 23 * 8);
         assert_eq!(offset_of!(X86Frame, cr2), 0);
-        assert_eq!(offset_of!(X86Frame, r15), 8);
-        assert_eq!(offset_of!(X86Frame, rax), 15 * 8);
+        // The 15 general registers, in the stub's push order (rax first, so highest) from the
+        // frame's low end up: r15 at 8 to rax at 15 * 8.
+        let pushed = [
+            offset_of!(X86Frame, rax),
+            offset_of!(X86Frame, rcx),
+            offset_of!(X86Frame, rdx),
+            offset_of!(X86Frame, rbx),
+            offset_of!(X86Frame, rbp),
+            offset_of!(X86Frame, rsi),
+            offset_of!(X86Frame, rdi),
+            offset_of!(X86Frame, r8),
+            offset_of!(X86Frame, r9),
+            offset_of!(X86Frame, r10),
+            offset_of!(X86Frame, r11),
+            offset_of!(X86Frame, r12),
+            offset_of!(X86Frame, r13),
+            offset_of!(X86Frame, r14),
+            offset_of!(X86Frame, r15),
+        ];
+        for (i, off) in pushed.iter().enumerate() {
+            assert_eq!(*off, (15 - i) * 8, "push {i}");
+        }
         assert_eq!(offset_of!(X86Frame, vector), 16 * 8);
         assert_eq!(offset_of!(X86Frame, error_code), 17 * 8);
         assert_eq!(offset_of!(X86Frame, rip), 18 * 8);
@@ -479,7 +527,7 @@ mod tests {
     #[test]
     fn aarch64_cause_rows() {
         // (EC, name, addr present)
-        let rows: [(u64, &str, bool); 14] = [
+        let rows: [(u64, &str, bool); 15] = [
             (0x00, "unknown reason", false),
             (0x0e, "illegal execution state", false),
             (0x15, "svc", false),
@@ -488,8 +536,9 @@ mod tests {
             (0x22, "pc alignment", true),
             (0x24, "data abort lower", true),
             (0x25, "data abort current", true),
-            (0x26, "sp alignment", true),
+            (0x26, "sp alignment", false),
             (0x30, "breakpoint lower", false),
+            (0x31, "breakpoint current", false),
             (0x34, "watchpoint lower", true),
             (0x35, "watchpoint current", true),
             (0x3c, "brk", false),
@@ -501,6 +550,17 @@ mod tests {
             assert_eq!(f.cause_name(), name, "EC {ec:#x}");
             assert_eq!(f.fault_addr(), addr.then_some(0x77), "EC {ec:#x}");
         }
+        // FnV (ISS bit 10) set: FAR_EL1 is UNKNOWN for the aborts and watchpoints.
+        for ec in [0x20_u64, 0x21, 0x24, 0x25, 0x34, 0x35] {
+            assert_eq!(a64((ec << 26) | (1 << 10)).fault_addr(), None, "EC {ec:#x}");
+            assert_eq!(
+                a64((ec << 26) | (1 << 10) | 0x10).fault_addr(),
+                None,
+                "EC {ec:#x}"
+            );
+        }
+        // Bit 10 means nothing to the PC alignment class, whose FAR is always the PC.
+        assert_eq!(a64((0x22 << 26) | (1 << 10)).fault_addr(), Some(0x77));
         let f = a64((0x25 << 26) | 0x45);
         assert_eq!(f.cause(), (0x25 << 26) | 0x45);
         assert_eq!(f.pc(), 0x4321);
@@ -606,29 +666,38 @@ mod tests {
     }
 
     #[test]
-    fn guard_enters_once() {
+    fn guard_has_three_states_and_stays_parked() {
         let g = Guard::new();
-        assert!(g.enter());
-        assert!(!g.enter());
-        assert!(!g.enter());
+        assert_eq!(g.enter(), Entry::First);
+        assert_eq!(g.enter(), Entry::Nested);
+        for _ in 0..1000 {
+            assert_eq!(g.enter(), Entry::Parked);
+        }
+    }
+
+    /// What the handler writes for one entry (the image's handler does the same match).
+    fn handle(g: &Guard, out: &mut String) {
+        match g.enter() {
+            Entry::First => report(out, &x86(6, 0)).unwrap(),
+            Entry::Nested => report_nested(out).unwrap(),
+            Entry::Parked => {}
+        }
     }
 
     #[test]
-    fn nested_path_writes_only_the_marker() {
+    fn nested_path_writes_only_the_marker_and_the_third_entry_nothing() {
         let g = Guard::new();
         let mut out = String::new();
-        if g.enter() {
-            report(&mut out, &x86(6, 0)).unwrap();
-        } else {
-            report_nested(&mut out).unwrap();
-        }
+        handle(&g, &mut out);
         let first = out.clone();
-        out.clear();
-        if !g.enter() {
-            report_nested(&mut out).unwrap();
-        }
         assert!(first.starts_with("trap: x86_64"));
+        out.clear();
+        handle(&g, &mut out);
         assert_eq!(out, "trap: nested\n");
+        out.clear();
+        handle(&g, &mut out);
+        handle(&g, &mut out);
+        assert_eq!(out, "");
     }
 
     #[test]
