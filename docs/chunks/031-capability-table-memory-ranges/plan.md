@@ -63,7 +63,7 @@ Choices the spec leaves to the builder:
 
 ### Step 6: `Table::check`, the reference model and the fault variants (R10, R11)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/cap/table.rs` (`check`, `Fault`, `cfg(test)` hooks), `crates/kernel/src/cap/model.rs` (new)
 - **Test first:** the comparison test is written against the model before the fault hooks exist; then, for each of the eight variants of spec §4.10 (delete skips children check; derive skips overlap; derive skips rights subset; delete does not raise generation; lookup ignores generation; delete does not lower `carved`; derive ignores the derive right; derive skips inside-the-source), a test sets the variant and asserts the comparison fails, printing `rejected <variant>`. A variant a comparison does not reject is a failing test, so the check cannot pass vacuously. The search starts from `Table::new(4 slots)` plus `insert_root` of the 4-unit root, and asserts the first level has a successful derive and a successful delete (so it is not searching an empty table).
 - **Change:** `Table::check` under `cfg(any(test, kani))` (the R10 invariants); the model; the breadth-first search with state dedup (`Hash`, `Eq` on `Slot` under `cfg(test)`); the depth *n* as a `const`. Start at 6; if the run takes more than 60 seconds or 2 GiB, lower it and say so in the log. The builder reports the number of states per depth and the run time.
@@ -146,3 +146,4 @@ Choices the spec leaves to the builder:
 
 - Step 3: the builder did not write the tests first; a mutation check replaced the red run (log decision).
 - Step 4: `derive` also stops a child walk after the slot count (returns `OutsideSource`) as a guard against a corrupted list; not in the spec, kept.
+- Step 6: `Table::check` is `cfg(test)` only for now; step 7 widens it to `cfg(any(test, kani))` once `cfg(kani)` is in the lint table. The `rejected` lines show with `--nocapture`, not in nextest output.

@@ -24,6 +24,11 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T18:42Z decision step 3: builder wrote tests and code together (no red run). Substituted a mutation check by the main session: dropping the generation check and the Full-state check each fail tests; dropping the u64::MAX word check survives, an equivalent mutant (index u32::MAX is past any table, same BadReference). Accepted.
 - 2026-12-23T18:43Z decision step 4: derive checks slot state (SlotOccupied) after the child walk and before TooDeep per spec 4.6; child list walk is bounded by slot count (cycle guard returns OutsideSource); MAX_DEPTH re-exported from cap
 - 2026-12-23T18:44Z done step 5: delete added (unlink, carved lowered, generation raised or slot retired); red run 4 failing against stub; 26 cap:: tests pass; ci --quick clean
+- 2026-12-23T18:51Z done step 6: Table::check, cap/model.rs BFS vs reference model at depth 6 (kept, no lowering): states per depth [1,73,1383,7767,4146,23082,8290] (new at each depth, 44742 total), 18372758 ops, 53.7s debug; 8 fault variants all rejected (depth 1-2); cargo xtask test 831 passed
+- 2026-12-23T18:51Z decision check is cfg(test) only for now (not any(test,kani)): cfg(kani) is not in the lint check-cfg table until step 7, so unexpected_cfgs would fail clippy; step 7 widens it
+- 2026-12-23T18:51Z surprise nextest hides passing tests' println, so the eight 'rejected' lines show only with cargo test -p kernel cap::model -- --nocapture (as the spike's README says), not in cargo xtask test output
+- 2026-12-23T18:51Z lesson? macOS has no timeout(1): bound long runs with perl -e 'alarm N; exec @ARGV' cmd; /usr/bin/time -l fails in the sandbox
+- 2026-12-23T18:53Z decision step 6 verified by main session: cargo test -p kernel cap:: --nocapture exit 0, 35 passed, 8 'rejected' lines; model depth 6, states/depth [1,73,1383,7767,4146,23082,8290], 18372758 ops, 54.0s debug (memory not measured: /usr/bin/time blocked in sandbox). check is cfg(test) only until step 7 adds cfg(kani) to check-cfg
 
 ## Metrics
 

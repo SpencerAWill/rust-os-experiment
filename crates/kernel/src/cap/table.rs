@@ -14,6 +14,7 @@ pub const MAX_DEPTH: u8 = 8;
 
 /// What a slot holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(Hash))]
 enum State {
     /// No capability; `generation` is the one the next capability will have.
     Empty,
@@ -26,6 +27,7 @@ enum State {
 /// One slot of a [`Table`]: empty, retired or full. Opaque; make empty ones with
 /// [`Slot::EMPTY`] and let [`Table::new`] reset them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(Hash))]
 pub struct Slot {
     state: State,
     generation: u32,
@@ -88,6 +90,40 @@ pub struct Table<'a> {
     slots: &'a mut [Slot],
     #[cfg(test)]
     accesses: Cell<u32>,
+    #[cfg(test)]
+    fault: Fault,
+}
+
+/// Test only: a deliberate defect of the table, for the reference-model comparison to find.
+/// Production code has no such field.
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Fault {
+    /// Correct behaviour.
+    None,
+    /// Delete skips the children check.
+    DeleteSkipsChildrenCheck,
+    /// Derive skips the overlap check.
+    DeriveSkipsOverlap,
+    /// Derive skips the rights subset check.
+    DeriveSkipsRightsSubset,
+    /// Delete does not raise the generation.
+    DeleteKeepsGeneration,
+    /// The lookup ignores the generation.
+    LookupIgnoresGeneration,
+    /// Delete does not lower the parent's `carved`.
+    DeleteKeepsCarved,
+    /// Derive ignores the missing derive right.
+    DeriveIgnoresDeriveRight,
+    /// Derive skips the inside-the-source check.
+    DeriveSkipsInsideSource,
+}
+
+#[cfg(test)]
+impl Table<'_> {
+    fn faulted(&self, fault: Fault) -> bool {
+        self.fault == fault
+    }
 }
 
 /// True if a slice of `len` slots is too long: an index must not equal the none value.
@@ -117,7 +153,125 @@ impl<'a> Table<'a> {
             slots,
             #[cfg(test)]
             accesses: Cell::new(0),
+            #[cfg(test)]
+            fault: Fault::None,
         })
+    }
+
+    /// Test only: borrows slots as they are, without resetting them.
+    #[cfg(test)]
+    pub(super) fn adopt(slots: &'a mut [Slot]) -> Self {
+        Self {
+            slots,
+            accesses: Cell::new(0),
+            fault: Fault::None,
+        }
+    }
+
+    /// Test only: breaks the table in the way `fault` says.
+    #[cfg(test)]
+    pub(super) fn set_fault(&mut self, fault: Fault) {
+        self.fault = fault;
+    }
+
+    /// Test only: the generation slot `i` holds or will hand out.
+    #[cfg(test)]
+    pub(super) fn generation_of(&self, i: usize) -> u32 {
+        self.slots[i].generation
+    }
+
+    /// Checks the invariants of the derivation tree (reads the slots directly).
+    ///
+    /// # Errors
+    ///
+    /// A description of the first broken invariant: a full slot's `carved` is not the sum of
+    /// its children's lengths or exceeds its length; a child's range is outside its parent's
+    /// or overlaps a sibling's; a child's rights are not a subset of its parent's or its depth
+    /// is not the parent's plus one; the parent links and the child lists disagree; a root
+    /// has a depth; an empty or retired slot is linked or holds data.
+    #[cfg(test)]
+    pub(super) fn check(&self) -> Result<(), &'static str> {
+        let n = self.slots.len();
+        for (i, s) in self.slots.iter().enumerate() {
+            if s.state != State::Full {
+                let linked =
+                    s.parent != NONE || s.first_child != NONE || s.prev != NONE || s.next != NONE;
+                if linked || s.carved != 0 || s.depth != 0 {
+                    return Err("an empty or retired slot is linked or holds data");
+                }
+                continue;
+            }
+            if s.carved > s.length {
+                return Err("carved exceeds the length");
+            }
+            if s.parent == NONE {
+                if s.depth != 0 || s.prev != NONE || s.next != NONE {
+                    return Err("a root has a depth or siblings");
+                }
+            } else {
+                let p = s.parent as usize;
+                if p >= n || self.slots[p].state != State::Full {
+                    return Err("the parent is not a full slot");
+                }
+                let parent = &self.slots[p];
+                if !s.rights.is_subset_of(parent.rights) {
+                    return Err("a child's rights exceed its parent's");
+                }
+                if s.depth != parent.depth + 1 {
+                    return Err("a child's depth is not its parent's plus one");
+                }
+                if s.base < parent.base || s.base + s.length > parent.base + parent.length {
+                    return Err("a child's range is outside its parent's");
+                }
+                // The parent's list must hold this slot (the other direction is below).
+                let (mut c, mut seen_here, mut walked) = (parent.first_child, false, 0);
+                while c != NONE {
+                    if c as usize >= n || walked > n {
+                        return Err("a child list leaves the table or loops");
+                    }
+                    seen_here |= c as usize == i;
+                    c = self.slots[c as usize].next;
+                    walked += 1;
+                }
+                if !seen_here {
+                    return Err("the parent's child list lacks a child");
+                }
+            }
+            // The child list of this slot.
+            let (mut c, mut prev, mut sum, mut walked) = (s.first_child, NONE, 0u64, 0);
+            while c != NONE {
+                if c as usize >= n || walked > n {
+                    return Err("a child list leaves the table or loops");
+                }
+                let child = &self.slots[c as usize];
+                if child.state != State::Full || child.parent as usize != i || child.prev != prev {
+                    return Err("a listed child is empty, has another parent or a wrong prev");
+                }
+                sum += child.length;
+                let mut d = child.next;
+                let mut inner = 0;
+                while d != NONE {
+                    if d as usize >= n || inner > n {
+                        return Err("a child list leaves the table or loops");
+                    }
+                    let other = &self.slots[d as usize];
+                    if child.base < other.base + other.length
+                        && other.base < child.base + child.length
+                    {
+                        return Err("two children overlap");
+                    }
+                    d = other.next;
+                    inner += 1;
+                }
+                prev = c;
+                c = child.next;
+                walked += 1;
+            }
+            if s.carved != sum {
+                return Err("carved is not the sum of the children's lengths");
+            }
+        }
+        Ok(())
     }
 
     /// Test constructor: empty slots start at generation `generation`.
@@ -182,7 +336,11 @@ impl<'a> Table<'a> {
         }
         let i = self.index(cap.index())?;
         let s = self.slot(i);
-        if s.state != State::Full || s.generation != cap.generation() {
+        #[cfg(test)]
+        let ignore_generation = self.faulted(Fault::LookupIgnoresGeneration);
+        #[cfg(not(test))]
+        let ignore_generation = false;
+        if s.state != State::Full || (s.generation != cap.generation() && !ignore_generation) {
             return Err(Error::StaleReference);
         }
         Ok(i)
@@ -261,7 +419,11 @@ impl<'a> Table<'a> {
             let s = self.slot(src);
             (s.base, s.length, s.rights, s.depth, s.first_child)
         };
-        if !src_rights.contains(Rights::DERIVE) {
+        #[cfg(test)]
+        let skip_derive_right = self.faulted(Fault::DeriveIgnoresDeriveRight);
+        #[cfg(not(test))]
+        let skip_derive_right = false;
+        if !src_rights.contains(Rights::DERIVE) && !skip_derive_right {
             return Err(Error::MissingRight);
         }
         let end = base.checked_add(length).ok_or(Error::InvalidArgument)?;
@@ -269,14 +431,26 @@ impl<'a> Table<'a> {
             return Err(Error::InvalidArgument);
         }
         let dest = self.index(dest_slot).map_err(|_| Error::InvalidArgument)?;
-        if !rights.is_subset_of(src_rights) {
+        #[cfg(test)]
+        let skip_subset = self.faulted(Fault::DeriveSkipsRightsSubset);
+        #[cfg(not(test))]
+        let skip_subset = false;
+        if !rights.is_subset_of(src_rights) && !skip_subset {
             return Err(Error::RightsExceedSource);
         }
         // The source's own range cannot wrap (checked when it was made).
-        if base < src_base || end > src_base + src_len {
+        #[cfg(test)]
+        let skip_inside = self.faulted(Fault::DeriveSkipsInsideSource);
+        #[cfg(not(test))]
+        let skip_inside = false;
+        if (base < src_base || end > src_base + src_len) && !skip_inside {
             return Err(Error::OutsideSource);
         }
         let mut walked = 0;
+        #[cfg(test)]
+        if self.faulted(Fault::DeriveSkipsOverlap) {
+            child = NONE;
+        }
         while child != NONE {
             let c = self.slot(child as usize);
             // Stored ranges are non-empty and cannot wrap.
@@ -342,7 +516,11 @@ impl<'a> Table<'a> {
                 s.first_child,
             )
         };
-        if first_child != NONE {
+        #[cfg(test)]
+        let skip_children = self.faulted(Fault::DeleteSkipsChildrenCheck);
+        #[cfg(not(test))]
+        let skip_children = false;
+        if first_child != NONE && !skip_children {
             return Err(Error::HasChildren);
         }
         // Unlink from the parent's doubly linked child list and give the range back.
@@ -355,11 +533,21 @@ impl<'a> Table<'a> {
             if next != NONE {
                 self.slot_mut(next as usize).prev = prev;
             }
+            #[cfg(test)]
+            let keep_carved = self.faulted(Fault::DeleteKeepsCarved);
+            #[cfg(not(test))]
+            let keep_carved = false;
             let p = self.slot_mut(parent as usize);
-            p.carved -= length;
+            if !keep_carved {
+                p.carved -= length;
+            }
         }
         // Raise the generation so earlier references go stale; retire a slot that has none left.
-        *self.slot_mut(i) = match generation.checked_add(1) {
+        #[cfg(test)]
+        let generation_step = u32::from(!self.faulted(Fault::DeleteKeepsGeneration));
+        #[cfg(not(test))]
+        let generation_step = 1;
+        *self.slot_mut(i) = match generation.checked_add(generation_step) {
             Some(next_generation) => Slot::empty(next_generation),
             None => Slot {
                 state: State::Retired,

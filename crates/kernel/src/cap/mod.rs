@@ -1,12 +1,15 @@
 //! The capability table: memory-range capabilities in a flat table of slots, named by
 //! generation-checked references ([`abi::CapRef`]). Safe code, no allocation, no lock.
 
+#[cfg(test)]
+mod model;
 mod table;
 
 pub use table::{Info, MAX_DEPTH, Slot, Table};
 
 /// The kind of a capability. Only the memory range exists so far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(Hash))]
 pub enum Kind {
     /// A range of memory, carved and never copied.
     MemoryRange,
@@ -14,6 +17,7 @@ pub enum Kind {
 
 /// A set of rights: five defined bits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(Hash))]
 pub struct Rights(u8);
 
 impl Rights {
