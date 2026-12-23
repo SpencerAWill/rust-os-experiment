@@ -117,6 +117,9 @@ pub(super) enum Fault {
     DeriveIgnoresDeriveRight,
     /// Derive skips the inside-the-source check.
     DeriveSkipsInsideSource,
+    /// Derive stores a child without the address right one unit above its true base when that
+    /// stays inside the source; `inspect` hides the base of such a child.
+    DeriveStoresWrongBase,
 }
 
 #[cfg(test)]
@@ -192,6 +195,12 @@ impl<'a> Table<'a> {
     #[cfg(test)]
     pub(super) fn generation_of(&self, i: usize) -> u32 {
         self.slots[i].generation
+    }
+
+    /// Test only: the stored base of slot `i`, whatever its rights.
+    #[cfg(test)]
+    pub(super) fn raw_base(&self, i: usize) -> u64 {
+        self.slots[i].base
     }
 
     /// Checks the invariants of the derivation tree (reads the slots directly).
@@ -416,8 +425,8 @@ impl<'a> Table<'a> {
     /// lacks derive; `InvalidArgument` for a zero length, a wrapping `offset + length`, rights
     /// outside the five or a destination past the table; `RightsExceedSource` if the rights
     /// are not a subset of the source's; `OutsideSource` if the range is not inside the
-    /// source's or overlaps a child's; `SlotOccupied` if the destination is full or retired; `TooDeep` if
-    /// the source is at [`MAX_DEPTH`].
+    /// source's or overlaps a child's; `SlotOccupied` if the destination is full or retired;
+    /// `TooDeep` if the source is at [`MAX_DEPTH`].
     pub fn derive(
         &mut self,
         source: CapRef,
@@ -458,6 +467,15 @@ impl<'a> Table<'a> {
         // (checked when it was made); only the broken test variant can fail here.
         let base = src_base.checked_add(offset).ok_or(Error::OutsideSource)?;
         let end = src_base.checked_add(end).ok_or(Error::OutsideSource)?;
+        #[cfg_attr(not(test), allow(unused_mut))]
+        let mut stored_base = base;
+        #[cfg(test)]
+        if self.faulted(Fault::DeriveStoresWrongBase)
+            && !rights.contains(Rights::ADDRESS)
+            && offset + length < src_len
+        {
+            stored_base += 1;
+        }
         let mut walked = 0;
         #[cfg(test)]
         if self.faulted(Fault::DeriveSkipsOverlap) {
@@ -492,7 +510,7 @@ impl<'a> Table<'a> {
             state: State::Full,
             generation,
             kind: Kind::MemoryRange,
-            base,
+            base: stored_base,
             length,
             rights,
             parent: source.index(),
@@ -709,9 +727,9 @@ mod tests {
     /// Asserts `derive` refuses with `err` and leaves every slot as it was.
     fn refuses(table: &mut Table<'_>, args: (CapRef, u32, u64, u64, Rights), err: Error) {
         let before = snapshot(table);
-        let (src, dest, base, len, rights) = args;
+        let (src, dest, offset, len, rights) = args;
         assert_eq!(
-            table.derive(src, dest, base, len, rights),
+            table.derive(src, dest, offset, len, rights),
             Err(err),
             "{args:?}"
         );

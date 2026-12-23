@@ -264,6 +264,15 @@ fn step(t: &mut Table<'_>, m: &mut Model, op: Op) -> Result<(bool, bool), String
         if t.generation_of(i) != m.generations[i] {
             return Err(std::format!("{op:?}: slot {i} generation differs"));
         }
+        if let Some(n) = &m.nodes[i]
+            && t.raw_base(i) != n.base
+        {
+            return Err(std::format!(
+                "{op:?}: slot {i}: stored base {:#x}, model {:#x}",
+                t.raw_base(i),
+                n.base
+            ));
+        }
         let r = cap(i as u32, m.generations[i]);
         let (got, want) = (t.inspect(r), m.info(i));
         if got != want {
@@ -403,6 +412,11 @@ mod tests {
             "derive-ignores-derive-right",
             Fault::DeriveIgnoresDeriveRight,
         );
+    }
+
+    #[test]
+    fn rejects_derive_storing_a_wrong_base() {
+        rejected("derive-stores-wrong-base", Fault::DeriveStoresWrongBase);
     }
 
     #[test]
