@@ -41,6 +41,11 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T22:02Z done step11: full cargo xtask ci exit 0; --fault passes on riscv64 (pc 0x80200cb8 addr 0x8000000), aarch64 (pc 0x40202020 addr 0xc000000), x86_64 (pc 0xffffffff80201695 addr 0x10000000), re-run by the main session; plain run logs identical to before on all three (builders' diffs), --panic passes; nm shows no trigger symbol in normal images; ci.yml has a --fault step in each boot job
 - 2026-12-23T22:07Z done stage 5 step 1: simplify pass over main...HEAD, every changed source file read whole; no cleanups worth making, no commit; ci --quick exit 0
 - 2026-12-23T22:13Z decision review round 1 triage: fix all should-fix (xtask early marker, aarch64 lower-EL sp, install unsafe, nomem ordering, x86 preserves_flags, three-state guard with maintainer-approved spec amendment) plus nits; GDT slot wording and aarch64 rows in spec; R6 plain-run diffs were never attached, say so in the PR; size estimate: diff 2244 lines incl tests/docs/attachments, one-chunk decision stands
+- 2026-12-23T22:17Z done review review-code 0/3/4: round 1: early trap marker, aarch64 lower-EL sp, install safe; all fixed
+- 2026-12-23T22:17Z done review review-security 0/0/3: round 1: unescaped cause, nomem store order, aarch64 lower-EL sp; fixed
+- 2026-12-23T22:17Z done review review-docs 0/2/3: round 1: spec drift on aarch64 rows fixed; R6 plain-run diffs never attached (stated in the PR)
+- 2026-12-23T22:17Z done review review-spec 0/1/4: round 1: log.md uncommitted (committed); GDT slot wording and deviations fixed
+- 2026-12-23T22:17Z done review review-conditional 0/6/4: round 1, interfaces and ABI, architecture portability, concurrency: install unsafe, preserves_flags, aarch64 sp, nomem order, three-state guard, early marker; fixed
 
 ## Metrics
 
@@ -48,38 +53,38 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 1
+security = 1
+docs = 1
+spec = 1
+conditional = 1
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 4
 
 [findings.security]
 blocker = 0
 should_fix = 0
-nit = 0
+nit = 3
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 3
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 4
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 6
+nit = 4
 
 [findings.sources]
 blocker = 0
@@ -93,7 +98,7 @@ nit = 0
 
 [lesson_covered]
 count = 0
-ids = []
+ids = ["xtask-14", "xtask-10", "specs-3"]
 
 [simplify]
 files = 0
