@@ -1,6 +1,6 @@
 # crates/kernel-image/
 
-Status: Living (2026-12-15). The bootable kernel image: the entry point, the boot sequence and the panic handler, linking the other crates. It builds and boots on riscv64 and aarch64 under QEMU `virt` and on x86_64 under QEMU `q35` through Limine, printing a banner on the serial port (and a deliberate panic with `--panic`).
+Status: Living (2026-12-15). The bootable kernel image: the entry point, the boot sequence and the panic handler, linking the other crates. It builds and boots on riscv64 and aarch64 under QEMU `virt` and on x86_64 under QEMU `q35` through Limine, printing a banner and the capability table's boot demo (the `cap:` lines) on the serial port (and a deliberate panic with `--panic`).
 
 ## When this applies
 

@@ -140,12 +140,24 @@ pub(crate) fn sweep_within(runner: &dyn Runner, check: &'static str, wait: Durat
 
 /// Reads `reader` until `marker` appears or `deadline` passes, writing every byte to `log`.
 /// `Ok(false)` on the deadline or on end of input without the marker.
+#[cfg(test)]
 pub(crate) fn wait_for_marker(
     reader: impl Read + Send + 'static,
     marker: &str,
     deadline: Duration,
-    mut log: File,
+    log: File,
 ) -> Result<bool, String> {
+    wait_for_any(reader, &[marker], deadline, log).map(|f| f.is_some())
+}
+
+/// Like `wait_for_marker` for several markers: `Ok(Some(i))` for the first of `markers`
+/// (lowest index when one chunk holds several) seen, `Ok(None)` on the deadline or end of input.
+pub(crate) fn wait_for_any(
+    reader: impl Read + Send + 'static,
+    markers: &[&str],
+    deadline: Duration,
+    mut log: File,
+) -> Result<Option<usize>, String> {
     let (tx, rx) = mpsc::channel::<Vec<u8>>();
     // The thread only forwards bytes; it ends at end of input, a read error, or when `rx` is gone.
     thread::spawn(move || {
@@ -165,13 +177,18 @@ pub(crate) fn wait_for_marker(
         }
     });
     let end = Instant::now() + deadline;
-    let marker = marker.as_bytes();
+    let keep = markers
+        .iter()
+        .map(|m| m.len())
+        .max()
+        .unwrap_or(0)
+        .saturating_sub(1);
     // The unmatched tail of earlier chunks, so a marker split across chunks is found.
     let mut window: Vec<u8> = Vec::new();
     loop {
         // `recv_timeout` returns a queued chunk before it looks at the deadline, so check it here.
         if Instant::now() >= end {
-            return Ok(false);
+            return Ok(None);
         }
         let left = end.saturating_duration_since(Instant::now());
         match rx.recv_timeout(left) {
@@ -179,15 +196,17 @@ pub(crate) fn wait_for_marker(
                 log.write_all(&chunk)
                     .map_err(|e| format!("cannot write the boot log: {e}"))?;
                 window.extend_from_slice(&chunk);
-                if window.windows(marker.len()).any(|w| w == marker) {
-                    return Ok(true);
+                if let Some(i) = markers
+                    .iter()
+                    .position(|m| window.windows(m.len()).any(|w| w == m.as_bytes()))
+                {
+                    return Ok(Some(i));
                 }
-                let keep = marker.len().saturating_sub(1);
                 if window.len() > keep {
                     window.drain(..window.len() - keep);
                 }
             }
-            Err(_) => return Ok(false),
+            Err(_) => return Ok(None),
         }
     }
 }
@@ -203,6 +222,17 @@ pub(crate) fn run_one(
     run_one_in(program, args, marker, deadline, log_path, None)
 }
 
+/// [`run_one`] for several markers; see [`wait_for_any`].
+pub(crate) fn run_one_any(
+    program: &str,
+    args: &[String],
+    markers: &[&str],
+    deadline: Duration,
+    log_path: &Path,
+) -> Result<Option<usize>, String> {
+    run_any_in(program, args, markers, deadline, log_path, None)
+}
+
 /// [`run_one`] with the child's working directory set to `cwd`, when given.
 pub(crate) fn run_one_in(
     program: &str,
@@ -212,6 +242,18 @@ pub(crate) fn run_one_in(
     log_path: &Path,
     cwd: Option<&Path>,
 ) -> Result<bool, String> {
+    run_any_in(program, args, &[marker], deadline, log_path, cwd).map(|f| f.is_some())
+}
+
+/// The common body of [`run_one_in`] and [`run_one_any`]: the index of the first marker seen.
+fn run_any_in(
+    program: &str,
+    args: &[String],
+    markers: &[&str],
+    deadline: Duration,
+    log_path: &Path,
+    cwd: Option<&Path>,
+) -> Result<Option<usize>, String> {
     if let Some(dir) = log_path.parent() {
         std::fs::create_dir_all(dir)
             .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
@@ -234,7 +276,7 @@ pub(crate) fn run_one_in(
             .map_err(|e| format!("cannot start `{program}`: {e}"))?
     };
     let _guard = ChildGuard(child);
-    wait_for_marker(reader, marker, deadline, log)
+    wait_for_any(reader, markers, deadline, log)
 }
 
 #[cfg(test)]
@@ -304,6 +346,44 @@ pub(crate) mod tests {
             File::create(dir.join("x.log")).unwrap(),
         );
         assert_eq!(found, Ok(true));
+    }
+
+    const CAP_MARKERS: [&str; 2] = ["cap: all checks passed", "cap: FAIL"];
+
+    #[test]
+    fn a_fail_marker_split_across_chunks_gives_its_index() {
+        let dir = temp("split-fail");
+        let found = wait_for_any(
+            chunks(&["image at 0x80200000\ncap: FA", "IL 3\n"]),
+            &CAP_MARKERS,
+            Duration::from_secs(5),
+            File::create(dir.join("x.log")).unwrap(),
+        );
+        assert_eq!(found, Ok(Some(1)));
+    }
+
+    #[test]
+    fn a_pass_marker_split_across_chunks_gives_its_index() {
+        let dir = temp("split-pass");
+        let found = wait_for_any(
+            chunks(&["cap: all che", "cks passed\n"]),
+            &CAP_MARKERS,
+            Duration::from_secs(5),
+            File::create(dir.join("x.log")).unwrap(),
+        );
+        assert_eq!(found, Ok(Some(0)));
+    }
+
+    #[test]
+    fn several_markers_end_in_none_at_end_of_input() {
+        let dir = temp("any-eof");
+        let found = wait_for_any(
+            chunks(&["cap: all che", "cks"]),
+            &CAP_MARKERS,
+            Duration::from_secs(5),
+            File::create(dir.join("x.log")).unwrap(),
+        );
+        assert_eq!(found, Ok(None));
     }
 
     #[test]
