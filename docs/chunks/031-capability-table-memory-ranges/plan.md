@@ -108,7 +108,7 @@ Choices the spec leaves to the builder:
 
 ### Step 11: the seL4 comparison (R15)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** log only
 - **Test first:** n/a. The evidence is the seL4 Reference Manual's error tables for Untyped Retype and CNode Delete, Revoke and Copy, fetched from the publisher (the manual is not in `reference/text/`); each refusal is listed as kept, dropped, or not applicable, with the section cited (reference/README.md "Citing a specification"). Unverifiable parts are written as unverified.
 - **Change:** one log entry per operation compared; a follow-up issue for any dropped refusal that matters, opened only for this chunk's follow-ups.
