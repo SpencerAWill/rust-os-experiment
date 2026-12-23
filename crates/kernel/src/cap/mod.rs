@@ -1,6 +1,7 @@
 //! The capability table: memory-range capabilities in a flat table of slots, named by
 //! generation-checked references ([`abi::CapRef`]). Safe code, no allocation, no lock.
 
+mod demo;
 #[cfg(test)]
 mod model;
 mod table;
@@ -8,6 +9,7 @@ mod table;
 #[cfg(kani)]
 mod kani;
 
+pub use demo::boot_demo;
 pub use table::{Info, MAX_DEPTH, Slot, Table};
 
 /// The kind of a capability. Only the memory range exists so far.

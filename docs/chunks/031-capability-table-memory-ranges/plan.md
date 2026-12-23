@@ -81,7 +81,7 @@ Choices the spec leaves to the builder:
 
 ### Step 8: the boot demo (R13, R16)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/cap/demo.rs` (new), `crates/kernel/src/cap/mod.rs`, `crates/kernel-image/src/main.rs` or `boot.rs` (the call in `kmain`)
 - **Test first:** a host test that runs `boot_demo` into a `String` and expects every line `cap: <op> -> <result>` as listed in the test and a last line `cap: all checks passed`; a second test with a `cfg(test)` hook that flips one expected value and expects `cap: FAIL <step>` and no pass line.
 - **Change:** `boot_demo(out: &mut dyn core::fmt::Write) -> core::fmt::Result` over 8 stack slots; `kmain` calls it after the banner, and before the deliberate panic when `boot-panic` is set. No `unsafe` added to `kernel-image`.

@@ -354,7 +354,6 @@ impl<'a> Table<'a> {
     /// `InvalidArgument` for a zero length, a wrapping range, rights outside the five, a slot
     /// past the table or a range overlapping another root's; `SlotOccupied` for a full or
     /// retired slot.
-    #[allow(dead_code)] // the boot demo uses it in a later step
     pub(crate) fn insert_root(
         &mut self,
         slot: u32,
