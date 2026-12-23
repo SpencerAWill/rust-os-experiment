@@ -13,7 +13,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 1: Frames and report in `kernel::trap` (R2, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/trap.rs` (new), `crates/kernel/src/lib.rs`
 - **Test first:** Host tests in the module: one `offset_of!` and `size_of` assertion per frame (const assertions too, lesson interfaces-6); one test per cause-table row (specs-3) for each architecture; `report` with `addr` present and `none`. They fail first because the module does not exist (compile error), then on wrong names or offsets.
 - **Change:** `X86Frame`, `Aarch64Frame`, `Riscv64Frame` (`#[repr(C)]`, `u64` fields, §4.2 order), the `Frame` trait (`ARCH`, `cause`, `cause_name`, `pc`, `fault_addr`, `registers(&self, &mut dyn FnMut(&'static str, u64))`), `report(&mut dyn Write, &impl Frame) -> fmt::Result` in the §4.3 format.

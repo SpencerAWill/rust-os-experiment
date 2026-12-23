@@ -1,0 +1,502 @@
+//! Trap frames, cause names and the fault report, for the three architectures (spec 032 §4.2,
+//! §4.3). The frames are `#[repr(C)]` data the entry assembly fills in; everything here is safe
+//! code and compiles on every target, so the host tests cover it.
+
+use core::fmt::{self, Write};
+
+/// Defines one frame struct (`#[repr(C)]`, all `u64`, fields in the order given) and checks its
+/// layout at compile time: no padding, and every field at `8 * its index`.
+macro_rules! frame {
+    ($(#[$meta:meta])* $name:ident { $($field:ident),+ $(,)? }) => {
+        $(#[$meta])*
+        #[repr(C)]
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+        pub struct $name {
+            $(
+                #[doc = concat!("The `", stringify!($field), "` slot.")]
+                pub $field: u64,
+            )+
+        }
+
+        impl $name {
+            /// Calls `f` with each field's name and value, in memory order.
+            fn fields(&self, f: &mut dyn FnMut(&'static str, u64)) {
+                $(f(stringify!($field), self.$field);)+
+            }
+        }
+
+        const _: () = {
+            let offsets = [$(core::mem::offset_of!($name, $field)),+];
+            assert!(core::mem::size_of::<$name>() == 8 * offsets.len());
+            let mut i = 0;
+            while i < offsets.len() {
+                assert!(offsets[i] == 8 * i);
+                i += 1;
+            }
+        };
+    };
+}
+
+frame! {
+    /// The `x86_64` frame, lowest address first: the stub's `cr2` slot, the 15 general registers
+    /// in reverse push order, the vector and error code, then what the CPU pushed.
+    X86Frame {
+        cr2, r15, r14, r13, r12, r11, r10, r9, r8, rdi, rsi, rbp, rbx, rdx, rcx, rax,
+        vector, error_code, rip, cs, rflags, rsp, ss,
+    }
+}
+
+frame! {
+    /// The aarch64 frame: `x0` to `x30`, the interrupted `sp`, the exception registers and the
+    /// index (0 to 15) of the vector entry taken.
+    Aarch64Frame {
+        x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18,
+        x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30,
+        sp, elr, spsr, esr, far, source,
+    }
+}
+
+frame! {
+    /// The riscv64 frame: `x1` to `x31` under their ABI names, then the supervisor trap registers.
+    Riscv64Frame {
+        ra, sp, gp, tp, t0, t1, t2, s0, s1, a0, a1, a2, a3, a4, a5, a6, a7,
+        s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, t3, t4, t5, t6,
+        sepc, sstatus, scause, stval,
+    }
+}
+
+/// What the report needs of a frame.
+pub trait Frame {
+    /// The architecture's name, as the banner prints it.
+    const ARCH: &'static str;
+    /// The raw cause value (`x86_64` vector, aarch64 `ESR_EL1`, riscv64 `scause`).
+    fn cause(&self) -> u64;
+    /// The cause's name from the architecture's table.
+    fn cause_name(&self) -> &'static str;
+    /// The program counter of the trap.
+    fn pc(&self) -> u64;
+    /// The fault address, for causes that have one.
+    fn fault_addr(&self) -> Option<u64>;
+    /// Calls `f` with each register's name and value, in a fixed order.
+    fn registers(&self, f: &mut dyn FnMut(&'static str, u64));
+}
+
+/// Intel SDM Vol. 3 Table 6-1 names; the reserved vectors are `reserved`.
+fn x86_name(vector: u64) -> &'static str {
+    match vector {
+        0 => "divide error",
+        1 => "debug",
+        2 => "nmi",
+        3 => "breakpoint",
+        4 => "overflow",
+        5 => "bound range",
+        6 => "invalid opcode",
+        7 => "device not available",
+        8 => "double fault",
+        9 => "coprocessor segment overrun",
+        10 => "invalid tss",
+        11 => "segment not present",
+        12 => "stack segment",
+        13 => "general protection",
+        14 => "page fault",
+        16 => "x87 floating point",
+        17 => "alignment check",
+        18 => "machine check",
+        19 => "simd floating point",
+        20 => "virtualization",
+        21 => "control protection",
+        28 => "hypervisor injection",
+        29 => "vmm communication",
+        30 => "security",
+        _ => "reserved",
+    }
+}
+
+impl Frame for X86Frame {
+    const ARCH: &'static str = "x86_64";
+    fn cause(&self) -> u64 {
+        self.vector
+    }
+    fn cause_name(&self) -> &'static str {
+        x86_name(self.vector)
+    }
+    fn pc(&self) -> u64 {
+        self.rip
+    }
+    fn fault_addr(&self) -> Option<u64> {
+        (self.vector == 14).then_some(self.cr2)
+    }
+    fn registers(&self, f: &mut dyn FnMut(&'static str, u64)) {
+        self.fields(f);
+    }
+}
+
+/// The exception class (`ESR_EL1.EC`, bits 31:26) of an `ESR_EL1` value.
+fn esr_class(esr: u64) -> u64 {
+    (esr >> 26) & 0x3f
+}
+
+impl Frame for Aarch64Frame {
+    const ARCH: &'static str = "aarch64";
+    fn cause(&self) -> u64 {
+        self.esr
+    }
+    fn cause_name(&self) -> &'static str {
+        // The name is static, so an unlisted class is `other ec`; the raw `cause=` carries it.
+        match esr_class(self.esr) {
+            0x00 => "unknown reason",
+            0x0e => "illegal execution state",
+            0x15 => "svc",
+            0x20 => "instruction abort lower",
+            0x21 => "instruction abort current",
+            0x22 => "pc alignment",
+            0x24 => "data abort lower",
+            0x25 => "data abort current",
+            0x26 => "sp alignment",
+            0x30 => "breakpoint lower",
+            0x31 => "breakpoint current",
+            0x34 => "watchpoint lower",
+            0x35 => "watchpoint current",
+            0x3c => "brk",
+            _ => "other ec",
+        }
+    }
+    fn pc(&self) -> u64 {
+        self.elr
+    }
+    fn fault_addr(&self) -> Option<u64> {
+        matches!(
+            esr_class(self.esr),
+            0x20 | 0x21 | 0x22 | 0x24 | 0x25 | 0x26 | 0x34 | 0x35
+        )
+        .then_some(self.far)
+    }
+    fn registers(&self, f: &mut dyn FnMut(&'static str, u64)) {
+        self.fields(f);
+    }
+}
+
+/// The `scause` interrupt bit.
+const RISCV_INTERRUPT: u64 = 1 << 63;
+
+impl Frame for Riscv64Frame {
+    const ARCH: &'static str = "riscv64";
+    fn cause(&self) -> u64 {
+        self.scause
+    }
+    fn cause_name(&self) -> &'static str {
+        if self.scause & RISCV_INTERRUPT != 0 {
+            return "interrupt";
+        }
+        match self.scause {
+            0 => "instruction address misaligned",
+            1 => "instruction access fault",
+            2 => "illegal instruction",
+            3 => "breakpoint",
+            4 => "load address misaligned",
+            5 => "load access fault",
+            6 => "store address misaligned",
+            7 => "store access fault",
+            8 => "ecall from u-mode",
+            9 => "ecall from s-mode",
+            12 => "instruction page fault",
+            13 => "load page fault",
+            15 => "store page fault",
+            _ => "reserved",
+        }
+    }
+    fn pc(&self) -> u64 {
+        self.sepc
+    }
+    fn fault_addr(&self) -> Option<u64> {
+        if self.scause & RISCV_INTERRUPT != 0 {
+            return None;
+        }
+        matches!(self.scause, 0 | 1 | 4 | 5 | 6 | 7 | 12 | 13 | 15).then_some(self.stval)
+    }
+    fn registers(&self, f: &mut dyn FnMut(&'static str, u64)) {
+        self.fields(f);
+    }
+}
+
+/// Writes the fault report: the marker line, the registers (four to a line), `trap: stopped`.
+///
+/// # Errors
+///
+/// Returns `Err` if the writer does; what was written before the failure stays written.
+pub fn report<F: Frame>(w: &mut dyn Write, frame: &F) -> fmt::Result {
+    write!(
+        w,
+        "trap: {} {} cause={:#018x} pc={:#018x} addr=",
+        F::ARCH,
+        frame.cause_name(),
+        frame.cause(),
+        frame.pc()
+    )?;
+    match frame.fault_addr() {
+        Some(a) => writeln!(w, "{a:#018x}")?,
+        None => writeln!(w, "none")?,
+    }
+    let mut result = Ok(());
+    let mut n = 0usize;
+    frame.registers(&mut |name, value| {
+        if result.is_err() {
+            return;
+        }
+        let sep = if n == 0 {
+            "  "
+        } else if n.is_multiple_of(4) {
+            "\n  "
+        } else {
+            " "
+        };
+        result = write!(w, "{sep}{name}={value:#018x}");
+        n += 1;
+    });
+    result?;
+    if n > 0 {
+        writeln!(w)?;
+    }
+    writeln!(w, "trap: stopped")
+}
+
+#[cfg(test)]
+#[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
+mod tests {
+    use super::*;
+    use core::mem::{offset_of, size_of};
+    use std::string::String;
+
+    #[test]
+    fn x86_layout() {
+        assert_eq!(size_of::<X86Frame>(), 23 * 8);
+        assert_eq!(offset_of!(X86Frame, cr2), 0);
+        assert_eq!(offset_of!(X86Frame, r15), 8);
+        assert_eq!(offset_of!(X86Frame, rax), 15 * 8);
+        assert_eq!(offset_of!(X86Frame, vector), 16 * 8);
+        assert_eq!(offset_of!(X86Frame, error_code), 17 * 8);
+        assert_eq!(offset_of!(X86Frame, rip), 18 * 8);
+        assert_eq!(offset_of!(X86Frame, cs), 19 * 8);
+        assert_eq!(offset_of!(X86Frame, rflags), 20 * 8);
+        assert_eq!(offset_of!(X86Frame, rsp), 21 * 8);
+        assert_eq!(offset_of!(X86Frame, ss), 22 * 8);
+    }
+
+    #[test]
+    fn aarch64_layout() {
+        assert_eq!(size_of::<Aarch64Frame>(), 37 * 8);
+        assert_eq!(offset_of!(Aarch64Frame, x0), 0);
+        assert_eq!(offset_of!(Aarch64Frame, x30), 30 * 8);
+        assert_eq!(offset_of!(Aarch64Frame, sp), 31 * 8);
+        assert_eq!(offset_of!(Aarch64Frame, elr), 32 * 8);
+        assert_eq!(offset_of!(Aarch64Frame, spsr), 33 * 8);
+        assert_eq!(offset_of!(Aarch64Frame, esr), 34 * 8);
+        assert_eq!(offset_of!(Aarch64Frame, far), 35 * 8);
+        assert_eq!(offset_of!(Aarch64Frame, source), 36 * 8);
+    }
+
+    #[test]
+    fn riscv64_layout() {
+        assert_eq!(size_of::<Riscv64Frame>(), 35 * 8);
+        assert_eq!(offset_of!(Riscv64Frame, ra), 0);
+        assert_eq!(offset_of!(Riscv64Frame, sp), 8);
+        assert_eq!(offset_of!(Riscv64Frame, t6), 30 * 8);
+        assert_eq!(offset_of!(Riscv64Frame, sepc), 31 * 8);
+        assert_eq!(offset_of!(Riscv64Frame, sstatus), 32 * 8);
+        assert_eq!(offset_of!(Riscv64Frame, scause), 33 * 8);
+        assert_eq!(offset_of!(Riscv64Frame, stval), 34 * 8);
+    }
+
+    fn x86(vector: u64, cr2: u64) -> X86Frame {
+        X86Frame {
+            vector,
+            cr2,
+            rip: 0x1234,
+            ..X86Frame::default()
+        }
+    }
+
+    #[test]
+    fn x86_cause_rows() {
+        let rows: [(u64, &str); 32] = [
+            (0, "divide error"),
+            (1, "debug"),
+            (2, "nmi"),
+            (3, "breakpoint"),
+            (4, "overflow"),
+            (5, "bound range"),
+            (6, "invalid opcode"),
+            (7, "device not available"),
+            (8, "double fault"),
+            (9, "coprocessor segment overrun"),
+            (10, "invalid tss"),
+            (11, "segment not present"),
+            (12, "stack segment"),
+            (13, "general protection"),
+            (14, "page fault"),
+            (15, "reserved"),
+            (16, "x87 floating point"),
+            (17, "alignment check"),
+            (18, "machine check"),
+            (19, "simd floating point"),
+            (20, "virtualization"),
+            (21, "control protection"),
+            (22, "reserved"),
+            (23, "reserved"),
+            (24, "reserved"),
+            (25, "reserved"),
+            (26, "reserved"),
+            (27, "reserved"),
+            (28, "hypervisor injection"),
+            (29, "vmm communication"),
+            (30, "security"),
+            (31, "reserved"),
+        ];
+        for (v, name) in rows {
+            assert_eq!(x86(v, 0).cause_name(), name, "vector {v}");
+            assert_eq!(x86(v, 9).fault_addr(), (v == 14).then_some(9), "vector {v}");
+        }
+        assert_eq!(x86(32, 0).cause_name(), "reserved");
+        assert_eq!(x86(14, 0).cause(), 14);
+        assert_eq!(x86(14, 0).pc(), 0x1234);
+        assert_eq!(X86Frame::ARCH, "x86_64");
+    }
+
+    fn a64(esr: u64) -> Aarch64Frame {
+        Aarch64Frame {
+            esr,
+            far: 0x77,
+            elr: 0x4321,
+            ..Aarch64Frame::default()
+        }
+    }
+
+    #[test]
+    fn aarch64_cause_rows() {
+        // (EC, name, addr present)
+        let rows: [(u64, &str, bool); 14] = [
+            (0x00, "unknown reason", false),
+            (0x0e, "illegal execution state", false),
+            (0x15, "svc", false),
+            (0x20, "instruction abort lower", true),
+            (0x21, "instruction abort current", true),
+            (0x22, "pc alignment", true),
+            (0x24, "data abort lower", true),
+            (0x25, "data abort current", true),
+            (0x26, "sp alignment", true),
+            (0x30, "breakpoint lower", false),
+            (0x34, "watchpoint lower", true),
+            (0x35, "watchpoint current", true),
+            (0x3c, "brk", false),
+            (0x3f, "other ec", false),
+        ];
+        for (ec, name, addr) in rows {
+            // The IL bit and an ISS value must not change the class.
+            let f = a64((ec << 26) | (1 << 25) | 0x45);
+            assert_eq!(f.cause_name(), name, "EC {ec:#x}");
+            assert_eq!(f.fault_addr(), addr.then_some(0x77), "EC {ec:#x}");
+        }
+        let f = a64((0x25 << 26) | 0x45);
+        assert_eq!(f.cause(), (0x25 << 26) | 0x45);
+        assert_eq!(f.pc(), 0x4321);
+        assert_eq!(Aarch64Frame::ARCH, "aarch64");
+    }
+
+    fn rv(scause: u64) -> Riscv64Frame {
+        Riscv64Frame {
+            scause,
+            stval: 0x55,
+            sepc: 0x999,
+            ..Riscv64Frame::default()
+        }
+    }
+
+    #[test]
+    fn riscv64_cause_rows() {
+        let rows: [(u64, &str, bool); 16] = [
+            (0, "instruction address misaligned", true),
+            (1, "instruction access fault", true),
+            (2, "illegal instruction", false),
+            (3, "breakpoint", false),
+            (4, "load address misaligned", true),
+            (5, "load access fault", true),
+            (6, "store address misaligned", true),
+            (7, "store access fault", true),
+            (8, "ecall from u-mode", false),
+            (9, "ecall from s-mode", false),
+            (10, "reserved", false),
+            (11, "reserved", false),
+            (12, "instruction page fault", true),
+            (13, "load page fault", true),
+            (14, "reserved", false),
+            (15, "store page fault", true),
+        ];
+        for (c, name, addr) in rows {
+            let f = rv(c);
+            assert_eq!(f.cause_name(), name, "scause {c}");
+            assert_eq!(f.fault_addr(), addr.then_some(0x55), "scause {c}");
+        }
+        let f = rv((1 << 63) | 5);
+        assert_eq!(f.cause_name(), "interrupt");
+        assert_eq!(f.fault_addr(), None);
+        assert_eq!(f.cause(), (1 << 63) | 5);
+        assert_eq!(f.pc(), 0x999);
+        assert_eq!(Riscv64Frame::ARCH, "riscv64");
+    }
+
+    fn report_of(f: &impl Frame) -> String {
+        let mut s = String::new();
+        report(&mut s, f).unwrap();
+        s
+    }
+
+    #[test]
+    fn report_with_addr() {
+        let mut f = rv(5);
+        f.stval = 0x1000;
+        f.sepc = 0x8020_3a1c;
+        f.ra = 0xabc;
+        let s = report_of(&f);
+        let mut lines = s.lines();
+        assert_eq!(
+            lines.next().unwrap(),
+            "trap: riscv64 load access fault cause=0x0000000000000005 \
+             pc=0x0000000080203a1c addr=0x0000000000001000"
+        );
+        assert_eq!(
+            lines.next().unwrap(),
+            "  ra=0x0000000000000abc sp=0x0000000000000000 gp=0x0000000000000000 \
+             tp=0x0000000000000000"
+        );
+        assert_eq!(s.lines().last().unwrap(), "trap: stopped");
+        assert!(s.ends_with("trap: stopped\n"));
+        assert!(s.contains(" sepc=0x"));
+        assert!(s.contains("stval=0x0000000000001000\n"));
+        // 35 registers: 8 full lines of four and one of three.
+        assert_eq!(s.lines().count(), 1 + 9 + 1);
+    }
+
+    #[test]
+    fn report_without_addr() {
+        let f = x86(6, 0);
+        let s = report_of(&f);
+        assert_eq!(
+            s.lines().next().unwrap(),
+            "trap: x86_64 invalid opcode cause=0x0000000000000006 \
+             pc=0x0000000000001234 addr=none"
+        );
+        assert!(s.ends_with("trap: stopped\n"));
+        assert!(s.contains("  cr2=0x"));
+    }
+
+    #[test]
+    fn report_reports_writer_failure() {
+        struct Broken;
+        impl core::fmt::Write for Broken {
+            fn write_str(&mut self, _: &str) -> core::fmt::Result {
+                Err(core::fmt::Error)
+            }
+        }
+        assert!(report(&mut Broken, &x86(6, 0)).is_err());
+    }
+}

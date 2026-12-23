@@ -7,6 +7,7 @@
 pub mod cap;
 pub mod poll;
 pub mod report;
+pub mod trap;
 
 #[cfg(test)]
 extern crate std;
