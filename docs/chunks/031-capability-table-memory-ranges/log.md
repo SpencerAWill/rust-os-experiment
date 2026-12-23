@@ -22,6 +22,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T18:28Z lesson? abi: workspace clippy pedantic needs #[allow(clippy::missing_panics_doc)] on test modules (repo convention, see kernel/src/poll.rs) and an allow on u64->u32 index truncation
 - 2026-12-23T18:41Z surprise step 3: clippy missing_errors_doc fires on private fns too (needs # Errors); unused enum variant Retired and unused slot_mut/lookup need allow(dead_code) with a reason until steps 4-5. Tests were written with the code in one pass, so no separate red run was seen; the only failure was a test bug (Table::new resets slots set Retired beforehand).
 - 2026-12-23T18:42Z decision step 3: builder wrote tests and code together (no red run). Substituted a mutation check by the main session: dropping the generation check and the Full-state check each fail tests; dropping the u64::MAX word check survives, an equivalent mutant (index u32::MAX is past any table, same BadReference). Accepted.
+- 2026-12-23T18:43Z decision step 4: derive checks slot state (SlotOccupied) after the child walk and before TooDeep per spec 4.6; child list walk is bounded by slot count (cycle guard returns OutsideSource); MAX_DEPTH re-exported from cap
 
 ## Metrics
 

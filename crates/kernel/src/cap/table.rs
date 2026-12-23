@@ -8,6 +8,10 @@ use core::cell::Cell;
 /// The reserved index meaning "no slot" in a link.
 const NONE: u32 = u32::MAX;
 
+/// The deepest derivation depth a capability may have; a source at this depth cannot derive.
+/// Revisit with revoke, whose walk it bounds.
+pub const MAX_DEPTH: u8 = 8;
+
 /// What a slot holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
@@ -160,7 +164,6 @@ impl<'a> Table<'a> {
     }
 
     /// Writes slot `i` (already bounds-checked); the only write path.
-    #[allow(dead_code)] // `derive` and `delete` use it in later steps
     fn slot_mut(&mut self, i: usize) -> &mut Slot {
         #[cfg(test)]
         self.accesses.set(self.accesses.get() + 1);
@@ -174,7 +177,6 @@ impl<'a> Table<'a> {
     ///
     /// `BadReference` for a word that cannot name a slot; `StaleReference` for an empty,
     /// retired or other-generation slot.
-    #[allow(dead_code)] // `derive` and `delete` use it in later steps
     fn lookup(&self, cap: CapRef) -> Result<usize, Error> {
         if cap.raw() == u64::MAX || cap.generation() == 0 {
             return Err(Error::BadReference);
@@ -234,6 +236,92 @@ impl<'a> Table<'a> {
             ..Slot::empty(generation)
         };
         CapRef::new(slot, generation).ok_or(Error::BadReference)
+    }
+
+    /// Carves a child of `source` over `base..base+length` into the empty slot `dest_slot`.
+    /// Refusals come in this order, and a refusal changes nothing.
+    ///
+    /// # Errors
+    ///
+    /// `BadReference` or `StaleReference` as the lookup decides; `MissingRight` if the source
+    /// lacks derive; `InvalidArgument` for a zero length, a wrapping range, rights outside the
+    /// five or a destination past the table; `RightsExceedSource` if the rights are not a
+    /// subset of the source's; `OutsideSource` if the range is not inside the source's or
+    /// overlaps a child's; `SlotOccupied` if the destination is full or retired; `TooDeep` if
+    /// the source is at [`MAX_DEPTH`].
+    pub fn derive(
+        &mut self,
+        source: CapRef,
+        dest_slot: u32,
+        base: u64,
+        length: u64,
+        rights: Rights,
+    ) -> Result<CapRef, Error> {
+        let src = self.lookup(source)?;
+        let (src_base, src_len, src_rights, src_depth, mut child) = {
+            let s = self.slot(src);
+            (s.base, s.length, s.rights, s.depth, s.first_child)
+        };
+        if !src_rights.contains(Rights::DERIVE) {
+            return Err(Error::MissingRight);
+        }
+        let end = base.checked_add(length).ok_or(Error::InvalidArgument)?;
+        if length == 0 || Rights::from_bits(rights.bits()).is_none() {
+            return Err(Error::InvalidArgument);
+        }
+        let dest = self.index(dest_slot).map_err(|_| Error::InvalidArgument)?;
+        if !rights.is_subset_of(src_rights) {
+            return Err(Error::RightsExceedSource);
+        }
+        // The source's own range cannot wrap (checked when it was made).
+        if base < src_base || end > src_base + src_len {
+            return Err(Error::OutsideSource);
+        }
+        let mut walked = 0;
+        while child != NONE {
+            let c = self.slot(child as usize);
+            // Stored ranges are non-empty and cannot wrap.
+            if base < c.base + c.length && c.base < end {
+                return Err(Error::OutsideSource);
+            }
+            child = c.next;
+            walked += 1;
+            if walked > self.slots.len() {
+                // A cycle in the child list: an invariant is broken; refuse rather than spin.
+                return Err(Error::OutsideSource);
+            }
+        }
+        let (generation, state) = {
+            let d = self.slot(dest);
+            (d.generation, d.state)
+        };
+        if state != State::Empty {
+            return Err(Error::SlotOccupied);
+        }
+        if src_depth >= MAX_DEPTH {
+            return Err(Error::TooDeep);
+        }
+        let new_ref = CapRef::new(dest_slot, generation).ok_or(Error::BadReference)?;
+        let old_first = self.slot(src).first_child;
+        *self.slot_mut(dest) = Slot {
+            state: State::Full,
+            generation,
+            kind: Kind::MemoryRange,
+            base,
+            length,
+            rights,
+            parent: source.index(),
+            next: old_first,
+            depth: src_depth + 1,
+            ..Slot::empty(generation)
+        };
+        if old_first != NONE {
+            self.slot_mut(old_first as usize).prev = dest_slot;
+        }
+        let s = self.slot_mut(src);
+        s.first_child = dest_slot;
+        s.carved += length;
+        Ok(new_ref)
     }
 
     /// Reports the capability `cap` names.
@@ -364,6 +452,233 @@ mod tests {
         let mut t = Table::with_generation(&mut slots, 7).unwrap();
         let r = t.insert_root(1, 0, 8, Rights::READ).unwrap();
         assert_eq!((r.index(), r.generation()), (1, 7));
+    }
+
+    /// Every slot of the table, for "nothing changed" checks.
+    fn snapshot(t: &Table<'_>) -> [Slot; 16] {
+        let mut a = [Slot::EMPTY; 16];
+        a[..t.slots.len()].copy_from_slice(t.slots);
+        a
+    }
+
+    /// Asserts `derive` refuses with `err` and leaves every slot as it was.
+    fn refuses(table: &mut Table<'_>, args: (CapRef, u32, u64, u64, Rights), err: Error) {
+        let before = snapshot(table);
+        let (src, dest, base, len, rights) = args;
+        assert_eq!(
+            table.derive(src, dest, base, len, rights),
+            Err(err),
+            "{args:?}"
+        );
+        assert!(
+            before == snapshot(table),
+            "slots changed on refusal {args:?}"
+        );
+    }
+
+    const R: Rights = Rights::READ;
+
+    #[test]
+    fn derive_bad_and_stale_source() {
+        let mut slots = [Slot::EMPTY; 4];
+        let (mut t, _) = rooted(&mut slots);
+        refuses(
+            &mut t,
+            (CapRef::from_raw(0), 1, 0x1000, 8, R),
+            Error::BadReference,
+        );
+        refuses(&mut t, (cap(9, 1), 1, 0x1000, 8, R), Error::BadReference);
+        refuses(&mut t, (cap(2, 1), 1, 0x1000, 8, R), Error::StaleReference);
+        refuses(&mut t, (cap(0, 2), 1, 0x1000, 8, R), Error::StaleReference);
+    }
+
+    #[test]
+    fn derive_missing_right() {
+        let mut slots = [Slot::EMPTY; 4];
+        let mut t = Table::new(&mut slots).unwrap();
+        let no_derive = Rights::from_bits(Rights::ALL.bits() & !Rights::DERIVE.bits()).unwrap();
+        let src = t.insert_root(0, 0x1000, 0x1000, no_derive).unwrap();
+        refuses(&mut t, (src, 1, 0x1000, 8, R), Error::MissingRight);
+    }
+
+    #[test]
+    fn derive_invalid_argument() {
+        let mut slots = [Slot::EMPTY; 4];
+        let (mut t, root) = rooted(&mut slots);
+        let inv = Error::InvalidArgument;
+        refuses(&mut t, (root, 1, 0x1000, 0, R), inv);
+        refuses(&mut t, (root, 1, u64::MAX, 2, R), inv);
+        refuses(&mut t, (root, 1, 0x1000, 8, Rights(0x20)), inv);
+        refuses(&mut t, (root, 1, 0x1000, 8, Rights(0x80)), inv);
+        refuses(&mut t, (root, 4, 0x1000, 8, R), inv);
+        refuses(&mut t, (root, u32::MAX, 0x1000, 8, R), inv);
+    }
+
+    #[test]
+    fn derive_rights_exceed_source() {
+        let mut slots = [Slot::EMPTY; 4];
+        let mut t = Table::new(&mut slots).unwrap();
+        let src = t
+            .insert_root(0, 0x1000, 0x1000, R.union(Rights::DERIVE))
+            .unwrap();
+        refuses(
+            &mut t,
+            (src, 1, 0x1000, 8, Rights::WRITE),
+            Error::RightsExceedSource,
+        );
+        refuses(
+            &mut t,
+            (src, 1, 0x1000, 8, Rights::ALL),
+            Error::RightsExceedSource,
+        );
+    }
+
+    #[test]
+    fn derive_outside_source_or_overlapping_a_child() {
+        let mut slots = [Slot::EMPTY; 6];
+        let (mut t, root) = rooted(&mut slots);
+        let out = Error::OutsideSource;
+        refuses(&mut t, (root, 1, 0x800, 8, R), out); // before
+        refuses(&mut t, (root, 1, 0x2000, 8, R), out); // after
+        refuses(&mut t, (root, 1, 0xff8, 0x10, R), out); // straddles start
+        refuses(&mut t, (root, 1, 0x1ff8, 0x10, R), out); // straddles end
+        refuses(&mut t, (root, 1, 0x1000, 0x1001, R), out); // too long
+        t.derive(root, 1, 0x1100, 0x100, R).unwrap();
+        t.derive(root, 2, 0x1400, 0x100, R).unwrap();
+        refuses(&mut t, (root, 3, 0x1100, 0x100, R), out); // equal
+        refuses(&mut t, (root, 3, 0x1180, 0x10, R), out); // inside a child
+        refuses(&mut t, (root, 3, 0x1080, 0x100, R), out); // straddles a child's start
+        refuses(&mut t, (root, 3, 0x11f0, 0x20, R), out); // straddles a child's end
+        refuses(&mut t, (root, 3, 0x1000, 0x1000, R), out); // contains both
+        // Touching is not overlapping.
+        assert!(t.derive(root, 3, 0x1200, 0x200, R).is_ok());
+        assert!(t.derive(root, 4, 0x1000, 0x100, R).is_ok());
+    }
+
+    #[test]
+    fn derive_slot_occupied() {
+        let mut slots = [Slot::EMPTY; 4];
+        let (mut t, root) = rooted(&mut slots);
+        t.slots[3].state = State::Retired;
+        t.derive(root, 1, 0x1000, 0x100, R).unwrap();
+        let occ = Error::SlotOccupied;
+        refuses(&mut t, (root, 0, 0x1100, 8, R), occ); // the source's own slot
+        refuses(&mut t, (root, 1, 0x1100, 8, R), occ); // full
+        refuses(&mut t, (root, 3, 0x1100, 8, R), occ); // retired
+    }
+
+    #[test]
+    fn derive_too_deep() {
+        let mut slots = [Slot::EMPTY; 16];
+        let (mut t, mut cur) = rooted(&mut slots);
+        for d in 1..=MAX_DEPTH {
+            cur = t
+                .derive(cur, u32::from(d), 0x1000, 0x100, Rights::ALL)
+                .unwrap();
+            assert_eq!(t.inspect(cur).unwrap().depth, d);
+        }
+        refuses(&mut t, (cur, 9, 0x1000, 8, R), Error::TooDeep);
+    }
+
+    #[test]
+    fn derive_succeeds_and_links() {
+        let mut slots = [Slot::EMPTY; 4];
+        let (mut t, root) = rooted(&mut slots);
+        let a = t.derive(root, 2, 0x1100, 0x100, R).unwrap();
+        assert_eq!((a.index(), a.generation()), (2, 1));
+        let info = t.inspect(a).unwrap();
+        assert_eq!(
+            info,
+            Info {
+                kind: Kind::MemoryRange,
+                base: 0x1100,
+                length: 0x100,
+                rights: R,
+                carved: 0,
+                parent: Some(0),
+                depth: 1,
+            }
+        );
+        let r = t.inspect(root).unwrap();
+        assert_eq!((r.carved, r.rights, r.length), (0x100, Rights::ALL, 0x1000));
+        assert_eq!(t.slots[0].first_child, 2);
+        let b = t.derive(root, 1, 0x1400, 0x200, R).unwrap();
+        assert_eq!(t.inspect(root).unwrap().carved, 0x300);
+        // The newest child is first; links are doubly linked.
+        assert_eq!(t.slots[0].first_child, 1);
+        assert_eq!((t.slots[1].prev, t.slots[1].next), (NONE, 2));
+        assert_eq!((t.slots[2].prev, t.slots[2].next), (1, NONE));
+        assert_eq!(t.inspect(b).unwrap().parent, Some(0));
+    }
+
+    #[test]
+    fn derive_allows_empty_rights_and_a_whole_range() {
+        let mut slots = [Slot::EMPTY; 4];
+        let (mut t, root) = rooted(&mut slots);
+        let c = t.derive(root, 1, 0x1000, 0x1000, Rights::EMPTY).unwrap();
+        assert_eq!(t.inspect(c).unwrap().rights, Rights::EMPTY);
+        assert_eq!(t.inspect(root).unwrap().carved, 0x1000);
+        // A child without derive cannot carve.
+        refuses(
+            &mut t,
+            (c, 2, 0x1000, 8, Rights::EMPTY),
+            Error::MissingRight,
+        );
+    }
+
+    #[test]
+    fn derive_reports_the_earlier_refusal() {
+        let mut slots = [Slot::EMPTY; 4];
+        let mut t = Table::new(&mut slots).unwrap();
+        let no_derive = Rights::READ;
+        let src = t.insert_root(0, 0x1000, 0x1000, no_derive).unwrap();
+        // Missing right and invalid length and outside and occupied: the first wins.
+        refuses(&mut t, (src, 0, 0, 0, Rights(0x20)), Error::MissingRight);
+        let mut slots = [Slot::EMPTY; 4];
+        let (mut t, root) = rooted(&mut slots);
+        // Invalid (bad rights) before exceeds/outside/occupied.
+        refuses(
+            &mut t,
+            (root, 0, 0x9000, 8, Rights(0x20)),
+            Error::InvalidArgument,
+        );
+        // Outside before occupied.
+        refuses(&mut t, (root, 0, 0x9000, 8, R), Error::OutsideSource);
+        // Rights exceed before outside.
+        let mut slots = [Slot::EMPTY; 4];
+        let mut t = Table::new(&mut slots).unwrap();
+        let src = t
+            .insert_root(0, 0x1000, 0x1000, R.union(Rights::DERIVE))
+            .unwrap();
+        refuses(
+            &mut t,
+            (src, 1, 0x9000, 8, Rights::WRITE),
+            Error::RightsExceedSource,
+        );
+        // Occupied before too deep.
+        let mut slots = [Slot::EMPTY; 16];
+        let (mut t, mut cur) = rooted(&mut slots);
+        for d in 1..=MAX_DEPTH {
+            cur = t
+                .derive(cur, u32::from(d), 0x1000, 0x100, Rights::ALL)
+                .unwrap();
+        }
+        refuses(&mut t, (cur, 8, 0x1000, 8, R), Error::SlotOccupied);
+    }
+
+    #[test]
+    fn derive_with_most_children_does_bounded_work() {
+        let mut slots = [Slot::EMPTY; 16];
+        let (mut t, root) = rooted(&mut slots);
+        // Root plus 14 children leaves one slot for the last derive.
+        for i in 0..14u32 {
+            t.derive(root, i + 1, 0x1000 + u64::from(i) * 0x10, 0x10, R)
+                .unwrap();
+        }
+        t.reset_accesses();
+        t.derive(root, 15, 0x1f00, 0x10, R).unwrap();
+        let children = 14;
+        assert!(t.accesses() <= children + 8, "{}", t.accesses());
     }
 
     #[test]

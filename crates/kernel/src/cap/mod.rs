@@ -3,7 +3,7 @@
 
 mod table;
 
-pub use table::{Info, Slot, Table};
+pub use table::{Info, MAX_DEPTH, Slot, Table};
 
 /// The kind of a capability. Only the memory range exists so far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

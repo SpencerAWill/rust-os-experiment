@@ -45,7 +45,7 @@ Choices the spec leaves to the builder:
 
 ### Step 4: `derive` (R4, R5, R8, R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/cap/table.rs`
 - **Test first:** one test per refusal in the order of spec §4.6 (bad and stale source; `MissingRight`; `InvalidArgument` for zero length, wrap, bad rights, destination past the table; `RightsExceedSource`; `OutsideSource` for outside the source and for overlap with a child; `SlotOccupied` for full and retired; `TooDeep` at `MAX_DEPTH`), each also asserting that nothing changed on refusal (a snapshot of `inspect` for the source and `carved`); a success test (child, depth, `carved`, first-child link); empty rights allowed; a test that derive with the most possible children touches at most children plus a constant slots, using the step 3 counter. A refusal-order test: a call that breaks two rules reports the earlier one.
 - **Change:** `derive` and `MAX_DEPTH = 8`. The destination goes through `index`.
@@ -145,3 +145,4 @@ Choices the spec leaves to the builder:
 ## 5. Deviations
 
 - Step 3: the builder did not write the tests first; a mutation check replaced the red run (log decision).
+- Step 4: `derive` also stops a child walk after the slot count (returns `OutsideSource`) as a guard against a corrupted list; not in the spec, kept.
