@@ -99,7 +99,7 @@ Choices the spec leaves to the builder:
 
 ### Step 10: boot evidence on three architectures (R13)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/031-capability-table-memory-ranges/log.md` (through `cargo xtask log`)
 - **Test first:** n/a, a measurement: the run before the change is the evidence that it can fail (step 9's unit tests); here the deliberate failure run is the second half.
 - **Change:** run `cargo xtask run --arch x86_64`, `--arch aarch64` and `--arch riscv64`, log the exit status and the `cap:` lines with the commit hash (specs-4). Then change one expected value in `boot_demo` in a throwaway working-tree edit (not committed), run the three again, log that each exits non-zero (specs-11), and restore the file; `git diff` must be empty afterwards.
