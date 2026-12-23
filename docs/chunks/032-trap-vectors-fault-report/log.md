@@ -46,6 +46,13 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T22:17Z done review review-docs 0/2/3: round 1: spec drift on aarch64 rows fixed; R6 plain-run diffs never attached (stated in the PR)
 - 2026-12-23T22:17Z done review review-spec 0/1/4: round 1: log.md uncommitted (committed); GDT slot wording and deviations fixed
 - 2026-12-23T22:17Z done review review-conditional 0/6/4: round 1, interfaces and ABI, architecture portability, concurrency: install unsafe, preserves_flags, aarch64 sp, nomem order, three-state guard, early marker; fixed
+- 2026-12-23T22:23Z done review review-code 0/1/3: round 2: stale guard text in the spec (fixed); README row and wait_markers comment nits fixed
+- 2026-12-23T22:23Z done review review-security 0/1/2: round 2: stale guard text in the spec; entry.rs privilege comment, spec 4.7 wording; fixed
+- 2026-12-23T22:23Z done review review-docs 0/1/2: round 2: lesson_covered count (fixed); history markers in the spec removed; post-fix runs logged
+- 2026-12-23T22:23Z done review review-spec 0/1/2: round 2: spec still named AtomicBool and enter() -> bool (fixed); post-fix runs recorded
+- 2026-12-23T22:23Z done review review-conditional 0/2/1: round 2, interfaces and ABI, portability, concurrency: aarch64 exclusives in the guard at MMU off (fixed with load and store), stale spec text (fixed)
+- 2026-12-23T22:23Z done post-fix runs on the guard commit: --fault, plain and --panic exit 0 on riscv64, aarch64 and x86_64 (builder, reported); aarch64 debug image has 0 ldxr/stxr (llvm-objdump, main session); full cargo xtask ci exit 0
+- 2026-12-23T22:23Z decision R6 plain-run equality was claimed from builders' diffs that were never attached; the PR says so and claims only the runs above
 
 ## Metrics
 
@@ -53,38 +60,38 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 1
-security = 1
-docs = 1
-spec = 1
-conditional = 1
+code = 2
+security = 2
+docs = 2
+spec = 2
+conditional = 2
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 3
-nit = 4
+should_fix = 4
+nit = 7
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 3
+should_fix = 1
+nit = 5
 
 [findings.docs]
 blocker = 0
-should_fix = 2
-nit = 3
+should_fix = 3
+nit = 5
 
 [findings.spec]
 blocker = 0
-should_fix = 1
-nit = 4
+should_fix = 2
+nit = 6
 
 [findings.conditional]
 blocker = 0
-should_fix = 6
-nit = 4
+should_fix = 8
+nit = 5
 
 [findings.sources]
 blocker = 0
@@ -97,8 +104,8 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = ["xtask-14", "xtask-10", "specs-3"]
+count = 4
+ids = ["xtask-14", "xtask-10", "specs-3", "docs-9"]
 
 [simplify]
 files = 0
