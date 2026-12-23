@@ -29,6 +29,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T18:51Z surprise nextest hides passing tests' println, so the eight 'rejected' lines show only with cargo test -p kernel cap::model -- --nocapture (as the spike's README says), not in cargo xtask test output
 - 2026-12-23T18:51Z lesson? macOS has no timeout(1): bound long runs with perl -e 'alarm N; exec @ARGV' cmd; /usr/bin/time -l fails in the sandbox
 - 2026-12-23T18:53Z decision step 6 verified by main session: cargo test -p kernel cap:: --nocapture exit 0, 35 passed, 8 'rejected' lines; model depth 6, states/depth [1,73,1383,7767,4146,23082,8290], 18372758 ops, 54.0s debug (memory not measured: /usr/bin/time blocked in sandbox). check is cfg(test) only until step 7 adds cfg(kani) to check-cfg
+- 2026-12-23T18:58Z done step 7: Kani harness crates/kernel/src/cap/kani.rs; cargo kani -p kernel: 0 of 828 failed, 2 of 2 covers satisfied, ~84s; without insert_root both covers UNSATISFIABLE
+- 2026-12-23T18:58Z surprise ps is blocked in the sandbox, so the RSS watchdog could not run; kani peak memory unmeasured (runs finished in 20-85s, exit 0)
+- 2026-12-23T18:59Z decision step 7 verified from saved output (kani3.txt): VERIFICATION SUCCESSFUL, 2 of 2 covers satisfied, 84.7s, 1 harness; red run with root omitted: 0 of 2 covers satisfied. The 4 GiB RSS watchdog did not run (ps blocked in sandbox, peak_rss_kb=0), so the memory cap was not enforced; only the 10 min alarm was.
 
 ## Metrics
 

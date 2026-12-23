@@ -189,7 +189,7 @@ impl<'a> Table<'a> {
     /// or overlaps a sibling's; a child's rights are not a subset of its parent's or its depth
     /// is not the parent's plus one; the parent links and the child lists disagree; a root
     /// has a depth; an empty or retired slot is linked or holds data.
-    #[cfg(test)]
+    #[cfg(any(test, kani))]
     pub(super) fn check(&self) -> Result<(), &'static str> {
         let n = self.slots.len();
         for (i, s) in self.slots.iter().enumerate() {

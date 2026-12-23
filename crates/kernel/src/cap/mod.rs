@@ -5,6 +5,9 @@
 mod model;
 mod table;
 
+#[cfg(kani)]
+mod kani;
+
 pub use table::{Info, MAX_DEPTH, Slot, Table};
 
 /// The kind of a capability. Only the memory range exists so far.

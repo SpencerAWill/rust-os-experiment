@@ -72,7 +72,7 @@ Choices the spec leaves to the builder:
 
 ### Step 7: Kani harness (goal)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/cap/kani.rs` (new), `crates/kernel/src/cap/mod.rs`, the workspace lint table (`[workspace.lints.rust] unexpected_cfgs` `check-cfg` gains `cfg(kani)`; the builder finds the table in `Cargo.toml`)
 - **Test first:** run `cargo kani -p kernel` on a harness that omits `insert_root` and see the `cover!` fail (unsatisfiable), which proves the cover works; then add the root.
 - **Change:** a `#[kani::proof]` over a 3-slot table: `Table::new`, `insert_root` of a symbolic root (constrained to a valid range), up to 3 symbolic derive or delete operations, `Table::check` after each; `kani::cover!` that a derive and a delete each succeed. If Kani cannot run the harness (time, unwinding, memory), the builder stops, keeps the harness out of the commit, and reports the reason; the main session logs it. Memory cap: run it under a 4 GiB bound with a watchdog (memory note on long jobs), and tell the maintainer before starting.
@@ -147,3 +147,4 @@ Choices the spec leaves to the builder:
 - Step 3: the builder did not write the tests first; a mutation check replaced the red run (log decision).
 - Step 4: `derive` also stops a child walk after the slot count (returns `OutsideSource`) as a guard against a corrupted list; not in the spec, kept.
 - Step 6: `Table::check` is `cfg(test)` only for now; step 7 widens it to `cfg(any(test, kani))` once `cfg(kani)` is in the lint table. The `rejected` lines show with `--nocapture`, not in nextest output.
+- Step 7: the 4 GiB memory watchdog could not run (`ps` blocked in the sandbox); only the 10 minute wall-clock bound held. Kani finished in 85 s. The workspace lint table had no `unexpected_cfgs` entry, so one was added.
