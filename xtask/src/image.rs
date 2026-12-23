@@ -11,7 +11,7 @@ use crate::metrics::repository_root;
 // The pinned archive's name and digest only: this file never calls the download (a guard test
 // in `main.rs` allows exactly this one line).
 use crate::limine::{ARCHIVE, LIMINE_SHA256};
-use crate::qemu::{COMMON, run_one};
+use crate::qemu::{COMMON, run_one_any};
 use crate::spike::compile::{elf_from_messages, is_removed};
 use crate::targets::{Arch, Boot, RunFacts};
 
@@ -314,6 +314,44 @@ fn log_path(root: &Path, arch: Arch) -> PathBuf {
         .join(format!("{}.log", arch.name()))
 }
 
+/// What `run` waits for. Without `panic`: `cap: all checks passed` (index 0) or `cap: FAIL`
+/// (index 1, ends the wait early). With `panic`: the panic marker alone.
+fn wait_markers(facts: &RunFacts, panic: bool) -> Vec<String> {
+    if panic {
+        vec![marker(facts, true)]
+    } else {
+        vec![
+            "cap: all checks passed".to_string(),
+            "cap: FAIL".to_string(),
+        ]
+    }
+}
+
+/// Judges a finished wait. `found` is the index into [`wait_markers`] that appeared first.
+/// Without `panic`, the banner marker must also be in `log`.
+fn verdict(
+    found: Result<Option<usize>, String>,
+    panic: bool,
+    banner: &str,
+    log: &str,
+) -> Result<(), String> {
+    if !panic && found == Ok(Some(1)) {
+        return Err(format!(
+            "the kernel reported `cap: FAIL`; last lines of the log:\n{}",
+            log_tail(log)
+        ));
+    }
+    outcome(found.map(|f| f.is_some()), log)?;
+    if !panic && !log.contains(banner) {
+        return Err(format!(
+            "`cap: all checks passed` appeared without the banner marker `{banner}`; last lines \
+             of the log:\n{}",
+            log_tail(log)
+        ));
+    }
+    Ok(())
+}
+
 /// The exit result of `run`: `Ok` only when the marker appeared; otherwise an error with the last
 /// 10 lines of `log`, control characters escaped (lesson xtask-10).
 fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
@@ -363,12 +401,13 @@ pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
         },
     )?;
     let log = log_path(&root, arch);
-    let marker = marker(&facts, panic);
-    let found = run_one(facts.qemu, &args, &marker, DEADLINE, &log);
+    let markers = wait_markers(&facts, panic);
+    let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
+    let found = run_one_any(facts.qemu, &args, &wanted, DEADLINE, &log);
     let text = std::fs::read_to_string(&log).unwrap_or_default();
-    outcome(found, &text)?;
+    verdict(found, panic, &marker(&facts, false), &text)?;
     location_outcome(panic, &text)?;
-    println!("{}: marker `{marker}` seen", arch.name());
+    println!("{}: marker `{}` seen", arch.name(), markers[0]);
     Ok(())
 }
 
@@ -1069,6 +1108,50 @@ mod tests {
             super::log_path(std::path::Path::new("/r"), Arch::Riscv64),
             std::path::PathBuf::from("/r/target/run/riscv64.log")
         );
+    }
+
+    const BANNER: &str = "image at 0x80200000";
+
+    #[test]
+    fn normal_wait_markers_are_the_cap_lines() {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        assert_eq!(
+            super::wait_markers(&facts, false),
+            ["cap: all checks passed", "cap: FAIL"]
+        );
+        assert_eq!(super::wait_markers(&facts, true), [": deliberate"]);
+    }
+
+    #[test]
+    fn verdict_passes_with_banner_and_cap_pass() {
+        let log = format!("{BANNER}\ncap: all checks passed\n");
+        assert_eq!(super::verdict(Ok(Some(0)), false, BANNER, &log), Ok(()));
+    }
+
+    #[test]
+    fn verdict_fails_without_the_banner() {
+        let err =
+            super::verdict(Ok(Some(0)), false, BANNER, "cap: all checks passed\n").unwrap_err();
+        assert!(err.contains(BANNER), "{err}");
+    }
+
+    #[test]
+    fn verdict_fails_on_cap_fail() {
+        let log = format!("{BANNER}\ncap: FAIL 3\n");
+        let err = super::verdict(Ok(Some(1)), false, BANNER, &log).unwrap_err();
+        assert!(err.contains("cap: FAIL"), "{err}");
+    }
+
+    #[test]
+    fn verdict_fails_when_the_cap_line_never_came() {
+        let err = super::verdict(Ok(None), false, BANNER, BANNER).unwrap_err();
+        assert!(err.contains("did not appear"), "{err}");
+    }
+
+    #[test]
+    fn verdict_panic_path_needs_no_banner_or_cap_line() {
+        let log = "panicked at crates/kernel-image/src/boot.rs:1:2: deliberate\n";
+        assert_eq!(super::verdict(Ok(Some(0)), true, BANNER, log), Ok(()));
     }
 
     #[test]

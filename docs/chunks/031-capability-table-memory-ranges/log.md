@@ -33,6 +33,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T18:58Z surprise ps is blocked in the sandbox, so the RSS watchdog could not run; kani peak memory unmeasured (runs finished in 20-85s, exit 0)
 - 2026-12-23T18:59Z decision step 7 verified from saved output (kani3.txt): VERIFICATION SUCCESSFUL, 2 of 2 covers satisfied, 84.7s, 1 harness; red run with root omitted: 0 of 2 covers satisfied. The 4 GiB RSS watchdog did not run (ps blocked in sandbox, peak_rss_kb=0), so the memory cap was not enforced; only the 10 min alarm was.
 - 2026-12-23T19:01Z done step 8: boot_demo (9 steps over 8 stack slots) in cap/demo.rs, called from kmain after the banner; insert_root dead_code allow removed; host tests red then green
+- 2026-12-23T19:04Z done step 9: run waits on cap: all checks passed / cap: FAIL via new qemu::wait_for_any/run_one_any; image::verdict also requires banner marker; 6 new unit tests
 
 ## Metrics
 

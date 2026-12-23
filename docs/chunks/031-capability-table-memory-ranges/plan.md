@@ -90,7 +90,7 @@ Choices the spec leaves to the builder:
 
 ### Step 9: the `xtask` boot marker (R13)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs`, `xtask/src/qemu.rs` (only if the wait needs a second condition), their tests
 - **Test first:** unit tests for the marker logic: a log with both the banner line and `cap: all checks passed` passes; a log with only the banner line fails; a log with `cap: FAIL` ends the wait as a failure; the `--panic` marker (`: deliberate`) is unchanged and does not need the `cap:` line. They fail first against the current single-marker code.
 - **Change:** `run` waits for `cap: all checks passed`, then requires the banner line in the same (truncated-per-run) log; `cap: FAIL` may end the wait early as a failure.
