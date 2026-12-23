@@ -14,6 +14,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T17:58Z decision spec drafted: my calls marked 'Mine' (abi holds CapRef+Status; derive is carve-only; MAX_DEPTH 8; empty rights allowed; child-scan bound; doubly linked siblings; overlap -> OutsideSource; boot marker = 'cap: all checks passed' plus banner line). Needs grill.
 - 2026-12-23T18:00Z decision grill: API stub compiled (spec 3 example and 4 signatures); fixed example to end in Ok::<(), Status>, Info/Rights/CapRef/Status derive traits, Status implements Display and core::error::Error (main session's call)
 - 2026-12-23T18:01Z decision grill calls (main session): Error (nonzero codes) + abi::OK replaces Status; WrongKind number 3 left free; insert_root refuses overlapping roots, root delete allowed; Info parent is Option<u32>; BFS over reachable states for the model; Kani is a bounded run; --panic run keeps its marker; ADR 0012 annotation names every place #182 is assigned work; slot size ~48 B (fixed 128 B figure)
+- 2026-12-23T18:02Z decision maintainer (2026-12-23): derive of a memory range is carve-only; empty rights allowed; ADR 0012 change is an annotation read at spec approval
 
 ## Metrics
 
