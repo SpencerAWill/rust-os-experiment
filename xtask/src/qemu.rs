@@ -150,7 +150,7 @@ pub(crate) fn wait_for_marker(
     wait_for_any(reader, &[marker], deadline, log).map(|f| f.is_some())
 }
 
-/// Like [`wait_for_marker`] for several markers: `Ok(Some(i))` for the first of `markers`
+/// Like `wait_for_marker` for several markers: `Ok(Some(i))` for the first of `markers`
 /// (lowest index when one chunk holds several) seen, `Ok(None)` on the deadline or end of input.
 pub(crate) fn wait_for_any(
     reader: impl Read + Send + 'static,
