@@ -1,6 +1,6 @@
 # 032: Trap vectors and a fault report on all three architectures
 
-- **Status:** Draft (2026-12-23)
+- **Status:** Accepted (2026-12-23)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #198, the chunk issue (the pull request closes it)
 - **Estimated size:** about 1100 changed lines, excluding tests, lockfiles and generated files (`kernel` frames, cause names, report, guard and x86_64 encoders about 400; `hw` assembly and tables about 450, x86_64 150, aarch64 150, riscv64 100, the shared install call and test trigger 50; `kernel-image` about 80; `xtask` `--fault` about 100; CI and README rows about 30)
