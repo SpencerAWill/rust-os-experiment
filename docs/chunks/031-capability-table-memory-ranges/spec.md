@@ -40,11 +40,12 @@ A table is made over a slice of slots the caller owns. The boot code inserts one
 let mut slots = [Slot::EMPTY; 4];
 let mut table = Table::new(&mut slots)?;
 let root = table.insert_root(0, 0x1000, 0x1000, Rights::ALL)?;
-let child = table.derive(root, 1, 0x1400, 0x400, Rights::READ)?;
+let child = table.derive(root, 1, 0x400, 0x400, Rights::READ)?;
 assert_eq!(table.inspect(child)?.length, 0x400);
+assert_eq!(table.inspect(child)?.base, None); // no address right: the base stays hidden
 assert_eq!(table.delete(root), Err(Error::HasChildren));
 table.delete(child)?;
-assert_eq!(table.derive(root, 1, 0x1400, 0x400, Rights::READ).map(|r| r.generation()), Ok(2));
+assert_eq!(table.derive(root, 1, 0x400, 0x400, Rights::READ).map(|r| r.generation()), Ok(2));
 assert_eq!(table.inspect(child), Err(Error::StaleReference));
 # Ok::<(), Error>(())
 ```
@@ -59,7 +60,7 @@ assert_eq!(table.inspect(child), Err(Error::StaleReference));
 
 ### 4.2 The reference
 
-A `CapRef` is a `u64`: the slot index in bits 0 to 31, the generation in bits 32 to 63 (decided by the maintainer). The generation of a live slot is in 1 to `u32::MAX`. The word 0 is never a valid reference, and the word `u64::MAX` is reserved for **self** (ADR 0007 decision 5; wait's "absent when the reference is 0"). `CapRef::new(index, generation)` is `None` for generation 0; `CapRef::index`, `generation` and `from_raw`/`raw` are total. The table refuses `u64::MAX` as *bad reference* (a domain capability for **self** does not exist yet).
+A `CapRef` is a `u64`: the slot index in bits 0 to 31, the generation in bits 32 to 63 (decided by the maintainer). The generation of a live slot is in 1 to `u32::MAX`. The word 0 is never a valid reference, and the word `u64::MAX` is reserved for **self** (ADR 0007 decision 5; wait's "absent when the reference is 0"). `CapRef::new(index, generation)` is `None` for generation 0 and for the word `u64::MAX` (self); `CapRef::index`, `generation` and `from_raw`/`raw` are total. The table refuses `u64::MAX` as *bad reference* (a domain capability for **self** does not exist yet).
 
 A slot's generation is raised by one when its capability is deleted. A slot whose generation is `u32::MAX` when its capability is deleted is **retired**: it is never used again, and a reference to it is *stale*. Mine: retirement, not wrap, is the rule the issue asks to be decided; it loses one slot per 2^32 − 1 reuses of that slot.
 
@@ -121,8 +122,8 @@ The table has none. ADR 0012's Consequences says the first M3 chunk, #182, "must
 - **031-R13** `cargo xtask run --arch <arch>` MUST exit non-zero on x86_64, aarch64 and riscv64 when any boot-demo result is not the expected one, and zero only when `cap: all checks passed` was printed and the banner's line is in the same log (the run waits for the `cap:` line, then checks the banner; a missing demo fails on the deadline, and `cap: FAIL` may end it early). The `--panic` run keeps its own marker (`: deliberate`) and does not require the `cap:` line, though the demo runs before the panic and its lines appear in the log. *(Main session's call.)*
 - **031-R14** The code MUST be safe: no `unsafe` in `abi` or `kernel`; `kernel-image` gains none.
 - **031-R15** The seL4 error table for Untyped (`Retype`) and CNode (`Delete`, `Revoke`, `Copy`) MUST be compared with §4.3 and §4.6, and each refusal seL4 has that this design drops MUST be listed in the log and, if it matters, in a follow-up issue (lesson interfaces-5).
-- **031-R17** *(amendment of 2026-12-23)* No operation's result, including the order of its refusals, MAY depend on the physical base of a range whose rights lack **address**, for a caller holding only such ranges: `inspect` returns `base: None` for it, and `derive` takes offsets. `insert_root` (boot only) still takes an absolute base.
 - **031-R16** The boot demo's 8 slots MUST fit the 16 KiB boot stack with room to spare: a host test MUST assert `8 * size_of::<Slot>()` is at most 1 KiB (mine: the cap).
+- **031-R17** *(amendment of 2026-12-23)* No operation's result, including the order of its refusals, MAY depend on the physical base of a range whose rights lack **address**, for a caller holding only such ranges: `inspect` returns `base: None` for it, and `derive` takes offsets. `insert_root` (boot only) still takes an absolute base.
 
 ## 6. Cross-cutting concerns
 
@@ -131,7 +132,7 @@ The table has none. ADR 0012's Consequences says the first M3 chunk, #182, "must
 - **Architecture portability:** `abi` and `kernel` are the same on all three; `kernel-image` calls the demo from its shared `kmain`. Nothing here depends on an architecture except the 16 KiB boot stack below.
 - **Concurrency and memory ordering:** none: `&mut self`, one core. ADR 0012's lock, its starvation-freedom, lock order, interrupt masking and the rule against waiting for another core while locked are the next chunk's (§4.9).
 - **Interfaces and ABI:** the reference layout and the status codes are the first `abi` contents and are not frozen (major version 0, no consumer). Lesson interfaces-6: `CapRef` and `Error` are integers (the success status is `abi::OK`); the `Error` decode is `TryFrom<u64>`; there is no shared-memory layout yet, so no `#[repr(C)]` rule applies and the plan says so.
-- **Goals and scenarios (ADR 0003):** no effect on S1 to S4 or a role-2 goal: a table with one kind and no call path rules nothing out; a memory range keeps the physical-name hindrance of ADR 0007: the base is readable only with the **address** right (R17; the first draft returned it always and was corrected after the security review).
+- **Goals and scenarios (ADR 0003):** no effect on S1 to S4 or a role-2 goal: a table with one kind and no call path rules nothing out; a memory range keeps the physical-name hindrance of ADR 0007: the base is readable only with the **address** right (R17).
 - **Hardware and specification assumptions:** none per architecture. seL4's manual (version 17.0.0, §3.1.5 and the object chapters) is read for R15; it is not in `reference/text/`, so the plan fetches it from the publisher and cites section numbers, and the claims about it are *unverified* until then.
 - **Testing level:** host unit tests and the model check for the table; QEMU for the boot demo on all three architectures (and their CI `boot (<arch>)` jobs); Kani on the host.
 - **Performance:** none measured. The boot demo's 8 slots are 8 × the slot size on the 16 KiB stack; the plan records the slot's `size_of` and the stack bound is a test (031-R16).
@@ -161,7 +162,7 @@ The table has none. ADR 0012's Consequences says the first M3 chunk, #182, "must
 | 031-R17 | Host tests: two tables that differ only in a root's base give the same results for every operation on a derived child without **address** (including `OutsideSource` against `SlotOccupied` ordering); `inspect` of such a child has `base: None`; the model and Kani use offsets |
 | 031-R9 | A test counts slot accesses through a test-only counter for delete, inspect and derive with the most children; the plan names how |
 | 031-R10 | The model comparison (checks the invariants after each step), and the Kani harness |
-| 031-R11 | `cargo xtask test`: the comparison over every reachable state to the depth *n*, and each fault variant rejected (the test prints `rejected` per variant, as the spike's) |
+| 031-R11 | `cargo xtask test`: the comparison over every state reachable in at most 5 operations, and `cargo xtask test --release --include-ignored` (CI's second test step) to 6, and each fault variant rejected (the test prints `rejected` per variant, as the spike's) |
 | 031-R12 | Review: `git diff main...HEAD -- crates/abi` read against the list; a test that `abi` exports no constant named for a version or an operation is not made (the absence is what a reviewer checks) |
 | 031-R13 | `cargo xtask run --arch x86_64`, `--arch aarch64`, `--arch riscv64` (output in the log, with the commit, specs-4); the same with the demo's expected value for one step changed, which fails on all three (a log entry, specs-11); `xtask` unit tests for the marker; the CI `boot (<arch>)` jobs |
 | 031-R14 | `cargo xtask check-unsafe` and `cargo xtask ci` |

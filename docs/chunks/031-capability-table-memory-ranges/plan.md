@@ -149,3 +149,7 @@ Choices the spec leaves to the builder:
 - Step 6: `Table::check` is `cfg(test)` only for now; step 7 widens it to `cfg(any(test, kani))` once `cfg(kani)` is in the lint table. The `rejected` lines show with `--nocapture`, not in nextest output.
 - Step 7: the 4 GiB memory watchdog could not run (`ps` blocked in the sandbox); only the 10 minute wall-clock bound held. Kani finished in 85 s. The workspace lint table had no `unexpected_cfgs` entry, so one was added.
 - Step 9 left a doc link to a `cfg(test)` function that broke `cargo doc`; fixed in a separate `fix:` commit before step 12.
+- Stage 5 amendment (2026-12-23, maintainer approved): `derive` takes an `offset` into the source's range and `Info.base` is `Option<u64>`, `Some` only with the address right (R17). Steps 4 to 6 above describe the absolute-base form; the code, model, Kani harness and demo use offsets, and R17 has its tests in `table.rs` (no plan step).
+- Stage 5: the model test runs to depth 5 in `cargo xtask test` (22 s in debug on the M4 Pro) and to depth 6 under `cargo xtask test --release --include-ignored` (5 s), which CI's second test step runs; depth 6 in debug took 56 s, near the 60 s threshold of step 6.
+- Stage 5: `CapRef::new` returns `None` for the word `u64::MAX` (self) as well as for generation 0 (spec §4.2 now says so). It was written with its test, with no red run.
+- Stage 5, not fixed: the boot-job comment in `.github/workflows/ci.yml` says "the banner" only (a `.github` edit would need another security review; nit).
