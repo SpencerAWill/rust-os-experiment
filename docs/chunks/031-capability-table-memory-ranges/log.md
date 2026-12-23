@@ -1,11 +1,17 @@
-# <NNN> log: <title>
+# 031 log: capability table, memory ranges
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-23)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-23T17:48Z done lessons: crates/kernel/**, crates/abi/**, crates/kernel-image/**, crates/hw/**, xtask/**, docs/chunks/** -> interfaces-1..7, specs-1,3,6,10,11
+- 2026-12-23T17:48Z decision tier: full, condition 1 holds but 2 fails (Rust code in crates/ and kernel-image)
+- 2026-12-23T17:49Z decision found: ADR 0012 Consequences says #182 must give the lock starvation-freedom and meet Decision 5; the issue says one core, no lock here. Asking the maintainer which holds.
+- 2026-12-23T17:54Z decision maintainer (2026-12-23): no lock in 031; table ops take &mut self; ADR 0012 gets an annotation moving its '#182 must' obligations to the chunk that adds a second core (to be written in the spec, approved with it)
+- 2026-12-23T17:54Z decision maintainer (2026-12-23): reference is a u64, 32-bit index and 32-bit generation; a slot whose generation would wrap is retired
+- 2026-12-23T17:58Z decision spec drafted: my calls marked 'Mine' (abi holds CapRef+Status; derive is carve-only; MAX_DEPTH 8; empty rights allowed; child-scan bound; doubly linked siblings; overlap -> OutsideSource; boot marker = 'cap: all checks passed' plus banner line). Needs grill.
 
 ## Metrics
 
