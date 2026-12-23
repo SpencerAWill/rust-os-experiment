@@ -26,6 +26,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T21:48Z decision step 4: all three architectures give an addressed fault, so no instruction-trap fallback and no Deviation needed. Chosen addresses: riscv64 0x8000000, aarch64 0xc000000, x86_64 0x10000000. Expected causes: riscv64 scause 5 load access fault, aarch64 ESR EC 0x25 data abort current (DFSC 0x10), x86_64 vector 14 page fault.
 - 2026-12-23T21:48Z surprise xtask run stops at the 'cap: all checks passed' marker, so a probe placed after the cap demo printed nothing; the probe had to run before it, with the run then ending at the 20 s deadline (exit 1). Serial logs are in target/run/<arch>.log.
 - 2026-12-23T21:51Z done step5: xtask run --fault: Mode{Normal,Panic,Fault}, fault_verdict, RunFacts.fault_cause/fault_addr (targets.rs, xtask-15), plain/--panic fail early on a line starting trap:, README row; 873 xtask tests pass, clippy/fmt/check-docs/typos clean; tests failed first on missing Mode/fault_verdict (E0432/E0425); no live run (boot-fault not built yet)
+- 2026-12-23T21:54Z decision step 6: install/test_fault are placeholders in hw (HANDLER atomic; test_fault parks with wfi); handler in kernel-image::trap, kmain calls install_traps first; boot-fault wins over boot-panic via cfg
+- 2026-12-23T21:54Z done step 6 wired: matrix 3 targets x {none,boot-panic,boot-fault,both} ok; ci --quick exit 0; check-unsafe 0 problems; run per arch passes marker. Matrix failed first: 'package kernel-image does not contain this feature: boot-fault'
 
 ## Metrics
 

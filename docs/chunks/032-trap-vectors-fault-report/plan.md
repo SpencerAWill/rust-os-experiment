@@ -58,7 +58,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 6: Wiring: handler, features, `install` (R1, R6, R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/{Cargo.toml,src/main.rs,src/trap.rs,src/boot.rs}`, `crates/hw/Cargo.toml`, `crates/hw/src/{x86_64,aarch64,riscv64}.rs`
 - **Test first:** Test: a build matrix that fails first: `cargo build` of the image for each of the three targets with no feature, `boot-panic` alone, `boot-fault` alone and both (`xtask` runs `--all-features`, so both must compile; `boot-fault` wins in `kmain`).
 - **Change:** `hw` feature `test-fault`; `kernel-image` `boot-fault = ["hw/test-fault"]`; `kernel-image::trap` with the handler, a monomorphic `extern "C"` wrapper per architecture and the guard; in each `hw` module `install(handler)` and `test_fault_address()`/`test_fault()` as stubs that park; `kmain` calls `install` first, then (with `boot-fault`) prints the trigger line and calls `test_fault()`. No behaviour change for a normal run.

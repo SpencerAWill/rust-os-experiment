@@ -64,3 +64,35 @@ pub fn wait_for_interrupt() {
     // return at any time, including at once, which the callers' loops allow for.
     unsafe { core::arch::asm!("wfi", options(nomem, nostack)) };
 }
+
+/// The trap handler `install` takes: called with the saved frame, never returns.
+pub type Handler = extern "C" fn(&mut kernel::trap::Aarch64Frame) -> !;
+
+/// The handler `install` was given, as an address; 0 until then.
+static HANDLER: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
+/// Installs the trap entry so that an exception reaches `handler` (spec 032 R1).
+///
+/// Placeholder: it records `handler` and installs no vector yet (plan steps 7 to 9).
+pub fn install(handler: Handler) {
+    HANDLER.store(handler as usize, core::sync::atomic::Ordering::Relaxed);
+}
+
+/// The address of the faulting instruction of [`test_fault`] (spec 032 §4.6).
+///
+/// Placeholder until the assembly routine exists: the address of [`test_fault`].
+#[cfg(feature = "test-fault")]
+#[must_use]
+pub fn test_fault_address() -> usize {
+    test_fault as fn() as usize
+}
+
+/// Performs the test fault (spec 032 §4.6).
+///
+/// Placeholder until the assembly routine exists: parks without faulting.
+#[cfg(feature = "test-fault")]
+pub fn test_fault() {
+    loop {
+        wait_for_interrupt();
+    }
+}

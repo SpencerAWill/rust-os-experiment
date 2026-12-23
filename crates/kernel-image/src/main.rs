@@ -19,6 +19,8 @@ mod boot;
 mod entry;
 #[cfg(target_os = "none")]
 mod panic;
+#[cfg(target_os = "none")]
+mod trap;
 
 /// The host build has nothing to run: the image is only built for the bare-metal triples.
 #[cfg(not(target_os = "none"))]
