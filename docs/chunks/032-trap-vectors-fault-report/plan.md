@@ -31,7 +31,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 3: x86_64 descriptor encoders in `kernel::trap` (R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/trap.rs`
 - **Test first:** Tests field by field: kernel code, data and TSS descriptors; the TSS bytes with `rsp0` and `ist1`; an IDT gate with and without an IST index; `ist1` set on vector 8 only. Fail first: encoders absent.
 - **Change:** Pure functions returning `u64` or byte arrays; no statics and no `unsafe`.

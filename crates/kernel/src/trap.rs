@@ -288,6 +288,83 @@ pub fn report_nested(w: &mut dyn Write) -> fmt::Result {
     writeln!(w, "trap: nested")
 }
 
+// x86_64 descriptor encoders (spec 032 §4, R5). Pure values; `hw` places them in statics.
+
+/// The null descriptor (GDT slot 0).
+pub const GDT_NULL: u64 = 0;
+/// Selector of the kernel code segment (GDT slot 1, RPL 0).
+pub const SEL_KERNEL_CODE: u16 = 0x08;
+/// Selector of the kernel data segment (GDT slot 2, RPL 0).
+pub const SEL_KERNEL_DATA: u16 = 0x10;
+/// Selector of the TSS (GDT slots 3 and 4, RPL 0).
+pub const SEL_TSS: u16 = 0x18;
+/// Size in bytes of the 64-bit TSS.
+pub const TSS_SIZE: usize = 104;
+/// The same size as the I/O bitmap base (no bitmap).
+const TSS_IOMAP_BASE: u16 = 104;
+/// Number of IDT gates: vectors 0 to 31.
+pub const IDT_GATES: usize = 32;
+/// The vector of the double fault, the only one on `ist1`.
+pub const VECTOR_DOUBLE_FAULT: u8 = 8;
+
+/// The 64-bit kernel code descriptor: present, DPL 0, code, execute/read, `L` set, limit ignored.
+#[must_use]
+pub const fn gdt_kernel_code() -> u64 {
+    0x00AF_9A00_0000_FFFF
+}
+
+/// The kernel data descriptor: present, DPL 0, data, read/write.
+#[must_use]
+pub const fn gdt_kernel_data() -> u64 {
+    0x00CF_9200_0000_FFFF
+}
+
+/// The 16-byte descriptor of an available 64-bit TSS at `base` with `limit`, as `[low, high]`.
+#[must_use]
+pub const fn gdt_tss(base: u64, limit: u32) -> [u64; 2] {
+    let limit = limit as u64;
+    let low = (limit & 0xFFFF)
+        | ((base & 0xFF_FFFF) << 16)
+        | (0x89_u64 << 40)
+        | (((limit >> 16) & 0xF) << 48)
+        | (((base >> 24) & 0xFF) << 56);
+    [low, base >> 32]
+}
+
+/// The bytes of a 64-bit TSS with `rsp0` and `ist1` set, everything else zero and the I/O
+/// bitmap base at the TSS size (no bitmap).
+#[must_use]
+pub fn tss_bytes(rsp0: u64, ist1: u64) -> [u8; TSS_SIZE] {
+    let mut b = [0_u8; TSS_SIZE];
+    b[4..12].copy_from_slice(&rsp0.to_le_bytes());
+    b[36..44].copy_from_slice(&ist1.to_le_bytes());
+    b[102..104].copy_from_slice(&TSS_IOMAP_BASE.to_le_bytes());
+    b
+}
+
+/// A 16-byte interrupt gate (present, DPL 0, type 0xE) to `handler` through the kernel code
+/// segment, with IST index `ist` (0 for none), as `[low, high]`.
+#[must_use]
+pub const fn idt_gate(handler: u64, ist: u8) -> [u64; 2] {
+    let low = (handler & 0xFFFF)
+        | ((SEL_KERNEL_CODE as u64) << 16)
+        | (((ist & 0x7) as u64) << 32)
+        | (0x8E_u64 << 40)
+        | (((handler >> 16) & 0xFFFF) << 48);
+    [low, handler >> 32]
+}
+
+/// The 32 gates for vectors 0 to 31; `handler(v)` gives the stub address of vector `v`. Only
+/// vector 8 uses `ist1`.
+#[must_use]
+pub fn idt_entries(handler: impl Fn(u8) -> u64) -> [[u64; 2]; IDT_GATES] {
+    let mut idt = [[0_u64; 2]; IDT_GATES];
+    for (v, gate) in (0_u8..).zip(idt.iter_mut()) {
+        *gate = idt_gate(handler(v), u8::from(v == VECTOR_DOUBLE_FAULT));
+    }
+    idt
+}
+
 #[cfg(test)]
 #[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
 mod tests {
@@ -552,5 +629,64 @@ mod tests {
         }
         assert!(first.starts_with("trap: x86_64"));
         assert_eq!(out, "trap: nested\n");
+    }
+
+    #[test]
+    fn gdt_descriptors() {
+        assert_eq!(GDT_NULL, 0);
+        assert_eq!(gdt_kernel_code(), 0x00AF_9A00_0000_FFFF);
+        assert_eq!(gdt_kernel_data(), 0x00CF_9200_0000_FFFF);
+        assert_eq!(
+            (SEL_KERNEL_CODE, SEL_KERNEL_DATA, SEL_TSS),
+            (0x08, 0x10, 0x18)
+        );
+    }
+
+    #[test]
+    fn tss_descriptor_fields() {
+        let base = 0xFFFF_8000_1234_5678_u64;
+        let [lo, hi] = gdt_tss(base, 103);
+        assert_eq!(lo & 0xFFFF, 103); // limit 15:0
+        assert_eq!((lo >> 16) & 0xFF_FFFF, base & 0xFF_FFFF); // base 23:0
+        assert_eq!((lo >> 40) & 0xFF, 0x89); // present, available 64-bit TSS
+        assert_eq!((lo >> 48) & 0xF, 0); // limit 19:16
+        assert_eq!((lo >> 56) & 0xFF, (base >> 24) & 0xFF); // base 31:24
+        assert_eq!(hi, base >> 32);
+    }
+
+    #[test]
+    fn tss_layout() {
+        let b = tss_bytes(0x1111_2222_3333_4444, 0x5555_6666_7777_8888);
+        assert_eq!(b.len(), 104);
+        assert_eq!(b[4..12], 0x1111_2222_3333_4444_u64.to_le_bytes()); // rsp0
+        assert_eq!(b[36..44], 0x5555_6666_7777_8888_u64.to_le_bytes()); // ist1
+        assert_eq!(b[102..104], 104_u16.to_le_bytes()); // no I/O bitmap
+        let nonzero = b.iter().filter(|x| **x != 0).count();
+        assert_eq!(nonzero, 8 + 8 + 1); // rsp0, ist1 and the iomap base's 0x68
+    }
+
+    #[test]
+    fn idt_gates() {
+        let h = 0xFFFF_8000_DEAD_BEEF_u64;
+        let g = idt_gate(h, 0);
+        assert_eq!(g[0] & 0xFFFF, h & 0xFFFF);
+        assert_eq!((g[0] >> 16) & 0xFFFF, u64::from(SEL_KERNEL_CODE));
+        assert_eq!((g[0] >> 32) & 0x7, 0); // ist
+        assert_eq!((g[0] >> 40) & 0xFF, 0x8E); // present, DPL 0, interrupt gate
+        assert_eq!((g[0] >> 48) & 0xFFFF, (h >> 16) & 0xFFFF);
+        assert_eq!(g[1], h >> 32);
+        assert_eq!((idt_gate(h, 1)[0] >> 32) & 0x7, 1);
+    }
+
+    #[test]
+    fn ist1_on_vector_8_only() {
+        let idt = idt_entries(|v| 0x1000 + u64::from(v));
+        assert_eq!(idt.len(), 32);
+        for (v, g) in idt.iter().enumerate() {
+            let ist = (g[0] >> 32) & 0x7;
+            assert_eq!(ist, u64::from(v == 8), "vector {v}");
+            let h = 0x1000 + v as u64;
+            assert_eq!(g[0] & 0xFFFF, h & 0xFFFF);
+        }
     }
 }

@@ -17,6 +17,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T21:41Z decision step1: Frame::cause for aarch64 is the full ESR (name from EC); cause_name is &'static str so unlisted EC is 'other ec' (raw value in cause=); aarch64 adds breakpoint lower/current and watchpoint lower/current rows; pc alignment has addr; riscv misaligned causes 0,4,6 have addr; x86 field order r15..r8,rdi,rsi,rbp,rbx,rdx,rcx,rax; frame! macro defines structs plus const layout asserts; report is generic over F: Frame
 - 2026-12-23T21:41Z done step1: kernel::trap frames, Frame trait, report, host tests (9) pass; clippy, fmt, check-unsafe clean
 - 2026-12-23T21:43Z done Step 2: trap::Guard (AtomicBool, Relaxed), enter(), report_nested; 2 host tests; test failed first on missing Guard
+- 2026-12-23T21:45Z decision Step 3: GDT selectors fixed as null 0x00, code 0x08, data 0x10, TSS 0x18 (slots 3-4); encoders in kernel::trap: gdt_kernel_code/data, gdt_tss, tss_bytes, idt_gate, idt_entries (32 gates, ist1 on vector 8 only)
+- 2026-12-23T21:45Z done Step 3 encoders done; 863 tests pass, clippy/fmt/check-unsafe clean. Test first failed with E0425 (GDT_NULL, SEL_* not found).
+- 2026-12-23T21:45Z lesson? A test fn named like an imported fn (tss_bytes with use super::*) shadows it and gives confusing 'takes 0 arguments' errors
 
 ## Metrics
 
