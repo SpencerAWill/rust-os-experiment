@@ -15,6 +15,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T18:00Z decision grill: API stub compiled (spec 3 example and 4 signatures); fixed example to end in Ok::<(), Status>, Info/Rights/CapRef/Status derive traits, Status implements Display and core::error::Error (main session's call)
 - 2026-12-23T18:01Z decision grill calls (main session): Error (nonzero codes) + abi::OK replaces Status; WrongKind number 3 left free; insert_root refuses overlapping roots, root delete allowed; Info parent is Option<u32>; BFS over reachable states for the model; Kani is a bounded run; --panic run keeps its marker; ADR 0012 annotation names every place #182 is assigned work; slot size ~48 B (fixed 128 B figure)
 - 2026-12-23T18:02Z decision maintainer (2026-12-23): derive of a memory range is carve-only; empty rights allowed; ADR 0012 change is an annotation read at spec approval
+- 2026-12-23T18:13Z decision Upfront security review (review-security) of the spec: no blockers. Folded in: every guest index through one bounds check, model and Kani start from insert_root with cover!, two more fault variants (derive right, inside-source), single-table link note, insert_root pub(crate) and memory-map obligation, generation 0 is BadReference, table reuse must not revive references, run waits for cap: line then checks banner. Derive-scan obligation goes in the ADR 0012 annotation (maintainer's recommended option, no MAX_CHILDREN now). Spec Accepted.
 
 ## Metrics
 
