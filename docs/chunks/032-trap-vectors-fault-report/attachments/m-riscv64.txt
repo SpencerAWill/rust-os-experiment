@@ -1,0 +1,4 @@
+command: cargo xtask run --arch riscv64 (throwaway stvec/VBAR/IDT probe in kernel-image, reverted; default addr; run ends at 20s deadline, exit 1 expected)
+PROBE trigger fn at 0x80200364
+PROBE loading from 0x8000000
+PROBE riscv64 scause=0x5 stval=0x8000000 sepc=0x80200364

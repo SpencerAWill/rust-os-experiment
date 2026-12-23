@@ -14,6 +14,7 @@ A lesson is guidance an agent or contributor follows by default and may deviate 
 - [`ci.md`](ci.md): CI workflow jobs: cache keys in a matrix, and bounding a step that downloads from a package mirror.
 - [`docs.md`](docs.md): keeping rules in one place across the documents agents read, research-note citations and searches, applying a changed rule to every row, architectural arguments, and `typos` in chunk logs.
 - [`infra.md`](infra.md): Pulumi resources that other GitHub data points at.
+- [`kernel.md`](kernel.md): code in `crates/` that runs in traps or before the MMU is on: no atomic read-modify-write on aarch64, `asm!` options for installing vectors, nested-trap guard and the interrupted `sp`.
 - [`interfaces.md`](interfaces.md): writing interface, concurrency and lifetime design in research notes and ADRs: shared-memory protocols, what a destroy leaves behind, added states, layouts and cross-part consistency.
 - [`spikes.md`](spikes.md): bounding hand-started QEMU, reading what QEMU supports from the realised machine, what template entry code must state about FP, harts, trap vectors and its stack, running a spike library's tests, and checking a spike against the note it serves.
 - [`specs.md`](specs.md): writing specs and plans whose checks can pass, and claims about causes and existing code.

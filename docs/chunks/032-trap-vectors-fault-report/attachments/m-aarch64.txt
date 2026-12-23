@@ -1,0 +1,5 @@
+command: cargo xtask run --arch aarch64 (throwaway stvec/VBAR/IDT probe in kernel-image, reverted; default addr; run ends at 20s deadline, exit 1 expected)
+PROBE trigger fn at 0x40202010
+PROBE CurrentEL=0x4 SPSel=1 SCTLR_EL1=0xc50838 (M bit=0)
+PROBE loading from 0xc000000
+PROBE aarch64 esr=0x96000010 (ec=0x25) far=0xc000000 elr=0x40202010

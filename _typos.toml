@@ -10,6 +10,9 @@ STIP = "STIP"
 # `THR` and `THRE` are 16550 UART names (transmit holding register, and its empty flag, `LSR` bit 5), used in crates/hw/src/x86_64.rs.
 THR = "THR"
 THRE = "THRE"
+# `IST` and `ist1` are the x86_64 interrupt stack table field of an IDT gate and the TSS slot it names, used in docs/chunks/032-trap-vectors-fault-report and crates/hw/src/x86_64.rs.
+IST = "IST"
+ist = "ist"
 
 [files]
 # Raw model output kept as a research source, and raw command output kept as evidence in a chunk's

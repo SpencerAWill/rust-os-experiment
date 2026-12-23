@@ -1,4 +1,4 @@
-//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic]`: build the kernel
+//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault]`: build the kernel
 //! image and boot it under QEMU.
 
 use std::ffi::OsString;
@@ -14,6 +14,17 @@ use crate::limine::{ARCHIVE, LIMINE_SHA256};
 use crate::qemu::{COMMON, run_one_any};
 use crate::spike::compile::{elf_from_messages, is_removed};
 use crate::targets::{Arch, Boot, RunFacts};
+
+/// What a `run` expects of the boot (spec 032 section 4.7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Mode {
+    /// The capability demo must pass.
+    Normal,
+    /// The image panics on purpose (`boot-panic`).
+    Panic,
+    /// The image faults on purpose (`boot-fault`) and the trap report must match.
+    Fault,
+}
 
 /// Fails for an architecture with no row in the table: `Ok` exactly when the table has run facts for `arch`.
 pub(crate) fn check_runnable(arch: Arch) -> Result<(), String> {
@@ -39,7 +50,7 @@ fn script_path(root: &Path, arch: Arch) -> PathBuf {
 
 /// The arguments of the `cargo` run that builds the image (spec 020 section 4.2); `hash` is the
 /// [`script_hash`] of the link script.
-pub(crate) fn build_args(root: &Path, arch: Arch, panic: bool, hash: &str) -> Vec<OsString> {
+pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec<OsString> {
     let mut args: Vec<OsString> = [
         "rustc",
         "--locked",
@@ -51,8 +62,10 @@ pub(crate) fn build_args(root: &Path, arch: Arch, panic: bool, hash: &str) -> Ve
     ]
     .map(OsString::from)
     .to_vec();
-    if panic {
-        args.extend(["--features", "boot-panic"].map(OsString::from));
+    match mode {
+        Mode::Normal => {}
+        Mode::Panic => args.extend(["--features", "boot-panic"].map(OsString::from)),
+        Mode::Fault => args.extend(["--features", "boot-fault"].map(OsString::from)),
     }
     let mut link = OsString::from("link-arg=-T");
     link.push(script_path(root, arch));
@@ -98,11 +111,11 @@ pub(crate) fn escape_control(text: &str) -> String {
 
 /// `cargo xtask build --arch <arch>`.
 pub(crate) fn build(arch: Arch) -> Result<(), String> {
-    build_elf(arch, false).map(drop)
+    build_elf(arch, Mode::Normal).map(drop)
 }
 
 /// Compiles the image, prints the path of the ELF and returns it (for `run`).
-pub(crate) fn build_elf(arch: Arch, panic: bool) -> Result<PathBuf, String> {
+pub(crate) fn build_elf(arch: Arch, mode: Mode) -> Result<PathBuf, String> {
     check_runnable(arch)?;
     let root = repository_root()?;
     let parent: Vec<(OsString, OsString)> = std::env::vars_os().collect();
@@ -111,7 +124,7 @@ pub(crate) fn build_elf(arch: Arch, panic: bool) -> Result<PathBuf, String> {
         .map_err(|e| format!("cannot read the link script {}: {e}", script.display()))?;
     let output = Command::new("cargo")
         .current_dir(&root)
-        .args(build_args(&root, arch, panic, &script_hash(&bytes)))
+        .args(build_args(&root, arch, mode, &script_hash(&bytes)))
         .env_clear()
         .envs(build_env(&parent))
         .stdin(Stdio::null())
@@ -314,20 +327,39 @@ fn log_path(root: &Path, arch: Arch) -> PathBuf {
         .join(format!("{}.log", arch.name()))
 }
 
-/// What `run` waits for. Without `panic`: `cap: all checks passed` (index 0) or `cap: FAIL`
-/// (index 1, ends the wait early). With `panic`: the panic marker alone.
-fn wait_markers(facts: &RunFacts, panic: bool) -> Vec<String> {
-    if panic {
-        vec![marker(facts, true)]
-    } else {
+/// What `run` waits for. `Normal`: `cap: all checks passed` (index 0), `cap: FAIL` (1) and
+/// the whole lines `trap: stopped` (2) and `trap: nested` (3): an unexpected exception, waited for
+/// to its last line so the log holds the whole report. `Panic`: the panic marker and the same two
+/// trap lines (1, 2). `Fault`: `trap: stopped` (0), `cap: FAIL` (1) and `trap: nested` (2); the pass line
+/// is not waited for, the report comes after it.
+fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
+    match mode {
+        Mode::Panic => vec![
+            marker(facts, true),
+            TRAP_STOPPED.to_string(),
+            TRAP_NESTED.to_string(),
+        ],
         // The pass line is printed by `boot_demo` (crates/kernel/src/cap/demo.rs); the test
         // `pass_line_matches_the_demo` keeps the two equal.
-        vec![
+        Mode::Normal => vec![
             "cap: all checks passed".to_string(),
             "cap: FAIL".to_string(),
-        ]
+            TRAP_STOPPED.to_string(),
+            TRAP_NESTED.to_string(),
+        ],
+        Mode::Fault => vec![
+            "trap: stopped".to_string(),
+            "cap: FAIL".to_string(),
+            "trap: nested".to_string(),
+        ],
     }
 }
+
+/// The last line of a fault report, with its newline; matching it whole (no leading newline, so a
+/// report that is the first output matches too) keeps QEMU running until the report is complete.
+const TRAP_STOPPED: &str = "trap: stopped\n";
+/// The nested-trap line: an unexpected exception whose report itself trapped.
+const TRAP_NESTED: &str = "trap: nested\n";
 
 /// Judges a finished wait. `found` is the index into [`wait_markers`] that appeared first.
 /// Without `panic`, the banner marker must also be in `log`.
@@ -337,6 +369,18 @@ fn verdict(
     banner: &str,
     log: &str,
 ) -> Result<(), String> {
+    let trap_indices = if panic { [1, 2] } else { [2, 3] };
+    if matches!(found, Ok(Some(i)) if trap_indices.contains(&i)) {
+        let line = log
+            .lines()
+            .find(|l| l.starts_with("trap: "))
+            .unwrap_or("trap: ");
+        return Err(format!(
+            "an unexpected exception (`{}`); last lines of the log:\n{}",
+            escape_control(line),
+            log_tail(log)
+        ));
+    }
     if !panic && found == Ok(Some(1)) {
         return Err(format!(
             "the kernel reported `cap: FAIL`; last lines of the log:\n{}",
@@ -349,6 +393,103 @@ fn verdict(
             "`cap: all checks passed` appeared without the banner marker `{banner}`; last lines \
              of the log:\n{}",
             log_tail(log)
+        ));
+    }
+    Ok(())
+}
+
+/// The line of `log` that starts with `prefix`, searching from line `from`; its index and text.
+fn find_line<'a>(log: &'a str, from: usize, prefix: &str) -> Option<(usize, &'a str)> {
+    log.lines()
+        .enumerate()
+        .skip(from)
+        .find(|(_, l)| l.starts_with(prefix))
+}
+
+/// The hex number after `0x` at the start of `text` (digits only), if any.
+fn hex_prefix(text: &str) -> Option<u64> {
+    let digits = text.strip_prefix("0x")?;
+    let n = digits.bytes().take_while(u8::is_ascii_hexdigit).count();
+    u64::from_str_radix(&digits[..n], 16).ok()
+}
+
+/// Judges a `--fault` run (spec 032 R7). `found` indexes [`wait_markers`] for `Mode::Fault`.
+/// Passes only when the log has the banner, the pass line, the trigger line and, after it, a report
+/// line for `arch` with the expected cause name, an `addr` of the expected form, and `pc` equal to
+/// the trigger address.
+fn fault_verdict(
+    found: Result<Option<usize>, String>,
+    facts: &RunFacts,
+    arch: &str,
+    banner: &str,
+    log: &str,
+) -> Result<(), String> {
+    match found {
+        Ok(Some(1)) => {
+            return Err(format!(
+                "the kernel reported `cap: FAIL`; last lines of the log:\n{}",
+                log_tail(log)
+            ));
+        }
+        Ok(Some(2)) => {
+            return Err(format!(
+                "a trap while reporting a trap (`trap: nested`); last lines of the log:\n{}",
+                log_tail(log)
+            ));
+        }
+        other => outcome(other.map(|f| f.is_some()), log)?,
+    }
+    let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    if !log.contains(banner) {
+        return fail(format!("the banner marker `{banner}` is missing"));
+    }
+    if !log.contains("cap: all checks passed") {
+        return fail("`cap: all checks passed` is missing".to_string());
+    }
+    let Some((at, trigger)) = find_line(log, 0, "fault test: trigger at ") else {
+        return fail("the `fault test: trigger at 0x<a>` line is missing".to_string());
+    };
+    let Some(address) = hex_prefix(&trigger["fault test: trigger at ".len()..]) else {
+        return fail("the trigger line has no hex address".to_string());
+    };
+    let head = format!("trap: {arch} ");
+    let Some((_, report)) = find_line(log, at, &head) else {
+        return fail(format!("no `{head}...` report line after the trigger"));
+    };
+    let rest = &report[head.len()..];
+    let Some((cause, fields)) = rest.split_once(" cause=0x") else {
+        return fail("the report line has no `cause=`".to_string());
+    };
+    if cause != facts.fault_cause {
+        return fail(format!(
+            "the report names `{}`, expected `{}`",
+            escape_control(cause),
+            facts.fault_cause
+        ));
+    }
+    let mut pc = None;
+    let mut addr = None;
+    for field in fields.split(' ') {
+        if let Some(v) = field.strip_prefix("pc=") {
+            pc = hex_prefix(v);
+        } else if let Some(v) = field.strip_prefix("addr=") {
+            addr = Some(v);
+        }
+    }
+    if pc != Some(address) {
+        return fail(format!(
+            "the report's pc is {pc:x?}, expected the trigger address {address:#x}"
+        ));
+    }
+    let addr_ok = match addr {
+        Some("none") => !facts.fault_addr,
+        Some(v) => facts.fault_addr && hex_prefix(v).is_some(),
+        None => false,
+    };
+    if !addr_ok {
+        return fail(format!(
+            "the report's addr is {addr:?}, expected {}",
+            if facts.fault_addr { "a value" } else { "none" }
         ));
     }
     Ok(())
@@ -371,8 +512,8 @@ fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
     }
 }
 
-/// `cargo xtask run --arch <arch> [--panic]`.
-pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
+/// `cargo xtask run --arch <arch> [--panic|--fault]`.
+pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
     // Looked up once, before any build: a missing entry, Limine binary or firmware fails here.
     let facts = facts(arch)?;
     let root = repository_root()?;
@@ -389,7 +530,7 @@ pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
         drive_path(fw, "firmware")?;
         drive_path(&volume, "volume")?;
     }
-    let elf = build_elf(arch, panic)?;
+    let elf = build_elf(arch, mode)?;
     if let Some((limine, _)) = &uefi_inputs {
         stage_volume(&volume, limine, &elf)?;
     }
@@ -403,21 +544,28 @@ pub(crate) fn run(arch: Arch, panic: bool) -> Result<(), String> {
         },
     )?;
     let log = log_path(&root, arch);
-    let markers = wait_markers(&facts, panic);
+    let markers = wait_markers(&facts, mode);
     let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
     let found = run_one_any(facts.qemu, &args, &wanted, DEADLINE, &log);
     let text = std::fs::read_to_string(&log).unwrap_or_default();
-    verdict(found, panic, &marker(&facts, false), &text)?;
-    location_outcome(panic, &text)?;
+    let banner = marker(&facts, false);
+    if mode == Mode::Fault {
+        fault_verdict(found, &facts, arch.name(), &banner, &text)?;
+    } else {
+        let panic = mode == Mode::Panic;
+        verdict(found, panic, &banner, &text)?;
+        location_outcome(panic, &text)?;
+    }
     println!("{}: marker `{}` seen", arch.name(), markers[0]);
     Ok(())
 }
 
-/// Parses what follows `build` or `run`: `--arch <a>` once, and for `run` `--panic` at most once.
-pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, bool), String> {
-    let allow_panic = command == "run";
+/// Parses what follows `build` or `run`: `--arch <a>` once, and for `run` one of `--panic` and
+/// `--fault`, at most once.
+pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), String> {
+    let allow_mode = command == "run";
     let mut arch = None;
-    let mut panic = false;
+    let mut mode = Mode::Normal;
     let mut rest = args.iter();
     while let Some(&arg) = rest.next() {
         match arg {
@@ -432,11 +580,19 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, bool), 
                     None => return Err("`--arch` needs x86_64, aarch64 or riscv64".to_string()),
                 });
             }
-            "--panic" if allow_panic => {
-                if panic {
-                    return Err("`--panic` given twice".to_string());
+            "--panic" | "--fault" if allow_mode => {
+                let this = if arg == "--panic" {
+                    Mode::Panic
+                } else {
+                    Mode::Fault
+                };
+                if mode == this {
+                    return Err(format!("`{arg}` given twice"));
                 }
-                panic = true;
+                if mode != Mode::Normal {
+                    return Err("`--panic` and `--fault` cannot be combined".to_string());
+                }
+                mode = this;
             }
             _ if arg.starts_with('-') => {
                 return Err(format!("unknown flag `{arg}` for `{command}`"));
@@ -446,11 +602,12 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, bool), 
     }
     let arch =
         arch.ok_or_else(|| format!("`{command}` needs `--arch <x86_64|aarch64|riscv64>`"))?;
-    Ok((arch, panic))
+    Ok((arch, mode))
 }
 
 #[cfg(test)]
 mod tests {
+    use super::Mode;
     use crate::targets::Arch;
     use crate::{Command, parse};
 
@@ -467,7 +624,7 @@ mod tests {
             parse(&["run", "--arch", "riscv64"]),
             Ok(Command::Run {
                 arch: Arch::Riscv64,
-                panic: false
+                mode: Mode::Normal
             })
         );
     }
@@ -477,7 +634,7 @@ mod tests {
         // Mutation: `panic` always false, or the flag only read after `--arch`.
         let want = Ok(Command::Run {
             arch: Arch::Riscv64,
-            panic: true,
+            mode: Mode::Panic,
         });
         assert_eq!(parse(&["run", "--arch", "riscv64", "--panic"]), want);
         assert_eq!(parse(&["run", "--panic", "--arch", "riscv64"]), want);
@@ -494,7 +651,7 @@ mod tests {
             parse(&["run", "--arch", "aarch64"]),
             Ok(Command::Run {
                 arch: Arch::Aarch64,
-                panic: false
+                mode: Mode::Normal
             })
         );
     }
@@ -579,18 +736,18 @@ mod tests {
         let mut plain = os(&base);
         plain.extend(os(&["--", "-C", ld, "-C", meta]));
         assert_eq!(
-            super::build_args(root, Arch::Riscv64, false, "abc123"),
+            super::build_args(root, Arch::Riscv64, Mode::Normal, "abc123"),
             plain
         );
         let mut panic = os(&base);
         panic.extend(os(&["--", "-C", ld, "-C", meta]));
         panic.splice(base.len()..base.len(), os(&["--features", "boot-panic"]));
         assert_eq!(
-            super::build_args(root, Arch::Riscv64, true, "abc123"),
+            super::build_args(root, Arch::Riscv64, Mode::Panic, "abc123"),
             panic
         );
         // Mutation: hash independent of the argument.
-        let other = super::build_args(root, Arch::Riscv64, false, "def456");
+        let other = super::build_args(root, Arch::Riscv64, Mode::Normal, "def456");
         assert_ne!(other, plain);
         assert!(other.contains(&"metadata=def456".into()));
     }
@@ -602,7 +759,7 @@ mod tests {
         let root = std::path::Path::new("/r");
         let flag = "relocation-model=static";
         let count = |arch| {
-            super::build_args(root, arch, false, "h")
+            super::build_args(root, arch, Mode::Normal, "h")
                 .iter()
                 .filter(|a| a.to_str() == Some(flag))
                 .count()
@@ -1119,7 +1276,7 @@ mod tests {
         // The kernel prints the line this file waits for; the two must stay equal.
         let demo = include_str!("../../crates/kernel/src/cap/demo.rs");
         let facts = Arch::Riscv64.run_facts().unwrap();
-        let markers = super::wait_markers(&facts, false);
+        let markers = super::wait_markers(&facts, Mode::Normal);
         assert!(demo.contains(&format!("\"{}\"", markers[0])));
         assert!(demo.contains(&format!("\"{}", markers[1])));
     }
@@ -1128,10 +1285,18 @@ mod tests {
     fn normal_wait_markers_are_the_cap_lines() {
         let facts = Arch::Riscv64.run_facts().unwrap();
         assert_eq!(
-            super::wait_markers(&facts, false),
-            ["cap: all checks passed", "cap: FAIL"]
+            super::wait_markers(&facts, Mode::Normal),
+            [
+                "cap: all checks passed",
+                "cap: FAIL",
+                "trap: stopped\n",
+                "trap: nested\n"
+            ]
         );
-        assert_eq!(super::wait_markers(&facts, true), [": deliberate"]);
+        assert_eq!(
+            super::wait_markers(&facts, Mode::Panic),
+            [": deliberate", "trap: stopped\n", "trap: nested\n"]
+        );
     }
 
     #[test]
@@ -1199,5 +1364,263 @@ mod tests {
             err.contains("install QEMU (macOS: `brew install qemu`)"),
             "{err}"
         );
+    }
+
+    const REPORT_OK: &str = "trap: riscv64 load access fault cause=0x0000000000000005 \
+pc=0x0000000080201234 addr=0x0000000008000000";
+
+    fn fault_log(report: &str) -> String {
+        format!(
+            "{BANNER}\ncap: all checks passed\nfault test: trigger at 0x80201234\n{report}\n  ra=0x0\ntrap: stopped\n"
+        )
+    }
+
+    fn fault_verdict(found: Result<Option<usize>, String>, log: &str) -> Result<(), String> {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        super::fault_verdict(found, &facts, "riscv64", BANNER, log)
+    }
+
+    #[test]
+    fn fault_flag_parses_in_either_order_and_only_for_run() {
+        let want = Ok(Command::Run {
+            arch: Arch::Riscv64,
+            mode: Mode::Fault,
+        });
+        assert_eq!(parse(&["run", "--arch", "riscv64", "--fault"]), want);
+        assert_eq!(parse(&["run", "--fault", "--arch", "riscv64"]), want);
+        for bad in [
+            &["build", "--arch", "riscv64", "--fault"][..],
+            &["run", "--arch", "riscv64", "--fault", "--panic"],
+            &["run", "--panic", "--arch", "riscv64", "--fault"],
+            &["run", "--arch", "riscv64", "--fault", "--fault"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?} must be refused");
+        }
+    }
+
+    #[test]
+    fn build_args_for_fault_add_the_boot_fault_feature() {
+        let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, Mode::Fault, "h");
+        let at = args.iter().position(|a| a == "--features").unwrap();
+        assert_eq!(args[at + 1], "boot-fault");
+        assert!(!args.contains(&"boot-panic".into()));
+    }
+
+    #[test]
+    fn expected_fault_per_architecture() {
+        // Measured in plan step 4 of chunk 032.
+        let want = [
+            (Arch::Riscv64, "load access fault", true),
+            (Arch::Aarch64, "data abort current", true),
+            (Arch::X86_64, "page fault", true),
+        ];
+        for (arch, cause, addr) in want {
+            let facts = arch.run_facts().unwrap();
+            assert_eq!(
+                (facts.fault_cause, facts.fault_addr),
+                (cause, addr),
+                "{arch:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_fault_cause_name_is_a_literal_in_the_kernel_trap_table() {
+        // The names are copies (`deny.toml` bans xtask from depending on `kernel`); lesson
+        // xtask-15: a test reads the file that prints them.
+        let src = include_str!("../../crates/kernel/src/trap.rs");
+        for arch in Arch::ALL {
+            let facts = arch.run_facts().unwrap();
+            assert!(
+                src.contains(&format!("\"{}\"", facts.fault_cause)),
+                "{arch:?}: {}",
+                facts.fault_cause
+            );
+        }
+        // The unlisted aarch64 class is `other ec`, not `other ec 0x..`.
+        assert!(src.contains("\"other ec\""));
+    }
+
+    #[test]
+    fn fault_wait_markers_end_on_stopped_fail_or_nested() {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        assert_eq!(
+            super::wait_markers(&facts, Mode::Fault),
+            ["trap: stopped", "cap: FAIL", "trap: nested"]
+        );
+    }
+
+    #[test]
+    fn plain_and_panic_runs_fail_on_a_finished_trap_report() {
+        let log = format!("{BANNER}\ntrap: riscv64 illegal instruction cause=0x2\n");
+        for (found, panic) in [(2, false), (3, false), (1, true), (2, true)] {
+            let err = super::verdict(Ok(Some(found)), panic, BANNER, &log).unwrap_err();
+            assert!(
+                err.contains("trap: riscv64 illegal instruction cause=0x2"),
+                "{err}"
+            );
+        }
+    }
+
+    /// Yields one line per `read`, as a serial port delivers a report in pieces.
+    struct Lines(std::collections::VecDeque<Vec<u8>>);
+
+    impl std::io::Read for Lines {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let Some(line) = self.0.pop_front() else {
+                return Ok(0);
+            };
+            buf[..line.len()].copy_from_slice(&line);
+            Ok(line.len())
+        }
+    }
+
+    /// Feeds `text` to `wait_for_any` with the markers of `mode`; returns the index found and the
+    /// log it left.
+    fn wait_over(mode: Mode, text: &str) -> (Option<usize>, String) {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        let markers = super::wait_markers(&facts, mode);
+        let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
+        let path = std::env::temp_dir().join(format!(
+            "xtask-image-wait-{}-{:?}-{}.log",
+            std::process::id(),
+            mode,
+            text.len()
+        ));
+        let found = crate::qemu::wait_for_any(
+            Lines(
+                text.split_inclusive('\n')
+                    .map(|l| l.as_bytes().to_vec())
+                    .collect(),
+            ),
+            &wanted,
+            std::time::Duration::from_secs(5),
+            std::fs::File::create(&path).unwrap(),
+        )
+        .unwrap();
+        let log = std::fs::read_to_string(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        (found, log)
+    }
+
+    #[test]
+    fn the_wait_for_an_unexpected_trap_ends_on_the_last_report_line() {
+        // The report is the first output (no leading newline), as in a trap before the banner.
+        let report = "trap: riscv64 illegal instruction cause=0x0000000000000002 \
+                      pc=0x0000000080201234 addr=none\n  ra=0x0\ntrap: stopped\n";
+        for mode in [Mode::Normal, Mode::Panic] {
+            let (found, log) = wait_over(mode, &format!("{report}after\n"));
+            assert!(found.is_some(), "{mode:?}");
+            assert!(log.contains("cause=0x0000000000000002"), "{mode:?}: {log}");
+            assert!(log.contains("pc=0x0000000080201234"), "{mode:?}: {log}");
+            assert!(log.contains("trap: stopped\n"), "{mode:?}: {log}");
+        }
+        let (found, log) = wait_over(Mode::Normal, &format!("{BANNER}\ntrap: nested\nafter"));
+        assert_eq!(found, Some(3));
+        assert!(log.ends_with("trap: nested\n"), "{log}");
+    }
+
+    #[test]
+    fn fault_verdict_passes_a_matching_report() {
+        assert_eq!(fault_verdict(Ok(Some(0)), &fault_log(REPORT_OK)), Ok(()));
+    }
+
+    #[test]
+    fn fault_verdict_rejects_each_wrong_report() {
+        let cases = [
+            (
+                "wrong cause",
+                REPORT_OK.replace("load access fault", "store access fault"),
+                "the report names `store access fault`",
+            ),
+            (
+                "wrong pc",
+                REPORT_OK.replace("pc=0x0000000080201234", "pc=0x0000000080201238"),
+                "the report's pc is",
+            ),
+            (
+                "addr none",
+                REPORT_OK.replace("addr=0x0000000008000000", "addr=none"),
+                "the report's addr is",
+            ),
+            (
+                "no addr field",
+                REPORT_OK.replace(" addr=0x0000000008000000", ""),
+                "the report's addr is None",
+            ),
+            (
+                "no cause",
+                REPORT_OK.replace(" cause=0x0000000000000005", ""),
+                "no `cause=`",
+            ),
+            (
+                "wrong arch",
+                REPORT_OK.replace("riscv64", "aarch64"),
+                "no `trap: riscv64 ...` report line",
+            ),
+        ];
+        for (what, report, want) in cases {
+            let err = fault_verdict(Ok(Some(0)), &fault_log(&report)).unwrap_err();
+            assert!(err.contains(want), "{what}: {err}");
+        }
+    }
+
+    #[test]
+    fn fault_verdict_escapes_a_control_character_in_the_cause() {
+        let report = REPORT_OK.replace("load access fault", "load\x1b[31m fault");
+        let err = fault_verdict(Ok(Some(0)), &fault_log(&report)).unwrap_err();
+        assert!(!err.contains('\x1b'), "{err}");
+        assert!(err.contains("\\u{1b}"), "{err}");
+    }
+
+    #[test]
+    fn fault_verdict_rejects_missing_pieces() {
+        let good = fault_log(REPORT_OK);
+        let before = format!(
+            "{BANNER}\ncap: all checks passed\n{REPORT_OK}\nfault test: trigger at 0x80201234\n\
+             trap: stopped\n"
+        );
+        for (what, log, want) in [
+            ("no banner", good.replace(BANNER, "x"), "banner marker"),
+            (
+                "no cap line",
+                good.replace("cap: all checks passed", "x"),
+                "`cap: all checks passed` is missing",
+            ),
+            (
+                "no trigger",
+                good.replace("fault test: trigger at", "x"),
+                "trigger at 0x<a>` line is missing",
+            ),
+            (
+                "no hex address",
+                good.replace("trigger at 0x80201234", "trigger at soon"),
+                "the trigger line has no hex address",
+            ),
+            (
+                "no report",
+                good.replace("trap: riscv64", "x"),
+                "report line after the trigger",
+            ),
+            (
+                "report only before the trigger",
+                before,
+                "report line after the trigger",
+            ),
+        ] {
+            let err = fault_verdict(Ok(Some(0)), &log).unwrap_err();
+            assert!(err.contains(want), "{what}: {err}");
+        }
+    }
+
+    #[test]
+    fn fault_verdict_reports_cap_fail_nested_and_timeout() {
+        let log = fault_log(REPORT_OK);
+        let err = fault_verdict(Ok(Some(1)), &log).unwrap_err();
+        assert!(err.contains("cap: FAIL"), "{err}");
+        let err = fault_verdict(Ok(Some(2)), &log).unwrap_err();
+        assert!(err.contains("trap: nested"), "{err}");
+        let err = fault_verdict(Ok(None), &log).unwrap_err();
+        assert!(err.contains("did not appear"), "{err}");
     }
 }

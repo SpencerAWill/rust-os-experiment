@@ -1,0 +1,16 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running `target/debug/xtask run --arch riscv64 --fault`
+   Compiling kernel-image v0.1.0 (/Users/spencer/Repos/rust-os-experiment/crates/kernel-image)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.19s
+/Users/spencer/Repos/rust-os-experiment/target/riscv64imac-unknown-none-elf/debug/kernel-image
+xtask: the marker did not appear within 20 s; last lines of the log:
+cap: derive offset 0+0x400 rw+derive -> ok
+cap: derive offset 0x200+0x100 (overlap) -> range outside the source
+cap: derive offset 0+0x100 execute (rights) -> rights exceed source
+cap: delete root -> capability has children
+cap: inspect root -> carved 1024
+cap: delete child -> ok
+cap: inspect child (stale) -> stale reference
+cap: inspect root -> carved 0
+cap: all checks passed
+fault test: trigger at 0x80200ca8

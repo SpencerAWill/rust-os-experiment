@@ -36,6 +36,11 @@ pub(crate) struct RunFacts {
     pub(crate) load_address: u64,
     /// How the image is started.
     pub(crate) boot: Boot,
+    /// The cause name the `--fault` run expects in the trap report (a copy of a string literal
+    /// of `crates/kernel/src/trap.rs`; a test in `image.rs` reads the file).
+    pub(crate) fault_cause: &'static str,
+    /// Whether that fault reports an address (`addr=0x...`) and not `addr=none`.
+    pub(crate) fault_addr: bool,
 }
 
 /// A CPU architecture the kernel image is built for.
@@ -85,6 +90,8 @@ impl Arch {
                 machine_args: &["-M", "virt", "-smp", "1", "-bios", "default"],
                 load_address: 0x8020_0000,
                 boot: Boot::Kernel,
+                fault_cause: "load access fault",
+                fault_addr: true,
             }),
             Arch::Aarch64 => Some(RunFacts {
                 qemu: "qemu-system-aarch64",
@@ -98,12 +105,16 @@ impl Arch {
                 ],
                 load_address: 0x4020_0000,
                 boot: Boot::Kernel,
+                fault_cause: "data abort current",
+                fault_addr: true,
             }),
             Arch::X86_64 => Some(RunFacts {
                 qemu: "qemu-system-x86_64",
                 machine_args: &["-M", "q35", "-cpu", "qemu64", "-smp", "1"],
                 load_address: 0xffff_ffff_8020_0000,
                 boot: Boot::LimineUefi,
+                fault_cause: "page fault",
+                fault_addr: true,
             }),
         }
     }

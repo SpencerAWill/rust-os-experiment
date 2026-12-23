@@ -30,9 +30,10 @@ _start:
 // computes the hart as `MPIDR_EL1.Aff0` (enough for `-smp 1`; not a core identifier on
 // multi-cluster machines); sets the stack, clears `.bss`, and jumps to `rust_entry(hart, dtb)`.
 //
-// It does not set up: the exception vectors (`VBAR_EL1`), the MMU and caches, FP and SIMD access
+// It does not set up: the MMU and caches, FP and SIMD access
 // (`CPACR_EL1`; the softfloat target emits none, checked on the built ELF), secondary cores, or
-// the PSTATE interrupt masks beyond what QEMU hands over.
+// the PSTATE interrupt masks beyond what QEMU hands over. `kmain` installs the exception vectors
+// (`VBAR_EL1`) first, through `hw::aarch64::install` (chunk 032).
 #[cfg(target_arch = "aarch64")]
 core::arch::global_asm!(
     r#"
@@ -75,10 +76,10 @@ _start:
 // `rust_entry(0, 0)`: the hart is 0 (the bootstrap processor; no APIC id is read) and there is no
 // device tree. The target is soft-float without SSE, so no SSE or x87 state is enabled.
 //
-// It does not set up: the GDT and IDT (for base revision 5 and later `PROTOCOL.md` has IDTR at base
-// 0, limit 0, so any exception triple-faults, which QEMU `-no-reboot` turns into an exit; Limine's
-// GDT is in bootloader-reclaimable memory and must be replaced before that memory is reclaimed),
-// the TSS, paging beyond Limine's tables, the APIC, FP and SIMD, secondary cores, and any Limine
+// It does not set up the GDT, TSS and IDT: for base revision 5 and later `PROTOCOL.md` has IDTR
+// at base 0, limit 0, so until `kmain` calls `hw::x86_64::install` (its first statement, chunk
+// 032) any exception triple-faults, which QEMU `-no-reboot` turns into an exit. It does not set
+// up paging beyond Limine's tables, the APIC, FP and SIMD, secondary cores, and any Limine
 // response (the image requests none).
 #[cfg(target_arch = "x86_64")]
 core::arch::global_asm!(
@@ -219,4 +220,22 @@ pub(crate) fn base_revision_supported() -> bool {
     // before entry, which the compiler cannot see.
     let word = unsafe { BASE_REVISION.0.get().cast::<u64>().add(2).read_volatile() };
     word == 0
+}
+
+/// Installs this architecture's trap entry, with the image's handler.
+pub(crate) fn install_traps() {
+    // SAFETY: called once, from `kmain` as its first statement, on the boot core: `rust_entry`
+    // is the only caller of `kmain`, no other core or hart is started by this image, and no
+    // trap can have been taken before (the stubs are not installed until this returns). The
+    // image runs in the privilege level `install` requires (ring 0, EL1, S-mode): on aarch64 the
+    // entry stub's `CurrentEL` check, on riscv64 S-mode from OpenSBI's hand-off, on x86_64 ring 0
+    // from Limine's entry state.
+    unsafe {
+        #[cfg(target_arch = "riscv64")]
+        hw::riscv64::install(crate::trap::handle);
+        #[cfg(target_arch = "aarch64")]
+        hw::aarch64::install(crate::trap::handle);
+        #[cfg(target_arch = "x86_64")]
+        hw::x86_64::install(crate::trap::handle);
+    }
 }

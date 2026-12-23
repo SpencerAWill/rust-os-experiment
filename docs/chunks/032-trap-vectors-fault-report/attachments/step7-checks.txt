@@ -1,0 +1,27 @@
+== normal image nm (test_fault|trigger|hw_trap)
+0000000080200bc4 T hw_trap_entry
+== normal sections
+(eval):2: command not found: llvm-objdump
+== fault image nm
+0000000080200d2a T _RNvNtCscZVwAnw8kOy_2hw7riscv6410test_fault
+0000000080200d3c T _RNvNtCscZVwAnw8kOy_2hw7riscv6418test_fault_address
+0000000080200532 t _RNvNtCsfkTsP9o7bbC_12kernel_image4boot10test_fault
+000000008020055e t _RNvNtCsfkTsP9o7bbC_12kernel_image4boot18test_fault_address
+0000000080200cb4 T hw_test_fault
+0000000080200cb8 T hw_test_fault_insn
+0000000080200c40 T hw_trap_entry
+== normal sections (objdump -h)
+objdump: error: couldn't create cache file '/var/folders/69/cc0gsfgn3h71ny_462m486380000gn/T/xcrun_db-ZwoY8UAl' (errno=Operation not permitted)
+
+target/riscv64imac-unknown-none-elf/debug/kernel-image:	file format elf64-littleriscv
+
+Sections:
+Idx Name              Size     VMA              Type
+  0                   00000000 0000000000000000 
+  1 .text             00004ca8 0000000080200000 TEXT
+  2 .rodata           00001741 0000000080204ca8 DATA
+  3 .bss              00000010 00000000802063f0 BSS
+  4 .stack            00004000 0000000080206400 BSS
+  5 .debug_abbrev     000052c7 0000000000000000 DEBUG
+  6 .debug_info       0003c793 0000000000000000 DEBUG
+  7 .debug_aranges    00003b50 0000000000000000 DEBUG

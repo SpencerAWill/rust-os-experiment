@@ -13,3 +13,8 @@ workspace = true
 [dependencies]
 abi.workspace = true
 kernel.workspace = true
+
+[features]
+# Builds the test-fault routine of each architecture (spec 032 section 4.6); the image's
+# `boot-fault` turns it on.
+test-fault = []
