@@ -131,6 +131,19 @@ const fn too_long(len: usize) -> bool {
     len >= NONE as usize
 }
 
+/// The end of `base..base+length`, after the argument checks `insert_root` and `derive` share.
+///
+/// # Errors
+///
+/// `InvalidArgument` for a wrapping or zero-length range or rights outside the five.
+fn checked_end(base: u64, length: u64, rights: Rights) -> Result<u64, Error> {
+    let end = base.checked_add(length).ok_or(Error::InvalidArgument)?;
+    if length == 0 || Rights::from_bits(rights.bits()).is_none() {
+        return Err(Error::InvalidArgument);
+    }
+    Ok(end)
+}
+
 impl<'a> Table<'a> {
     /// Fills `slots` with empty slots of generation 1 and borrows them.
     ///
@@ -361,10 +374,7 @@ impl<'a> Table<'a> {
         length: u64,
         rights: Rights,
     ) -> Result<CapRef, Error> {
-        let end = base.checked_add(length).ok_or(Error::InvalidArgument)?;
-        if length == 0 || Rights::from_bits(rights.bits()).is_none() {
-            return Err(Error::InvalidArgument);
-        }
+        let end = checked_end(base, length, rights)?;
         let dest = self.index(slot).map_err(|_| Error::InvalidArgument)?;
         for i in 0..self.slots.len() {
             let s = self.slot(i);
@@ -425,10 +435,7 @@ impl<'a> Table<'a> {
         if !src_rights.contains(Rights::DERIVE) && !skip_derive_right {
             return Err(Error::MissingRight);
         }
-        let end = base.checked_add(length).ok_or(Error::InvalidArgument)?;
-        if length == 0 || Rights::from_bits(rights.bits()).is_none() {
-            return Err(Error::InvalidArgument);
-        }
+        let end = checked_end(base, length, rights)?;
         let dest = self.index(dest_slot).map_err(|_| Error::InvalidArgument)?;
         #[cfg(test)]
         let skip_subset = self.faulted(Fault::DeriveSkipsRightsSubset);

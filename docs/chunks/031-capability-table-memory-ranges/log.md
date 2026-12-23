@@ -42,6 +42,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T19:06Z decision R15 CNode_Revoke (manual 10.3.1.7, 3.3): errors FailedLookup, IllegalOperation, InvalidCapability, RangeError, none new vs Delete; the manual notes Revoke may partially complete in two cases (sec 3.3 text). No revoke exists in this chunk, so nothing is kept or dropped; the partial-completion cases are for the revoke chunk. No follow-up issue opened: the dropped fan-out limit is already an obligation in the ADR 0012 annotation (spec 4.7).
 - 2026-12-23T19:07Z decision R15 correction: the Revoke partial-completion note is in manual section 3.2 (Deletion and Revocation), not 3.3 as the Revoke entry above says; 3.3 is the source of the depth/lookup errors only.
 - 2026-12-23T19:11Z done step 12: READMEs (abi, kernel, xtask run row), kernel crate doc, spec Done-when ticked; typos clean; full cargo xtask ci exit 0 (after fixing a broken intra-doc link to cfg(test) wait_for_marker left by step 9)
+- 2026-12-23T19:15Z done simplify pass: shared checked_end in cap/table.rs (insert_root, derive), doc blank line in demo.rs; ci --quick green
+- 2026-12-23T19:17Z done simplify: read image.rs and qemu.rs in full; only change a doc line on run_any_in; ci --quick green
 
 ## Metrics
 

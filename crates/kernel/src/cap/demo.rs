@@ -21,6 +21,7 @@ type Outcome = Result<Option<u64>, Error>;
 
 /// Writes the step's line and says whether the result was the expected one. The test hook `flip`
 /// makes one step's expectation wrong.
+///
 /// # Errors
 ///
 /// Returns `Err` if `out` does.

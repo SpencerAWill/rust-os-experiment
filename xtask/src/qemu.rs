@@ -245,6 +245,7 @@ pub(crate) fn run_one_in(
     run_any_in(program, args, &[marker], deadline, log_path, cwd).map(|f| f.is_some())
 }
 
+/// The common body of [`run_one_in`] and [`run_one_any`]: the index of the first marker seen.
 fn run_any_in(
     program: &str,
     args: &[String],
