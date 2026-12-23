@@ -94,7 +94,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 10: CI and documentation (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/ci.yml`, `crates/{kernel,hw,kernel-image}/README.md`, `crates/kernel-image/src/entry.rs` comments, `docs/adr/0007-*.md` entry table, `CHANGELOG.md`, the chunk's spec (link #200)
 - **Test first:** `cargo xtask check-workflows` and `check-docs` pass before and after; before the change a grep for `--fault` in `ci.yml` finds nothing.
 - **Change:** One `--fault` step after the `--panic` step in each `boot (<arch>)` job (actions stay pinned); the job timeout checked against a third boot; comments and the ADR 0007 table no longer say there is no vector; READMEs, the changelog and a link to follow-up #200 added (docs-4: `typos` over the chunk folder first).
