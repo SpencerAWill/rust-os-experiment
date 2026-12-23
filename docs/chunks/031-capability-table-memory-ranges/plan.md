@@ -18,7 +18,7 @@ Choices the spec leaves to the builder:
 
 ### Step 1: annotate ADR 0012 (§4.9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0012-capability-table-serialisation.md`
 - **Test first:** `git diff main...HEAD -- docs/adr/0012-capability-table-serialisation.md` is empty now; the check that the annotation is complete is a grep for `#182` in the ADR: before the change it prints the four places the spec names (summary, Decision 2, Decision 5, Consequences).
 - **Change:** one dated annotation, in the form ADR 0007's annotations take, saying that the lock, its starvation-freedom test and the obligations of Decision 5 pass to the chunk that adds the lock and a second core; that the flat table of #182 has no lock, so structure A applies unchanged; and the derive-scan obligation of spec §4.7 (cap children per range or table size, or a structure that is not a linear scan). No decision text changes. The four places that name #182 each get a pointer to the annotation, not a rewrite.

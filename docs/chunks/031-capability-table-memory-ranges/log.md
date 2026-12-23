@@ -17,6 +17,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T18:02Z decision maintainer (2026-12-23): derive of a memory range is carve-only; empty rights allowed; ADR 0012 change is an annotation read at spec approval
 - 2026-12-23T18:13Z decision Upfront security review (review-security) of the spec: no blockers. Folded in: every guest index through one bounds check, model and Kani start from insert_root with cover!, two more fault variants (derive right, inside-source), single-table link note, insert_root pub(crate) and memory-map obligation, generation 0 is BadReference, table reuse must not revive references, run waits for cap: line then checks banner. Derive-scan obligation goes in the ADR 0012 annotation (maintainer's recommended option, no MAX_CHILDREN now). Spec Accepted.
 - 2026-12-23T18:21Z done Plan written: 12 steps (ADR annotation, abi, table, derive, delete, model plus 8 fault variants, Kani, boot demo, xtask marker, boot evidence, seL4 comparison, READMEs). Self-check: every R1-R16 has a step.
+- 2026-12-23T18:27Z done Step 1: ADR 0012 annotated (2026-12-23); four #182 places point to it; check-docs 0 problems
 
 ## Metrics
 
