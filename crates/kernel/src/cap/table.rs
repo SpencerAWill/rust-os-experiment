@@ -18,7 +18,6 @@ enum State {
     /// No capability; `generation` is the one the next capability will have.
     Empty,
     /// Used up its generations: never refilled.
-    #[allow(dead_code)] // `delete` constructs it in a later step
     Retired,
     /// Holds a capability.
     Full,
@@ -322,6 +321,52 @@ impl<'a> Table<'a> {
         s.first_child = dest_slot;
         s.carved += length;
         Ok(new_ref)
+    }
+
+    /// Deletes the capability `cap`, returning its range to its parent's unused space.
+    ///
+    /// # Errors
+    ///
+    /// `BadReference` or `StaleReference` as the lookup decides; `HasChildren` if it has a
+    /// child.
+    pub fn delete(&mut self, cap: CapRef) -> Result<(), Error> {
+        let i = self.lookup(cap)?;
+        let (generation, length, parent, prev, next, first_child) = {
+            let s = self.slot(i);
+            (
+                s.generation,
+                s.length,
+                s.parent,
+                s.prev,
+                s.next,
+                s.first_child,
+            )
+        };
+        if first_child != NONE {
+            return Err(Error::HasChildren);
+        }
+        // Unlink from the parent's doubly linked child list and give the range back.
+        if parent != NONE {
+            if prev == NONE {
+                self.slot_mut(parent as usize).first_child = next;
+            } else {
+                self.slot_mut(prev as usize).next = next;
+            }
+            if next != NONE {
+                self.slot_mut(next as usize).prev = prev;
+            }
+            let p = self.slot_mut(parent as usize);
+            p.carved -= length;
+        }
+        // Raise the generation so earlier references go stale; retire a slot that has none left.
+        *self.slot_mut(i) = match generation.checked_add(1) {
+            Some(next_generation) => Slot::empty(next_generation),
+            None => Slot {
+                state: State::Retired,
+                ..Slot::empty(generation)
+            },
+        };
+        Ok(())
     }
 
     /// Reports the capability `cap` names.
@@ -679,6 +724,115 @@ mod tests {
         t.derive(root, 15, 0x1f00, 0x10, R).unwrap();
         let children = 14;
         assert!(t.accesses() <= children + 8, "{}", t.accesses());
+    }
+
+    #[test]
+    fn delete_refuses_with_children_and_bad_references() {
+        let mut slots = [Slot::EMPTY; 4];
+        let (mut t, root) = rooted(&mut slots);
+        t.derive(root, 1, 0x1000, 0x100, R).unwrap();
+        let before = snapshot(&t);
+        assert_eq!(t.delete(root), Err(Error::HasChildren));
+        assert_eq!(before, snapshot(&t));
+        assert_eq!(t.delete(CapRef::from_raw(0)), Err(Error::BadReference));
+        assert_eq!(t.delete(cap(2, 1)), Err(Error::StaleReference));
+        assert_eq!(before, snapshot(&t));
+    }
+
+    #[test]
+    fn delete_returns_the_range_and_stales_the_reference() {
+        let mut slots = [Slot::EMPTY; 4];
+        let (mut t, root) = rooted(&mut slots);
+        let c = t.derive(root, 1, 0x1000, 0x100, R).unwrap();
+        assert_eq!(t.inspect(root).unwrap().carved, 0x100);
+        assert_eq!(t.delete(c), Ok(()));
+        assert_eq!(t.inspect(root).unwrap().carved, 0);
+        assert_eq!(t.inspect(c), Err(Error::StaleReference));
+        assert_eq!(t.delete(c), Err(Error::StaleReference));
+        let again = t.derive(root, 1, 0x1000, 0x100, R).unwrap();
+        assert_eq!((again.index(), again.generation()), (1, 2));
+        assert_eq!(t.inspect(root).unwrap().carved, 0x100);
+        // A root can be deleted too, and its slot is reusable.
+        t.delete(again).unwrap();
+        assert_eq!(t.delete(root), Ok(()));
+        assert_eq!(t.insert_root(0, 0, 8, R).unwrap().generation(), 2);
+    }
+
+    #[test]
+    fn delete_unlinks_first_middle_and_last_child() {
+        for victim in 1..=3u32 {
+            let mut slots = [Slot::EMPTY; 5];
+            let (mut t, root) = rooted(&mut slots);
+            // Slots 1, 2, 3 in order; the list is 3, 2, 1 (newest first).
+            let mut refs = [root; 4];
+            for i in 1..=3u32 {
+                refs[i as usize] = t
+                    .derive(root, i, 0x1000 + u64::from(i) * 0x100, 0x100, R)
+                    .unwrap();
+            }
+            t.delete(refs[victim as usize]).unwrap();
+            assert_eq!(t.inspect(root).unwrap().carved, 0x200);
+            let mut order = [0u32; 2];
+            let mut n = 0;
+            let mut cur = t.slots[0].first_child;
+            let mut prev = NONE;
+            while cur != NONE {
+                assert_ne!(cur, victim);
+                assert_eq!(t.slots[cur as usize].prev, prev);
+                assert_eq!(t.inspect(refs[cur as usize]).unwrap().parent, Some(0));
+                order[n] = cur;
+                n += 1;
+                prev = cur;
+                cur = t.slots[cur as usize].next;
+            }
+            assert_eq!(n, 2);
+            let expect: [u32; 2] = match victim {
+                1 => [3, 2],
+                2 => [3, 1],
+                _ => [2, 1],
+            };
+            assert_eq!(order, expect);
+        }
+    }
+
+    #[test]
+    fn delete_retires_a_slot_at_the_last_generation() {
+        let mut slots = [Slot::EMPTY; 3];
+        let mut t = Table::with_generation(&mut slots, u32::MAX).unwrap();
+        let root = t.insert_root(0, 0x1000, 0x1000, Rights::ALL).unwrap();
+        let c = t.derive(root, 1, 0x1000, 0x100, R).unwrap();
+        assert_eq!(c.generation(), u32::MAX);
+        t.delete(c).unwrap();
+        assert_eq!(t.slots[1].state, State::Retired);
+        assert_eq!(t.inspect(c), Err(Error::StaleReference));
+        assert_eq!(
+            t.derive(root, 1, 0x1000, 0x100, R),
+            Err(Error::SlotOccupied)
+        );
+        // An ordinary slot raises by one and stays usable.
+        let mut slots = [Slot::EMPTY; 2];
+        let mut t = Table::with_generation(&mut slots, 5).unwrap();
+        let r = t.insert_root(0, 0, 8, R).unwrap();
+        t.delete(r).unwrap();
+        assert_eq!((t.slots[0].state, t.slots[0].generation), (State::Empty, 6));
+    }
+
+    #[test]
+    fn delete_does_a_fixed_number_of_accesses() {
+        let mut counts = [0; 2];
+        for (k, n) in [4, 64].into_iter().enumerate() {
+            let mut slots = [Slot::EMPTY; 64];
+            let (mut t, root) = rooted(&mut slots[..n]);
+            let a = t.derive(root, 1, 0x1000, 0x100, R).unwrap();
+            let b = t.derive(root, 2, 0x1100, 0x100, R).unwrap();
+            t.derive(root, 3, 0x1200, 0x100, R).unwrap();
+            let _ = a;
+            t.reset_accesses();
+            t.delete(b).unwrap(); // the middle of three children
+            counts[k] = t.accesses();
+        }
+        assert_eq!(counts[0], counts[1]);
+        assert!(counts[0] <= 8, "{}", counts[0]);
     }
 
     #[test]

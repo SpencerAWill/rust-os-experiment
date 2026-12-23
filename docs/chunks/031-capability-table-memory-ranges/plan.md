@@ -54,7 +54,7 @@ Choices the spec leaves to the builder:
 
 ### Step 5: `delete` (R3, R6, R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/cap/table.rs`
 - **Test first:** `HasChildren` with a child present; delete a childless child then derive the same range again succeeds (range returned) and `carved` is lowered; delete the first, middle and last child of a list and check the siblings still link (via `Table::check` once step 6 exists; here via `inspect` of the survivors); the old reference is `StaleReference` after delete; a slot built at generation `u32::MAX` with `with_generation` retires on delete and a later derive into it is `SlotOccupied`; delete does a fixed number of accesses (counter equal for a table of 4 and of 64 slots).
 - **Change:** `delete` with the doubly linked unlink, generation raise or retirement.
