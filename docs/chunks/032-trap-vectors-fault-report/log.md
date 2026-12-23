@@ -11,6 +11,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T21:04Z done lessons: crates/hw/src/*.rs, crates/kernel-image/{src,link}, crates/kernel/src, xtask/src/image.rs, xtask/src/qemu.rs, .github/workflows/ci.yml, docs/chunks/** -> specs-2, specs-3, specs-9, specs-10, specs-11, xtask-14, xtask-15
 - 2026-12-23T21:04Z decision tier: full, condition 2 fails (Rust, assembly and workflow files)
 - 2026-12-23T21:07Z done spec drafted (stage 1); typos allow-list gains IST/ist for the x86_64 interrupt stack table
+- 2026-12-23T21:09Z decision grill, main session's calls: x86_64 frame puts cr2 first; guard and x86_64 table encoders live in kernel::trap (host-testable); hw feature test-fault behind kernel-image boot-fault; instruction-trap fallback (addr none) allowed per architecture, recorded as a Deviation; names copied into the xtask table with a test reading kernel source (deny.toml bans xtask->kernel); plain run and --panic fail early on a 'trap: ' line; install is kmain's first statement; GDT in .data
 
 ## Metrics
 

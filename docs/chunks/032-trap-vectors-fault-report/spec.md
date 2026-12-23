@@ -3,7 +3,7 @@
 - **Status:** Draft (2026-12-23)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #198, the chunk issue (the pull request closes it)
-- **Estimated size:** about 1000 changed lines, excluding tests, lockfiles and generated files (`kernel` frames, cause names and report about 300; `hw` assembly and tables about 450, x86_64 150, aarch64 150, riscv64 100, the shared install call and test trigger 50; `kernel-image` about 80; `xtask` `--fault` about 100; CI and README rows about 30)
+- **Estimated size:** about 1100 changed lines, excluding tests, lockfiles and generated files (`kernel` frames, cause names, report, guard and x86_64 encoders about 400; `hw` assembly and tables about 450, x86_64 150, aarch64 150, riscv64 100, the shared install call and test trigger 50; `kernel-image` about 80; `xtask` `--fault` about 100; CI and README rows about 30)
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
@@ -48,8 +48,8 @@ An unexpected exception in any boot prints the same report and stops, so a fault
 
 ### 4.1 Where the code goes
 
-- **`kernel`** (safe, `forbid(unsafe_code)`), new module `trap`: the three frame types, the cause names and the report formatting. All three compile on every target, so host tests cover all of them.
-- **`hw`**, in the existing three architecture modules (`x86_64.rs`, `aarch64.rs`, `riscv64.rs`; no new module, so `check-unsafe`'s approved list is unchanged): the vector table, the register-save stubs, `install` and the test trigger. The assembly lives here because it is hardware access.
+- **`kernel`** (safe, `forbid(unsafe_code)`), new module `trap`: the three frame types, the cause names, the report formatting, the nested-trap guard (§4.5) and, for x86_64, the encoders for the GDT entries, the TSS and the IDT gates (they return the `u64`/byte values; `hw` only places them in statics and loads them). All of it compiles on every target, so host tests cover it (`kernel-image` and `hw` build only for `target_os = "none"`, so nothing in them is host-tested). *(main session's call)*
+- **`hw`**, in the existing three architecture modules (`x86_64.rs`, `aarch64.rs`, `riscv64.rs`; no new module, so `check-unsafe`'s approved list is unchanged): the vector table, the register-save stubs, `install`, and the test trigger behind a new `hw` feature `test-fault` that `kernel-image`'s `boot-fault` turns on (`boot-fault = ["hw/test-fault"]`), so a normal image does not contain the trigger's symbol. *(main session's call)* The assembly lives here because it is hardware access.
 - **`kernel-image`**, new safe module `trap` (no `unsafe`, so `entry` stays the only approved module): the handler, which formats the report on the console and parks; and the `boot-fault` hook in `boot::kmain`.
 - **`xtask`**: `run --arch <arch> --fault`, the marker check, the `boot-fault` feature pass-through (mine: a mirror of `--panic`).
 - **CI**: one more step in each `boot (<arch>)` job.
@@ -60,11 +60,11 @@ How the assembly reaches the handler (mine): `hw::<arch>::install(handler: exter
 
 One `#[repr(C)]` struct per architecture in `kernel::trap`, all fields `u64`, no padding. The assembly takes each field's offset from `core::mem::offset_of!` through a `const` operand of `global_asm!`, so the struct is the one copy of the layout.
 
-- `X86Frame`: `r15` to `rax` (15 registers, push order), `vector`, `error_code` (0 pushed by the stub where the CPU pushes none), then the CPU's `rip`, `cs`, `rflags`, `rsp`, `ss`, and `cr2`, which the stub copies in so that the fault address is in the frame.
+- `X86Frame`, lowest address first: `cr2` (read by the stub and pushed last, so the slot is the stub's own and not live memory of the interrupted code), `r15` to `rax` (15 registers, reverse push order), `vector`, `error_code` (0 pushed by the stub where the CPU pushes none), then the CPU's `rip`, `cs`, `rflags`, `rsp`, `ss`.
 - `Aarch64Frame`: `x0` to `x30`, `sp` (the interrupted stack pointer), `elr`, `spsr`, `esr`, `far`, and `source` (the vector's index 0 to 15).
 - `Riscv64Frame`: `x1` to `x31`, `sepc`, `sstatus`, `scause`, `stval`.
 
-Each implements a `Frame` trait: `ARCH` (the name the banner prints), `cause() -> u64` (the raw value), `cause_name() -> &'static str`, `pc() -> u64`, `fault_addr() -> Option<u64>`, and `registers(&self, f)` to list the register names and values in a fixed order. `report(w, &impl Frame)` writes §4.3.
+Each implements a `Frame` trait: `ARCH` (the name the banner prints), `cause() -> u64` (the raw value), `cause_name() -> &'static str`, `pc() -> u64`, `fault_addr() -> Option<u64>`, and `registers(&self, f: &mut dyn FnMut(&'static str, u64))` to list the register names and values in a fixed order. `report(w: &mut dyn Write, frame: &impl Frame) -> fmt::Result` writes §4.3. (A stub with these signatures, and the `offset_of!` `const` operand in `global_asm!`, was compiled for `x86_64-unknown-none` in the grill.)
 
 ### 4.3 The report
 
@@ -86,30 +86,30 @@ Every table is a `match` with a name per row and is tested row by row on the hos
 
 - **aarch64.** `VBAR_EL1` points to a 2 KiB-aligned table of 16 entries, 0x80 bytes apart (Arm ARM D1.4.1.6, "Exception vectors"; section number to be checked). All 16 entries go to the one save stub, which records the entry's index in `source`, so a fault from EL0 or at EL1 with `SP_EL0` still reports. The stub runs on the current stack (the image sets `SP_EL1` in `_start`). No `SPSel` or PSTATE change.
 - **riscv64.** `stvec` points to one 4-byte-aligned stub in direct mode (RISC-V privileged manual, `stvec`). The stub runs on the current stack. `sscratch` is not used (the S-mode-only trap never swaps stacks here; #196 does).
-- **x86_64.** A GDT of four slots (null, kernel code, kernel data, the TSS, 16 bytes), loaded with `lgdt` and the segment registers reloaded (`CS` by a far return, then `DS`/`ES`/`SS` and zeroed `FS`/`GS`), a TSS with `rsp0` (the trap stack) and `ist1` (a separate stack for vector 8, `double fault`), `ltr`, and an IDT of 32 gates (vectors 0 to 31, interrupt gates, present, DPL 0, vector 8 on `ist1`) loaded with `lidt`. 32 stubs push a zero error code where the CPU pushes none and a vector number, then share one body. User segments are not in the GDT; #197 adds them. Vectors 32 and up have no gate: an interrupt cannot arrive (`IF` clear, no APIC programmed) and a software `int` faults as `general protection`, which is reported.
+- **x86_64.** A GDT of four slots (null, kernel code, kernel data, the TSS, 16 bytes), loaded with `lgdt` and the segment registers reloaded (`CS` by a far return, then `DS`/`ES`/`SS` and zeroed `FS`/`GS`), a TSS with `rsp0` (a trap stack that nothing uses until #196: a ring-0 fault does not switch stacks) and `ist1` (a separate stack for vector 8, `double fault`), `ltr`, and an IDT of 32 gates (vectors 0 to 31, interrupt gates, present, DPL 0, vector 8 on `ist1`) loaded with `lidt`. 32 stubs push a zero error code where the CPU pushes none and a vector number, then share one body. User segments are not in the GDT; #197 adds them. Vectors 32 and up have no gate: an interrupt cannot arrive (`IF` clear, no APIC programmed) and a software `int` faults as `general protection`, which is reported.
 - **All three.** The stub saves every general-purpose register, reads the architecture's status registers into the frame, aligns the stack, calls the handler through the pointer `install` stored, and never returns (the handler is `-> !`).
 
 The tables and stacks are statics in the image, so Limine's memory can be reclaimed later without touching them.
 
 ### 4.5 The handler and the guard
 
-`kernel-image::trap::handler<F: Frame>(frame: &mut F) -> !` writes the report with `crate::entry::console()` and calls `park()`. A static `AtomicBool` marks that a report has begun; a trap that arrives while it is set (a fault inside the report) writes `trap: nested` and parks without writing a frame, so a broken console cannot loop forever.
+`kernel-image::trap::handler<F: Frame>(frame: &mut F) -> !` writes the report with `crate::entry::console()` and calls `park()`. The guard is in `kernel::trap` (a `Guard` over an `AtomicBool`, `enter() -> bool`, host-tested): a trap that arrives while a report has begun (a fault inside the report) writes `trap: nested` and parks without writing a frame, so a broken console cannot loop forever. The handler is generic; each architecture has a monomorphic `extern "C"` wrapper, which is what `install` takes.
 
-`boot::kmain` calls `install` as its first statement on every architecture, before the banner, so a fault in the boot path itself is reported.
+`boot::kmain` calls `install` as its first statement on every architecture, before the base-revision check and the banner, so a fault in the boot path itself is reported. The x86_64 GDT and TSS are in `.data`/`.bss` (not `.rodata`, which is read-only: `ltr` sets the TSS descriptor's busy bit).
 
 ### 4.6 The test fault
 
-With `boot-fault` (an additive feature, mutually exclusive with `boot-panic` in the runner only), `kmain` prints the capability demo as usual, then `fault test: trigger at 0x<address>` and calls `hw::<arch>::test_fault()`. That function is a short assembly routine whose faulting instruction has a known address (a label, returned to the caller before the fault) and which performs a load from an address nothing on the `virt` or `q35` machine maps, so the fault has an address. The address per architecture is chosen and measured in plan step 1 (mine), because what happens is a QEMU behaviour, not a manual's:
+With `boot-fault` (an additive feature, mutually exclusive with `boot-panic` in the runner only), `kmain` prints the capability demo as usual, then `fault test: trigger at 0x<address>` and calls `hw::<arch>::test_fault()`. `hw::<arch>::test_fault_address() -> usize` returns the address of the faulting instruction (a label in a short assembly routine), `kmain` prints it, and `hw::<arch>::test_fault()` runs the routine, which performs a load from an address nothing on the `virt` or `q35` machine maps, so the fault has an address. The address per architecture is chosen and measured in plan step 1 (mine), because what happens is a QEMU behaviour, not a manual's:
 
 - riscv64 in S-mode with `satp` = Bare: a load from an unmapped physical address is expected to be a `load access fault` with `stval` = the address (unverified).
 - aarch64 with the MMU off: a load from an unassigned physical address is expected to be a synchronous external abort, `data abort current` with `FAR_EL1` = the address (unverified; address 0 is flash on `virt`, so not 0).
 - x86_64 under Limine: a load from an address with no mapping is expected to be `page fault` with `cr2` = the address (unverified; whether Limine's tables leave low addresses unmapped is to be read, not assumed).
 
-If one of those three does not give the expected cause and address, the plan step 1 records what it gave and the spec's expected name for that architecture is amended in the plan (a Deviation), not guessed.
+If a memory fault cannot be had on an architecture (Limine maps the address, or OpenSBI does not hand the access fault to S-mode), the test on that architecture is an instruction trap with no address (`ud2` as `invalid opcode`, `unimp` as `illegal instruction`, `brk #0` as `brk`), its expected `addr` is `none`, and the plan records it as a Deviation with what step 1 measured. This is the issue's "where there is one". The expected cause and whether `addr` is a value or `none` are per-architecture facts in the xtask architecture table (§4.7).
 
 ### 4.7 The runner
 
-`xtask run --arch <arch> --fault` builds with `--features boot-fault`, boots as `run` does (same machine flags, same limits), and passes only when, in the log: the banner marker and `cap: all checks passed` appear; the line `fault test: trigger at 0x<a>` appears; and a line `trap: <arch> <expected name> cause=0x... pc=0x<a> addr=0x...` appears, with the same `<a>` and the expected name from the architecture table (xtask-15), then `trap: stopped`. `--fault` with `--panic` is an error. A normal `run` and `run --panic` are unchanged.
+`xtask run --arch <arch> --fault` builds with `--features boot-fault`, boots as `run` does (same machine flags, same limits), and passes only when, in the log: the banner marker and `cap: all checks passed` appear; the line `fault test: trigger at 0x<a>` appears; and a line `trap: <arch> <expected name> cause=0x... pc=0x<a> addr=0x...` appears, with the same `<a>`, the expected name and the expected `addr` form (a value, or `none`) from the architecture table (xtask-15), then `trap: stopped`. The wait ends on `trap: stopped` (the verdict then reads the log) or early on `cap: FAIL` or `trap: nested`. The names are copies in the table, because `deny.toml` bans `xtask` from depending on `kernel`; a test reads `crates/kernel/src/trap.rs` and fails if a table name is not a string literal there (xtask-15). A plain `run` and `run --panic` treat a line starting `trap: ` as an early failure and print the log tail (an unexpected exception no longer waits for the deadline); otherwise they are unchanged. `--fault` with `--panic` is an error.
 
 ## 5. Requirements
 
@@ -118,8 +118,8 @@ If one of those three does not give the expected cause and address, the plan ste
 - **032-R3** The report's first line MUST have the form of §4.3, with the cause named from the table of §4.3 and the fault address present exactly where §4.3 says; the report MUST end with `trap: stopped`.
 - **032-R4** The handler MUST NOT return, MUST NOT allocate, and MUST report a nested trap as `trap: nested` and park.
 - **032-R5** On x86_64 the GDT, TSS and IDT MUST be image statics loaded before `kmain` prints the banner, the double fault MUST run on its own stack (`ist1`), and `CS`, `SS`, `DS` and `ES` MUST be reloaded from the new GDT.
-- **032-R6** With `boot-fault` the image MUST print `fault test: trigger at 0x<a>` and then fault at exactly `<a>`; without it the image MUST NOT contain the trigger call, and a normal boot's and `--panic` boot's serial output and `run` exit MUST NOT change.
-- **032-R7** `cargo xtask run --arch <arch> --fault` MUST pass only for a log with the banner marker, `cap: all checks passed`, the trigger line, and a report line whose architecture, expected cause name and `pc` equal `<a>`; a missing, wrong-cause or wrong-pc report MUST fail with the log's last lines.
+- **032-R6** With `boot-fault` the image MUST print `fault test: trigger at 0x<a>` and then fault at exactly `<a>`; without it the image MUST NOT contain the trigger or its call, and a normal boot's and `--panic` boot's serial output and `run` exit MUST NOT change.
+- **032-R7** `cargo xtask run --arch <arch> --fault` MUST pass only for a log with the banner marker, `cap: all checks passed`, the trigger line, and a report line whose architecture, expected cause name, `addr` form and `pc` equal `<a>`; a missing, wrong-cause or wrong-pc report MUST fail with the log's last lines.
 - **032-R8** CI MUST run `--fault` in each of the three `boot (<arch>)` jobs.
 - **032-R9** No `unsafe` outside the approved modules and no new approved module; the `hw` and `kernel-image` attributes are unchanged.
 
@@ -131,7 +131,7 @@ If one of those three does not give the expected cause and address, the plan ste
 - **Concurrency and memory ordering:** one core. The nested-trap flag is an `AtomicBool` with `Relaxed` ordering (no other core reads it). Interrupts are not enabled by this chunk.
 - **Interfaces and ABI:** the frames and the handler's name are internal; nothing is frozen (§2).
 - **Goals and scenarios (ADR 0003):** no effect on S1 to S4 or role 2: it adds trap handling the exokernel needs, and ADR 0007's entry paths build on it.
-- **Hardware and specification assumptions:** Intel SDM 325462-093 (Vol. 3, exceptions, IDT, TSS, IST), Arm ARM (issue letter unconfirmed in `reference/manifest.toml`; vector table and ESR classes), RISC-V privileged manual (`riscv-isa-manual` 20261127: `stvec`, `scause`, `stval`), QEMU `virt`/`q35` behaviour for the test addresses (unverified until plan step 1), and OpenSBI delegating the test's exception to S-mode (unverified; it delegates access faults in the observed config of chunk 020, to be checked). ADR 0003's minimum CPUs have these mechanisms (exceptions are base architecture).
+- **Hardware and specification assumptions:** Intel SDM 325462-093 (Vol. 3, exceptions, IDT, TSS, IST), Arm ARM (issue letter unconfirmed in `reference/manifest.toml`; vector table and ESR classes), RISC-V privileged manual (`riscv-isa-manual` 20261127: `stvec`, `scause`, `stval`), QEMU `virt`/`q35` behaviour for the test addresses (unverified until plan step 1), and OpenSBI handing the test's exception to S-mode (unverified; measured in plan step 1, with the instruction-trap fallback of §4.6). ADR 0003's minimum CPUs have these mechanisms (exceptions are base architecture).
 - **Testing level:** host unit tests for the frames' offsets, cause tables, report and the `--fault` verdict; QEMU for the three entry paths. No hardware.
 - **Performance:** none measured; traps are not on a hot path yet.
 - **Documentation:** READMEs of `kernel`, `hw`, `kernel-image`, `xtask`, the `entry` comments that say there is no vector, `CHANGELOG.md`.
@@ -141,6 +141,7 @@ If one of those three does not give the expected cause and address, the plan ste
 
 - **Exit codes in this chunk:** rejected by the maintainer; follow-up #200.
 - **Frames in `hw`:** the layouts would then not be host-testable; `kernel` can define them as plain data.
+- **Moving the trigger behind `kernel-image` only (no `hw` feature):** the `global_asm!` symbol would be emitted in every image; a section-gc check is weaker than no symbol.
 - **A link-time symbol for the handler (`extern "C" fn trap_handler`) instead of `install(handler)`:** simpler assembly, but `hw` would depend on a name defined in a crate above it.
 - **Two trigger instructions (an illegal instruction and a memory fault) per architecture:** doubles the CI runs for coverage that the cause table's host tests already give.
 - **A full 256-gate IDT on x86_64:** nothing delivers vectors 32 and up yet; the APIC chunk adds them.
@@ -152,9 +153,9 @@ If one of those three does not give the expected cause and address, the plan ste
 | R1 | the `--fault` run on each architecture: the report appears (it cannot appear without the install) |
 | R2 | host tests: `offset_of!` of each field against the §4.2 order; the `--fault` runs print the frame |
 | R3 | host tests: the report for each cause row of §4.3 and for `addr` present and absent; the `--fault` runs |
-| R4 | host test of the nested guard on a recording writer; reading the handler's signature |
-| R5 | the x86_64 `--fault` run; a second x86_64 run with a deliberate double fault is not run (not in this chunk; the `ist1` entry is checked by reading the loaded TSS in a host test of the table builder) |
-| R6 | `cargo xtask run --arch <arch>` and `--panic` output compared with `main` (log lines); `nm`/grep that the trigger symbol is absent without the feature |
+| R4 | host test of the guard (`enter` true once, false after) and of the nested path on a recording writer; reading the handler's `-> !` signature |
+| R5 | host tests of the GDT, TSS and IDT-gate encoders (field by field, `ist1` on vector 8 only); the x86_64 `--fault` run; the double fault itself is not run in this chunk |
+| R6 | `cargo xtask run --arch <arch>` and `--panic` output compared with `main` (log lines); `nm` on the built ELF without and with `boot-fault`: the trigger symbol is absent, then present |
 | R7 | xtask unit tests of the verdict (every rejection reason has a case); the three runs |
 | R8 | the CI workflow diff and the pull request's three `boot` jobs |
 | R9 | `cargo xtask check-unsafe`, `ci` |
