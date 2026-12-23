@@ -25,7 +25,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 - [x] **Who:** builder
 - **Files:** `crates/kernel/src/trap.rs`
 - **Test first:** Tests: `enter()` returns true once, then false; the nested path writes `trap: nested` on a recording writer and writes no frame. Fail first: no `Guard`.
-- **Change:** `Guard` over an `AtomicBool`, `enter() -> bool`, `report_nested(&mut dyn Write)`.
+- **Change:** `Guard` over an `AtomicBool`, `enter() -> bool` (superseded by the three-state guard, §5), `report_nested(&mut dyn Write)`.
 - **Verify:** `cargo xtask test` passes.
 - **Commit:** `feat(kernel): nested-trap guard (#198)`
 
@@ -51,7 +51,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 - [x] **Who:** builder
 - **Files:** `xtask/src/image.rs`, `xtask/src/main.rs` if the flag is parsed there, `xtask/README.md`
-- **Test first:** Unit tests: `parse_flags` accepts `--fault`, rejects `--fault --panic`; `verdict` passes a log with banner, `cap: all checks passed`, trigger line, matching report and `trap: stopped`, and has one failing case per rejection reason (missing banner, missing cap line, no trigger line, wrong arch, wrong cause name, wrong `pc`, wrong `addr` form, missing `trap: stopped`, `trap: nested`); a plain run and `--panic` fail early on a line starting `trap: `; a test reads `crates/kernel/src/trap.rs` and fails if a table cause name is not a string literal there (xtask-15). Fail first: no flag.
+- **Test first:** Unit tests: `parse_flags` accepts `--fault`, rejects `--fault --panic`; `verdict` passes a log with banner, `cap: all checks passed`, trigger line, matching report and `trap: stopped`, and has one failing case per rejection reason (missing banner, missing cap line, no trigger line, wrong arch, wrong cause name, wrong `pc`, wrong `addr` form, missing `trap: stopped`, `trap: nested`); a plain run and `--panic` fail early on a line starting `trap: ` (superseded: the wait ends on the whole `trap: stopped`/`trap: nested` lines, spec §4.7); a test reads `crates/kernel/src/trap.rs` and fails if a table cause name is not a string literal there (xtask-15). Fail first: no flag.
 - **Change:** The flag, the `boot-fault` feature pass-through, the architecture-table entries from step 4 (cause name, `addr` form), the wait that ends on `trap: stopped` or early on `cap: FAIL`/`trap: nested`, the verdict. The `boot-fault` feature does not exist yet, so the live run is step 7 on.
 - **Verify:** `cargo xtask test` passes; `cargo xtask check-docs` passes (docs-9: the README row).
 - **Commit:** `feat(xtask): run --fault verdict for the trap test (#198)`
