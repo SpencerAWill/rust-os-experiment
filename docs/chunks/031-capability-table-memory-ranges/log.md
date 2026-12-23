@@ -44,6 +44,12 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T19:11Z done step 12: READMEs (abi, kernel, xtask run row), kernel crate doc, spec Done-when ticked; typos clean; full cargo xtask ci exit 0 (after fixing a broken intra-doc link to cfg(test) wait_for_marker left by step 9)
 - 2026-12-23T19:15Z done simplify pass: shared checked_end in cap/table.rs (insert_root, derive), doc blank line in demo.rs; ci --quick green
 - 2026-12-23T19:17Z done simplify: read image.rs and qemu.rs in full; only change a doc line on run_any_in; ci --quick green
+- 2026-12-23T19:21Z done review review-code 0/2/4: round 1 at c78c40b: wait_for_any untested with several markers; ADR index row 0012 still says #182; nits: stale use abi as _, Status in spec §6, boot descriptions say banner only, ADR 0012 pointer placement
+- 2026-12-23T19:21Z done review review-security 0/1/0: round 1 at c78c40b: a range without ADDRESS still leaks its base via inspect and via derive's refusal order (interfaces-4); changes spec §4.6, maintainer decides
+- 2026-12-23T19:21Z done review review-docs 0/1/3: round 1 at c78c40b: ADR README row 0012; nits: kernel README bounded model claim, spec §6 Status, log entries lack commit hash
+- 2026-12-23T19:21Z done review review-spec 0/3/4: round 1 at c78c40b: evidence (Kani, boots, full ci) predates simplify commit c78c40b; Kani/model/--panic log entries lack hashes; nits: spec §3 example pub(crate), boot.rs wrap, watchdog
+- 2026-12-23T19:21Z done review review-conditional 0/1/3: round 1 at c78c40b; interfaces and ABI, performance: depth-6 model test is 56 s in debug (plan threshold 60 s); nits: CapRef::new can return SELF, marker string duplicated kernel/xtask, rights bits move to abi with call path
+- 2026-12-23T19:34Z decision amendment (maintainer chose fix in chunk, security review): derive takes an offset into the source; Info.base is Option<u64>, Some only with ADDRESS; R17 added; spec §4.6, R4, R7, §6, §8 edited, awaiting approval
 
 ## Metrics
 
