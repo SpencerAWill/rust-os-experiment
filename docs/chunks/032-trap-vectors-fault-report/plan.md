@@ -103,7 +103,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 11: Final verification (all)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** none
 - **Test first:** Each Done-when item has evidence in the log.
 - **Change:** Tick the Done-when items in the spec with the log entry of their command.

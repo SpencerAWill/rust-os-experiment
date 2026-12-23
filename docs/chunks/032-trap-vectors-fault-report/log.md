@@ -38,6 +38,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T22:01Z done step9 x86_64 GDT/TSS/IDT done (hw/x86_64.rs): run --fault passes: 'trap: x86_64 page fault cause=0xe pc=0xffffffff80201695 addr=0x10000000', pc equals trigger; plain log IDENTICAL to pre-change; --panic passes; normal image nm: no test_fault/trigger symbols, hw_trap_stubs/common present; GDT/TSS/IDT/stacks are .bss (writable, 0xffffffff8020b920..); .text 0x8e1f holds stubs; ci --quick exit 0; check-unsafe 0 problems (see attachments/step9.txt)
 - 2026-12-23T22:01Z decision step9: stubs 16 bytes each (hw_trap_stubs+16*v), error-code vectors 8,10-14,17,21,29,30; tables built at runtime in install (addresses not const); fs/gs loaded null; cs by retfq; common stub does cld + and rsp,-16; target x86_64-unknown-none has no red zone/SSE
 - 2026-12-23T22:02Z done step10: ci.yml --fault step in each boot job (15 min timeout kept: three 20 s runs on a cached build); entry.rs comments, three crate READMEs and CHANGELOG updated; ADR 0007 had no 'no vector' text to change; #200 already linked in the spec; check-workflows, check-docs, typos clean
+- 2026-12-23T22:02Z done step11: full cargo xtask ci exit 0; --fault passes on riscv64 (pc 0x80200cb8 addr 0x8000000), aarch64 (pc 0x40202020 addr 0xc000000), x86_64 (pc 0xffffffff80201695 addr 0x10000000), re-run by the main session; plain run logs identical to before on all three (builders' diffs), --panic passes; nm shows no trigger symbol in normal images; ci.yml has a --fault step in each boot job
 
 ## Metrics
 

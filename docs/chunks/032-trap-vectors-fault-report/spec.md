@@ -162,11 +162,11 @@ If a memory fault cannot be had on an architecture (Limine maps the address, or 
 
 ## 9. Done when
 
-- [ ] On all three architectures `cargo xtask run --arch <arch> --fault` passes: the report names the cause, the program counter equal to the trigger's address and the fault address.
-- [ ] `cargo xtask run --arch <arch>` and `--panic` behave as before.
-- [ ] The three `boot (<arch>)` jobs run the fault test.
-- [ ] The x86_64 GDT, TSS and IDT replace Limine's.
-- [ ] `cargo xtask ci` passes.
+- [x] On all three architectures `cargo xtask run --arch <arch> --fault` passes: the report names the cause, the program counter equal to the trigger's address and the fault address.
+- [x] `cargo xtask run --arch <arch>` and `--panic` behave as before.
+- [x] The three `boot (<arch>)` jobs run the fault test.
+- [x] The x86_64 GDT, TSS and IDT replace Limine's.
+- [x] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
