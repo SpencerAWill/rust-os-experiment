@@ -13,6 +13,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T21:07Z done spec drafted (stage 1); typos allow-list gains IST/ist for the x86_64 interrupt stack table
 - 2026-12-23T21:09Z decision grill, main session's calls: x86_64 frame puts cr2 first; guard and x86_64 table encoders live in kernel::trap (host-testable); hw feature test-fault behind kernel-image boot-fault; instruction-trap fallback (addr none) allowed per architecture, recorded as a Deviation; names copied into the xtask table with a test reading kernel source (deny.toml bans xtask->kernel); plain run and --panic fail early on a 'trap: ' line; install is kmain's first statement; GDT in .data
 - 2026-12-23T21:10Z decision maintainer: one chunk for all three architectures with per-architecture plan steps; split only if the work stage overruns the ~1100-line estimate
+- 2026-12-23T21:37Z decision plan written (stage 3): 11 steps; lessons added docs-4, docs-9, interfaces-6 (in part); spec Accepted 2026-12-23
 
 ## Metrics
 
