@@ -1,6 +1,6 @@
 # 031 plan: capability table, memory ranges
 
-- **Status:** Accepted (2026-12-23). Plan statuses: `Draft (date)`, `Accepted (date)`, `Historical: executed in PR #n (date); the spec and the code are authoritative`. Set `Historical` in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open (see docs/README.md).
+- **Status:** Historical: executed in PR #194 (2026-12-23); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach

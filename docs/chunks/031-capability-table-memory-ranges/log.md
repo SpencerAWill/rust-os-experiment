@@ -1,6 +1,6 @@
 # 031 log: capability table, memory ranges
 
-- **Status:** Living (2026-12-23)
+- **Status:** Historical: PR #194 (2026-12-23)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>

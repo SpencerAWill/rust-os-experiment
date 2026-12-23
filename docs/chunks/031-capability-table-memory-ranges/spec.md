@@ -1,6 +1,6 @@
 # 031: Capability table with memory-range capabilities
 
-- **Status:** Accepted (2026-12-23); amended 2026-12-23 (address right: §4.6, R4, R7, R17, §6, §8; approved by the maintainer)
+- **Status:** Implemented (PR #194, 2026-12-23)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** #93 (done, PR #185: ADR 0012) · **Decides:** no ADR (one annotation on ADR 0012, §4.9)
 - **Issue:** #182, the chunk issue (the pull request closes it)
 - **Estimated size:** about 600 changed lines, excluding tests, lockfiles and generated files (`kernel` table about 350, `abi` about 100, boot demo about 80, the boot marker in `xtask` about 40, the Kani harness about 30)
