@@ -36,6 +36,7 @@ fn table_invariants_hold() {
             let dest: u32 = kani::any();
             kani::assume(dest < 4);
             let (b, l): (u64, u64) = (kani::any(), kani::any());
+            // `b` is an offset into the source's range.
             kani::assume(b <= 128 && l <= 64);
             let r = table.derive(any_ref(), dest, b, l, any_rights());
             kani::cover!(r.is_ok(), "a derive succeeds");

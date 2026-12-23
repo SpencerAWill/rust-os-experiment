@@ -50,6 +50,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T19:21Z done review review-spec 0/3/4: round 1 at c78c40b: evidence (Kani, boots, full ci) predates simplify commit c78c40b; Kani/model/--panic log entries lack hashes; nits: spec §3 example pub(crate), boot.rs wrap, watchdog
 - 2026-12-23T19:21Z done review review-conditional 0/1/3: round 1 at c78c40b; interfaces and ABI, performance: depth-6 model test is 56 s in debug (plan threshold 60 s); nits: CapRef::new can return SELF, marker string duplicated kernel/xtask, rights bits move to abi with call path
 - 2026-12-23T19:34Z decision amendment (maintainer chose fix in chunk, security review): derive takes an offset into the source; Info.base is Option<u64>, Some only with ADDRESS; R17 added; spec §4.6, R4, R7, §6, §8 edited, awaiting approval
+- 2026-12-23T19:41Z decision R17: derive takes an offset; Info.base is Option (Some only with ADDRESS); derive checks end > src_len, then base = src_base+offset (checked, only the broken-test variant can fail). Straddling the source's start is no longer expressible; model RANGES are now (offset,len) and 8 faults still rejected at depth<=2.
+- 2026-12-23T19:41Z decision Model depth: default run QUICK_DEPTH=5 (22s debug, M4 Pro), depth 6 ignored (full; ~56s debug, 5.2s release); CI's 'cargo xtask test --release --include-ignored' runs it. Depth 4 was 17s.
+- 2026-12-23T19:41Z decision CapRef::new returns None for the SELF word; I wrote that test together with the code (no separate failing run). R17 tests also written alongside the API change (compile-fail is the only pre-fix state).
 
 ## Metrics
 

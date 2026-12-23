@@ -77,12 +77,12 @@ fn run(out: &mut dyn Write, flip: Option<usize>) -> fmt::Result {
     }
     let Ok(root) = root else { return Ok(()) };
 
-    let child = t.derive(root, 1, 0x1000, 0x400, rw_derive);
+    let child = t.derive(root, 1, 0, 0x400, rw_derive);
     if !step(
         out,
         2,
         flip,
-        "derive 0x1000+0x400 rw+derive",
+        "derive offset 0+0x400 rw+derive",
         child.map(|_| None),
         OK,
     )? {
@@ -90,20 +90,18 @@ fn run(out: &mut dyn Write, flip: Option<usize>) -> fmt::Result {
     }
     let Ok(child) = child else { return Ok(()) };
 
-    let r = t.derive(root, 2, 0x1200, 0x100, Rights::READ).map(|_| None);
+    let r = t.derive(root, 2, 0x200, 0x100, Rights::READ).map(|_| None);
     let want = Err(Error::OutsideSource);
-    if !step(out, 3, flip, "derive 0x1200+0x100 (overlap)", r, want)? {
+    if !step(out, 3, flip, "derive offset 0x200+0x100 (overlap)", r, want)? {
         return Ok(());
     }
-    let r = t
-        .derive(child, 2, 0x1000, 0x100, Rights::EXECUTE)
-        .map(|_| None);
+    let r = t.derive(child, 2, 0, 0x100, Rights::EXECUTE).map(|_| None);
     let want = Err(Error::RightsExceedSource);
     if !step(
         out,
         4,
         flip,
-        "derive 0x1000+0x100 execute (rights)",
+        "derive offset 0+0x100 execute (rights)",
         r,
         want,
     )? {
@@ -131,6 +129,7 @@ fn run(out: &mut dyn Write, flip: Option<usize>) -> fmt::Result {
     if !step(out, 9, flip, "inspect root", r, Ok(Some(0)))? {
         return Ok(());
     }
+    // xtask/src/image.rs waits for this exact line (`wait_markers`); change both together.
     writeln!(out, "cap: all checks passed")
 }
 
@@ -148,9 +147,9 @@ mod tests {
         boot_demo(&mut s).unwrap();
         let want = "\
 cap: insert root 0x1000+0x1000 -> ok
-cap: derive 0x1000+0x400 rw+derive -> ok
-cap: derive 0x1200+0x100 (overlap) -> range outside the source
-cap: derive 0x1000+0x100 execute (rights) -> rights exceed source
+cap: derive offset 0+0x400 rw+derive -> ok
+cap: derive offset 0x200+0x100 (overlap) -> range outside the source
+cap: derive offset 0+0x100 execute (rights) -> rights exceed source
 cap: delete root -> capability has children
 cap: inspect root -> carved 1024
 cap: delete child -> ok

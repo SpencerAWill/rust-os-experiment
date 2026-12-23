@@ -20,20 +20,24 @@ use std::vec::Vec;
 
 /// Slots in the table under test.
 const SLOTS: usize = 4;
-/// The depth *n*: every state reachable in at most this many operations is compared.
+/// The depth *n* of the full run: every state reachable in at most this many operations is
+/// compared. Run by `cargo xtask test --release --include-ignored` (and CI).
 const DEPTH: usize = 6;
+/// The depth of the default run, short enough for `cargo xtask test`.
+const QUICK_DEPTH: usize = 5;
 /// The root: base and length (4 units).
 const ROOT: (u64, u64) = (4, 4);
-/// The ranges tried: inside, overlapping, straddling either end, and outside the root.
+/// The ranges tried, as (offset, length) into the source: inside, overlapping, and straddling
+/// or past the end of a 4-unit source. (Straddling the start is no longer expressible.)
 const RANGES: [(u64, u64); 8] = [
-    (4, 1),
-    (5, 1),
-    (6, 2),
-    (4, 2),
-    (5, 2),
-    (4, 4),
-    (7, 2),
+    (0, 1),
+    (1, 1),
+    (2, 2),
+    (0, 2),
+    (1, 2),
+    (0, 4),
     (3, 2),
+    (4, 1),
 ];
 /// The rights tried: all, read, derive only, and a set no read-and-derive source has.
 const RIGHTS: [Rights; 4] = [
@@ -105,7 +109,7 @@ impl Model {
         &mut self,
         source: CapRef,
         dest: u32,
-        base: u64,
+        offset: u64,
         length: u64,
         rights: Rights,
     ) -> Result<CapRef, Error> {
@@ -114,16 +118,17 @@ impl Model {
         if !s.rights.contains(Rights::DERIVE) {
             return Err(Error::MissingRight);
         }
-        let end = base.checked_add(length).ok_or(Error::InvalidArgument)?;
+        let end = offset.checked_add(length).ok_or(Error::InvalidArgument)?;
         if length == 0 || Rights::from_bits(rights.bits()).is_none() || dest as usize >= SLOTS {
             return Err(Error::InvalidArgument);
         }
         if !rights.is_subset_of(s.rights) {
             return Err(Error::RightsExceedSource);
         }
-        if base < s.base || end > s.base + s.length {
+        if end > s.length {
             return Err(Error::OutsideSource);
         }
+        let (base, end) = (s.base + offset, s.base + end);
         for &c in &s.children {
             let c = self.node(c);
             if base < c.base + c.length && c.base < end {
@@ -174,7 +179,7 @@ impl Model {
         };
         Ok(Info {
             kind: Kind::MemoryRange,
-            base: n.base,
+            base: n.rights.contains(Rights::ADDRESS).then_some(n.base),
             length: n.length,
             rights: n.rights,
             carved: self.carved(n),
@@ -330,12 +335,11 @@ mod tests {
     use super::*;
     use std::time::Instant;
 
-    #[test]
-    fn table_matches_the_model() {
+    fn agrees(depth: usize) {
         let began = Instant::now();
-        let stats = search(Fault::None, DEPTH).expect("the table agrees with the model");
+        let stats = search(Fault::None, depth).expect("the table agrees with the model");
         std::println!(
-            "model: depth {DEPTH}, states per depth {:?}, operations {}, {:.1?}",
+            "model: depth {depth}, states per depth {:?}, operations {}, {:.1?}",
             stats.states,
             stats.ops_run,
             began.elapsed()
@@ -343,9 +347,20 @@ mod tests {
         assert!(stats.states.iter().all(|&n| n > 0));
     }
 
+    #[test]
+    fn table_matches_the_model_to_the_quick_depth() {
+        agrees(QUICK_DEPTH);
+    }
+
+    #[test]
+    #[ignore = "full model run; cargo xtask test --release --include-ignored"]
+    fn table_matches_the_model() {
+        agrees(DEPTH);
+    }
+
     /// Runs the search with `fault` set and requires the comparison to reject it.
     fn rejected(name: &str, fault: Fault) {
-        let err = search(fault, DEPTH).expect_err("the comparison accepted a broken table");
+        let err = search(fault, QUICK_DEPTH).expect_err("the comparison accepted a broken table");
         std::println!("rejected {name}: {err}");
     }
 

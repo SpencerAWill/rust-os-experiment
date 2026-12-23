@@ -320,6 +320,8 @@ fn wait_markers(facts: &RunFacts, panic: bool) -> Vec<String> {
     if panic {
         vec![marker(facts, true)]
     } else {
+        // The pass line is printed by `boot_demo` (crates/kernel/src/cap/demo.rs); the test
+        // `pass_line_matches_the_demo` keeps the two equal.
         vec![
             "cap: all checks passed".to_string(),
             "cap: FAIL".to_string(),
@@ -1111,6 +1113,16 @@ mod tests {
     }
 
     const BANNER: &str = "image at 0x80200000";
+
+    #[test]
+    fn pass_line_matches_the_demo() {
+        // The kernel prints the line this file waits for; the two must stay equal.
+        let demo = include_str!("../../crates/kernel/src/cap/demo.rs");
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        let markers = super::wait_markers(&facts, false);
+        assert!(demo.contains(&format!("\"{}\"", markers[0])));
+        assert!(demo.contains(&format!("\"{}", markers[1])));
+    }
 
     #[test]
     fn normal_wait_markers_are_the_cap_lines() {

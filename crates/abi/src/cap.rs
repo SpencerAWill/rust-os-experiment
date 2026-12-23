@@ -13,13 +13,15 @@ impl CapRef {
     /// The reserved word for the caller's own domain (`u64::MAX`). No table accepts it yet.
     pub const SELF: Self = Self(u64::MAX);
 
-    /// Builds a reference from a slot index and a generation; `None` if the generation is 0.
+    /// Builds a reference from a slot index and a generation; `None` if the generation is 0 or
+    /// the word would be [`CapRef::SELF`] (index and generation both `u32::MAX`).
     #[must_use]
     pub const fn new(index: u32, generation: u32) -> Option<Self> {
-        if generation == 0 {
+        let word = (generation as u64) << 32 | index as u64;
+        if generation == 0 || word == u64::MAX {
             None
         } else {
-            Some(Self((generation as u64) << 32 | index as u64))
+            Some(Self(word))
         }
     }
 
@@ -63,11 +65,18 @@ mod tests {
     }
 
     #[test]
+    fn the_self_word_is_none() {
+        assert_eq!(CapRef::new(u32::MAX, u32::MAX), None);
+        assert!(CapRef::new(u32::MAX - 1, u32::MAX).is_some());
+        assert!(CapRef::new(u32::MAX, u32::MAX - 1).is_some());
+    }
+
+    #[test]
     fn round_trips() {
         for &i in &EDGES {
             for &g in &EDGES {
                 let Some(r) = CapRef::new(i, g) else {
-                    assert_eq!(g, 0);
+                    assert!(g == 0 || (i, g) == (u32::MAX, u32::MAX));
                     continue;
                 };
                 assert_eq!(r.index(), i);

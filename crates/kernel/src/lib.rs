@@ -4,9 +4,6 @@
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
-// The edge to `abi` is declared before any code uses it.
-use abi as _;
-
 pub mod cap;
 pub mod poll;
 pub mod report;

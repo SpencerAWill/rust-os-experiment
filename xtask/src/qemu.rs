@@ -348,6 +348,44 @@ pub(crate) mod tests {
         assert_eq!(found, Ok(true));
     }
 
+    const CAP_MARKERS: [&str; 2] = ["cap: all checks passed", "cap: FAIL"];
+
+    #[test]
+    fn a_fail_marker_split_across_chunks_gives_its_index() {
+        let dir = temp("split-fail");
+        let found = wait_for_any(
+            chunks(&["image at 0x80200000\ncap: FA", "IL 3\n"]),
+            &CAP_MARKERS,
+            Duration::from_secs(5),
+            File::create(dir.join("x.log")).unwrap(),
+        );
+        assert_eq!(found, Ok(Some(1)));
+    }
+
+    #[test]
+    fn a_pass_marker_split_across_chunks_gives_its_index() {
+        let dir = temp("split-pass");
+        let found = wait_for_any(
+            chunks(&["cap: all che", "cks passed\n"]),
+            &CAP_MARKERS,
+            Duration::from_secs(5),
+            File::create(dir.join("x.log")).unwrap(),
+        );
+        assert_eq!(found, Ok(Some(0)));
+    }
+
+    #[test]
+    fn several_markers_end_in_none_at_end_of_input() {
+        let dir = temp("any-eof");
+        let found = wait_for_any(
+            chunks(&["cap: all che", "cks"]),
+            &CAP_MARKERS,
+            Duration::from_secs(5),
+            File::create(dir.join("x.log")).unwrap(),
+        );
+        assert_eq!(found, Ok(None));
+    }
+
     #[test]
     fn eof_before_the_marker_is_false() {
         let dir = temp("eof");
