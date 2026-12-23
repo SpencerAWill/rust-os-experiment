@@ -1,11 +1,16 @@
-# <NNN> log: <title>
+# 033 log: Frame allocator and x86_64 page tables with user pages
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-23)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-23T22:57Z decision arena: linker-reserved region in the image, physical base from one Limine Executable Address request; no HHDM, no memory map (maintainer, 2026-12-23)
+- 2026-12-23T22:58Z decision test hook: boot-paging feature + cargo xtask run --paging (mirror of --fault), own CI step; normal boots stay on Limine's tables (maintainer, not the recommended always-on option)
+- 2026-12-23T22:58Z decision user page refused in the upper half (bit 47 set / >= 0x0000_8000_0000_0000); arena 1 MiB = 256 frames in .bss (maintainer, 2026-12-23)
+- 2026-12-23T23:00Z done lessons: crates/kernel/** crates/hw/** crates/kernel-image/** xtask/src/image.rs docs/chunks/** -> kernel-2, kernel-3, specs-3, specs-9, specs-10, specs-11, xtask-14, xtask-15
+- 2026-12-23T23:00Z decision tier: full, touches unsafe in hw and entry (conditions fail)
 
 ## Metrics
 
