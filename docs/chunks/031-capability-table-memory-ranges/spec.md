@@ -46,6 +46,7 @@ assert_eq!(table.delete(root), Err(Status::HasChildren));
 table.delete(child)?;
 assert_eq!(table.derive(root, 1, 0x1400, 0x400, Rights::READ).map(|r| r.generation()), Ok(2));
 assert_eq!(table.inspect(child), Err(Status::StaleReference));
+# Ok::<(), Status>(())
 ```
 
 ## 4. Reference-level design
@@ -53,7 +54,7 @@ assert_eq!(table.inspect(child), Err(Status::StaleReference));
 ### 4.1 Crates
 
 - `abi` (`forbid(unsafe_code)`): `Status` and `CapRef` (§4.2, §4.3). Mine: the reference's encoding is in `abi` because a guest will build the word.
-- `kernel` (`forbid(unsafe_code)`): module `cap` with `Table`, `Slot`, `Rights`, `Info`. No allocation, no `std` outside tests, no new dependency.
+- `kernel` (`forbid(unsafe_code)`): module `cap` with `Table`, `Slot`, `Rights` (`Rights::ALL`, `READ`, `WRITE`, `EXECUTE`, `DERIVE`, `ADDRESS`, `EMPTY`), `Info`. `Info`, `Rights`, `CapRef` and `Status` derive `Clone`, `Copy`, `Debug`, `PartialEq` and `Eq`; `Status` also implements `Display` and `core::error::Error`; `Slot` is `Clone` and `Copy`, opaque (no public fields). Operations return `Result<_, Status>` and a result is never ignored (`#[must_use]` comes with `Result`). *(Main session's call, from the API-guideline check; the declared signatures and the §3 example were compiled in a stub crate.)* No allocation, no `std` outside tests, no new dependency.
 - `kernel-image`: `kmain` calls a function of `kernel` that runs the demo (§4.8) and writes through the console it already has.
 
 ### 4.2 The reference

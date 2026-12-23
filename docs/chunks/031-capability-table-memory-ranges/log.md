@@ -12,6 +12,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T17:54Z decision maintainer (2026-12-23): no lock in 031; table ops take &mut self; ADR 0012 gets an annotation moving its '#182 must' obligations to the chunk that adds a second core (to be written in the spec, approved with it)
 - 2026-12-23T17:54Z decision maintainer (2026-12-23): reference is a u64, 32-bit index and 32-bit generation; a slot whose generation would wrap is retired
 - 2026-12-23T17:58Z decision spec drafted: my calls marked 'Mine' (abi holds CapRef+Status; derive is carve-only; MAX_DEPTH 8; empty rights allowed; child-scan bound; doubly linked siblings; overlap -> OutsideSource; boot marker = 'cap: all checks passed' plus banner line). Needs grill.
+- 2026-12-23T18:00Z decision grill: API stub compiled (spec 3 example and 4 signatures); fixed example to end in Ok::<(), Status>, Info/Rights/CapRef/Status derive traits, Status implements Display and core::error::Error (main session's call)
 
 ## Metrics
 
