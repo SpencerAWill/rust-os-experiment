@@ -49,7 +49,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 5: `xtask run --fault` (R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs`, `xtask/src/main.rs` if the flag is parsed there, `xtask/README.md`
 - **Test first:** Unit tests: `parse_flags` accepts `--fault`, rejects `--fault --panic`; `verdict` passes a log with banner, `cap: all checks passed`, trigger line, matching report and `trap: stopped`, and has one failing case per rejection reason (missing banner, missing cap line, no trigger line, wrong arch, wrong cause name, wrong `pc`, wrong `addr` form, missing `trap: stopped`, `trap: nested`); a plain run and `--panic` fail early on a line starting `trap: `; a test reads `crates/kernel/src/trap.rs` and fails if a table cause name is not a string literal there (xtask-15). Fail first: no flag.
 - **Change:** The flag, the `boot-fault` feature pass-through, the architecture-table entries from step 4 (cause name, `addr` form), the wait that ends on `trap: stopped` or early on `cap: FAIL`/`trap: nested`, the verdict. The `boot-fault` feature does not exist yet, so the live run is step 7 on.
@@ -123,4 +123,5 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ## 5. Deviations
 
-None yet. Step 4 may add one per architecture that needs the instruction-trap fallback.
+- Step 4: all three architectures give an addressed fault, so no instruction-trap fallback.
+- Step 5: `xtask/src/targets.rs` also changed (the expected cause and `addr` form sit in the one architecture table, xtask-15).

@@ -80,7 +80,7 @@ enum Command {
     },
     Run {
         arch: targets::Arch,
-        panic: bool,
+        mode: image::Mode,
     },
     Spike(SpikeCommand),
     Ci {
@@ -213,7 +213,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic|--fault])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -261,11 +261,11 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "pr-body" => pr_body::parse(flags).map(Command::PrBody),
         "guard-push" => only(&[]).map(|()| Command::GuardPush),
         "build" | "run" => {
-            let (arch, panic) = image::parse_flags(name, flags)?;
+            let (arch, mode) = image::parse_flags(name, flags)?;
             Ok(if *name == "build" {
                 Command::Build { arch }
             } else {
-                Command::Run { arch, panic }
+                Command::Run { arch, mode }
             })
         }
         "spike" => parse_spike(flags).map(Command::Spike),
@@ -492,7 +492,7 @@ fn execute(command: &Command) -> Result<(), String> {
         // `main` runs this one directly, since it exits with a code other than 1.
         Command::GuardPush => Err("guard-push is run by `main`".to_string()),
         Command::Build { arch } => image::build(*arch),
-        Command::Run { arch, panic } => image::run(*arch, *panic),
+        Command::Run { arch, mode } => image::run(*arch, *mode),
         Command::Spike(SpikeCommand::Run { topic, arch }) => spike::run(topic, *arch),
         Command::Spike(SpikeCommand::Check) => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
@@ -906,6 +906,7 @@ mod tests {
                 parse(&["build", "--arch", arch.name()]),
                 parse(&["run", "--arch", arch.name()]),
                 parse(&["run", "--arch", arch.name(), "--panic"]),
+                parse(&["run", "--arch", arch.name(), "--fault"]),
             ] {
                 assert_ne!(command, Ok(Command::FetchLimine));
             }
