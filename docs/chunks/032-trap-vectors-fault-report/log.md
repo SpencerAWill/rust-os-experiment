@@ -53,6 +53,11 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T22:23Z done review review-conditional 0/2/1: round 2, interfaces and ABI, portability, concurrency: aarch64 exclusives in the guard at MMU off (fixed with load and store), stale spec text (fixed)
 - 2026-12-23T22:23Z done post-fix runs on the guard commit: --fault, plain and --panic exit 0 on riscv64, aarch64 and x86_64 (builder, reported); aarch64 debug image has 0 ldxr/stxr (llvm-objdump, main session); full cargo xtask ci exit 0
 - 2026-12-23T22:23Z decision R6 plain-run equality was claimed from builders' diffs that were never attached; the PR says so and claims only the runs above
+- 2026-12-23T22:26Z done review review-code 0/0/1: round 3: round 2 spec fixes verified; nits fixed
+- 2026-12-23T22:26Z done review review-security 0/0/2: round 3: no findings in code; spec wording nits fixed
+- 2026-12-23T22:26Z done review review-docs 0/0/3: round 3: wording nits fixed, plan step 2 marked superseded
+- 2026-12-23T22:26Z done review review-spec 0/0/2: round 3: all requirements met; PR claims only the logged runs
+- 2026-12-23T22:26Z done review review-conditional 0/0/1: round 3, interfaces and ABI, portability, concurrency: guard has no read-modify-write (objdump on all three images); LSE wording fixed
 
 ## Metrics
 
@@ -60,38 +65,38 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 2
-security = 2
-docs = 2
-spec = 2
-conditional = 2
+code = 3
+security = 3
+docs = 3
+spec = 3
+conditional = 3
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
 should_fix = 4
-nit = 7
+nit = 8
 
 [findings.security]
 blocker = 0
 should_fix = 1
-nit = 5
+nit = 7
 
 [findings.docs]
 blocker = 0
 should_fix = 3
-nit = 5
+nit = 8
 
 [findings.spec]
 blocker = 0
 should_fix = 2
-nit = 6
+nit = 8
 
 [findings.conditional]
 blocker = 0
 should_fix = 8
-nit = 5
+nit = 6
 
 [findings.sources]
 blocker = 0
