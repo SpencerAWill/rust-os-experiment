@@ -328,18 +328,24 @@ fn log_path(root: &Path, arch: Arch) -> PathBuf {
 }
 
 /// What `run` waits for. `Normal`: `cap: all checks passed` (index 0), `cap: FAIL` (1) and a line
-/// starting `trap: ` (2), the last two end the wait early. `Panic`: the panic marker and a trap
-/// line (1). `Fault`: `trap: stopped` (0), `cap: FAIL` (1) and `trap: nested` (2); the pass line
+/// the whole lines `trap: stopped` (2) and `trap: nested` (3): an unexpected exception, waited for
+/// to its last line so the log holds the whole report. `Panic`: the panic marker and the same two
+/// trap lines (1, 2). `Fault`: `trap: stopped` (0), `cap: FAIL` (1) and `trap: nested` (2); the pass line
 /// is not waited for, the report comes after it.
 fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
     match mode {
-        Mode::Panic => vec![marker(facts, true), TRAP_LINE.to_string()],
+        Mode::Panic => vec![
+            marker(facts, true),
+            TRAP_STOPPED.to_string(),
+            TRAP_NESTED.to_string(),
+        ],
         // The pass line is printed by `boot_demo` (crates/kernel/src/cap/demo.rs); the test
         // `pass_line_matches_the_demo` keeps the two equal.
         Mode::Normal => vec![
             "cap: all checks passed".to_string(),
             "cap: FAIL".to_string(),
-            TRAP_LINE.to_string(),
+            TRAP_STOPPED.to_string(),
+            TRAP_NESTED.to_string(),
         ],
         Mode::Fault => vec![
             "trap: stopped".to_string(),
@@ -349,8 +355,11 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
     }
 }
 
-/// A line starting `trap: `: an unexpected exception in a run that expects none.
-const TRAP_LINE: &str = "\ntrap: ";
+/// The last line of a fault report, with its newline; matching it whole (no leading newline, so a
+/// report that is the first output matches too) keeps QEMU running until the report is complete.
+const TRAP_STOPPED: &str = "trap: stopped\n";
+/// The nested-trap line: an unexpected exception whose report itself trapped.
+const TRAP_NESTED: &str = "trap: nested\n";
 
 /// Judges a finished wait. `found` is the index into [`wait_markers`] that appeared first.
 /// Without `panic`, the banner marker must also be in `log`.
@@ -360,8 +369,8 @@ fn verdict(
     banner: &str,
     log: &str,
 ) -> Result<(), String> {
-    let trap_index = if panic { 1 } else { 2 };
-    if found == Ok(Some(trap_index)) {
+    let trap_indices = if panic { [1, 2] } else { [2, 3] };
+    if matches!(found, Ok(Some(i)) if trap_indices.contains(&i)) {
         let line = log
             .lines()
             .find(|l| l.starts_with("trap: "))
@@ -453,7 +462,8 @@ fn fault_verdict(
     };
     if cause != facts.fault_cause {
         return fail(format!(
-            "the report names `{cause}`, expected `{}`",
+            "the report names `{}`, expected `{}`",
+            escape_control(cause),
             facts.fault_cause
         ));
     }
@@ -1276,11 +1286,16 @@ mod tests {
         let facts = Arch::Riscv64.run_facts().unwrap();
         assert_eq!(
             super::wait_markers(&facts, Mode::Normal),
-            ["cap: all checks passed", "cap: FAIL", "\ntrap: "]
+            [
+                "cap: all checks passed",
+                "cap: FAIL",
+                "trap: stopped\n",
+                "trap: nested\n"
+            ]
         );
         assert_eq!(
             super::wait_markers(&facts, Mode::Panic),
-            [": deliberate", "\ntrap: "]
+            [": deliberate", "trap: stopped\n", "trap: nested\n"]
         );
     }
 
@@ -1436,17 +1451,73 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     #[test]
-    fn plain_and_panic_runs_fail_early_on_a_trap_line() {
-        let facts = Arch::Riscv64.run_facts().unwrap();
-        let normal = super::wait_markers(&facts, Mode::Normal);
-        assert_eq!(normal[2], "\ntrap: ");
-        let panic = super::wait_markers(&facts, Mode::Panic);
-        assert_eq!(panic, [": deliberate", "\ntrap: "]);
+    fn plain_and_panic_runs_fail_on_a_finished_trap_report() {
         let log = format!("{BANNER}\ntrap: riscv64 illegal instruction cause=0x2\n");
-        let err = super::verdict(Ok(Some(2)), false, BANNER, &log).unwrap_err();
-        assert!(err.contains("trap: riscv64"), "{err}");
-        let err = super::verdict(Ok(Some(1)), true, BANNER, &log).unwrap_err();
-        assert!(err.contains("trap: riscv64"), "{err}");
+        for (found, panic) in [(2, false), (3, false), (1, true), (2, true)] {
+            let err = super::verdict(Ok(Some(found)), panic, BANNER, &log).unwrap_err();
+            assert!(
+                err.contains("trap: riscv64 illegal instruction cause=0x2"),
+                "{err}"
+            );
+        }
+    }
+
+    /// Yields one line per `read`, as a serial port delivers a report in pieces.
+    struct Lines(std::collections::VecDeque<Vec<u8>>);
+
+    impl std::io::Read for Lines {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let Some(line) = self.0.pop_front() else {
+                return Ok(0);
+            };
+            buf[..line.len()].copy_from_slice(&line);
+            Ok(line.len())
+        }
+    }
+
+    /// Feeds `text` to `wait_for_any` with the markers of `mode`; returns the index found and the
+    /// log it left.
+    fn wait_over(mode: Mode, text: &str) -> (Option<usize>, String) {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        let markers = super::wait_markers(&facts, mode);
+        let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
+        let path = std::env::temp_dir().join(format!(
+            "xtask-image-wait-{}-{:?}-{}.log",
+            std::process::id(),
+            mode,
+            text.len()
+        ));
+        let found = crate::qemu::wait_for_any(
+            Lines(
+                text.split_inclusive('\n')
+                    .map(|l| l.as_bytes().to_vec())
+                    .collect(),
+            ),
+            &wanted,
+            std::time::Duration::from_secs(5),
+            std::fs::File::create(&path).unwrap(),
+        )
+        .unwrap();
+        let log = std::fs::read_to_string(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        (found, log)
+    }
+
+    #[test]
+    fn the_wait_for_an_unexpected_trap_ends_on_the_last_report_line() {
+        // The report is the first output (no leading newline), as in a trap before the banner.
+        let report = "trap: riscv64 illegal instruction cause=0x0000000000000002 \
+                      pc=0x0000000080201234 addr=none\n  ra=0x0\ntrap: stopped\n";
+        for mode in [Mode::Normal, Mode::Panic] {
+            let (found, log) = wait_over(mode, &format!("{report}after\n"));
+            assert!(found.is_some(), "{mode:?}");
+            assert!(log.contains("cause=0x0000000000000002"), "{mode:?}: {log}");
+            assert!(log.contains("pc=0x0000000080201234"), "{mode:?}: {log}");
+            assert!(log.contains("trap: stopped\n"), "{mode:?}: {log}");
+        }
+        let (found, log) = wait_over(Mode::Normal, &format!("{BANNER}\ntrap: nested\nafter"));
+        assert_eq!(found, Some(3));
+        assert!(log.ends_with("trap: nested\n"), "{log}");
     }
 
     #[test]
@@ -1460,33 +1531,85 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             (
                 "wrong cause",
                 REPORT_OK.replace("load access fault", "store access fault"),
+                "the report names `store access fault`",
             ),
             (
                 "wrong pc",
                 REPORT_OK.replace("pc=0x0000000080201234", "pc=0x0000000080201238"),
+                "the report's pc is",
             ),
             (
                 "addr none",
                 REPORT_OK.replace("addr=0x0000000008000000", "addr=none"),
+                "the report's addr is",
             ),
-            ("wrong arch", REPORT_OK.replace("riscv64", "aarch64")),
+            (
+                "no addr field",
+                REPORT_OK.replace(" addr=0x0000000008000000", ""),
+                "the report's addr is None",
+            ),
+            (
+                "no cause",
+                REPORT_OK.replace(" cause=0x0000000000000005", ""),
+                "no `cause=`",
+            ),
+            (
+                "wrong arch",
+                REPORT_OK.replace("riscv64", "aarch64"),
+                "no `trap: riscv64 ...` report line",
+            ),
         ];
-        for (what, report) in cases {
+        for (what, report, want) in cases {
             let err = fault_verdict(Ok(Some(0)), &fault_log(&report)).unwrap_err();
-            assert!(err.contains("trap: "), "{what}: {err}");
+            assert!(err.contains(want), "{what}: {err}");
         }
+    }
+
+    #[test]
+    fn fault_verdict_escapes_a_control_character_in_the_cause() {
+        let report = REPORT_OK.replace("load access fault", "load\x1b[31m fault");
+        let err = fault_verdict(Ok(Some(0)), &fault_log(&report)).unwrap_err();
+        assert!(!err.contains('\x1b'), "{err}");
+        assert!(err.contains("\\u{1b}"), "{err}");
     }
 
     #[test]
     fn fault_verdict_rejects_missing_pieces() {
         let good = fault_log(REPORT_OK);
-        for (what, log) in [
-            ("no banner", good.replace(BANNER, "x")),
-            ("no cap line", good.replace("cap: all checks passed", "x")),
-            ("no trigger", good.replace("fault test: trigger at", "x")),
-            ("no report", good.replace("trap: riscv64", "x")),
+        let before = format!(
+            "{BANNER}\ncap: all checks passed\n{REPORT_OK}\nfault test: trigger at 0x80201234\n\
+             trap: stopped\n"
+        );
+        for (what, log, want) in [
+            ("no banner", good.replace(BANNER, "x"), "banner marker"),
+            (
+                "no cap line",
+                good.replace("cap: all checks passed", "x"),
+                "`cap: all checks passed` is missing",
+            ),
+            (
+                "no trigger",
+                good.replace("fault test: trigger at", "x"),
+                "trigger at 0x<a>` line is missing",
+            ),
+            (
+                "no hex address",
+                good.replace("trigger at 0x80201234", "trigger at soon"),
+                "the trigger line has no hex address",
+            ),
+            (
+                "no report",
+                good.replace("trap: riscv64", "x"),
+                "report line after the trigger",
+            ),
+            (
+                "report only before the trigger",
+                before,
+                "report line after the trigger",
+            ),
         ] {
-            assert!(fault_verdict(Ok(Some(0)), &log).is_err(), "{what}");
+            let err = fault_verdict(Ok(Some(0)), &log).unwrap_err();
+            assert!(err.contains(want), "{what}: {err}");
         }
     }
 
