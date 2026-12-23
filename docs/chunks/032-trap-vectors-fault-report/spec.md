@@ -7,7 +7,7 @@
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
-"Mine" marks a decision the maintainer has not made; the grill takes each one. Decided by the maintainer on 2026-12-23: the verdict is the serial marker, with no QEMU exit codes (§2; follow-up #200). This amends the issue's done-when item "ends with a failing QEMU exit code" to "ends with a marker line the runner checks".
+"Mine" marks a decision the maintainer has not made; the grill takes each one. Decided by the maintainer on 2026-12-23: the verdict is the serial marker, with no QEMU exit codes (§2; follow-up #200). This amends the issue's done-when item "ends with a failing QEMU exit code" to "ends with a marker line the runner checks". Also decided: one chunk for all three architectures (about 1100 lines, above the issue's Size M), with a plan step per architecture; if the work stage runs well past the estimate, the remainder is split into a new chunk issue as the workflow says.
 
 ## 1. Summary
 
