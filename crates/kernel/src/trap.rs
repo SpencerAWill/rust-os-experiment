@@ -282,8 +282,9 @@ pub enum Entry {
 /// write cannot loop. The first [`Guard::enter`] gives [`Entry::First`], the second
 /// [`Entry::Nested`], every later one [`Entry::Parked`]. One core with interrupts off, so
 /// `Relaxed`, and a plain load then store rather than a read-modify-write: on aarch64 with the
-/// MMU off a read-modify-write compiles to exclusive load/store instructions, which may fault on
-/// Device memory and bring back the unbounded trap loop this guard exists to stop.
+/// MMU off a read-modify-write compiles to exclusive or LSE atomic instructions (`ldxr`/`stxr`,
+/// or `ldadd`/`cas` in an LSE build), which may fault on Device memory (DFSC 0b110101) and bring
+/// back the unbounded trap loop this guard exists to stop.
 #[derive(Debug, Default)]
 pub struct Guard(AtomicU8);
 
