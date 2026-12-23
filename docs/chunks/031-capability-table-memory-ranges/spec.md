@@ -1,6 +1,6 @@
 # 031: Capability table with memory-range capabilities
 
-- **Status:** Accepted (2026-12-23); amended 2026-12-23 (address right: §4.6, R4, R7, R17, §6, §8; pending approval)
+- **Status:** Accepted (2026-12-23); amended 2026-12-23 (address right: §4.6, R4, R7, R17, §6, §8; approved by the maintainer)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** #93 (done, PR #185: ADR 0012) · **Decides:** no ADR (one annotation on ADR 0012, §4.9)
 - **Issue:** #182, the chunk issue (the pull request closes it)
 - **Estimated size:** about 600 changed lines, excluding tests, lockfiles and generated files (`kernel` table about 350, `abi` about 100, boot demo about 80, the boot marker in `xtask` about 40, the Kani harness about 30)
@@ -179,7 +179,7 @@ The table has none. ADR 0012's Consequences says the first M3 chunk, #182, "must
 - [x] Kani has been tried on the table, with its result or the reason it could not run in the chunk log.
 - [x] §4 records each decision of the issue's list: the reference split and wrap (§4.2), unused space (§4.7), delete's bound and the parent links (§4.4, §4.6), maximum depth (§4.6), empty rights (§4.6), the Rust names and result types (§4.1 to §4.6), what `abi` leaves unassigned (§2), and the one lookup for speculation hardening (§4.5).
 - [x] ADR 0012 carries the annotation of §4.9.
-- [ ] `cargo xtask ci` passes.
+- [x] `cargo xtask ci` passes (exit 0 at d50eced).
 
 ## 10. Open questions
 
