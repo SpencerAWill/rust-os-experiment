@@ -27,7 +27,7 @@ Choices the spec leaves to the builder:
 
 ### Step 2: the reference and the error words in `abi` (R1, R12, R14)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/abi/src/lib.rs`, `crates/abi/src/cap.rs`, `crates/abi/src/error.rs` (new)
 - **Test first:** host tests in `crates/abi`: `CapRef::new(0, 0)` is `None`; `new(i, g)` round-trips `index()`, `generation()`, `raw()`/`from_raw()` for edge values (0, 1, `u32::MAX`); `CapRef::from_raw(u64::MAX)` has index and generation `u32::MAX` and `CapRef::SELF` equals it; `Error::try_from(0)` and `try_from(3)` and an unassigned number fail; every assigned `Error` round-trips through `u64`. They fail first because the items do not exist (compile failure is the expected red).
 - **Change:** `CapRef(u64)`, `Error` as `#[repr(u64)]` numbered as spec §4.3 (1, 2, then 4 to 11, `Retry` last; 3 left free), `pub const OK: u64 = 0`, `TryFrom<u64> for Error`, `Display` and `core::error::Error`. No interface version, probe or operation number.
