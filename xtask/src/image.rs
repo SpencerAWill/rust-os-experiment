@@ -327,7 +327,7 @@ fn log_path(root: &Path, arch: Arch) -> PathBuf {
         .join(format!("{}.log", arch.name()))
 }
 
-/// What `run` waits for. `Normal`: `cap: all checks passed` (index 0), `cap: FAIL` (1) and a line
+/// What `run` waits for. `Normal`: `cap: all checks passed` (index 0), `cap: FAIL` (1) and
 /// the whole lines `trap: stopped` (2) and `trap: nested` (3): an unexpected exception, waited for
 /// to its last line so the log holds the whole report. `Panic`: the panic marker and the same two
 /// trap lines (1, 2). `Fault`: `trap: stopped` (0), `cap: FAIL` (1) and `trap: nested` (2); the pass line

@@ -227,8 +227,9 @@ pub(crate) fn install_traps() {
     // SAFETY: called once, from `kmain` as its first statement, on the boot core: `rust_entry`
     // is the only caller of `kmain`, no other core or hart is started by this image, and no
     // trap can have been taken before (the stubs are not installed until this returns). The
-    // image runs in the privilege level `install` requires (ring 0, EL1, S-mode) by its entry
-    // stubs above.
+    // image runs in the privilege level `install` requires (ring 0, EL1, S-mode): on aarch64 the
+    // entry stub's `CurrentEL` check, on riscv64 S-mode from OpenSBI's hand-off, on x86_64 ring 0
+    // from Limine's entry state.
     unsafe {
         #[cfg(target_arch = "riscv64")]
         hw::riscv64::install(crate::trap::handle);

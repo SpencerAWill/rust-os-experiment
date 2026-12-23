@@ -280,7 +280,10 @@ pub enum Entry {
 
 /// The nested-trap guard (spec 032 §4.5): three states, so that a console that faults on every
 /// write cannot loop. The first [`Guard::enter`] gives [`Entry::First`], the second
-/// [`Entry::Nested`], every later one [`Entry::Parked`]. One core, so `Relaxed`.
+/// [`Entry::Nested`], every later one [`Entry::Parked`]. One core with interrupts off, so
+/// `Relaxed`, and a plain load then store rather than a read-modify-write: on aarch64 with the
+/// MMU off a read-modify-write compiles to exclusive load/store instructions, which may fault on
+/// Device memory and bring back the unbounded trap loop this guard exists to stop.
 #[derive(Debug, Default)]
 pub struct Guard(AtomicU8);
 
@@ -292,13 +295,13 @@ impl Guard {
     }
 
     /// Counts one entry (saturating at 2) and says what it is.
+    ///
+    /// A load and a store, not an atomic read-modify-write: one core, so nothing races, and no
+    /// exclusives are emitted (see [`Guard`]).
     pub fn enter(&self) -> Entry {
-        let before = self
-            .0
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
-                Some(n.saturating_add(1).min(2))
-            })
-            .unwrap_or(2);
+        let before = self.0.load(Ordering::Relaxed);
+        self.0
+            .store(before.saturating_add(1).min(2), Ordering::Relaxed);
         match before {
             0 => Entry::First,
             1 => Entry::Nested,
