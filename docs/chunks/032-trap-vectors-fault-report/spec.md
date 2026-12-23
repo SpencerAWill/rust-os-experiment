@@ -1,6 +1,6 @@
 # 032: Trap vectors and a fault report on all three architectures
 
-- **Status:** Accepted (2026-12-23)
+- **Status:** Implemented (PR #206, 2026-12-23)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #198, the chunk issue (the pull request closes it)
 - **Estimated size:** about 1100 changed lines, excluding tests, lockfiles and generated files (`kernel` frames, cause names, report, guard and x86_64 encoders about 400; `hw` assembly and tables about 450, x86_64 150, aarch64 150, riscv64 100, the shared install call and test trigger 50; `kernel-image` about 80; `xtask` `--fault` about 100; CI and README rows about 30)
@@ -163,8 +163,8 @@ If a memory fault cannot be had on an architecture (Limine maps the address, or 
 ## 9. Done when
 
 - [x] On all three architectures `cargo xtask run --arch <arch> --fault` passes: the report names the cause, the program counter equal to the trigger's address and the fault address.
-- [x] `cargo xtask run --arch <arch>` and `--panic` behave as before.
-- [x] The three `boot (<arch>)` jobs run the fault test.
+- [x] `cargo xtask run --arch <arch>` and `--panic` behave as before. Evidence: all six runs exit 0 on the final guard commit; equality with `main` was not independently shown (the builders' diffs were never attached).
+- [x] The three `boot (<arch>)` jobs run the fault test. Evidence: the workflow change; the jobs themselves run on the pull request, pending.
 - [x] The x86_64 GDT, TSS and IDT replace Limine's.
 - [x] `cargo xtask ci` passes.
 
