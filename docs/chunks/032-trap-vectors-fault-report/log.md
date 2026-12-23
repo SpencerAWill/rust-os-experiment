@@ -34,6 +34,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T21:58Z done step8 test-first: run --arch aarch64 --fault failed: 'the marker did not appear within 20 s', log ends 'fault test: trigger at 0x402012d4' (placeholder parks) (see attachments/step8.txt)
 - 2026-12-23T21:58Z done step8 aarch64 vectors done (hw/aarch64.rs): run --fault passes: 'trap: aarch64 data abort current cause=0x96000010 pc=0x40202020 addr=0xc000000', pc equals trigger; plain log IDENTICAL to pre-change; --panic passes; nm normal image: hw_vectors 0x40201800 (2KiB aligned), hw_trap_common, no test_fault/trigger symbols; objdump -h .text 0x7f60 non-empty; ci --quick exit 0; check-unsafe 0 problems
 - 2026-12-23T21:58Z decision step8: entries 0-3 record SP_EL0 as interrupted sp (else sp+frame); entry saves x0,x1 then x0=index and branches to hw_trap_common
+- 2026-12-23T22:01Z done step9 test-first: run --arch x86_64 --fault failed 'marker did not appear within 20 s', log ends 'fault test: trigger at 0xffffffff802014b0' (placeholder parks)
+- 2026-12-23T22:01Z done step9 x86_64 GDT/TSS/IDT done (hw/x86_64.rs): run --fault passes: 'trap: x86_64 page fault cause=0xe pc=0xffffffff80201695 addr=0x10000000', pc equals trigger; plain log IDENTICAL to pre-change; --panic passes; normal image nm: no test_fault/trigger symbols, hw_trap_stubs/common present; GDT/TSS/IDT/stacks are .bss (writable, 0xffffffff8020b920..); .text 0x8e1f holds stubs; ci --quick exit 0; check-unsafe 0 problems (see attachments/step9.txt)
+- 2026-12-23T22:01Z decision step9: stubs 16 bytes each (hw_trap_stubs+16*v), error-code vectors 8,10-14,17,21,29,30; tables built at runtime in install (addresses not const); fs/gs loaded null; cs by retfq; common stub does cld + and rsp,-16; target x86_64-unknown-none has no red zone/SSE
 
 ## Metrics
 

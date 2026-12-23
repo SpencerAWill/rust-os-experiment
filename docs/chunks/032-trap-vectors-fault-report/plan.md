@@ -85,7 +85,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 9: x86_64 GDT, TSS and IDT (R1, R5, R6, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/x86_64.rs`
 - **Test first:** The live run fails first, as in step 7.
 - **Change:** Statics in `.data`/`.bss` (not `.rodata`: `ltr` sets the TSS busy bit) filled by the step 3 encoders, 32 IDT gates, `lgdt`, segment reload, `ltr`, `lidt`, `ist1` on vector 8; stubs saving the registers and `cr2` first (§4.2); no SSE and no red zone in the handler (check the target spec disables both); the trigger in assembly.

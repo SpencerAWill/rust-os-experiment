@@ -1,0 +1,17 @@
+ffffffff80201ae0 T _RINvNtCs8FbLJoo1lWM_6kernel4trap11idt_entriesNCNvNtCs25MRZH4KYFD_2hw6x86_647install0EBN_
+ffffffff80213990 b _RNvNtCs25MRZH4KYFD_2hw6x86_643GDT
+ffffffff802139b8 b _RNvNtCs25MRZH4KYFD_2hw6x86_643IDT
+ffffffff8020b921 b _RNvNtCs25MRZH4KYFD_2hw6x86_643TSS
+ffffffff80203190 T _RNvNtCs8FbLJoo1lWM_6kernel4trap15gdt_kernel_code
+ffffffff802031a0 T _RNvNtCs8FbLJoo1lWM_6kernel4trap15gdt_kernel_data
+ffffffff802031b0 T _RNvNtCs8FbLJoo1lWM_6kernel4trap7gdt_tss
+ffffffff80203230 T _RNvNtCs8FbLJoo1lWM_6kernel4trap8idt_gate
+ffffffff80203550 T _RNvNtCs8FbLJoo1lWM_6kernel4trap9tss_bytes
+ffffffff802015c0 t hw_trap_common
+ffffffff802013c0 T hw_trap_stubs
+  1 .text            00008e1f ffffffff80200000 TEXT
+  2 .rodata          0000158d ffffffff80209000 DATA
+--
+  4 .data            00000900 ffffffff8020b018 DATA
+  5 .bss             000082a0 ffffffff8020b920 BSS
+  6 .stack           00004000 ffffffff80213bc0 BSS
