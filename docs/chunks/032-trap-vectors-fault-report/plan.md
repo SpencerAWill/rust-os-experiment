@@ -40,7 +40,7 @@ Shared safe code first (host-tested), then a measuring step so the expected caus
 
 ### Step 4: Measure the fault on each architecture (R6, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** none committed (throwaway edits, reverted); `log.md`
 - **Test first:** The evidence that settles each expected cause: boot a deliberate faulting load at a candidate unmapped address on each architecture with a temporary stvec/VBAR/IDT stub that prints the cause registers. riscv64: scause and stval under OpenSBI. aarch64: ESR class and FAR with the MMU off. x86_64: that Limine leaves the address unmapped, and that the IDT and GDT base addresses are mapped.
 - **Change:** Record each result with `cargo xtask log` (command and output via `--attach`): the cause value, its name, `addr` value or `none`, and the chosen address. If an architecture cannot give an addressed fault, record the instruction-trap fallback (§4.6) as a Deviation. Revert the throwaway code.
