@@ -121,4 +121,58 @@ ids = ["interfaces-4", "specs-1", "specs-4", "specs-6", "specs-10", "docs-9"]
 [simplify]
 files = 3
 lines = 25
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 288
+output = 116183
+cache_read = 7313012
+cache_create = 666928
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 484
+output = 128157
+cache_read = 23861499
+cache_create = 535899
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 110
+output = 32263
+cache_read = 4142243
+cache_create = 212568
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 64
+output = 18641
+cache_read = 1522453
+cache_create = 145931
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 42
+output = 8760
+cache_read = 614235
+cache_create = 105600
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 68
+output = 29180
+cache_read = 1314365
+cache_create = 211808
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 30
+output = 12027
+cache_read = 499158
+cache_create = 115685
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 12
+output = 6912
+cache_read = 151778
+cache_create = 45823
+
+[tokens."web-fetch"."claude-haiku-5-5"]
+input = 14
+output = 2882
+cache_read = 162610
+cache_create = 43091
 ```
