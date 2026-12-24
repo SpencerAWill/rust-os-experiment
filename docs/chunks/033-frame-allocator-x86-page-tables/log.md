@@ -45,6 +45,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T05:20Z decision Simplify pass: writeln! and FRAME_SIZE reuse in boot.rs/hw; --paging QEMU boot passes after it
 - 2026-12-24T05:26Z decision review triage: fixing phys range (PhysOutOfRange, maintainer chose), translate non-canonical, safe-fn soundness in entry.rs, ArenaTables contract, fail marker, stale docs; not fixing intermediate U bits (spec says permissive, amended), Mapper::new root alloc (spec API), ARENA_SIZE literal (clippy cast)
 - 2026-12-24T05:33Z decision review round 1 fixes: PhysOutOfRange (maintainer choice), translate non-canonical, entry fns check own args (255 allocator frames + 1 data frame), mm: stopped marker, docs; full ci, kani (3 harnesses) and x86_64 plain/panic/fault/paging runs pass at 3ae2b08
+- 2026-12-24T05:36Z done re-verified at 3ae2b08 (docs-only commits since): aarch64 and riscv64 plain/--panic/--fault boots exit 0; .arena is SHT_NOBITS 1048576 in the x86_64, aarch64 and riscv64imac ELFs; x86_64 segments R+X (0x5), R (0x4), RW (0x6), no W+X; --paging printed frames=255 and passed
+- 2026-12-24T05:40Z decision ActiveTables wrapper (entry.rs) owns the mapper after switch_tables(mapper by value); exposes root/map/translate/alloc_frame/read_test_page only. arena_tables() takes no argument, derives arena_phys from executable_address()+arena_start, returns (tables, phys). executable_address returns None once ACTIVE_ROOT != 0.
+- 2026-12-24T05:40Z lesson? A safe wrapper that hands out &mut to a live-table owner (memory()/allocator_mut()) defeats the unsafe contract of load_cr3: after the switch, move the owner into a narrow type instead of keeping &mut.
 
 ## Metrics
 

@@ -37,7 +37,7 @@ Non-goals:
 ```text
 mm: arena phys=0x0000000001a00000 frames=255
 mm: tables switched cr3=0x0000000001a00000
-mm: user page 0x0000000040000000 -> 0x0000000001a05000 read back 0xa5a5a5a5a5a5a5a5
+mm: user page 0x0000000040000000 -> 0x0000000001aff000 read back 0xa5a5a5a5a5a5a5a5
 mm: refused 0xffff800000000000 UpperHalf
 mm: all checks passed
 ```
