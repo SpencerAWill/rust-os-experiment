@@ -37,9 +37,11 @@ pulumi up
 
 ## Notes
 
-- **Required checks** are the job names in `.github/workflows/ci.yml` and the `commits` job (`cargo xtask check-commits`) of `.github/workflows/commits.yml`. When a job is added,
-  renamed or removed, update `requiredChecks` in `index.ts` in the same pull request. A required
-  check that never reports blocks every pull request.
+- **Required checks** are `ci-pass` and `commits`. `ci-pass` is the job of `.github/workflows/ci.yml` that needs every
+  other job of the file; `cargo xtask check-workflows` keeps its `needs` complete, so adding, renaming or removing a
+  `ci.yml` job needs no change here. `commits` is the job (`cargo xtask check-commits`) of
+  `.github/workflows/commits.yml`. Renaming `ci-pass` or `commits` means updating `requiredChecks` in `index.ts` in
+  the same pull request. A required check that never reports blocks every pull request.
 - **Admin bypass** is limited to pull requests (`bypassMode: "pull_request"`). Direct pushes to
   `main` are refused for everyone, the admin included; the admin can still merge a pull request
   without waiting for its checks.

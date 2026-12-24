@@ -73,12 +73,13 @@ Rules for QEMU commands. `cargo xtask spike run` enforces 1 to 6 through its all
 These are policy, not preferences. A pull request that breaks one will not be merged:
 
 - Formatting (`cargo fmt`), clippy with warnings denied, docs without warnings, tests, `cargo deny`, typos.
-- **Workflows** (`check-workflows`): actions pinned to commit hashes, a read-only token (a job-level `write` scope only if it is in `WRITE_ALLOWLIST` in `xtask/src/check_workflows.rs`, with a reason), no persisted checkout credentials, no `pull_request_target`.
+- **Workflows** (`check-workflows`): actions pinned to commit hashes, a read-only token (a job-level `write` scope only if it is in `WRITE_ALLOWLIST` in `xtask/src/check_workflows.rs`, with a reason), no persisted checkout credentials, no `pull_request_target`, and `ci.yml`'s `ci-pass` job with a job-level `if: always()` and a `needs` that lists every other job of the file (rule cases in `aggregate_findings` in [check_workflows.rs](xtask/src/check_workflows.rs)).
 - **Agent settings** (`check-settings`): `.claude/settings.json` keeps the required deny rules, the sandbox switches, read denies and credential denies, and relaxes the sandbox (exclusions, write paths, domains, Mach services) only by entries in the allowlists of `xtask/src/check_settings.rs`, each with a reason; the push-guard hook stays as committed, and a settings key the file does not already use needs an entry there too.
 - **Documentation layout** (`check-docs`): the conventions in [docs/README.md](docs/README.md#conventions).
 - **Commits** (`check-commits`, the `commits` required check): every commit subject in the pull request's range and its title are `<type>[(<scope>)][!]: <description> (#<n>)` with a type from the list in "Commits and pull requests"; a title may also be the `Revert "..."` that GitHub's revert button writes. Dependabot's titles may lack the number until the squash merge adds it (the `--number-optional` flag in [commits.yml](.github/workflows/commits.yml)).
 - **Core crates** (`check-unsafe`, clippy per triple, `cargo deny`): the lint shape of `abi`, `kernel`, `hw` and `kernel-image`, `unsafe_code` only in the approved modules, the crates clippy-clean on each bare-metal triple, and the dependency edges and allowlist in `deny.toml` and `deny-core.toml` ([crates/README.md](crates/README.md)).
-- **Boot** (`boot (riscv64)`, `boot (aarch64)`, `boot (x86_64)`): `cargo xtask run --arch <a>` and `--panic` under QEMU on a hosted Linux runner, each architecture one required check ([infra/github/README.md](infra/github/README.md)).
+- **Boot** (the `boot` matrix: riscv64, aarch64, x86_64): `cargo xtask run --arch <a>` and `--panic` under QEMU on a hosted Linux runner, one matrix leg per architecture.
+- **Required checks**: `ci-pass` (it needs all the other jobs of `ci.yml`) and `commits`; nothing else is in the ruleset ([infra/github/README.md](infra/github/README.md)).
 - **`unsafe`:** the rules are in [ADR 0006](docs/adr/0006-test-strategy-and-unsafe-policy.md) (confined to named modules, `SAFETY` comments, the lint shape, review by `review-security`); spikes are exempt.
 
 ## Tests

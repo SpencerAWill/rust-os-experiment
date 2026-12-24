@@ -31,7 +31,7 @@ The rule lives in a new function `aggregate_findings(file: &str, text: &str) -> 
 
 ### Step 3: required checks and docs (R4, R5)
 
-- [ ] **Who:** main session (configuration and documentation).
+- [x] **Who:** main session (configuration and documentation).
 - **Files:** `infra/github/index.ts`, `infra/github/README.md`, `docs/maintainers.md`, `CONTRIBUTING.md`.
 - **Test first:** the §8 grep for R5 prints the stale lines now: `grep -rnE 'boot \(riscv64\)|each architecture one required check|every `ci.yml` job|the job names in' CONTRIBUTING.md docs/maintainers.md infra/github/README.md xtask/README.md`.
 - **Change:** `requiredChecks = ["ci-pass", "commits"]` with its comment rewritten (§4.3); the four edits of §4.4 (the "Required checks" note; the ruleset sentence; the **Workflows** and **Boot** bullets of "What CI enforces" and one bullet for the two required checks, with the rule-case list kept to one line and a link to `check_workflows.rs`). No `pulumi up`.

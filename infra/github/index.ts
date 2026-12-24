@@ -90,22 +90,13 @@ new PrivateVulnerabilityReporting("private-vulnerability-reporting", {
 // Ruleset on the default branch
 // ---------------------------------------------------------------------------------------------
 
-// Job names in .github/workflows/ci.yml and commits.yml. Keep in sync when jobs are added,
-// renamed or removed: a required check that never reports blocks every pull request.
+// "ci-pass" aggregates every other job of ci.yml through its `needs`, which `cargo xtask
+// check-workflows` keeps complete, so ci.yml jobs can change without touching this list.
+// "commits" is the job of commits.yml (a job cannot `needs` across workflows). Rename either
+// only together with this list: a required check that never reports blocks every pull request.
 const requiredChecks = [
-    "fmt",
-    "clippy",
-    "test",
-    "doc",
-    "check-workflows",
-    "check-docs",
-    "typos",
-    "deny",
+    "ci-pass",
     "commits",
-    "macos",
-    "boot (riscv64)",
-    "boot (aarch64)",
-    "boot (x86_64)",
 ];
 
 // GitHub Actions' app id: only results posted by Actions satisfy the checks.
