@@ -19,7 +19,7 @@ flowchart LR
   U -- load from kernel page --> F[Page fault report]
 ```
 
-## What a reader of the code meets
+## What changes for a reader of the code
 
 - `hw::x86_64`: user segments in the GDT, the `SYSCALL` setup, the entry stub, `enter_user`, the test program.
 - `kernel::trap` and `kernel::call`: `X86Frame` as a call frame, the flags rule, the canonical check and a third `Resume` value.
