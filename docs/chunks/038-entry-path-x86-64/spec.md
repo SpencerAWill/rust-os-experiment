@@ -3,7 +3,7 @@
 - **Status:** Accepted (2026-12-24). Amended (2026-12-24): §4.1, §4.2, §4.3, §4.6, §5 (R4, R12, R13), §6, §8 (approved by the maintainer in review round 1)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none (#198 trap vectors, #199 page tables, #211 and #227 image-frame refusals are merged) · **Decides:** no ADR
 - **Issue:** #197, the chunk issue (the pull request closes it)
-- **Estimated size:** about 850 changed lines, excluding tests, lockfiles and generated files (`hw` x86_64 GDT, `SYSCALL` entry stub, `enter_user`, test program 380; `kernel` frame impl, return-flags rule, `Resume` third value 120; `kernel-image` user pages, handler wiring 220; `xtask` 100; docs 30)
+- **Estimated size:** about 850 changed lines at the grill (about 2,800 inserted by the end, with the review amendments), excluding tests, lockfiles and generated files (`hw` x86_64 GDT, `SYSCALL` entry stub, `enter_user`, test program 380; `kernel` frame impl, return-flags rule, `Resume` third value 120; `kernel-image` user pages, handler wiring 220; `xtask` 100; docs 30)
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
@@ -57,7 +57,7 @@ The GDT gains the user descriptors between the kernel data segment and the TSS (
 
 ### 4.2 The `SYSCALL` entry stub
 
-`hw_syscall_entry`: `swapgs`; save the user `rsp` in the record, load `kernel_rsp`; push a frame in `X86Frame`'s layout: `ss` 0x1b, user `rsp`, `rflags` = `R11`, `cs` 0x23, `rip` = `RCX`, `error_code` = how the previous call returned (0 before the first, 1 `SYSRETQ`, 2 `IRETQ`; the stub stores it in the core record, the next entry copies it, and the core checks it for the two check calls; added in review round 1 so the live run can tell the two tails apart), `vector` = `VECTOR_SYSCALL` (256, outside the 0 to 255 of real vectors), the 15 general registers as they are (the guest's `RCX` and `R11` are in the frame as the hardware left them, which are the return address and the flags), `cr2` slot 0; then the common tail of #198 (`cld`, align, call the handler through `HANDLER`). The `swapgs` is the stub's first instruction; no memory access happens before the stack switch, and no exception can occur between (the record is in the image's `.bss`, mapped).
+`hw_syscall_entry`: `swapgs`; save the user `rsp` in the record, load `kernel_rsp`; push a frame in `X86Frame`'s layout: `ss` 0x1b, user `rsp`, `rflags` = `R11`, `cs` 0x23, `rip` = `RCX`, `error_code` = how the previous call returned (0 before the first, 1 `SYSRETQ`, 2 `IRETQ`; the stub stores it in the core record, the next entry copies it, and the core checks it for the two check calls; added in review round 1 so the live run can tell the two tails apart), `vector` = `VECTOR_SYSCALL` (256, outside the 0 to 255 of real vectors), the 15 general registers as they are (the guest's `RCX` and `R11` are in the frame as the hardware left them, which are the return address and the flags), `cr2` slot 0; then the common tail of #198 (`cld`, align, call the handler through `HANDLER`). The `swapgs` is the stub's first instruction; no stack access happens before the stack switch, and the only vectors that can arrive between are #DB, NMI and #MC, which run on their own `ist` stacks (R12; the record is in the image's `.bss`, mapped, so the `gs`-relative accesses do not fault).
 
 ### 4.3 Return path
 
@@ -105,7 +105,7 @@ The test program is in `.user_text`, a section of `x86_64.ld` that is page-align
 - **038-R9** `xtask run --arch x86_64 --entry` MUST pass only on the output of §4.6, and `--fault`, `--panic`, `--paging`, the default boot and the other two architectures' `--entry` MUST still pass.
 - **038-R10** The change MUST NOT add an atomic read-modify-write to code that runs with the aarch64 MMU off (kernel-1; x86_64 code here is not that code, so the check is that aarch64 objdump stays at 0).
 - **038-R11** A resumed call MUST NOT use up the trap guard (036-R10 holds on x86_64: the ring-3 fault after the calls still reports in full).
-- **038-R12** Vectors 1, 2 and 18 MUST each run on an `ist` stack of their own, so none can push on a guest-chosen `rsp` (§6).
+- **038-R12** Vectors 1, 2 and 18 MUST each run on an `ist` stack of their own, so none of them can push on a guest-chosen `rsp` (§6). A faulting `iretq` or `sysretq` in the stubs' windows is not covered by this (the canonical check removes `sysretq`'s cause; the swapped-`gs` window is M3's).
 - **038-R13** `enter_user` MUST zero the 15 general registers before `IRETQ`, so the guest starts with no kernel value in a register (the guest is untrusted; §6).
 
 ## 6. Cross-cutting concerns
@@ -141,7 +141,7 @@ The test program is in `.user_text`, a section of `x86_64.ld` that is page-align
 | R8 | host test with the recording hooks on `X86Frame` |
 | R9 | xtask unit tests (good and mutated logs); `cargo xtask run --arch <arch>` for every mode and architecture; `cargo xtask ci` |
 | R12 | host tests: `tss_bytes` holds the four stack tops; `idt_entries` gives vectors 1, 2, 18 and 8 distinct nonzero `ist` and no other vector one |
-| R13 | the stub read in review; the live run (the guest's first register values are its own loads, and a boot check or host test of the zeroing list) |
+| R13 | the stub read in review; the live run: the test program ORs the registers other than rax and rsp at entry and sets mask bit 16 if any is nonzero, so a leftover value fails `--entry` (hand mutation: removing the `xor` of esi, edi or r8d to r11d fails the run; kmain already leaves rax, rbx, rcx, rdx, rbp and r12 to r15 at zero, so removing their `xor`s is not observable and is covered by the code read only) |
 | R10 | `llvm-objdump -d` on the aarch64 `--entry` image, `grep -cE 'ldxr|stxr|ldaxr|stlxr|ldadd|cas|swp'` is 0, noted in `log.md` with the commit |
 
 ## 9. Done when

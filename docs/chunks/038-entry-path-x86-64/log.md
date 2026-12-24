@@ -43,6 +43,15 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T22:47Z lesson? TCG does not model Intel's ring-0 #GP for SYSRETQ with a non-canonical rcx, so a stub path chosen for it cannot be told apart by the fault report; trace which tail ran in a CoreRecord word (the frame's error_code) and check that in the core.
 - 2026-12-24T22:47Z decision R12/R13/kernel-5 done: IST2-4 stacks (#DB, NMI, #MC), enter_user zeroes 15 GPRs, SYSCALL stub stores last_path (1 SYSRETQ, 2 IRETQ) and the next entry's frame error_code carries it; core checks it at CALL_CHECK_SLOW (want 1) and CALL_DONE (want 2) and prints 'entry: FAIL path'.
 - 2026-12-24T22:49Z decision 038 round 1 fixes committed: stub checks rip canonical itself, last_path trace in CoreRecord (error_code of the next entry; spec §4.2 said 0, a deviation), ist2-4 for #DB/NMI/#MC, GPR zeroing; docs staleness fixed in 2a6b5f6. Round 2: fresh review-code, -security, -conditional (ABI of error_code, IST), -spec, -docs on the fixes
+- 2026-12-24T22:50Z done review review-docs 0/1/2: round 2: fixes verified; should-fix: privilege.md:35 says only the double-fault gate has its own stack; nits: plan line count, R13 evidence row
+- 2026-12-24T22:52Z done review review-security 0/1/2: round 2: R12/R4/R13 fixes verified; should-fix: nothing tests the GPR zeroing (guest overwrites registers first; R13 row promises a check); nits: spec §4.2 'no exception can occur' false, stale sysretq #GP comment
+- 2026-12-24T22:52Z done review review-spec 0/2/3: round 2: R1-R12 met; should-fix: R13 zeroing has no observable check (§8 names evidence not produced, same as security); specs-11 evidence on final commit still to be logged, R4 non-canonical branch only a one-off TCG harness; nits: size estimate, log wording, R12 wording scope
+- 2026-12-24T22:53Z done review review-conditional 0/0/3: round 2 (interfaces/ABI, portability, concurrency; performance n/a): canonical-rip fix verified; nits: R13 evidence row, wrong-trace vs mask result values at done, STOP_AFTER_DONE/prior_return coupling note
+- 2026-12-24T22:53Z done review review-code 0/1/1: round 2: round-1 fixes verified by objdump and mutations traced; should-fix: nothing verifies the GPR zeroing (guest loads all registers first); nit: stub's canonical test is an untested asm copy of canonical48 (sar 47->48 mutation survives)
+- 2026-12-24T22:53Z decision 038 round 2 triage: no blockers. Fix: R13 gets an observable check (guest ORs registers at entry, mask bit), stub canonical test moved to a macro with a boot check against kernel canonical48 on edge values, stale sysretq comment, prior_return coupling note; docs: privilege.md IST sentence, spec §4.2 sentence, R13 row, plan size. Then final ci and live runs on the final code commit with its hash (specs-11)
+- 2026-12-24T22:55Z done R13: hw_test_user ORs 14 regs into rax first, sets mask bit 16 (GUEST_MASK_ENTRY_REGS); failure text names it. Mutation: deleting one xor in enter_user fails the live --entry run (guest mask=0x10000) for esi, edi, r8d, r9d, r10d, r11d; for eax ebx ecx edx ebp r12d-r15d the run still passes because kmain leaves them 0 there. Unmutated run exit 0.
+- 2026-12-24T22:56Z done R4 evidence: hw_canon48 macro shared by the SYSCALL stub and hw_is_canonical48; hw::x86_64::canonical48_selftest compares 6 probes with kernel::trap::canonical48, run in enter_user_x86 before entering ring 3. Mutation sar rax,47 -> sar 48: live --entry exits 1 with 'entry: FAIL canonical48 differs between the stub and the core at 0x800000000000'; reverted, unmutated exit 0. Also stale sysretq comment fixed, STOP_AFTER_DONE/prior_return docs extended.
+- 2026-12-24T22:57Z done Round 2 verification: ci --quick exit 0; live runs exit 0 for x86_64 --entry/--fault/--panic/--paging/default, aarch64 --entry, riscv64 --entry; aarch64 debug kernel-image llvm-objdump grep count 0.
 
 ## Metrics
 
@@ -50,38 +59,38 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 1
-security = 1
-docs = 1
-spec = 1
-conditional = 1
+code = 2
+security = 2
+docs = 2
+spec = 2
+conditional = 2
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 2
-nit = 2
+should_fix = 3
+nit = 3
 
 [findings.security]
 blocker = 0
-should_fix = 2
-nit = 1
+should_fix = 3
+nit = 3
 
 [findings.docs]
 blocker = 0
-should_fix = 5
-nit = 4
+should_fix = 6
+nit = 6
 
 [findings.spec]
 blocker = 0
-should_fix = 2
-nit = 2
+should_fix = 4
+nit = 5
 
 [findings.conditional]
 blocker = 0
 should_fix = 1
-nit = 4
+nit = 7
 
 [findings.sources]
 blocker = 0
