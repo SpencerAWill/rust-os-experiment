@@ -1,6 +1,6 @@
 # 038 log: Entry path on x86_64: a SYSCALL call into the core
 
-- **Status:** Living (2026-12-24)
+- **Status:** Historical: PR #231 (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -119,4 +119,52 @@ ids = ["specs-11", "specs-3", "kernel-4", "kernel-5", "xtask-6", "xtask-15", "sp
 [simplify]
 files = 4
 lines = 25
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 446
+output = 160400
+cache_read = 15574043
+cache_create = 905681
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 380
+output = 104862
+cache_read = 19004234
+cache_create = 458346
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 158
+output = 56973
+cache_read = 4757941
+cache_create = 282399
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 94
+output = 32248
+cache_read = 2860349
+cache_create = 177637
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 40
+output = 10365
+cache_read = 553523
+cache_create = 90172
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 64
+output = 25747
+cache_read = 1514725
+cache_create = 161514
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 36
+output = 13703
+cache_read = 603046
+cache_create = 101319
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 26
+output = 9909
+cache_read = 483047
+cache_create = 61591
 ```

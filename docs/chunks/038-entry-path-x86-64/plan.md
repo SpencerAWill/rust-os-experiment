@@ -1,6 +1,6 @@
 # 038 plan: Entry path on x86_64: a SYSCALL call into the core
 
-- **Status:** Accepted (2026-12-24)
+- **Status:** Historical: executed in PR #231 (2026-12-24); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach

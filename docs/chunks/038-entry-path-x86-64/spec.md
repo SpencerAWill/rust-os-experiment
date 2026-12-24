@@ -1,6 +1,6 @@
 # 038: Entry path on x86_64: a SYSCALL call into the core
 
-- **Status:** Accepted (2026-12-24). Amended (2026-12-24): §4.1, §4.2, §4.3, §4.6, §5 (R4, R12, R13), §6, §8 (approved by the maintainer in review round 1)
+- **Status:** Implemented (PR #231, 2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none (#198 trap vectors, #199 page tables, #211 and #227 image-frame refusals are merged) · **Decides:** no ADR
 - **Issue:** #197, the chunk issue (the pull request closes it)
 - **Estimated size:** about 850 changed lines at the grill (about 2,800 inserted by the end, with the review amendments), excluding tests, lockfiles and generated files (`hw` x86_64 GDT, `SYSCALL` entry stub, `enter_user`, test program 380; `kernel` frame impl, return-flags rule, `Resume` third value 120; `kernel-image` user pages, handler wiring 220; `xtask` 100; docs 30)
@@ -146,10 +146,10 @@ The test program is in `.user_text`, a section of `x86_64.ld` that is page-align
 
 ## 9. Done when
 
-- [ ] On x86_64, `cargo xtask run --arch x86_64 --entry` passes: a user-mode call reaches the core and returns on both return paths, and F.1's register checks pass, `RCX` and `R11` included.
-- [ ] A ring-3 load from a kernel page reaches #198's report as a page fault with a ring-3 `cs`.
-- [ ] The hook sites are reached through the shared `handle` on x86_64.
-- [ ] `--fault`, `--panic`, `--paging`, the default boot on all three architectures, and `cargo xtask ci`.
+- [x] On x86_64, `cargo xtask run --arch x86_64 --entry` passes: a user-mode call reaches the core and returns on both return paths, and F.1's register checks pass, `RCX` and `R11` included. (Run at 27ec331, exit 0; both return paths checked by the path trace.)
+- [x] A ring-3 load from a kernel page reaches #198's report as a page fault with a ring-3 `cs`. (Run at 27ec331: `cs=0x23` in the report.)
+- [x] The hook sites are reached through the shared `handle` on x86_64. (Host tests with recording hooks, and the live run.)
+- [ ] `--fault`, `--panic`, `--paging`, the default boot on all three architectures, and `cargo xtask ci`. (Run at 27ec331, all exit 0; `ci` exit 0 at 74263ca. Ticked once the pull request's CI is green: pending.)
 
 ## 10. Open questions
 

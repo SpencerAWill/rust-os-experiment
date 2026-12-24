@@ -2,11 +2,11 @@
 
 ## What we are building
 
-A small program running in ring 3 on x86_64 makes a `SYSCALL` into the core. The core reads the call number and arguments, sends back two results and resumes the program after the call. Both ways of returning to the program (`SYSRET` and `IRETQ`) are exercised, and the program then touches a kernel page and is stopped by the page-fault report.
+A small program running in ring 3 on x86_64 makes a `SYSCALL` into the core. The core reads the call number and arguments, sends back two results and resumes the program after the call. Both returns (`SYSRET`, `IRETQ`) are exercised; the program then touches a kernel page and is stopped by the page-fault report.
 
 ## Why
 
-Chunk 036 ran the first user-mode call on aarch64 and riscv64. x86_64 has not run [ADR 0007](../../adr/0007-exokernel-interface.md)'s register convention (F.1) at all, and it is the architecture with the extra rules (`RCX` and `R11` are overwritten by the instruction).
+Chunk 036 ran the first user-mode call on aarch64 and riscv64. x86_64 has not yet run [ADR 0007](../../adr/0007-exokernel-interface.md)'s register convention (F.1), and `SYSCALL` overwrites `RCX` and `R11`.
 
 ## Diagram
 
@@ -25,7 +25,8 @@ flowchart LR
 - `kernel::trap` and `kernel::call`: `X86Frame` as a call frame, the flags rule, the canonical check and a third `Resume` value.
 - `kernel-image` and `xtask`: the user pages and `run --arch x86_64 --entry`.
 - Review round 1 added: the stub checks `rip` itself before `SYSRET`, `enter_user` zeroes the general registers, and vectors 1, 2 and 18 get their own `ist` stacks.
+- Later rounds added a guest check of zeroed registers and a boot self-test of the stub's canonical test.
 
 ## What the maintainer needs to decide or understand
 
-Decided: `SYSRET` with an `IRETQ` fallback; the user fault ends in the ordinary report; the program sits in its own page-aligned `.user_text` section, mapped user read-execute by one narrow exemption in `ActiveTables::map`. My calls to check: `swapgs` against a static scratch word, the TSS moving to slots 5 and 6, the third `Resume` value, and the extra test call that forces the `IRETQ` path. The one thing to be able to explain: why a non-canonical return address must not go through `SYSRET`.
+Decided: `SYSRET` with an `IRETQ` fallback; the user fault ends in the ordinary report; the program sits in its own `.user_text` section, mapped user read-execute by one narrow exemption. My calls to check: the `swapgs` per-core record, the TSS in slots 5 and 6, the third `Resume` value, and the extra call that forces the `IRETQ` path. The one thing to be able to explain: why a non-canonical return address must not go through `SYSRET`.
