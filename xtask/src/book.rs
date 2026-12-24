@@ -1,0 +1,278 @@
+//! `cargo xtask book` (chunk 035): builds the mdBook under `book/` and checks the built pages.
+//!
+//! The `mdbook-mermaid-mmdr` preprocessor does not fail on a broken diagram, so
+//! [`check_built_page`] reads the built HTML (spec §4.3).
+
+use std::path::Path;
+use std::process::Command;
+
+use crate::cmd::{require_tool, run as run_cmd};
+use crate::metrics;
+
+/// The pinned `mdbook` version.
+pub(crate) const MDBOOK_PIN: &str = "0.5.4";
+/// The pinned `mdbook-mermaid-mmdr` version.
+pub(crate) const MMDR_PIN: &str = "0.1.3";
+
+/// The smallest width and height, in pixels, of a drawn diagram; the blank SVG is 8 by 8.
+const MIN_SIDE: f64 = 20.0;
+
+/// The marker the preprocessor puts on each rendered diagram's `div`.
+const BLOCK: &str = "class=\"mermaid-mmdr-svg\"";
+
+/// The version of `crate_name` in the text of `cargo install --list` (lines `name vX.Y.Z:`).
+pub(crate) fn installed_version(list: &str, crate_name: &str) -> Option<String> {
+    list.lines().find_map(|line| {
+        let rest = line.strip_prefix(crate_name)?.strip_prefix(" v")?;
+        let version = rest.split([':', ' ']).next()?;
+        (!version.is_empty()).then(|| version.to_string())
+    })
+}
+
+/// Whether `crate_name` is installed at exactly version `pin`.
+pub(crate) fn version_matches(list: &str, crate_name: &str, pin: &str) -> bool {
+    installed_version(list, crate_name).is_some_and(|v| v == pin)
+}
+
+/// Every problem with one built page `html` of the Markdown page `source` (spec §4.3).
+pub(crate) fn check_built_page(source: &str, html: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    if html.contains("class=\"mermaid-error\"") {
+        problems.push("a diagram was rendered as a mermaid-error".to_string());
+    }
+    let fences = source
+        .lines()
+        .filter(|l| l.trim_start().starts_with("```mermaid"))
+        .count();
+    let blocks: Vec<&str> = html.split(BLOCK).skip(1).collect();
+    if blocks.len() != fences {
+        problems.push(format!(
+            "the source has {fences} mermaid fences but the built page has {} rendered blocks",
+            blocks.len()
+        ));
+    }
+    for (i, block) in blocks.iter().enumerate() {
+        let n = i + 1;
+        let Some(start) = block.find("<svg") else {
+            problems.push(format!("block {n} has no <svg"));
+            continue;
+        };
+        let tag = &block[start..];
+        let tag = &tag[..tag.find('>').unwrap_or(tag.len())];
+        match (attr(tag, "width"), attr(tag, "height")) {
+            (Some(w), Some(h)) if w >= MIN_SIDE && h >= MIN_SIDE => {}
+            (w, h) => problems.push(format!(
+                "block {n} is {w:?} by {h:?} pixels (a drawn diagram is at least {MIN_SIDE} each way)"
+            )),
+        }
+        if !block[start..].contains("<text") {
+            problems.push(format!("block {n} has no <text"));
+        }
+    }
+    problems
+}
+
+/// The numeric value of attribute `name` in the tag text `tag`.
+fn attr(tag: &str, name: &str) -> Option<f64> {
+    let rest = &tag[tag.find(&format!(" {name}=\""))? + name.len() + 3..];
+    rest[..rest.find('"')?].parse().ok()
+}
+
+/// Builds the book and checks every built page; prints the path of the index.
+pub(crate) fn run() -> Result<(), String> {
+    let root = metrics::repository_root()?;
+    require_tool("mdbook", &install_line())?;
+    let list = installed_list()?;
+    for (name, pin) in [("mdbook", MDBOOK_PIN), ("mdbook-mermaid-mmdr", MMDR_PIN)] {
+        if !version_matches(&list, name, pin) {
+            return Err(format!(
+                "{name} is not installed at {pin}: run '{}'",
+                install_line()
+            ));
+        }
+    }
+    let book = root.join("book");
+    let book = book.to_str().ok_or("the book path is not UTF-8")?;
+    run_cmd("mdbook", &["build", book], &[])?;
+    let problems = check_pages(&root)?;
+    if problems.is_empty() {
+        println!("{}", root.join("target/book/index.html").display());
+        Ok(())
+    } else {
+        for p in &problems {
+            println!("{p}");
+        }
+        Err(format!("{} problem(s) in the built book", problems.len()))
+    }
+}
+
+fn install_line() -> String {
+    format!(
+        "cargo install --locked --version {MDBOOK_PIN} mdbook && cargo install --locked --version {MMDR_PIN} mdbook-mermaid-mmdr"
+    )
+}
+
+fn installed_list() -> Result<String, String> {
+    let out = Command::new("cargo")
+        .args(["install", "--list"])
+        .output()
+        .map_err(|e| format!("cannot run cargo install --list: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("cargo install --list failed ({})", out.status));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// The problems of every `book/src/*.md` page except `SUMMARY.md`, read with its built HTML.
+fn check_pages(root: &Path) -> Result<Vec<String>, String> {
+    let src = root.join("book/src");
+    let mut names = Vec::new();
+    for entry in
+        std::fs::read_dir(&src).map_err(|e| format!("cannot read {}: {e}", src.display()))?
+    {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        if path.extension().is_some_and(|e| e == "md")
+            && path.file_name() != Some("SUMMARY.md".as_ref())
+        {
+            names.push(path);
+        }
+    }
+    names.sort();
+    let mut problems = Vec::new();
+    for path in names {
+        let stem = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
+        let built = root.join("target/book").join(format!("{stem}.html"));
+        let source = std::fs::read_to_string(&path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        let html = std::fs::read_to_string(&built)
+            .map_err(|e| format!("cannot read {}: {e}", built.display()))?;
+        for p in check_built_page(&source, &html) {
+            problems.push(format!("{stem}.md: {p}"));
+        }
+    }
+    Ok(problems)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DRAWN: &str = include_str!("book/fixtures/drawn.html");
+    const BLANK: &str = include_str!("book/fixtures/blank.html");
+    const UNKNOWN: &str = include_str!("book/fixtures/unknown.html");
+    const ERROR: &str = include_str!("book/fixtures/error.html");
+    const ONE_FENCE: &str = "# A\n\n```mermaid\nflowchart TD\n  A --> B\n```\n";
+
+    #[test]
+    fn version_matches_the_exact_version() {
+        let list =
+            "mdbook v0.5.1:\n    mdbook\nmdbook-mermaid-mmdr v0.1.3:\n    mdbook-mermaid-mmdr\n";
+        assert!(version_matches(list, "mdbook", "0.5.1"));
+        assert!(version_matches(list, "mdbook-mermaid-mmdr", "0.1.3"));
+        assert_eq!(installed_version(list, "mdbook").as_deref(), Some("0.5.1"));
+    }
+
+    #[test]
+    fn a_version_with_the_pin_as_prefix_does_not_match() {
+        assert!(!version_matches(
+            "mdbook v0.5.10:\n    mdbook\n",
+            "mdbook",
+            "0.5.1"
+        ));
+        assert!(!version_matches(
+            "mdbook v0.5.1:\n    mdbook\n",
+            "mdbook",
+            "0.5.10"
+        ));
+    }
+
+    #[test]
+    fn another_crate_with_the_name_as_prefix_is_not_read() {
+        let list = "mdbook-mermaid-mmdr v0.1.3:\n    mdbook-mermaid-mmdr\n";
+        assert_eq!(installed_version(list, "mdbook"), None);
+        assert!(!version_matches(list, "mdbook", "0.1.3"));
+    }
+
+    #[test]
+    fn empty_output_does_not_match() {
+        assert!(!version_matches("", "mdbook", MDBOOK_PIN));
+    }
+
+    #[test]
+    fn a_path_suffix_after_the_version_is_ignored() {
+        let list = "mdbook v0.5.4 (/some/path):\n    mdbook\n";
+        assert_eq!(installed_version(list, "mdbook").as_deref(), Some("0.5.4"));
+    }
+
+    #[test]
+    fn the_drawn_fixture_passes() {
+        assert_eq!(check_built_page(ONE_FENCE, DRAWN), Vec::<String>::new());
+    }
+
+    #[test]
+    fn an_unknown_keyword_is_drawn_so_it_passes_here() {
+        // check-docs rejects the keyword; this check cannot tell (spec §4.3, §4.4).
+        assert_eq!(check_built_page(ONE_FENCE, UNKNOWN), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_mermaid_error_block_is_a_problem() {
+        let problems = check_built_page(ONE_FENCE, ERROR);
+        assert!(
+            problems.iter().any(|p| p.contains("mermaid-error")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn fewer_blocks_than_fences_is_a_problem() {
+        let source = format!("{ONE_FENCE}\n```mermaid\nflowchart TD\n  C --> D\n```\n");
+        let problems = check_built_page(&source, DRAWN);
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("2 ") && p.contains("1 ")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn an_eight_by_eight_svg_is_a_problem() {
+        let problems = check_built_page(ONE_FENCE, BLANK);
+        assert!(problems.iter().any(|p| p.contains('8')), "{problems:?}");
+    }
+
+    #[test]
+    fn an_svg_without_text_is_a_problem() {
+        let no_text = DRAWN.replace("<text", "<tspan");
+        let problems = check_built_page(ONE_FENCE, &no_text);
+        assert!(problems.iter().any(|p| p.contains("<text")), "{problems:?}");
+    }
+
+    #[test]
+    fn a_block_without_an_svg_is_a_problem() {
+        let html = "<div class=\"mermaid-mmdr-svg\">\n</div>\n";
+        let problems = check_built_page(ONE_FENCE, html);
+        assert!(
+            problems.iter().any(|p| p.contains("no <svg")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_page_without_fences_and_blocks_passes() {
+        assert_eq!(
+            check_built_page("# A\n\ntext\n", "<main></main>"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_crlf_source_counts_its_fences() {
+        let source = ONE_FENCE.replace('\n', "\r\n");
+        assert_eq!(check_built_page(&source, DRAWN), Vec::<String>::new());
+    }
+}

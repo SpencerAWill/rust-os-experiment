@@ -4,6 +4,7 @@
 
 //! `cargo xtask <command>`: the single entry point that CI and humans both run.
 
+mod book;
 mod check_commits;
 mod check_docs;
 mod check_settings;
@@ -44,6 +45,7 @@ enum Command {
         include_ignored: bool,
     },
     Doc,
+    Book,
     Deny,
     Typos,
     CheckWorkflows,
@@ -233,6 +235,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
             include_ignored: has("--include-ignored"),
         }),
         "doc" => only(&[]).map(|()| Command::Doc),
+        "book" => only(&[]).map(|()| Command::Book),
         "deny" => only(&[]).map(|()| Command::Deny),
         "typos" => only(&[]).map(|()| Command::Typos),
         "check-workflows" => only(&[]).map(|()| Command::CheckWorkflows),
@@ -418,6 +421,7 @@ fn ci_steps(quick: bool) -> Vec<Command> {
                 include_ignored: true,
             },
             Command::Doc,
+            Command::Book,
             Command::CheckWorkflows,
             Command::CheckSettings,
             Command::CheckDocs,
@@ -458,6 +462,7 @@ fn execute(command: &Command) -> Result<(), String> {
             &["doc", "--workspace", "--no-deps", "--all-features"],
             &[("RUSTDOCFLAGS", "-D warnings")],
         ),
+        Command::Book => book::run(),
         Command::Deny => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
             for args in deny_invocations(&metrics::repository_root()?) {
@@ -663,6 +668,8 @@ mod tests {
 
     #[test]
     fn doctor_takes_no_flags() {
+        assert_eq!(parse(&["book"]), Ok(Command::Book));
+        assert!(parse(&["book", "--open"]).is_err());
         assert_eq!(parse(&["doctor"]), Ok(Command::Doctor));
         assert!(parse(&["doctor", "--x"]).is_err());
     }
@@ -1024,6 +1031,7 @@ mod tests {
                 include_ignored: true,
             },
             Command::Doc,
+            Command::Book,
             Command::CheckWorkflows,
             Command::CheckSettings,
             Command::CheckDocs,
