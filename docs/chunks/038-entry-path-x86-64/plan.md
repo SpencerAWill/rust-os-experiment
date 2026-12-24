@@ -65,7 +65,7 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 
 ### Step 7: documentation (R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `crates/hw/README.md`, `crates/kernel/README.md`, `crates/kernel-image/README.md` if it lists features, the book page "Privilege" under `docs/` (find it with `grep -rl Privilege docs/book`), `docs/roadmap.md` only if it lists the chunk
 - **Test first:** `cargo xtask check-docs` fails for none; the check is that each new public item named in the spec appears in the README of its crate (`grep`).
 - **Change:** list the new items; add the x86_64 paragraph to the book page.
@@ -97,3 +97,4 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 - Step 4: the map policy is a pure function `kernel::mem::image::image_frame_allowed` (`crates/kernel/src/mem/image.rs`, host tests), as the plan allowed. `boot-paging` now enables `hw/test-entry` so `.user_text` is non-empty for the paging checks (the program is not run). `boot-entry` is unchanged.
 - Step 5: no real x86_64 log existed when the verdict tests were written (the live run fails, see step 6), so the good-log test is built from `kernel::call`'s `LINE_*` strings and `kernel::trap::report`'s format, with source-reading tests tying it to those files (specs-10, xtask-15). `entry_refusal` became `entry_ends_in_fault`.
 - Step 6: the first live x86_64 `--entry` run failed with `entry: FAIL order` (the image kept only a bool between calls, so the `CheckSlow` stage was lost); fixed in `fix(kernel-image): keep the whole check stage between calls` and the runs repeated. The fix is a defect in step 4's code, found by step 6's evidence.
+- Step 7: also removed the x86_64 `SYSCALL` row from `book/src/planned.md` (it exists now) and edited `book/src/privilege.md`; `docs/roadmap.md` does not list the chunk.
