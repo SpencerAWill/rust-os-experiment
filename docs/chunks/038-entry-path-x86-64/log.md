@@ -15,6 +15,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T21:27Z decision main session's calls from the cold read: enter_user() takes no args and IRET hard-codes selectors (kernel-4); Outcome::ResumeFull chosen before set_results; failures stop with entry: FAIL + stopped, pass path ends in the fault report; boot-entry compiles the paging machinery via cfg, user addresses 0x4010_0000/0x4010_4000; xtask matches cs in the report's own {:#018x} form
 - 2026-12-24T21:28Z decision spec approved by the maintainer ("yes"); comprehension questions not answered in the reply
 - 2026-12-24T21:28Z done plan written: 7 steps; lessons kernel-1..7 specs-2/3/4/10/11 xtask-6/15 in its Lessons section
+- 2026-12-24T21:35Z decision 038 step1: cargo xtask test takes no -p; ran cargo nextest run -p kernel for the kernel crate. canonical48 written as top 17 bits all equal (clippy denies the i64 cast form).
+- 2026-12-24T21:35Z surprise 038 step1: SEL_TSS is now 0x28 but crates/hw/src/x86_64.rs still has a 5-slot GDT with the TSS at slot 3 (step 3 rebuilds it); hw builds but would fault at ltr until step 3.
+- 2026-12-24T21:35Z done 038 step1: trap.rs user descriptors, SEL_USER_*, GDT_SLOTS, VECTOR_SYSCALL, STAR, FMASK, return_flags, canonical48 plus tests; FMASK RF->VM mutation failed fmask_bits, reverted; ci --quick passes.
 
 ## Metrics
 

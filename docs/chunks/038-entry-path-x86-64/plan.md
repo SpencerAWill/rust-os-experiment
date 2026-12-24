@@ -11,7 +11,7 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 
 ### Step 1: user descriptors, flags and canonical rules (R3, R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/trap.rs`
 - **Test first:** host tests that fail to compile or assert: `gdt_user_data()` and `gdt_user_code()` encodings (DPL 3, code `L` set, data writable; compare with `gdt_kernel_*` differing only in DPL), `SEL_USER_DATA` = 0x1b, `SEL_USER_CODE` = 0x23, `SEL_TSS` = 0x28, `STAR` value constant = `0x0010_0008_0000_0000` and `STAR[63:48] + 8 | 3` = `SEL_USER_DATA`, `+ 16 | 3` = `SEL_USER_CODE` (derive both from `STAR`, not from the constants, kernel-5); `FMASK` constant has exactly `IF DF TF NT AC RF`; `return_flags` on each cleared bit and on `DF|CF|ZF|SF|OF` kept, bit 1 set; `canonical48(rip)` true at 0, `0x7fff_ffff_ffff`, `0xffff_8000_0000_0000`, false at `0x8000_0000_0000` and `0x0001_0000_0000_0000`.
 - **Change:** the encoders and constants; `SEL_TSS` moves to 0x28; update the #198 layout test of the GDT (7 slots, TSS at 5 and 6); `return_flags`, `canonical48`, `VECTOR_SYSCALL = 256`, `STAR`/`FMASK` constants.
