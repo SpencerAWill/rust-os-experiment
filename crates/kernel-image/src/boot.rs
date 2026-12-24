@@ -79,11 +79,13 @@ fn test_fault() {
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 const TEST_VALUE: u64 = 0xa5a5_a5a5_a5a5_a5a5;
 
-/// Prints `mm: FAIL <what>` and parks.
+/// Prints `mm: FAIL <what>`, then the line `mm: stopped` (what `xtask run --paging` waits for, so
+/// the whole failure is in the log), and parks.
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> ! {
     // A failed write is ignored: there is nowhere else to report.
     let _ = writeln!(console, "mm: FAIL {what}");
+    let _ = writeln!(console, "mm: stopped");
     crate::entry::park()
 }
 
@@ -95,7 +97,8 @@ fn paging(console: &mut impl core::fmt::Write) {
         frame::{Allocator, FRAME_SIZE},
         paging::{MapError, Mapper, Perms},
     };
-    const FRAMES: usize = crate::entry::ARENA_SIZE / 4096;
+    // The arena's last frame is the data frame, not the allocator's.
+    const FRAMES: usize = crate::entry::DATA_FRAME_OFFSET / 4096;
     // Everything Limine provides is read before the switch.
     let Some((physical_base, virtual_base)) = crate::entry::executable_address() else {
         fail(console, format_args!("no executable address"))
@@ -138,13 +141,12 @@ fn paging(console: &mut impl core::fmt::Write) {
             v += FRAME_SIZE;
         }
     }
-    crate::entry::switch_tables(mapper.root());
+    if !crate::entry::switch_tables(&mut mapper) {
+        fail(console, format_args!("the tables do not map the image"));
+    }
     let _ = writeln!(console, "mm: tables switched cr3={:#018x}", mapper.root());
-    // The user test page: a fresh frame, mapped user read-write, no execute.
-    let frame = match mapper.allocator_mut().alloc() {
-        Ok(f) => f,
-        Err(e) => fail(console, format_args!("test frame: {e}")),
-    };
+    // The user test page: the arena's data frame, mapped user read-write, no execute.
+    let frame = arena_phys + crate::entry::DATA_FRAME_OFFSET as u64;
     let user_rw = Perms {
         read: true,
         write: true,
@@ -155,11 +157,10 @@ fn paging(console: &mut impl core::fmt::Write) {
         fail(console, format_args!("map test page: {e}"));
     }
     hw::x86_64::invlpg(crate::entry::TEST_PAGE);
-    let offset = usize::try_from(frame - arena_phys).unwrap_or(usize::MAX);
-    if !crate::entry::write_arena_word(offset, TEST_VALUE) {
-        fail(console, format_args!("test frame outside the arena"));
-    }
-    let read = crate::entry::read_test_page();
+    crate::entry::write_data_word(TEST_VALUE);
+    let Some(read) = crate::entry::read_test_page(&mut mapper) else {
+        fail(console, format_args!("the test page is not mapped"))
+    };
     if read != TEST_VALUE {
         fail(console, format_args!("read back {read:#x}"));
     }

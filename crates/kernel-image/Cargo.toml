@@ -20,6 +20,6 @@ hw.workspace = true
 boot-panic = []
 # Makes the images fault on purpose after their banner, for the trap report's live test.
 boot-fault = ["hw/test-fault"]
-# Builds the x86_64 page tables from the link symbols and switches to them (spec 033); a no-op
-# until the sequence lands, and not meaningful on aarch64 and riscv64.
+# On x86_64, builds page tables from the link symbols, switches to them and maps a user page
+# (spec 033); run with `cargo xtask run --arch x86_64 --paging`. A no-op on aarch64 and riscv64.
 boot-paging = []

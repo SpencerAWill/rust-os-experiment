@@ -79,8 +79,8 @@ _start:
 // It does not set up the GDT, TSS and IDT: for base revision 5 and later `PROTOCOL.md` has IDTR
 // at base 0, limit 0, so until `kmain` calls `hw::x86_64::install` (its first statement, chunk
 // 032) any exception triple-faults, which QEMU `-no-reboot` turns into an exit. It does not set
-// up paging beyond Limine's tables, the APIC, FP and SIMD, secondary cores, and any Limine
-// response (the image requests none).
+// up paging beyond Limine's tables, the APIC, FP and SIMD, or secondary cores. The image makes
+// one Limine request, the Executable Address request, read in `executable_address`.
 #[cfg(target_arch = "x86_64")]
 core::arch::global_asm!(
     r#"
@@ -105,6 +105,9 @@ _start:
     jmp 1b
 "#
 );
+
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 unsafe extern "C" {
     /// The first byte of the image, from the link script; only its address is used.
@@ -286,20 +289,27 @@ pub(crate) fn executable_address() -> Option<(u64, u64)> {
     }
 }
 
-/// The size of the frame allocator's arena in bytes: 256 frames (spec 033 section 4.2).
+/// The size of the arena in bytes: 256 frames (spec 033 section 4.2).
 pub(crate) const ARENA_SIZE: usize = 0x10_0000;
 
-/// The arena's memory: page-aligned, zero. Its table frames are reached only through
-/// `hw::x86_64::ArenaTables` (made by `arena_tables`), the one data frame only through
-/// `write_arena_word`; it is an `UnsafeCell` so those writes are allowed.
+/// The byte offset of the arena's last frame, the one data frame. It is outside the range
+/// `arena_tables` hands to the page-table memory, so it can never be a table frame; the frame
+/// allocator covers only the frames before it.
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+pub(crate) const DATA_FRAME_OFFSET: usize = ARENA_SIZE - 4096;
+
+/// The arena's memory: page-aligned, zero. Its table frames (all but the last) are reached only
+/// through `hw::x86_64::ArenaTables` (made by `arena_tables`), the last frame only through
+/// `write_data_word`; it is an `UnsafeCell` so those writes are allowed.
 #[repr(C, align(4096))]
 struct Arena(
     #[allow(dead_code, reason = "reserves the section's bytes; never read")]
     core::cell::UnsafeCell<[u8; ARENA_SIZE]>,
 );
 
-// SAFETY: nothing reads or writes the arena through this static; the later users take its
-// address and have a single owner on the single boot core.
+// SAFETY: the static is accessed only through `hw::x86_64::ArenaTables` (the table frames,
+// made once by `arena_tables`) and `write_data_word` (the last frame, which `ArenaTables`
+// cannot reach), on the single boot core; no reference to the bytes is made anywhere else.
 unsafe impl Sync for Arena {}
 
 /// The arena, in the `.arena` section (`NOLOAD`, 1 MiB, from the link script).
@@ -320,7 +330,8 @@ unsafe extern "C" {
 }
 
 /// The image's ranges, as run-time (virtual) addresses from the link symbols: each is
-/// `[start, end)` and 4 KiB aligned at both ends.
+/// `[start, end)`; the range starts and `__image_end` are 4 KiB aligned, the other ends need not
+/// be.
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
 pub(crate) struct ImageLayout {
     pub(crate) text: (u64, u64),
@@ -343,71 +354,137 @@ pub(crate) fn image_layout() -> ImageLayout {
     }
 }
 
-/// Table memory over the whole arena, whose physical address is `arena_phys`. Call once: the
-/// result owns the arena's table frames.
+/// Set when `arena_tables` has handed out the table memory; it does so once.
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+static TABLES_TAKEN: AtomicBool = AtomicBool::new(false);
+/// The arena's physical address, recorded by `arena_tables` (0 before).
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+static ARENA_PHYS: AtomicU64 = AtomicU64::new(0);
+/// The root of the tables `switch_tables` loaded (0 before).
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+static ACTIVE_ROOT: AtomicU64 = AtomicU64::new(0);
+
+/// Table memory over the arena's table frames (every frame but the data frame at
+/// [`DATA_FRAME_OFFSET`]), whose physical address is `arena_phys`. It hands them out once: the
+/// second call returns `None`.
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
 pub(crate) fn arena_tables(arena_phys: u64) -> Option<hw::x86_64::ArenaTables> {
+    if TABLES_TAKEN.swap(true, Ordering::Relaxed) {
+        return None;
+    }
+    ARENA_PHYS.store(arena_phys, Ordering::Relaxed);
     // SAFETY: `ARENA` is the `.arena` static: `ARENA_SIZE` bytes of writable image memory at
     // `__arena_start` (page-aligned by its type and the link script), mapped by Limine now and
-    // by the new tables later. Nothing else reads or writes it except `write_arena_word` on a
-    // frame the allocator gave out as data, never one of a table; `boot` calls this once, and
-    // `arena_phys` is the physical address of that range by the caller's contract.
-    unsafe { hw::x86_64::ArenaTables::new(&raw const ARENA as usize, arena_phys, ARENA_SIZE) }
+    // by the new tables later. The range given is the table frames only; the one other access
+    // to the arena, `write_data_word`, is to the last frame, outside it, so no table frame is
+    // accessed by anything but the returned memory. The `TABLES_TAKEN` flag makes this the
+    // only `ArenaTables` for the arena. `arena_phys` is checked by `switch_tables` before the
+    // tables are loaded and by `read_test_page`, and a wrong value only makes table lookups
+    // land on other table frames, never outside the arena.
+    unsafe {
+        hw::x86_64::ArenaTables::new(&raw const ARENA as usize, arena_phys, DATA_FRAME_OFFSET)
+    }
 }
 
-/// Writes `value` at byte `offset` of the arena (a data frame, not a table); `false` if the
-/// word is not wholly inside the arena or `offset` is not 8-aligned.
+/// Writes `value` to the first word of the arena's data frame (never a table frame).
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
-pub(crate) fn write_arena_word(offset: usize, value: u64) -> bool {
-    if !offset.is_multiple_of(8) || offset > ARENA_SIZE - 8 {
-        return false;
-    }
+pub(crate) fn write_data_word(value: u64) {
     #[allow(
         clippy::cast_ptr_alignment,
-        reason = "`Arena` is `align(4096)`, so its start is aligned for `u64`"
+        reason = "`Arena` is `align(4096)` and the offset a multiple of 4096"
     )]
-    // SAFETY: the offset is 8-aligned and the word is inside `ARENA`'s bytes (checked); the
-    // static is 4096-aligned, so the address is aligned for `u64`; the arena is mapped
-    // writable; the frame is a data frame no table or other reference overlaps.
+    // SAFETY: `DATA_FRAME_OFFSET + 8 <= ARENA_SIZE`, so the word is inside `ARENA`'s bytes;
+    // the address is 4096-aligned, so aligned for `u64`; the arena is mapped writable; the
+    // frame is outside the range `ArenaTables` reaches, so no table or reference overlaps it.
     unsafe {
         ARENA
             .0
             .get()
+            .cast::<u8>()
+            .add(DATA_FRAME_OFFSET)
             .cast::<u64>()
-            .add(offset / 8)
             .write_volatile(value);
     }
-    true
 }
 
 /// The virtual address `boot` maps its test page at (spec 033 section 4.6).
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
 pub(crate) const TEST_PAGE: u64 = 0x0000_0000_4000_0000;
 
-/// Reads the first word of the test page at [`TEST_PAGE`].
-///
-/// The caller must have mapped that page (and made the mapping live) first.
+/// The type of the mapper `boot` builds.
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
-pub(crate) fn read_test_page() -> u64 {
-    // SAFETY: by this function's documented precondition `TEST_PAGE` is mapped readable, and
-    // it is 4096-aligned so the word is aligned and inside the page. The one caller maps it
-    // and flushes it first; an unmapped page would be a page fault, which the installed trap
-    // handler reports.
-    unsafe { (TEST_PAGE as *const u64).read_volatile() }
+pub(crate) type ImageMapper<const FRAMES: usize> =
+    kernel::mem::paging::Mapper<hw::x86_64::ArenaTables, FRAMES>;
+
+/// Reads the first word of the test page at [`TEST_PAGE`]. `None` unless the tables were
+/// switched to `mapper`'s and `mapper` maps the page, readable, to the arena's data frame.
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+pub(crate) fn read_test_page<const FRAMES: usize>(mapper: &mut ImageMapper<FRAMES>) -> Option<u64> {
+    let data_frame = ARENA_PHYS
+        .load(Ordering::Relaxed)
+        .checked_add(DATA_FRAME_OFFSET as u64)?;
+    if mapper.root() != ACTIVE_ROOT.load(Ordering::Relaxed) {
+        return None;
+    }
+    let (frame, perms) = mapper.translate(TEST_PAGE)?;
+    if frame != data_frame || !perms.read {
+        return None;
+    }
+    // SAFETY: the active tables are `mapper`'s (root checked), which map `TEST_PAGE` readable
+    // to the data frame (checked), a frame of the arena that is mapped; `TEST_PAGE` is
+    // 4096-aligned, so the word is aligned and inside the page. The caller flushed the entry
+    // when it mapped the page, as `boot` does with `invlpg`; a stale miss would be a page
+    // fault, which the installed trap handler reports.
+    Some(unsafe { (TEST_PAGE as *const u64).read_volatile() })
 }
 
-/// Switches to the page tables whose root is at `root`.
+/// Switches to the page tables of `mapper`, if they map the whole image as the link script
+/// lays it out; `false` (nothing loaded) otherwise.
 ///
-/// `boot` calls this only with a root built from [`image_layout`]'s ranges, which map the code,
-/// stack, trap tables, statics and arena; nothing Limine mapped is used afterwards.
+/// Every page of `__text_start..__image_end` (code, read-only data, `.data`, `.bss`, the stack,
+/// `GDT`/`IDT`/`TSS` and the trap stacks, the arena) must translate to the physical address
+/// Limine loaded it at, with the permissions of its range, and the running stack must lie
+/// inside it.
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
-pub(crate) fn switch_tables(root: u64) {
-    // SAFETY: `root` is an arena table frame built by `boot` with every page of the image
-    // (`__text_start` to `__image_end`) mapped at its link address, which covers the running
-    // code, the stack, `GDT`/`IDT`/`TSS` and the trap stacks (they are statics in `.data` or
-    // `.bss`), the arena and all statics; the only Limine data used later (the response) is
-    // read before. Ring 0 from Limine's entry state.
-    unsafe { hw::x86_64::load_cr3(root) }
+pub(crate) fn switch_tables<const FRAMES: usize>(mapper: &mut ImageMapper<FRAMES>) -> bool {
+    let Some((physical_base, virtual_base)) = executable_address() else {
+        return false;
+    };
+    let layout = image_layout();
+    let local = 0u8;
+    let stack = core::ptr::from_ref(&local).addr() as u64;
+    if !(layout.data.0..layout.data.1).contains(&stack) {
+        return false;
+    }
+    for ((start, end), write, execute) in [
+        (layout.text, false, true),
+        (layout.rodata, false, false),
+        (layout.data, true, false),
+    ] {
+        let mut v = start;
+        while v < end {
+            let want = v.wrapping_sub(virtual_base).wrapping_add(physical_base);
+            match mapper.translate(v) {
+                Some((frame, p)) if frame == want && p.write == write && p.execute == execute => {}
+                _ => return false,
+            }
+            v += 4096;
+        }
+    }
+    // The running code is `text`, checked above.
+    if !(layout.text.0..layout.text.1).contains(&(switch_tables::<FRAMES> as *const () as u64)) {
+        return false;
+    }
+    let root = mapper.root();
+    ACTIVE_ROOT.store(root, Ordering::Relaxed);
+    // SAFETY: `root` is `mapper`'s root, a table frame in the arena built by `Mapper`, whose
+    // tables map every page of the image (text, rodata, data with the stack, the arena and the
+    // trap tables and stacks in `.data`/`.bss`, checked above to translate to where they run
+    // with their permissions), the stack pointer lies in a mapped range, and the running code
+    // is in the mapped text. The only Limine data used later (the response) is read by
+    // `executable_address` just above. Ring 0 from Limine's entry state.
+    unsafe { hw::x86_64::load_cr3(root) };
+    true
 }
 
 /// Installs this architecture's trap entry, with the image's handler.

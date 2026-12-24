@@ -353,7 +353,7 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
         ],
         Mode::Paging => vec![
             format!("{PAGING_PASS}\n"),
-            PAGING_FAIL.to_string(),
+            PAGING_STOPPED.to_string(),
             TRAP_STOPPED.to_string(),
             TRAP_NESTED.to_string(),
         ],
@@ -391,8 +391,11 @@ const PAGING_REFUSED: &str = "mm: refused ";
 const PAGING_REFUSED_ERROR: &str = " UpperHalf";
 /// The last line of a passing run (a whole line, xtask-14).
 const PAGING_PASS: &str = "mm: all checks passed";
-/// A failure; ends the wait early.
+/// A failure line (`mm: FAIL <what>`); any log line starting with it fails the run.
 const PAGING_FAIL: &str = "mm: FAIL";
+/// The line after a failure, with its newline: the wait ends on it, so the log holds the whole
+/// failure (xtask-14).
+const PAGING_STOPPED: &str = "mm: stopped\n";
 /// The value the kernel writes to the user page and reads back.
 const PAGING_VALUE: u64 = 0xa5a5_a5a5_a5a5_a5a5;
 
@@ -539,12 +542,10 @@ fn paging_verdict(
     banner: &str,
     log: &str,
 ) -> Result<(), String> {
+    let failure = log.lines().find(|l| l.starts_with(PAGING_FAIL));
     match found {
         Ok(Some(1)) => {
-            let line = log
-                .lines()
-                .find(|l| l.starts_with(PAGING_FAIL))
-                .unwrap_or(PAGING_FAIL);
+            let line = failure.unwrap_or(PAGING_FAIL);
             return Err(format!(
                 "the kernel reported `{}`; last lines of the log:\n{}",
                 escape_control(line),
@@ -565,6 +566,9 @@ fn paging_verdict(
         other => outcome(other.map(|f| f.is_some()), log)?,
     }
     let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    if let Some(line) = failure {
+        return fail(format!("the kernel reported `{}`", escape_control(line)));
+    }
     if !log.contains(banner) {
         return fail(format!("the banner marker `{banner}` is missing"));
     }
@@ -745,7 +749,10 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
 
 #[cfg(test)]
 mod tests {
-    use super::Mode;
+    use super::{
+        Mode, PAGING_FAIL, PAGING_PASS, PAGING_REFUSED, PAGING_STOPPED, PAGING_SWITCHED,
+        PAGING_USER, PAGING_VALUE,
+    };
     use crate::targets::Arch;
     use crate::{Command, parse};
 
@@ -1813,7 +1820,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             super::wait_markers(&facts, Mode::Paging),
             [
                 "mm: all checks passed\n",
-                "mm: FAIL",
+                "mm: stopped\n",
                 "trap: stopped\n",
                 "trap: nested\n"
             ]
@@ -1822,21 +1829,26 @@ pc=0x0000000080201234 addr=0x0000000008000000";
 
     #[test]
     fn paging_markers_are_the_literals_the_kernel_prints() {
-        // Step 9's kernel prints these through the same shapes; this reads the file once it
-        // exists, so the two cannot drift.
         let src = include_str!("../../crates/kernel-image/src/boot.rs");
-        if !src.contains("boot-paging") {
-            return;
-        }
         for needle in [
-            "mm: tables switched",
-            "mm: user page ",
-            "mm: refused ",
-            "mm: all checks passed",
-            "mm: FAIL",
+            PAGING_SWITCHED,
+            PAGING_USER,
+            PAGING_REFUSED,
+            PAGING_PASS,
+            PAGING_FAIL,
+            PAGING_STOPPED.trim_end(),
+            // The width every address and value is printed with.
+            "{:#018x}",
+            "{upper:#018x}",
+            "{read:#018x}",
         ] {
             assert!(src.contains(needle), "boot.rs lacks `{needle}`");
         }
+        // The test value, written with the underscores Rust source uses.
+        let hex = format!("{PAGING_VALUE:016x}");
+        let grouped: Vec<&str> = (0..4).map(|i| &hex[i * 4..i * 4 + 4]).collect();
+        let literal = format!("0x{}", grouped.join("_"));
+        assert!(src.contains(&literal), "boot.rs lacks `{literal}`");
     }
 
     #[test]
@@ -1904,9 +1916,13 @@ pc=0x0000000080201234 addr=0x0000000008000000";
 
     #[test]
     fn paging_verdict_reports_fail_trap_nested_and_timeout() {
-        let log = paging_log("mm: FAIL read back differs\n");
+        let log = paging_log("mm: FAIL read back differs\nmm: stopped\n");
         let err = paging_verdict(Ok(Some(1)), &log).unwrap_err();
         assert!(err.contains("mm: FAIL read back differs"), "{err}");
+        // A failure line fails the run even when the pass line was found.
+        let log = paging_log(&format!("mm: FAIL late\n{PAGING_OK}"));
+        let err = paging_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("mm: FAIL late"), "{err}");
         let log = paging_log("trap: x86_64 page fault cause=0x0e cr2=0x0\ntrap: stopped\n");
         let err = paging_verdict(Ok(Some(2)), &log).unwrap_err();
         assert!(err.contains("trap: x86_64 page fault"), "{err}");
