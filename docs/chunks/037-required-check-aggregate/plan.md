@@ -13,7 +13,7 @@ The rule lives in a new function `aggregate_findings(file: &str, text: &str) -> 
 
 ### Step 1: the `ci-pass` job (R1, R2, R6)
 
-- [ ] **Who:** main session (configuration).
+- [x] **Who:** main session (configuration).
 - **Files:** `.github/workflows/ci.yml`.
 - **Test first:** none is possible on the job's behaviour before it has run on GitHub; step 4 is its test. The check that fails before: `grep -c '^  ci-pass:' .github/workflows/ci.yml` prints 0.
 - **Change:** append the job of §4.1 at the end of `jobs:` with the `needs` list of the eleven other jobs (`boot` once), after a one-line comment saying why `if: always()` is there.
