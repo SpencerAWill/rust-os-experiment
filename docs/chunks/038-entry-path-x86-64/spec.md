@@ -1,77 +1,154 @@
-# <NNN>: <title>
+# 038: Entry path on x86_64: a SYSCALL call into the core
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+- **Status:** Draft (2026-12-24)
+- **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none (#198 trap vectors, #199 page tables, #211 and #227 image-frame refusals are merged) · **Decides:** no ADR
+- **Issue:** #197, the chunk issue (the pull request closes it)
+- **Estimated size:** about 850 changed lines, excluding tests, lockfiles and generated files (`hw` x86_64 GDT, `SYSCALL` entry stub, `enter_user`, test program 380; `kernel` frame impl, return-flags rule, `Resume` third value 120; `kernel-image` user pages, handler wiring 220; `xtask` 100; docs 30)
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
+"Mine" marks a decision the maintainer has not made; the grill takes each one. Decided by the maintainer on 2026-12-24: the return path is `SYSRET`, with `IRETQ` when the return address is not canonical; the ring-3 access to a kernel page ends in the ordinary #198 fault report, which `xtask` checks.
+
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+A program in ring 3 on x86_64 makes a call with `SYSCALL`; the core receives it, checks the registers [ADR 0007](../../adr/0007-exokernel-interface.md#entry-per-architecture-note-f1) F.1 names (including `RCX` and `R11`), returns two results and resumes the program after the call. This completes the entry-path check begun in chunk 036 on the other two architectures, and reuses its dispatch (`kernel::call::handle`) and hook module. The program and its stack run on user pages from #199's tables; a deliberate access to a kernel page from ring 3 ends the run in #198's page-fault report. `cargo xtask run --arch x86_64 --entry` passes on the serial lines it prints.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- `EFER.SCE`, `STAR`, `LSTAR`, `SFMASK` and the user segments in the GDT, so a `SYSCALL` from ring 3 reaches a core entry stub that builds an `X86Frame` and calls the installed handler.
+- A resume path on x86_64: the stub restores the frame and returns by `SYSRETQ`, or by `IRETQ` when the handler asks for it (§4.3).
+- `X86Frame` implements `CallFrame`; the test program makes the calls of §4.5; the core and the program between them check every line of F.1's table for x86_64.
+- The user program, its stack and nothing else of the guest's run on user pages; the program cannot read a kernel page (a ring-3 load from one ends in the #198 report).
+- The five hook sites are those of 036 (`kernel::hook`), reached through the shared `handle`.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- No operation of ADR 0007: the call numbers are test numbers (036's two, plus one). No domains, contexts, scheduler, interrupts, timer, event record, register block or upcall.
+- No resume after a fault, and no `swapgs` on the exception stubs: a fault from ring 3 reports and parks as in #198.
+- No FSGSBASE, no FS or GS base handling for guests, no canonical check on a loaded program counter, no flags mask for write context (F.7: M3; §4.4 fixes only what a call's return does).
+- No floating-point or vector state (the kernel is soft-float and touches none).
+- No SMEP, SMAP or CR4 changes (the user pages are never executed or read by the core; not measured here).
+- No change to `--fault`, `--panic`, `--paging`, the default boot or the report's text.
+
+## 3. Guide-level explanation
+
+```text
+$ cargo xtask run --arch x86_64 --entry
+...
+entry: user mode pc=0x... sp=0x...
+entry: call 0x7e570001 args ok regs ok pc ok
+entry: call 0x7e570003 args ok regs ok pc ok
+entry: guest verdict pass
+entry: user fault next
+trap: page fault (vector 14) ... cr2=0x... cs=0x23 ...
+```
+
+The program loads a distinct value into every general register it may, sets a flags pattern, calls (`SYSCALL`, number `0x7e570001`) and compares afterwards; it then repeats the sequence with `0x7e570003`, which makes the core return by `IRETQ` (§4.3). It reports its verdict in a last call, then loads from a kernel address, which faults.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 GDT and entry setup (`hw::x86_64`, `kernel::trap`)
+
+The GDT gains the user descriptors between the kernel data segment and the TSS (the order `SYSRET` needs, with `STAR[63:48]` = 0x10): slot 3 user data (selector `0x1b`), slot 4 user 64-bit code (`0x23`), the TSS moves to slots 5 and 6 (`SEL_TSS` = `0x28`), so the GDT has 7 slots (my call: the TSS moves; the alternative of putting the user slots after it would break the `SYSRET` order). `kernel::trap` gets the two encoders (`gdt_user_data`, `gdt_user_code`) and the selector constants, host-tested like the others, and the layout test of #198 is updated.
+
+`install` (or a new `hw::x86_64::enable_syscall(entry_stub)`, called from `install_traps`) writes: `IA32_EFER` |= `SCE`; `IA32_STAR` = `0x0010_0008_0000_0000` (kernel CS 0x08, user base 0x10); `IA32_LSTAR` = the entry stub; `IA32_FMASK` = `IF | DF | TF | NT | AC | RF` (the bits the kernel must not inherit; kernel-6); `IA32_KERNEL_GS_BASE` = the address of a per-core record `{ kernel_rsp, user_rsp_scratch }` (mine: `swapgs` rather than a static scratch word, because ADR 0007 F.1 keeps `IA32_KERNEL_GS_BASE` as the core's and M3 is multicore). `rsp0` of the TSS is the kernel stack of both the exception and the call path.
+
+### 4.2 The `SYSCALL` entry stub
+
+`hw_syscall_entry`: `swapgs`; save the user `rsp` in the record, load `kernel_rsp`; push a frame in `X86Frame`'s layout: `ss` 0x1b, user `rsp`, `rflags` = `R11`, `cs` 0x23, `rip` = `RCX`, `error_code` 0, `vector` = `VECTOR_SYSCALL` (256, outside the 0 to 255 of real vectors), the 15 general registers as they are (the guest's `RCX` and `R11` are in the frame as the hardware left them, which are the return address and the flags), `cr2` slot 0; then the common tail of #198 (`cld`, align, call the handler through `HANDLER`). The `swapgs` is the stub's first instruction; no memory access happens before the stack switch, and no exception can occur between (the record is in the image's `.bss`, mapped).
+
+### 4.3 Return path
+
+`Handler` becomes `extern "C" fn(&mut X86Frame) -> Resume`, the type of the other two architectures. The exception stubs are unchanged: they park if the handler returns (only a `SYSCALL` frame is ever resumed). `Resume` (`kernel::trap`, `repr(u64)`: 0 park, 1 resume) gains the value 2, *resume by the full return* (my call); the aarch64 and riscv64 stubs park on any value other than 1, so 2 is a park there and the handler never returns it there.
+
+On 1 the stub restores the 15 registers (`RCX` from the frame's `rcx`, which `handle` has not changed), loads `R11` from the frame's `rflags` with `IF`, `IOPL`, `NT`, `RF` and `VM` cleared and bit 1 set (§4.4), loads `RCX` from the frame's `rip`, restores the user `rsp` last, `swapgs`, `sysretq`. On 2 it builds the five-word `IRETQ` frame from the frame's `ss`, `rsp`, `rflags` (same rule), `cs`, `rip`, loads `RCX` and `R11` the same way (F.1: they hold the return address and flags on every entry path), `swapgs`, `iretq`.
+
+The handler chooses: `CallFrame::resume_kind(&self)` (default: 1) returns 2 for an x86_64 frame whose `rip` is not canonical in 48 bits (`rip` sign-extended from bit 47 differs from `rip`), and for the test call `CALL_CHECK_SLOW` (§4.5); otherwise 1. Rationale: `SYSRET` with a non-canonical `RCX` raises a general-protection fault in ring 0 on Intel with the user's `rsp` still loaded (the guest then controls the kernel's stack), so a return address that is not provably canonical takes `IRETQ`, which faults on the kernel stack. The fault case itself is not run live (a guest that returns to a non-canonical address faults after the return whichever path is taken); the choice is a pure function, host-tested on both sides of bit 47 (48-bit is conservative under 57-bit paging).
+
+### 4.4 Flags on return (my call, minimal)
+
+`return_flags(rflags) = (rflags & !(IF | IOPL | NT | RF | VM)) | 0x2`, in `kernel::trap`, used by both paths. The call does not otherwise change the guest's flags, so `R11` after the call equals the flags at the call except these bits (all clear in the test: the guest enters with `rflags` = 2). F.7's wider mask for write context stays M3's; this function is its first member.
+
+### 4.5 Frame access and the test program
+
+`impl CallFrame for X86Frame`: `user_call` is `Some(true)` for `vector == VECTOR_SYSCALL`, `None` for any other vector; `call_number` is `rax`; `args` are `rdi, rsi, rdx, r10, r8, r9`; `set_results` writes `rax` (status) and `rdx` (value); `skip_call` does nothing (`rip` already is the address after the call). `sentinel_mismatch` names the first of `rbx, rbp, r12, r13, r14, r15` that differs from `SENTINEL_BASE + n` (`n` = the register's hardware number); `rsi, rdi, r8, r9, r10` and `rdx` are arguments, `rax` is the number, and `rcx` and `r11` hold the return address and flags (the frame's `rip` against `check.expected_pc` is the program-counter check, and `rflags` against the pattern the program sets is the flags check, both new for x86_64).
+
+The test program is an assembly routine in `hw` (feature `test-entry`), position independent, copied by `kmain` onto a user code page (§4.6). It:
+
+1. loads sentinels into `rbx, rbp, r12 to r15` and arguments `ARG_BASE + i` into `rdi, rsi, rdx, r10, r8, r9`, sets `rax` to the call number, sets `DF`, `CF`, `ZF`, `SF`, `OF` (`popfq`; `IF` stays 0, which ring 3 cannot change anyway), notes `rsp`, `SYSCALL`;
+2. compares: `rax` = `CHECK_STATUS`, `rdx` = `CHECK_VALUE`, `rcx` = the address of the next instruction, `r11` = the flags it set (`DF CF ZF SF OF | 2`), `rbx, rbp, r12 to r15, rsi, rdi, r8 to r10` as loaded, `rsp` as noted; builds a mask (bit per register, one for `rcx`, one for `r11`);
+3. runs 1 and 2 again with `CALL_CHECK_SLOW`;
+4. calls `CALL_DONE` with the mask in `rdi`; on return, loads from a kernel address (the image's start), which faults.
+
+`SYSCALL` sets `CF`..`OF` back to the guest's values on return because `R11` is its `rflags`; the test checks that. `CALL_CHECK_SLOW = 0x7e57_0003` is x86_64-only and provisional (mine). The core's `handle` runs the same checks for both check calls (a `Stage` value `CheckSlow` between `Check` and `Done`), and on x86_64 `CALL_DONE` resumes (a `CallFrame` associated constant `STOP_AFTER_DONE`: true for aarch64 and riscv64, false for x86_64) and prints `entry: guest verdict pass` and `entry: user fault next` instead of the 036 lines.
+
+### 4.6 User pages and the image
+
+`kernel-image` uses #199's `ActiveTables::map` (which refuses image and table frames) with frames from the arena's data region, which grows from one frame to four (the 036-era test page, user code, user stack, and the stack's guard is an unmapped page): `USER_CODE` = `0x4000_1000` (user, read, execute, not write), `USER_STACK` = `0x4000_2000` (user, read, write, not execute), top `0x4000_3000`. `kmain` (feature `boot-entry`, x86_64) switches to the image tables as `boot-paging` does, copies the program's bytes into the code frame through the arena's own address, maps both pages, writes `entry: user mode pc=.. sp=..`, records the expected pc (the user address of the label) and enters ring 3 by `hw::x86_64::enter_user(pc, sp)`: an `IRETQ` frame with `ss` 0x1b, `cs` 0x23, `rflags` 2, with `rsp0` already in the TSS. `boot-entry` yields to `boot-fault`, `boot-panic` and `boot-paging` when combined (the `--all-features` lint builds all four).
+
+`xtask`: `run --arch x86_64 --entry` is allowed (036's `entry_refusal` for x86_64 is removed); it passes only if the log has the banner, `cap: all checks passed`, `entry: user mode`, both `entry: call .. ok` lines, `entry: guest verdict pass`, `entry: user fault next`, then the #198 report with `page fault`, `cs=0x0023` (ring 3) and the `cr2` of the kernel address, in order, no `entry: FAIL` and no `trap: nested`. CI's `boot (x86_64)` job runs it.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **038-R1** After `enable_syscall`, a ring-3 `SYSCALL` MUST reach `kernel::call::handle` with the number from `rax` and the arguments from `rdi, rsi, rdx, r10, r8, r9`.
+- **038-R2** `handle` MUST set status in `rax` and value in `rdx` and change no other register; the program MUST resume at the instruction after `SYSCALL`, with `RCX` equal to its address and `R11` equal to the flags at the call.
+- **038-R3** On a `SYSCALL` entry the stub MUST switch to the core's stack before its first push, and the core MUST NOT use the guest's `rsp` as a stack; `FMASK` MUST clear `IF`, `DF`, `TF`, `NT`, `AC` and `RF` for the core.
+- **038-R4** The return MUST use `SYSRETQ` only when the frame's `rip` is canonical in 48 bits, and `IRETQ` otherwise and for `CALL_CHECK_SLOW`; both MUST return `RCX` and `R11` as F.1 fixes them, with the flags of §4.4.
+- **038-R5** A trap that is not a `SYSCALL` from ring 3 MUST NOT resume; an unknown call number MUST return *invalid argument* with value 0 and resume.
+- **038-R6** The live check MUST pass: the core's checks (arguments, saved registers, `rip`, `rflags`) and the guest's (results, `RCX`, `R11`, every other register, `rsp`) for both check calls.
+- **038-R7** The user program and stack MUST be mapped user, not both writable and executable; a ring-3 load from a kernel address MUST produce #198's page-fault report with a ring-3 `cs`.
+- **038-R8** The five hook functions of `kernel::hook` MUST be reached on x86_64 as on the other architectures (`call_made` and `call_result` once per call, `return_to_domain` once per resumed call).
+- **038-R9** `xtask run --arch x86_64 --entry` MUST pass only on the output of §4.6, and `--fault`, `--panic`, `--paging`, the default boot and the other two architectures' `--entry` MUST still pass.
+- **038-R10** The change MUST NOT add an atomic read-modify-write to code that runs with the aarch64 MMU off (kernel-1; x86_64 code here is not that code, so the check is that aarch64 objdump stays at 0).
+- **038-R11** A resumed call MUST NOT use up the trap guard (036-R10 holds on x86_64: the ring-3 fault after the calls still reports in full).
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** only in `hw::x86_64` (approved): the MSR writes, the GDT, the entry stub, `enter_user`, the program. `kernel`, `kernel-image` stay safe, except the existing `kernel-image::entry` allowance for the page copy (the user page write goes through the arena helper there, a `SAFETY` comment names the frame's ownership).
+- **Privilege and trust boundaries:** the guest is untrusted: number, arguments, registers and `rip` are data; no guest value is an address or length in this chunk. The one guest-controlled value the stub acts on, `rip`, is checked for canonical form before `SYSRET`. A page fault from ring 3 is reported and parks; it does not return to the guest.
+- **Architecture portability:** the dispatch, hooks and constants are shared with 036; the GDT, stub, flags rule and test program are x86_64-only; `Resume` 2 is x86_64-only in effect.
+- **Concurrency and memory ordering:** one core, interrupts off in the core (`FMASK`, and ring 3 runs with `IF` 0). The per-core record is one record for the boot core; multicore setup is M3's. An NMI or machine check during the stub's first instructions would run on the guest's `rsp` (no `ist` for them yet: not a vector the IDT has); noted, not fixed here.
+- **Interfaces and ABI:** the `X86Frame` layout does not change (`vector` takes the value 256 for a call). `Handler`'s signature on x86_64 changes (no external consumer). ADR 0007 F.1 is exercised, not changed; if the live check shows F.1 wrong for x86_64, stop and ask.
+- **Goals and scenarios (ADR 0003):** no effect: it adds the first ring-3 entry on x86_64 and rules nothing out.
+- **Hardware and specification assumptions:** Intel SDM and AMD APM on `SYSCALL`/`SYSRET` (`RCX`, `R11`, `STAR` selector arithmetic, the non-canonical `RCX` fault), `IRETQ`, MSR numbers, and the descriptor encodings; check each against `reference/text/` first and mark the rest unverified in the plan. QEMU `q35` under TCG is the only evidence for the live run (no x86 hardware; memory note `no-x86-linux-hardware`); the Intel-versus-AMD difference of the `SYSRET` fault is not exercised.
+- **Testing level:** host unit tests (the encoders, `return_flags`, the canonical rule, `handle` on `X86Frame` for every §5 outcome, the guard sequence call, call, fault); QEMU live (`--entry` on all three, `--fault`, `--panic`, `--paging` as regression); objdump check for R10.
+- **Performance:** none measured.
+- **Documentation:** `xtask/README.md` and the usage line; `crates/hw/README.md` and `crates/kernel/README.md` list the new items; the book page "Privilege" gets a paragraph on the x86_64 call.
+- **Policy changes:** none.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **`IRETQ` only:** simpler, but leaves F.1's "so a core may use `SYSRET`" untested and M3 will want the fast path; rejected by the maintainer in favour of both paths.
+- **`SYSRET` only:** leaves a non-canonical return address as a ring-0 fault with the guest's stack; rejected.
+- **A static scratch word instead of `swapgs`:** one fewer MSR, but not safe once there is a second core; rejected (mine, to confirm).
+- **The core recognises the user fault and prints a verdict:** adds a special case to the trap path that production would not have; rejected by the maintainer.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1, R2, R6 | host tests of `handle` on `X86Frame`; the live `--entry` lines |
+| R3 | the stub read in review; the live run (a wrong stack faults); host test of the `FMASK` constant |
+| R4 | host tests of the canonical rule and `return_flags`; the live second check call (the `IRETQ` path) |
+| R5, R11 | host tests (non-`SYSCALL` vector, unknown number, call, call, fault guard sequence) |
+| R7 | the live run's page-fault report; unit test that the code page is not writable and the stack not executable |
+| R8 | host test with the recording hooks on `X86Frame` |
+| R9 | xtask unit tests (good and mutated logs); `cargo xtask run --arch <arch>` for every mode and architecture; `cargo xtask ci` |
+| R10 | `llvm-objdump -d` on the aarch64 `--entry` image, `grep -cE 'ldxr|stxr|ldaxr|stlxr|ldadd|cas|swp'` is 0, noted in `log.md` with the commit |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] On x86_64, `cargo xtask run --arch x86_64 --entry` passes: a user-mode call reaches the core and returns on both return paths, and F.1's register checks pass, `RCX` and `R11` included.
+- [ ] A ring-3 load from a kernel page reaches #198's report as a page fault with a ring-3 `cs`.
+- [ ] The hook sites are reached through the shared `handle` on x86_64.
+- [ ] `--fault`, `--panic`, `--paging`, the default boot on all three architectures, and `cargo xtask ci`.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None yet; the grill's questions go here until answered.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+ADR 0007 F.1 and F.7; ADR 0009 "Constraints on M3 and M5"; spec 036 (the dispatch this reuses); Intel SDM and AMD APM for `SYSCALL`, `SYSRET`, `IRETQ`, `STAR`, `LSTAR`, `FMASK`, `swapgs`. No code from other projects (ADR 0001).

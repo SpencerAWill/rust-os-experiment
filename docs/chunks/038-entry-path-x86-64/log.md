@@ -1,11 +1,16 @@
-# <NNN> log: <title>
+# 038 log: Entry path on x86_64: a SYSCALL call into the core
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-24T21:24Z decision claimed #197 as chunk 038 on branch chunk/197-entry-path-x86-64; blockers #198 #199 #211 #227 all merged
+- 2026-12-24T21:24Z decision maintainer: return path is SYSRET with IRETQ when rip is not canonical; user fault ends in the ordinary #198 report checked by xtask
+- 2026-12-24T21:24Z done lessons: crates/hw/src/x86_64.rs crates/kernel/** crates/kernel-image/** xtask/** docs/chunks/** -> kernel-1 kernel-2 kernel-3 kernel-4 kernel-6 kernel-7 specs-2 specs-3 specs-10 specs-11 xtask-15
+- 2026-12-24T21:24Z decision tier: full, new asm and MSR setup in hw (unsafe) and a privilege boundary: the light conditions do not hold
+- 2026-12-24T21:24Z decision main session's calls in the draft: swapgs + per-core record, TSS to GDT slots 5-6, Resume value 2, CALL_CHECK_SLOW test call, minimal return_flags rule; for the grill
 
 ## Metrics
 
