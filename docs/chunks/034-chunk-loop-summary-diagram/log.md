@@ -10,6 +10,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T14:31Z decision summary.md: drafted in stage 1 beside the spec, final in the close-out commit; check-docs requires it for chunks >= 034 (Dropped excepted) (maintainer)
 - 2026-12-24T14:31Z decision comprehension questions at spec approval and merge go-ahead: record only, no new wait, no gate; Q&A logged as decision lines (maintainer)
 - 2026-12-24T14:31Z decision check-docs rule: summary exists, five fixed headings in order, <=300 words outside code fences and comments, >=1 mermaid fence; glossary links not checked (maintainer)
+- 2026-12-24T14:31Z decision tier: full, condition 2 fails (xtask/src/check_docs is code) and 4 (workflow.md loop text, check-docs)
 
 ## Metrics
 
