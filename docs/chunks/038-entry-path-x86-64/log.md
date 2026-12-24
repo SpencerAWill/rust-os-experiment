@@ -29,6 +29,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T21:55Z surprise live 'cargo xtask run --arch x86_64 --entry' FAILS in the image: 'entry: user mode pc=0x40100000 sp=0x40105000', 'entry: call 0x7e570001 args ok regs ok pc ok', then 'entry: FAIL order', 'entry: stopped' (second call 0x7e570003 never reached the core in order). Product code not touched; log in scratchpad live-x86-entry.log
 - 2026-12-24T21:57Z done trap.rs persists the whole Stage (AtomicU8, Stage::to_u8/from_u8 in kernel call.rs, host round-trip test); x86_64 --entry now passes with ring-3 fault report; aarch64, riscv64 pass
 - 2026-12-24T21:58Z done step 6 live runs on 6025332, all exit 0: --entry x86_64 (user mode, calls 0x7e570001 and 0x7e570003 ok, guest verdict pass, user fault next, trap: x86_64 page fault pc=0x401002ff addr=0xffffffff80200000, trap: stopped), --entry aarch64, --entry riscv64; default, --fault, --panic on all three; --paging x86_64. R10: llvm-objdump -d of the aarch64 --entry image, grep -cE 'ldxr|stxr|ldaxr|stlxr|ldadd|cas|swp' = 0. Surprise before: first x86_64 --entry run printed entry: FAIL order (stage persisted as a bool), fixed in 6025332
+- 2026-12-24T22:27Z decision 038 stage 5: simplify pass done (4 cleanups, committed); tier full unchanged; dispatching review-code, -security, -docs, -spec, -conditional
 
 ## Metrics
 
