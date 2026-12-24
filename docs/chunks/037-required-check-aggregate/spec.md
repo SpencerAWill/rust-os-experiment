@@ -86,7 +86,7 @@ Until stage 2, `book` is not yet blocking (it is a `needs` entry of `ci-pass`, w
 - **`unsafe`:** none.
 - **Privilege and trust boundaries:** the job runs no repository code and reads only `needs` results. The `if:` expressions use no pull request text.
 - **Architecture portability:** n/a, because it concerns CI only.
-- **Concurrency and memory ordering:** n/a. With `cancel-in-progress`, a superseded run is cancelled as a whole, and its `ci-pass` ends red or cancelled (§8 records which); the newer run's is what the pull request shows.
+- **Concurrency and memory ordering:** n/a. With `cancel-in-progress`, a superseded run is cancelled as a whole, and its `ci-pass` ends red or cancelled (`log.md` records which); the newer run's is what the pull request shows.
 - **Interfaces and ABI:** the ruleset's required-check names are the interface; §4.3 sets the order of change.
 - **Goals and scenarios (ADR 0003):** no effect, because it changes how CI results are gathered, not what is built or run.
 - **Hardware and specification assumptions:** GitHub Actions semantics: a skipped job counts as passing for a required check, `needs.*.result` is one of `success`, `failure`, `cancelled`, `skipped`, and a job with a failed need is skipped unless its `if` says `always()`. Checked live by §8's temporary commits, not assumed.

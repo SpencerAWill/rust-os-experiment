@@ -25,6 +25,18 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T19:57Z done R2 case (b): head 6588858 (revert of the failing step), run https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51656449257 cancelled by gh api POST .../cancel while jobs ran; ci-pass job https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51656449257/job/159675099048 ended conclusion=failure (not cancelled, not success); gh run is refused in the sandbox, gh api worked
 - 2026-12-24T20:02Z done R2 final: head cfbc857 run https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51657112646 ci-pass pass and every other check pass
 - 2026-12-24T20:04Z done R4 pre-merge: maintainer's pulumi preview from the branch (infra/github): 1 to update, main-ruleset diff ~rules only, 14 unchanged; no pulumi up (post-merge, from main)
+- 2026-12-24T20:10Z done review review-code 0/1/2: round 1: depth guards in aggregate_findings untested (mutations survive); misleading unreadable-needs message for dashes at key indent; final-head record stale
+- 2026-12-24T20:10Z done review review-security 0/0/2: round 1: nits: ci-pass step not pinned (outside 4.2); same-named job in another workflow
+- 2026-12-24T20:10Z done review review-docs 0/0/2: round 1: nits: spec 6 points at 8 for end state (log.md has it); plan restates spec
+- 2026-12-24T20:10Z done review review-spec 0/2/2: round 1: R1-R3,R5,R6 met; R4 pre-merge met, post-merge is maintainer's; should-fix: green head stale after simplify; end state to state in PR
+- 2026-12-24T20:10Z done review review-conditional 0/0/0: n/a: CI check and workflow aggregate; no interface, portability, concurrency or performance surface
+- 2026-12-24T20:10Z done review trial-replay 0/1/0: chunk/trials/next.md at 0378d9d: G1 closed, G2 G3 open, no new gaps
+- 2026-12-24T20:10Z decision review triage r1: fix code should-fix (two depth-guard fixtures) and message nit via builder; spec 6 clause fixed by main session; security nits and trial gaps (memory-pass G5, milestone-pass G9) go to follow-up issues, maintainer asked at merge go-ahead; stale green head handled by step 6 re-verify
+- 2026-12-24T20:11Z done review trial-replay 0/0/0: chore-lane-m02.md at 0378d9d: G1-G12,G14,G18,G19 closed; G13,G15,G16,G17,G20 still open; no new gaps
+- 2026-12-24T20:11Z done review trial-replay 0/0/0: triage/inbox.md at 0378d9d: G8 closed; G1-G7 still open; no new gaps
+- 2026-12-24T20:11Z done review trial-replay 0/1/0: lessons-refresh/memory-pass.md at 0378d9d: G1 closed; G2-G4 still open; new gap G5 (process-rule memory has no list category)
+- 2026-12-24T20:11Z done review trial-replay 0/1/0: lessons-refresh/milestone-pass.md at 0378d9d: G4,G5 closed; G1-G3,G6-G8 still open; new gap G9 (Recurred entries not checked against README recurrence definition)
+- 2026-12-24T20:11Z decision CORRECTION: the trial-replay line above for chunk/trials/next.md (0/1/0) is wrong: next.md at 0378d9d had G1 closed, G2 G3 open and no new gaps (0/0/0). The one new gap each is in memory-pass (G5) and milestone-pass (G9), logged next. Read the trial-replay lines as: next 0/0/0 (that line mislabelled 0/1/0), chore-lane 0/0/0, inbox 0/0/0, memory-pass 0/1/0, milestone-pass 0/1/0
 
 ## Metrics
 
@@ -32,33 +44,33 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 1
+security = 1
+docs = 1
+spec = 1
 conditional = 0
 sources = 0
-trial_replay = 0
+trial_replay = 1
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 2
 
 [findings.security]
 blocker = 0
 should_fix = 0
-nit = 0
+nit = 2
 
 [findings.docs]
 blocker = 0
 should_fix = 0
-nit = 0
+nit = 2
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 2
 
 [findings.conditional]
 blocker = 0
@@ -72,14 +84,14 @@ nit = 0
 
 [findings.trial_replay]
 blocker = 0
-should_fix = 0
+should_fix = 2
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 3
+ids = ["specs-11", "xtask-6", "specs-6"]
 
 [simplify]
-files = 0
-lines = 0
+files = 1
+lines = 39
 ```
