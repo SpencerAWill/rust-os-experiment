@@ -67,7 +67,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 7: privilege and exokernel-interface pages (R5)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `book/src/privilege.md`, `book/src/exokernel-interface.md`, `book/src/SUMMARY.md`.
 - **Test first:** as step 6.
 - **Change:** privilege: where the core and guests run per architecture (ADR 0004); interface: capability table, system-call entry, error words (ADRs 0007, 0009, 0012, `crates/abi`, `kernel::cap`).
