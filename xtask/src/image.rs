@@ -2507,6 +2507,39 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     #[test]
+    fn x86_64_entry_verdict_rejects_a_stop_before_the_fault_report() {
+        // `entry: stopped` without an `entry: FAIL` line: the wait ended on it (marker 1), so the
+        // run stopped before the report (spec 038 section 4.6).
+        let err = x86_verdict(Ok(Some(1)), "entry: stopped\n").unwrap_err();
+        assert!(
+            err.contains("stopped before the ring-3 fault report"),
+            "{err}"
+        );
+        let err = x86_verdict(Ok(Some(2)), "entry: stopped\n").unwrap_err();
+        assert!(
+            err.contains("stopped before the ring-3 fault report"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn x86_64_entry_cs_is_the_kernels_user_code_selector() {
+        // The expected `cs` is `kernel::trap::SEL_USER_CODE` formatted as the report does
+        // (`{:#018x}`); read from the source that defines it (xtask-15).
+        let src = include_str!("../../crates/kernel/src/trap.rs");
+        let hex = src
+            .lines()
+            .find_map(|l| {
+                l.trim()
+                    .strip_prefix("pub const SEL_USER_CODE: u16 = 0x")?
+                    .strip_suffix(';')
+            })
+            .expect("trap.rs defines SEL_USER_CODE as a hex literal");
+        let selector = u64::from_str_radix(hex, 16).unwrap();
+        assert_eq!(format!("{selector:#018x}"), super::ENTRY_X86_CS);
+    }
+
+    #[test]
     fn x86_64_entry_verdict_rejects_cs_zero() {
         let log = format!("{X86_ENTRY_HEAD}{}", x86_report(IMAGE_START, "0x0"));
         let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();

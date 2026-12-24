@@ -9,9 +9,10 @@ use core::sync::atomic::{AtomicUsize, Ordering};
 
 use kernel::mem::frame::FRAME_SIZE as TABLE_BYTES;
 use kernel::trap::{
-    FMASK, GDT_NULL, GDT_SLOTS, IDT_GATES, RETURN_CLEAR, Resume, SEL_KERNEL_CODE, SEL_KERNEL_DATA,
-    SEL_TSS, SEL_USER_CODE, SEL_USER_DATA, STAR, TSS_SIZE, X86Frame, gdt_kernel_code,
-    gdt_kernel_data, gdt_tss, gdt_user_code, gdt_user_data, idt_entries, return_flags, tss_bytes,
+    FMASK, GDT_NULL, GDT_SLOTS, IDT_GATES, RETURN_CLEAR, RETURN_PATH_IRET, RETURN_PATH_SYSRET,
+    Resume, SEL_KERNEL_CODE, SEL_KERNEL_DATA, SEL_TSS, SEL_USER_CODE, SEL_USER_DATA, STAR,
+    TSS_SIZE, X86Frame, gdt_kernel_code, gdt_kernel_data, gdt_tss, gdt_user_code, gdt_user_data,
+    idt_entries, return_flags, tss_bytes,
 };
 
 /// The I/O port of COM1's transmit holding register (`THR`).
@@ -197,17 +198,23 @@ struct CoreRecord {
     kernel_rsp: u64,
     /// Scratch for the guest's `rsp` between the stack switch and the frame push.
     user_rsp: u64,
+    /// How the previous call returned: the stub stores `RETURN_PATH_SYSRET` or
+    /// `RETURN_PATH_IRET` (plain stores, no read-modify-write) just before its `swapgs`, and the
+    /// next entry copies it into the frame's `error_code` for the core's check (kernel-5).
+    last_path: u64,
 }
 
 /// The boot core's record (a static scratch word would not be safe once there is a second core).
 static mut CORE_RECORD: CoreRecord = CoreRecord {
     kernel_rsp: 0,
     user_rsp: 0,
+    last_path: 0,
 };
 
 const _: () = {
     assert!(offset_of!(CoreRecord, kernel_rsp) == 0);
     assert!(offset_of!(CoreRecord, user_rsp) == 8);
+    assert!(offset_of!(CoreRecord, last_path) == 16);
 };
 
 /// The `rflags` bits a return keeps: [`return_flags`] clears `RETURN_CLEAR` (`IF`, `IOPL`, `NT`,
@@ -235,7 +242,11 @@ const _: () = {
 // anything else parks. Both paths load `rcx` from the frame's `rip` and `r11` from its `rflags`
 // with the return mask (F.1), and `swapgs` as the last step before the return; the `SYSRETQ`
 // path restores the guest's `rsp` just before that. The `IRETQ` path writes `cs` and `ss`
-// itself, never reading them from the frame (kernel-4).
+// itself, never reading them from the frame (kernel-4). The `SYSRETQ` path tests the frame's
+// `rip` itself for 48-bit canonical form and takes the `IRETQ` path if it is not, whatever the
+// handler returned (Intel: `SYSRETQ` with a non-canonical `rcx` faults in ring 0 with the guest's
+// `rsp`). Each path stores a word in the core record (`last_path`) that the next entry puts in
+// the frame's `error_code`, so the core can tell which tail ran (kernel-5).
 core::arch::global_asm!(
     ".section .text.syscall_entry,\"ax\"",
     ".macro hw_pop_regs",
@@ -268,7 +279,7 @@ core::arch::global_asm!(
     "push r11",
     "push {cs}",
     "push rcx",
-    "push 0",
+    "push qword ptr gs:[{lpath}]",
     "push {vector}",
     "push rax",
     "push rcx",
@@ -300,8 +311,15 @@ core::arch::global_asm!(
     // Park: the handler did not ask for a return.
     "2: hlt",
     "jmp 2b",
-    // `SYSRETQ` path.
+    // `SYSRETQ` path, if the frame's `rip` is canonical: its bits 63:47 are all equal, so the
+    // arithmetic shift gives 0 or -1, and one more makes 1 or 0. Anything else goes to `IRETQ`.
     "10:",
+    "mov rax, qword ptr [rsp + {rip_off}]",
+    "sar rax, 47",
+    "add rax, 1",
+    "cmp rax, 1",
+    "ja 20f",
+    "mov qword ptr gs:[{lpath}], {p_sysret}",
     "hw_pop_regs",
     "mov rcx, qword ptr [rsp]",
     "mov r11, qword ptr [rsp + 16]",
@@ -310,8 +328,11 @@ core::arch::global_asm!(
     "mov rsp, qword ptr [rsp + 24]",
     "swapgs",
     "sysretq",
-    // `IRETQ` path: the frame's last five words are the `IRETQ` frame.
+    // `IRETQ` path: the frame's last five words are the `IRETQ` frame. A #GP from the `iretq`
+    // (or from the `sysretq` above) runs in ring 0 with the user GS base swapped in: M3's
+    // exception stubs must account for that window (this one and the one before `sysretq`).
     "20:",
+    "mov qword ptr gs:[{lpath}], {p_iret}",
     "hw_pop_regs",
     "mov qword ptr [rsp + 8], {cs}",
     "mov qword ptr [rsp + 32], {ss}",
@@ -324,6 +345,10 @@ core::arch::global_asm!(
     handler = sym HANDLER,
     krsp = const offset_of!(CoreRecord, kernel_rsp),
     ursp = const offset_of!(CoreRecord, user_rsp),
+    lpath = const offset_of!(CoreRecord, last_path),
+    rip_off = const offset_of!(X86Frame, rip),
+    p_sysret = const RETURN_PATH_SYSRET,
+    p_iret = const RETURN_PATH_IRET,
     ss = const SEL_USER_DATA,
     cs = const SEL_USER_CODE,
     vector = const kernel::trap::VECTOR_SYSCALL,
@@ -339,7 +364,7 @@ unsafe extern "C" {
     fn hw_syscall_entry();
 }
 
-/// Bytes of each trap stack (`rsp0` and the double-fault `ist1`).
+/// Bytes of each trap stack (`rsp0` and the four IST stacks).
 const STACK_BYTES: usize = 16 * 1024;
 
 /// A 16-byte aligned stack.
@@ -350,7 +375,7 @@ struct Stack([u8; STACK_BYTES]);
 /// (7 slots; the order `SYSRET` needs, spec 038 §4.1). In `.bss`: `ltr` sets the TSS
 /// descriptor's busy bit, so it must be writable memory.
 static mut GDT: [u64; GDT_SLOTS] = [0; GDT_SLOTS];
-/// The 64-bit TSS (`rsp0` and `ist1`). In `.bss`, writable.
+/// The 64-bit TSS (`rsp0` and `ist1` to `ist4`). In `.bss`, writable.
 static mut TSS: [u8; TSS_SIZE] = [0; TSS_SIZE];
 /// The IDT: gates for vectors 0 to 31.
 static mut IDT: [[u64; 2]; IDT_GATES] = [[0; 2]; IDT_GATES];
@@ -358,6 +383,13 @@ static mut IDT: [[u64; 2]; IDT_GATES] = [[0; 2]; IDT_GATES];
 static mut RSP0_STACK: Stack = Stack([0; STACK_BYTES]);
 /// The stack of the double fault (`ist1`), separate so a stack fault can be reported.
 static mut IST1_STACK: Stack = Stack([0; STACK_BYTES]);
+/// The stack of the debug exception (`ist2`), apart from the others so that none of #DF, #DB,
+/// NMI and #MC can land on another's frame or on the guest's `rsp` (spec 038 R12).
+static mut IST2_STACK: Stack = Stack([0; STACK_BYTES]);
+/// The stack of the NMI (`ist3`).
+static mut IST3_STACK: Stack = Stack([0; STACK_BYTES]);
+/// The stack of the machine check (`ist4`).
+static mut IST4_STACK: Stack = Stack([0; STACK_BYTES]);
 
 /// The `limit` fields of the GDT, IDT and TSS descriptors: size minus one, checked to fit.
 const GDT_LIMIT: u16 = limit16(size_of::<[u64; GDT_SLOTS]>());
@@ -387,7 +419,8 @@ struct TablePtr {
 /// Installs the trap entry so that an exception reaches `handler` (spec 032 R1, R5).
 ///
 /// Records `handler`, builds a GDT (kernel code and data, user data and code, TSS), a TSS with
-/// `rsp0` and the double-fault `ist1` stacks, and an IDT of 32 gates; then loads them (`lgdt`,
+/// `rsp0` and the `ist1` to `ist4` stacks (#DF, #DB, NMI and #MC each on their own), and an IDT
+/// of 32 gates; then loads them (`lgdt`,
 /// `cs` by far return, data segments, `ltr`, `lidt`) and calls [`enable_syscall`], so every
 /// `x86_64` image has the `SYSCALL` entry (spec 038 R1). Interrupts stay off.
 ///
@@ -395,6 +428,11 @@ struct TablePtr {
 ///
 /// Call it once, on the boot core, in ring 0, before any other core runs and before any trap
 /// or other use of the GDT, TSS, IDT and trap stacks it writes.
+///
+/// `handler` must return only [`Resume`] values it means: `Resume::Resume` returns to the guest
+/// by `SYSRETQ` and the stub itself falls back to `IRETQ` when the frame's `rip` is not
+/// canonical, so a handler need not check that, but it must still leave `rip` and `rsp` as the
+/// guest may have them (nothing here checks `rsp`); any other value parks the core.
 pub unsafe fn install(handler: Handler) {
     HANDLER.store(handler as usize, Ordering::Relaxed);
     let stubs = hw_trap_stubs as unsafe extern "C" fn() as usize as u64;
@@ -402,7 +440,12 @@ pub unsafe fn install(handler: Handler) {
     let tss = &raw mut TSS;
     let idt = &raw mut IDT;
     let rsp0_top = (&raw mut RSP0_STACK as usize + STACK_BYTES) as u64;
-    let ist1_top = (&raw mut IST1_STACK as usize + STACK_BYTES) as u64;
+    let ist_tops = [
+        (&raw mut IST1_STACK as usize + STACK_BYTES) as u64,
+        (&raw mut IST2_STACK as usize + STACK_BYTES) as u64,
+        (&raw mut IST3_STACK as usize + STACK_BYTES) as u64,
+        (&raw mut IST4_STACK as usize + STACK_BYTES) as u64,
+    ];
     let [tss_lo, tss_hi] = gdt_tss(tss as usize as u64, TSS_LIMIT);
     // SAFETY: `install` runs once, on the boot core, before any trap or other user of these
     // statics; the pointers are to `static mut`s of exactly these types, so the writes are in
@@ -417,7 +460,7 @@ pub unsafe fn install(handler: Handler) {
             tss_lo,
             tss_hi,
         ]);
-        tss.write(tss_bytes(rsp0_top, ist1_top));
+        tss.write(tss_bytes(rsp0_top, ist_tops));
         idt.write(idt_entries(|v| stubs + 16 * u64::from(v)));
     }
     let gdtr = TablePtr {
@@ -854,6 +897,13 @@ pub fn test_user_len() -> usize {
         - hw_test_user as unsafe extern "C" fn() as usize
 }
 
+/// The image address of the program's first instruction (`hw_test_user`).
+#[cfg(feature = "test-entry")]
+#[must_use]
+pub fn test_user_entry_address() -> usize {
+    hw_test_user as unsafe extern "C" fn() as usize
+}
+
 /// The image address of the first byte of `.user_text` (4 KiB aligned).
 #[cfg(feature = "test-entry")]
 #[must_use]
@@ -877,15 +927,17 @@ pub fn user_text_end() -> usize {
 ///
 /// Call it in ring 0 on the boot core after [`install`], with the page tables mapping
 /// [`USER_CODE_ENTRY`] to the `.user_text` section (user, read, execute) and [`USER_STACK`] to a
-/// page the user may read and write; nothing returns here. General registers are not cleared:
-/// kernel values are visible to the program (a stated non-goal of spec 038). The only caller is
+/// page the user may read and write; nothing returns here. The 15 general registers other than
+/// `rsp` are zeroed before `iretq`, so no kernel value reaches the program. The only caller is
 /// `kmain`.
 #[cfg(feature = "test-entry")]
 pub unsafe fn enter_user() -> ! {
     // SAFETY: the five pushes make the `IRETQ` frame (`rip`, `cs`, `rflags`, `rsp`, `ss`, in
     // that order from the top) on the current kernel stack; `iretq` pops it and enters ring 3
     // through the GDT's user descriptors (selectors RPL 3, `rflags` bit 1 only so `IF` is
-    // clear). The block never falls through, so it is `noreturn`; it uses the stack, so not
+    // clear). The `xor`s zero the 15 general registers other than `rsp` (they use no operand
+    // register, only constants appear above, and flags are dead before `iretq` loads them from
+    // the frame). The block never falls through, so it is `noreturn`; it uses the stack, so not
     // `nostack`; it is not `nomem` (it hands control to code that uses memory).
     unsafe {
         core::arch::asm!(
@@ -894,6 +946,21 @@ pub unsafe fn enter_user() -> ! {
             "push 2",
             "push {cs}",
             "push {rip}",
+            "xor eax, eax",
+            "xor ebx, ebx",
+            "xor ecx, ecx",
+            "xor edx, edx",
+            "xor esi, esi",
+            "xor edi, edi",
+            "xor ebp, ebp",
+            "xor r8d, r8d",
+            "xor r9d, r9d",
+            "xor r10d, r10d",
+            "xor r11d, r11d",
+            "xor r12d, r12d",
+            "xor r13d, r13d",
+            "xor r14d, r14d",
+            "xor r15d, r15d",
             "iretq",
             ss = const SEL_USER_DATA,
             usp = const USER_STACK_TOP,

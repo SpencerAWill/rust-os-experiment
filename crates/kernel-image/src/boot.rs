@@ -152,6 +152,27 @@ fn enter_user_x86(
     if text_end <= text_phys {
         entry_fail(console, format_args!("no .user_text section"));
     }
+    // The program the stub enters is `hw_test_user`, which must be the section's first byte (it
+    // is mapped at `USER_CODE_ENTRY`) and fit its one page.
+    if arch::user_text_start() != arch::test_user_entry_address() {
+        entry_fail(
+            console,
+            format_args!(
+                "hw_test_user {:#x} is not the start of .user_text {:#x}",
+                arch::test_user_entry_address(),
+                arch::user_text_start()
+            ),
+        );
+    }
+    if arch::test_user_len() as u64 > kernel::mem::frame::FRAME_SIZE {
+        entry_fail(
+            console,
+            format_args!(
+                "the test program is {} bytes, over one page",
+                arch::test_user_len()
+            ),
+        );
+    }
     let code = Perms {
         read: true,
         write: false,

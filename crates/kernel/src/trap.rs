@@ -41,7 +41,9 @@ macro_rules! frame {
 
 frame! {
     /// The `x86_64` frame, lowest address first: the stub's `cr2` slot, the 15 general registers
-    /// in reverse push order, the vector and error code, then what the CPU pushed.
+    /// in reverse push order, the vector and error code, then what the CPU pushed. In a `SYSCALL`
+    /// frame `error_code` is the stub's trace of the previous return (`RETURN_PATH_SYSRET` or
+    /// `RETURN_PATH_IRET`, 0 before any).
     X86Frame {
         cr2, r15, r14, r13, r12, r11, r10, r9, r8, rdi, rsi, rbp, rbx, rdx, rcx, rax,
         vector, error_code, rip, cs, rflags, rsp, ss,
@@ -402,8 +404,33 @@ pub const TSS_SIZE: usize = 104;
 const TSS_IOMAP_BASE: u16 = 104;
 /// Number of IDT gates: vectors 0 to 31.
 pub const IDT_GATES: usize = 32;
-/// The vector of the double fault, the only one on `ist1`.
+/// The vector of the debug exception (#DB), on `ist2`.
+pub const VECTOR_DEBUG: u8 = 1;
+/// The vector of the non-maskable interrupt (NMI), on `ist3`.
+pub const VECTOR_NMI: u8 = 2;
+/// The vector of the double fault, on `ist1`.
 pub const VECTOR_DOUBLE_FAULT: u8 = 8;
+/// The vector of the machine check (#MC), on `ist4`.
+pub const VECTOR_MACHINE_CHECK: u8 = 18;
+/// What the `SYSCALL` stub leaves in a frame's `error_code` when the previous return went by
+/// `SYSRETQ` (0 before any return).
+pub const RETURN_PATH_SYSRET: u64 = 1;
+/// The same when the previous return went by `IRETQ`.
+pub const RETURN_PATH_IRET: u64 = 2;
+
+/// The IST index (1 to 4) of `vector`, or 0 for none: #DF, #DB, NMI and #MC each have their own
+/// stack, so one of them arriving in the `SYSCALL` stub's window (ring 0 with a guest `rsp`)
+/// never pushes its frame where the guest chose (spec 038 R12).
+#[must_use]
+pub const fn ist_index(vector: u8) -> u8 {
+    match vector {
+        VECTOR_DOUBLE_FAULT => 1,
+        VECTOR_DEBUG => 2,
+        VECTOR_NMI => 3,
+        VECTOR_MACHINE_CHECK => 4,
+        _ => 0,
+    }
+}
 
 /// The 64-bit kernel code descriptor: present, DPL 0, code, execute/read, `L` set, limit ignored.
 #[must_use]
@@ -455,13 +482,17 @@ pub const fn gdt_tss(base: u64, limit: u32) -> [u64; 2] {
     [low, base >> 32]
 }
 
-/// The bytes of a 64-bit TSS with `rsp0` and `ist1` set, everything else zero and the I/O
-/// bitmap base at the TSS size (no bitmap).
+/// The bytes of a 64-bit TSS with `rsp0` and `ist1` to `ist4` (the tops of the four IST stacks,
+/// at offsets 36, 44, 52 and 60) set, everything else zero and the I/O bitmap base at the TSS
+/// size (no bitmap).
 #[must_use]
-pub fn tss_bytes(rsp0: u64, ist1: u64) -> [u8; TSS_SIZE] {
+pub fn tss_bytes(rsp0: u64, ist: [u64; 4]) -> [u8; TSS_SIZE] {
     let mut b = [0_u8; TSS_SIZE];
     b[4..12].copy_from_slice(&rsp0.to_le_bytes());
-    b[36..44].copy_from_slice(&ist1.to_le_bytes());
+    for (i, top) in ist.iter().enumerate() {
+        let at = 36 + 8 * i;
+        b[at..at + 8].copy_from_slice(&top.to_le_bytes());
+    }
     b[102..104].copy_from_slice(&TSS_IOMAP_BASE.to_le_bytes());
     b
 }
@@ -478,13 +509,13 @@ pub const fn idt_gate(handler: u64, ist: u8) -> [u64; 2] {
     [low, handler >> 32]
 }
 
-/// The 32 gates for vectors 0 to 31; `handler(v)` gives the stub address of vector `v`. Only
-/// vector 8 uses `ist1`.
+/// The 32 gates for vectors 0 to 31; `handler(v)` gives the stub address of vector `v`. Vectors
+/// 8, 1, 2 and 18 use `ist1` to `ist4` ([`ist_index`]); the others use none.
 #[must_use]
 pub fn idt_entries(handler: impl Fn(u8) -> u64) -> [[u64; 2]; IDT_GATES] {
     let mut idt = [[0_u64; 2]; IDT_GATES];
     for (v, gate) in (0_u8..).zip(idt.iter_mut()) {
-        *gate = idt_gate(handler(v), u8::from(v == VECTOR_DOUBLE_FAULT));
+        *gate = idt_gate(handler(v), ist_index(v));
     }
     idt
 }
@@ -917,13 +948,24 @@ mod tests {
 
     #[test]
     fn tss_layout() {
-        let b = tss_bytes(0x1111_2222_3333_4444, 0x5555_6666_7777_8888);
+        let b = tss_bytes(
+            0x1111_2222_3333_4444,
+            [
+                0x5555_6666_7777_8888,
+                0x0101_0202_0303_0404,
+                0x0505_0606_0707_0808,
+                0x0909_0A0A_0B0B_0C0C,
+            ],
+        );
         assert_eq!(b.len(), 104);
         assert_eq!(b[4..12], 0x1111_2222_3333_4444_u64.to_le_bytes()); // rsp0
         assert_eq!(b[36..44], 0x5555_6666_7777_8888_u64.to_le_bytes()); // ist1
+        assert_eq!(b[44..52], 0x0101_0202_0303_0404_u64.to_le_bytes()); // ist2
+        assert_eq!(b[52..60], 0x0505_0606_0707_0808_u64.to_le_bytes()); // ist3
+        assert_eq!(b[60..68], 0x0909_0A0A_0B0B_0C0C_u64.to_le_bytes()); // ist4
         assert_eq!(b[102..104], 104_u16.to_le_bytes()); // no I/O bitmap
         let nonzero = b.iter().filter(|x| **x != 0).count();
-        assert_eq!(nonzero, 8 + 8 + 1); // rsp0, ist1 and the iomap base's 0x68
+        assert_eq!(nonzero, 8 * 5 + 1); // rsp0, ist1 to ist4 and the iomap base's 0x68
     }
 
     #[test]
@@ -939,16 +981,36 @@ mod tests {
         assert_eq!((idt_gate(h, 1)[0] >> 32) & 0x7, 1);
     }
 
+    /// The IST index of each vector: 1 for #DF, 2 for #DB, 3 for NMI, 4 for #MC, 0 otherwise
+    /// (spec 038 R12).
+    fn expected_ist(v: usize) -> u64 {
+        match v {
+            8 => 1,
+            1 => 2,
+            2 => 3,
+            18 => 4,
+            _ => 0,
+        }
+    }
+
     #[test]
-    fn ist1_on_vector_8_only() {
+    fn each_ist_vector_has_its_own_stack_index() {
         let idt = idt_entries(|v| 0x1000 + u64::from(v));
         assert_eq!(idt.len(), 32);
         for (v, g) in idt.iter().enumerate() {
             let ist = (g[0] >> 32) & 0x7;
-            assert_eq!(ist, u64::from(v == 8), "vector {v}");
+            assert_eq!(ist, expected_ist(v), "vector {v}");
             let h = 0x1000 + v as u64;
             assert_eq!(g[0] & 0xFFFF, h & 0xFFFF);
         }
+        // Four distinct non-zero indexes, each on exactly one vector.
+        let mut used: std::vec::Vec<u64> = idt
+            .iter()
+            .map(|g| (g[0] >> 32) & 0x7)
+            .filter(|i| *i != 0)
+            .collect();
+        used.sort_unstable();
+        assert_eq!(used, [1, 2, 3, 4]);
     }
 
     // The trap decision (spec 036 R10, lesson kernel-3).
@@ -1058,6 +1120,7 @@ mod tests {
             assert_eq!(r, Resume::Resume);
             assert_eq!(r as u64, 1);
             let mut f = x86_call(crate::call::CALL_CHECK_SLOW);
+            f.error_code = RETURN_PATH_SYSRET; // the stub's trace of the first return
             let r = on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out);
             assert_eq!(r, Resume::ResumeFull);
             assert_eq!(r as u64, 2);

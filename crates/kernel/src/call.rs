@@ -8,7 +8,10 @@ use core::fmt::{self, Write};
 use abi::Error;
 
 use crate::hook::Hooks;
-use crate::trap::{Aarch64Frame, Frame, Riscv64Frame, VECTOR_SYSCALL, X86Frame, canonical48};
+use crate::trap::{
+    Aarch64Frame, Frame, RETURN_PATH_IRET, RETURN_PATH_SYSRET, Riscv64Frame, VECTOR_SYSCALL,
+    X86Frame, canonical48,
+};
 
 /// The test program's first call: the core checks its registers and the program checks the
 /// results (provisional).
@@ -63,9 +66,16 @@ fn fail(w: &mut dyn Write, what: &dyn fmt::Display) {
 /// What a frame offers the dispatch.
 pub trait CallFrame: Frame {
     /// Whether a passing [`CALL_DONE`] ends the run (`entry: stopped`). True except on `x86_64`,
-    /// whose run ends in the program's deliberate fault. A frame that does not stop after done
-    /// also has the [`CALL_CHECK_SLOW`] stage between the two calls.
+    /// whose run ends in the program's deliberate fault. The same constant also gates the
+    /// [`CALL_CHECK_SLOW`] stage and the return-path trace checks ([`CallFrame::prior_return`]):
+    /// a frame that does not stop after done has them, one that does has neither.
     const STOP_AFTER_DONE: bool = true;
+    /// The trace the entry stub left of how the previous call returned (`x86_64` only: the
+    /// frame's `error_code`, [`crate::trap::RETURN_PATH_SYSRET`] or `RETURN_PATH_IRET`, 0 before
+    /// any return); `None` for a frame that has no such trace.
+    fn prior_return(&self) -> Option<u64> {
+        None
+    }
     /// `None` if the trap is not a call from user mode; `Some(true)` for a call to dispatch;
     /// `Some(false)` for an unrecognised call (an `SVC` with a non-zero immediate).
     fn user_call(&self) -> Option<bool>;
@@ -152,8 +162,14 @@ impl CallFrame for Aarch64Frame {
 impl CallFrame for X86Frame {
     const STOP_AFTER_DONE: bool = false;
     fn user_call(&self) -> Option<bool> {
-        // A `SYSCALL` frame from ring 3 only: RPL of the saved `cs` is 3.
+        // A `SYSCALL` frame only. `cs` is synthetic (the stub pushes the constant user selector,
+        // 0x23, not the hardware's value), so the RPL test is a placeholder guard against a
+        // frame built some other way, not evidence of the caller's privilege: `SYSCALL` from
+        // ring 0 is not distinguished here.
         (self.vector == VECTOR_SYSCALL && self.cs & 3 == 3).then_some(true)
+    }
+    fn prior_return(&self) -> Option<u64> {
+        Some(self.error_code)
     }
     fn call_number(&self) -> u64 {
         self.rax
@@ -334,7 +350,13 @@ pub fn handle<F: CallFrame, H: Hooks>(
         || (has_slow && number == CALL_CHECK_SLOW && check.stage == Stage::CheckSlow)
     {
         let slow = number == CALL_CHECK_SLOW;
-        match check_call(frame, &args, check) {
+        // The first return went by `SYSRETQ`: the stub's trace says so (spec 038 R2).
+        let path_ok = !slow || frame.prior_return() == Some(RETURN_PATH_SYSRET);
+        let checked = match check_call(frame, &args, check) {
+            Ok(()) if !path_ok => Err(CheckFail::Path),
+            other => other,
+        };
+        match checked {
             Ok(()) => {
                 let line = if slow {
                     LINE_CHECK_SLOW_OK
@@ -356,7 +378,11 @@ pub fn handle<F: CallFrame, H: Hooks>(
         }
     } else if number == CALL_DONE && check.stage == Stage::Done {
         let mask = args[0];
-        if mask != 0 {
+        // The slow call returned by `IRETQ`: the trace says so, or the tail was not taken.
+        if has_slow && frame.prior_return() != Some(RETURN_PATH_IRET) {
+            fail(out, &CheckFail::Path);
+            (invalid, 0, Outcome::Stop)
+        } else if mask != 0 {
             fail(out, &format_args!("guest mask={mask:#x}"));
             (0, 0, Outcome::Stop)
         } else if F::STOP_AFTER_DONE {
@@ -417,6 +443,8 @@ enum CheckFail {
     Reg(&'static str),
     Pc,
     Flags,
+    /// The stub's return-path trace is not the one the previous call should have left.
+    Path,
 }
 
 impl fmt::Display for CheckFail {
@@ -426,6 +454,7 @@ impl fmt::Display for CheckFail {
             Self::Reg(name) => write!(f, "regs {name}"),
             Self::Pc => f.write_str("pc"),
             Self::Flags => f.write_str("flags"),
+            Self::Path => f.write_str("path"),
         }
     }
 }
@@ -894,12 +923,14 @@ mod tests {
         );
         assert_eq!((f.rax, f.rdx), (CHECK_STATUS, CHECK_VALUE));
         let mut f = x86(CALL_CHECK_SLOW);
+        f.error_code = crate::trap::RETURN_PATH_SYSRET;
         assert_eq!(
             handle(&mut f, &mut hooks, &mut c, &mut out),
             Outcome::ResumeFull
         );
         assert_eq!((f.rax, f.rdx), (CHECK_STATUS, CHECK_VALUE));
         let mut f = x86(CALL_DONE);
+        f.error_code = crate::trap::RETURN_PATH_IRET;
         f.rdi = 0;
         assert_eq!(
             handle(&mut f, &mut hooks, &mut c, &mut out),
@@ -982,9 +1013,37 @@ mod tests {
         assert_fail(f, "args");
     }
 
+    /// The stub's trace of the previous return (spec 038 R2): the slow call must see `SYSRETQ`
+    /// for the first return, and done must see `IRETQ` for the slow one, or the run fails.
+    #[test]
+    fn x86_wrong_return_path_trace_stops() {
+        for bad in [0, crate::trap::RETURN_PATH_IRET, 3] {
+            let mut f = x86(CALL_CHECK_SLOW);
+            f.error_code = bad;
+            let mut c = x86_check();
+            c.stage = Stage::CheckSlow;
+            let (o, _, out) = run(&mut f, &mut c);
+            assert_eq!(o, Outcome::Stop, "slow, trace {bad}");
+            assert_eq!(out, std::format!("entry: FAIL path\n{LINE_STOPPED}\n"));
+        }
+        for bad in [0, crate::trap::RETURN_PATH_SYSRET, 3] {
+            let mut f = x86(CALL_DONE);
+            f.rdi = 0;
+            f.error_code = bad;
+            let (o, _, out) = run(&mut f, &mut done_check());
+            assert_eq!(o, Outcome::Stop, "done, trace {bad}");
+            assert_eq!(out, std::format!("entry: FAIL path\n{LINE_STOPPED}\n"));
+        }
+        // The first call has no earlier return to check, and the other architectures none at all.
+        assert_eq!(x86(CALL_CHECK).prior_return(), Some(0));
+        assert_eq!(arm(CALL_CHECK).prior_return(), None);
+        assert_eq!(riscv(CALL_CHECK).prior_return(), None);
+    }
+
     #[test]
     fn x86_done_with_mask_zero_resumes_but_other_frames_stop() {
         let mut f = x86(CALL_DONE);
+        f.error_code = crate::trap::RETURN_PATH_IRET;
         f.rdi = 0;
         let mut c = done_check();
         let (o, hooks, out) = run(&mut f, &mut c);
@@ -996,6 +1055,7 @@ mod tests {
         );
         assert_eq!((f.rax, f.rdx), (0, 0));
         let mut f = x86(CALL_DONE);
+        f.error_code = crate::trap::RETURN_PATH_IRET;
         f.rdi = 4;
         let mut c = done_check();
         let (o, hooks, out) = run(&mut f, &mut c);
