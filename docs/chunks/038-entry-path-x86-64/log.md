@@ -58,6 +58,10 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T23:03Z decision r3: hw_canon48 is now a Rust macro_rules canon48! (asm .macro does not carry across global_asm blocks, tested: 'invalid instruction mnemonic'); includes the ja; hw_is_canonical48 + extern gated on test-entry; guest shl uses GUEST_MASK_ENTRY_REGS.trailing_zeros() const
 - 2026-12-24T23:03Z done r3 mutation: ja->jg in canon48! made --entry fail: 'entry: FAIL canonical48 differs between the stub and the core at 0xffff7fffffffffff'; reverted. ci --quick 0; live x86_64 entry/fault/panic/paging/default, aarch64 and riscv64 --entry exit 0, no warnings; aarch64 atomics grep 0
 - 2026-12-24T23:04Z done final code commit 27ec331 (specs-11): full cargo xtask ci exit 0; all live runs exit 0 (x86_64 --entry/--fault/--panic/--paging/default, aarch64 and riscv64 --entry/--fault/--panic/default); builder's aarch64 objdump atomics grep count 0 on this code; jg mutation fails --entry via the self-test
+- 2026-12-24T23:05Z decision compound: llvm-objdump path lesson? dropped: a tool location hint, found by one command, not costly to miss
+- 2026-12-24T23:05Z decision compound: TCG SYSRET #GP lesson? folded into kernel-5 (edited, Recurred 038); canonical-rip finding: recurred: kernel-4 (Recurred 038, Not enforced with reason)
+- 2026-12-24T23:05Z decision compound: feature-only dead code lesson? added as kernel-9; IST/zeroing-probe findings added as kernel-8; round-2/3 should-fix R13 observability: kernel-8; specs-11 final-commit evidence: recurred: specs-11 (Recurred 038)
+- 2026-12-24T23:05Z decision compound: stale aarch64-and-riscv64-only doc claims (round 1 docs should-fix): none: no template or lesson catches a claim made stale by a later chunk; the fix grepped all docs, and review-docs found it as designed
 
 ## Metrics
 
