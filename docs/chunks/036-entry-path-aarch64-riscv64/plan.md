@@ -31,7 +31,7 @@ Choices the spec leaves open (builder follows them): `Resume` is `#[repr(u64)] e
 
 ### Step 3: `xtask run --entry` and the feature names (R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs`, `xtask/src/targets.rs`, `xtask/src/main.rs` (usage line), `crates/hw/Cargo.toml` (`test-entry = []`), `crates/kernel-image/Cargo.toml` (`boot-entry = ["hw/test-entry"]`)
 - **Test first:** unit tests in `image.rs` beside the `Fault` ones (lesson xtask-6, one test per branch): a good log passes; each of these mutated logs fails with its own message: a missing `entry:` line, lines out of order, an `entry: FAIL`, a `trap:` report, `trap: nested`, no `entry: stopped`; the `--entry` build args carry `boot-entry`; x86_64 is refused with the text "#197 adds the SYSCALL path"; the wait ends at `entry: stopped`, `trap: stopped` and `trap: nested`. The fixtures take the `entry:` line texts from the same strings the kernel tests use (copied as literals, with a comment naming `kernel::call`; lesson xtask-15 keeps the per-architecture facts in the one table in `targets.rs`).
 - **Change:** `Mode::Entry`, the flag, the verdict function, `entry_refusal` in the architecture table, the usage line. The feature does nothing yet.

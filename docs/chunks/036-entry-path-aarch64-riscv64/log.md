@@ -21,6 +21,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T18:44Z done step 2: kernel::call (CallFrame, handle, EntryCheck, constants) and kernel::trap::{Resume,on_trap} with host tests; test, clippy, doc pass
 - 2026-12-24T18:44Z decision sentinel is SENTINEL_BASE + x register number (riscv64 ra = x1); steps 4 and 5 assembly must load these values
 - 2026-12-24T18:44Z decision EntryCheck gains a Stage so an out-of-order call prints 'entry: FAIL order' and stops
+- 2026-12-24T18:48Z done step 3: xtask run --entry, entry_verdict, entry_refusal, features test-entry/boot-entry; xtask test 1029 pass, clippy clean; x86_64 --entry refused; riscv64 --entry fails (20 s timeout) as expected before step 4
+- 2026-12-24T18:48Z surprise before kernel support, --entry times out after 20 s rather than failing on the missing 'entry: user mode' line; the verdict's missing-line messages only appear once the wait ends on entry: stopped or a trap line
 
 ## Metrics
 

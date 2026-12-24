@@ -23,3 +23,6 @@ boot-fault = ["hw/test-fault"]
 # On x86_64, builds page tables from the link symbols, switches to them and maps a user page
 # (spec 033); run with `cargo xtask run --arch x86_64 --paging`. A no-op on aarch64 and riscv64.
 boot-paging = []
+# On aarch64 and riscv64, enters user mode, makes two calls and checks the answers (spec 036);
+# run with `cargo xtask run --arch <arch> --entry`. A no-op on x86_64 (#197).
+boot-entry = ["hw/test-entry"]

@@ -18,3 +18,6 @@ kernel.workspace = true
 # Builds the test-fault routine of each architecture (spec 032 section 4.6); the image's
 # `boot-fault` turns it on.
 test-fault = []
+# Builds the user-entry program and `enter_user` of aarch64 and riscv64 (spec 036 section 4.4);
+# the image's `boot-entry` turns it on.
+test-entry = []
