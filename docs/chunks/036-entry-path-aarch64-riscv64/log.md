@@ -44,6 +44,12 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T19:10Z decision round 1 fixes: trailing_zeros() >= 16 used because clippy denies esr & 0xffff == 0; riscv64 resume always clears SPP and sets sscratch; step 4 commit 1c1ad58 and step 5 commit b264d8d are the commits of the objdump/R9 checks (re-run at 0561393 by review-code: 0)
 - 2026-12-24T19:10Z lesson? riscv64 U-mode is gated only by sie, not sstatus.SIE/SPIE; a trap stub derives return privilege from forced values, not frame fields (kernel-4 candidate); when a chunk adds a boot-* feature or run flag, grep book/src and the kernel-image README for sibling flags
 - 2026-12-24T19:11Z done full cargo xtask ci exit 0 at f2385fc (after review round 1 fixes); deny prints unused-wrapper warnings, not failures
+- 2026-12-24T19:11Z done boots at 7060cc5 (code as f2385fc), both riscv64 and aarch64: run --entry, --fault, --panic and default all exit 0 with markers entry: stopped, trap: stopped, deliberate, cap: all checks passed
+- 2026-12-24T19:13Z done review review-code 0/0/2: round 2 at 7060cc5: enter_user fix verified; nits: 118-col comment line, TrapsInstalled token idea (not done)
+- 2026-12-24T19:13Z done review review-security 0/0/2: round 2: stub forcing verified; nits: long comment line, riscv64 stub lacks the from-U-mode check aarch64 has (not reachable today)
+- 2026-12-24T19:13Z done review review-docs 0/0/3: round 2: boot-entry mentions verified; nits: boot.md list punctuation, kernel-image README status line, planned.md process note
+- 2026-12-24T19:13Z done review review-spec 0/1/1: round 2: both round-1 items met; should-fix: boots not re-run after fix commits, done at 7060cc5 (8 runs logged); nit: log names f2385fc
+- 2026-12-24T19:13Z done review review-conditional 0/0/2: round 2: sie and wrapper fixes verified; nits: value_lo/value_low names, trailing_zeros form (clippy forces it)
 
 ## Metrics
 
