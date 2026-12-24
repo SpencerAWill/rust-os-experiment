@@ -12,6 +12,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-23T23:00Z done lessons: crates/kernel/** crates/hw/** crates/kernel-image/** xtask/src/image.rs docs/chunks/** -> kernel-2, kernel-3, specs-3, specs-9, specs-10, specs-11, xtask-14, xtask-15
 - 2026-12-23T23:00Z decision tier: full, touches unsafe in hw and entry (conditions fail)
 - 2026-12-23T23:02Z decision grill cold read: calls by main session: check order = section 4.4 list with R4 aligned and a two-fault test; boot refusal call uses readable perms; arena static and Limine request in every image, allocator only under boot-paging; .arena after .stack, __data_start before .limine_requests; map does not flush, boot calls invlpg; error types impl Display and Error; contiguity checked in plan step 1
+- 2026-12-24T04:07Z decision spec approved by the maintainer, 2026-12-23
 
 ## Metrics
 

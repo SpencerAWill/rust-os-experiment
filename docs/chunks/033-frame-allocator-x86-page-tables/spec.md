@@ -1,6 +1,6 @@
 # 033: Frame allocator and x86_64 page tables with user pages
 
-- **Status:** Draft (2026-12-23)
+- **Status:** Accepted (2026-12-23)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** chunk 032 (merged); blocks #197 · **Decides:** no ADR
 - **Issue:** #199, the chunk issue (the pull request closes it)
 - **Estimated size:** about 900 changed lines, excluding tests, lockfiles and generated files (`kernel` allocator 120, paging logic 280; `hw` x86_64 150; `kernel-image` 120; link script 15; `xtask` `--paging` 120; CI and README rows 30; the two hosts' tests and the Kani harness are extra)
