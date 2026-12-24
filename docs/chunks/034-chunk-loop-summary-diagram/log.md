@@ -13,6 +13,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T14:31Z decision tier: full, condition 2 fails (xtask/src/check_docs is code) and 4 (workflow.md loop text, check-docs)
 - 2026-12-24T14:34Z decision grill round 1: go-ahead Q&A asked in the stage 7 step 4 message, answers committed before go-ahead; coverage all chunks build/research/light, no chores or amendments; 033 verdict by maintainer at spec approval (maintainer)
 - 2026-12-24T14:34Z decision main session calls: Dropped and Superseded exempt, status read as the value after '- **Status:** '; template has placeholder mermaid fence and passes; wait texts and AGENTS.md unedited, one new workflow bullet; research chunks use same headings
+- 2026-12-24T14:40Z decision comprehension (spec approval): Q1-Q3 asked, not answered; maintainer replied only 'yes'. Trial verdict on the 033 summary (R7): 'yes' to a single combined reply, no reason given; recorded as is, not read further
+- 2026-12-24T14:40Z decision spec 034 approved by the maintainer ('yes'), status Accepted (2026-12-24)
 
 ## Metrics
 

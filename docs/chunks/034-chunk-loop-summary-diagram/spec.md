@@ -1,6 +1,6 @@
 # 034: Chunk summary, glossary and comprehension check
 
-- **Status:** Draft (2026-12-24)
+- **Status:** Accepted (2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the milestone goal in [roadmap](../../roadmap.md)) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #207, the chunk issue
 - **Estimated size:** about 330 changed lines, excluding tests, lockfiles and generated files
