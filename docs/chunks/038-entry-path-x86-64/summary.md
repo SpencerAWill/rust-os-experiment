@@ -27,4 +27,4 @@ flowchart LR
 
 ## What the maintainer needs to decide or understand
 
-Decided: `SYSRET` with an `IRETQ` fallback; the user fault ends in the ordinary report. Open for the grill: `swapgs` against a static scratch word, the TSS moving to slots 5 and 6, the third `Resume` value, and the extra test call that forces the `IRETQ` path. The one thing to be able to explain: why a non-canonical return address must not go through `SYSRET`.
+Decided: `SYSRET` with an `IRETQ` fallback; the user fault ends in the ordinary report; the program sits in its own page-aligned `.user_text` section, mapped user read-execute by one narrow exemption in `ActiveTables::map`. My calls to check: `swapgs` against a static scratch word, the TSS moving to slots 5 and 6, the third `Resume` value, and the extra test call that forces the `IRETQ` path. The one thing to be able to explain: why a non-canonical return address must not go through `SYSRET`.

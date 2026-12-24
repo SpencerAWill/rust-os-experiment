@@ -11,6 +11,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T21:24Z done lessons: crates/hw/src/x86_64.rs crates/kernel/** crates/kernel-image/** xtask/** docs/chunks/** -> kernel-1 kernel-2 kernel-3 kernel-4 kernel-6 kernel-7 specs-2 specs-3 specs-10 specs-11 xtask-15
 - 2026-12-24T21:24Z decision tier: full, new asm and MSR setup in hw (unsafe) and a privilege boundary: the light conditions do not hold
 - 2026-12-24T21:24Z decision main session's calls in the draft: swapgs + per-core record, TSS to GDT slots 5-6, Resume value 2, CALL_CHECK_SLOW test call, minimal return_flags rule; for the grill
+- 2026-12-24T21:27Z decision maintainer: ring-3 code is a page-aligned .user_text image section; map exempts it for user+read+execute only (cold read: arena frames are refused for execute by #227)
+- 2026-12-24T21:27Z decision main session's calls from the cold read: enter_user() takes no args and IRET hard-codes selectors (kernel-4); Outcome::ResumeFull chosen before set_results; failures stop with entry: FAIL + stopped, pass path ends in the fault report; boot-entry compiles the paging machinery via cfg, user addresses 0x4010_0000/0x4010_4000; xtask matches cs in the report's own {:#018x} form
 
 ## Metrics
 
