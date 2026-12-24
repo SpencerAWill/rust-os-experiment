@@ -49,6 +49,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T20:17Z decision finding review-spec should-fix green head stale after simplify: none: stage 5 step 6 re-verify exists and was followed (full ci exit 0 on aef45d0)
 - 2026-12-24T20:17Z decision finding review-spec should-fix end state in PR text: none: stated in the pull request, no file should have prevented it
 - 2026-12-24T20:17Z decision finding trial-replay new gaps memory-pass G5 and milestone-pass G9: none: gaps in skills this chunk does not change; appended as open to their trials with Inbox follow-up issues in stage 7
+- 2026-12-24T20:20Z decision comprehension (merge): maintainer gave the go-ahead without answering the three questions; go-ahead taken as agreement to leave the review-security nits (#224) and trial gaps G5, G9 (#225, #226) open; the two gap bullets could not be appended to the trial files (write-protected under .claude/skills) and are left to the maintainer
 
 ## Metrics
 
