@@ -434,7 +434,6 @@ impl fmt::Display for CheckFail {
 #[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
 mod tests {
     use super::*;
-    use crate::trap::{Aarch64Frame, Riscv64Frame, VECTOR_SYSCALL, X86Frame};
     use std::string::String;
     use std::vec::Vec;
 

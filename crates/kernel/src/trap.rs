@@ -322,7 +322,8 @@ pub fn report_nested(w: &mut dyn Write) -> fmt::Result {
 }
 
 /// What a handler tells the stub: park, or restore the frame and return to the interrupted
-/// code. `#[repr(u64)]` so the stub can compare the return register; it parks on anything but 1 (and, on `x86_64`, 2).
+/// code. `#[repr(u64)]` so the stub can compare the return register; it parks on anything but 1
+/// (and, on `x86_64`, 2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u64)]
 pub enum Resume {
@@ -394,7 +395,7 @@ pub const STAR: u64 = 0x0010_0008_0000_0000;
 /// `RF` (kernel-6).
 pub const FMASK: u64 = (1 << 9) | (1 << 10) | (1 << 8) | (1 << 14) | (1 << 18) | (1 << 16);
 /// The `rflags` bits a return to the guest clears: `IF`, `IOPL` (bits 12 and 13), `NT`, `RF`, `VM`.
-const RETURN_CLEAR: u64 = (1 << 9) | (3 << 12) | (1 << 14) | (1 << 16) | (1 << 17);
+pub const RETURN_CLEAR: u64 = (1 << 9) | (3 << 12) | (1 << 14) | (1 << 16) | (1 << 17);
 /// Size in bytes of the 64-bit TSS.
 pub const TSS_SIZE: usize = 104;
 /// The same size as the I/O bitmap base (no bitmap).

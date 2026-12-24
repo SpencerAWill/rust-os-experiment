@@ -9,9 +9,9 @@ use core::sync::atomic::{AtomicUsize, Ordering};
 
 use kernel::mem::frame::FRAME_SIZE as TABLE_BYTES;
 use kernel::trap::{
-    FMASK, GDT_NULL, GDT_SLOTS, IDT_GATES, Resume, SEL_KERNEL_CODE, SEL_KERNEL_DATA, SEL_TSS,
-    SEL_USER_CODE, SEL_USER_DATA, STAR, TSS_SIZE, X86Frame, gdt_kernel_code, gdt_kernel_data,
-    gdt_tss, gdt_user_code, gdt_user_data, idt_entries, return_flags, tss_bytes,
+    FMASK, GDT_NULL, GDT_SLOTS, IDT_GATES, RETURN_CLEAR, Resume, SEL_KERNEL_CODE, SEL_KERNEL_DATA,
+    SEL_TSS, SEL_USER_CODE, SEL_USER_DATA, STAR, TSS_SIZE, X86Frame, gdt_kernel_code,
+    gdt_kernel_data, gdt_tss, gdt_user_code, gdt_user_data, idt_entries, return_flags, tss_bytes,
 };
 
 /// The I/O port of COM1's transmit holding register (`THR`).
@@ -210,9 +210,9 @@ const _: () = {
     assert!(offset_of!(CoreRecord, user_rsp) == 8);
 };
 
-/// The `rflags` bits a return keeps: [`return_flags`] clears `IF`, `IOPL` (12 and 13), `NT`, `RF`
-/// and `VM`; the stubs apply the same mask in assembly (`and` with this, then `or` 2).
-const FLAGS_KEEP: u64 = !((1 << 9) | (3 << 12) | (1 << 14) | (1 << 16) | (1 << 17));
+/// The `rflags` bits a return keeps: [`return_flags`] clears `RETURN_CLEAR` (`IF`, `IOPL`, `NT`,
+/// `RF` and `VM`); the stubs apply the same mask in assembly (`and` with this, then `or` 2).
+const FLAGS_KEEP: u64 = !RETURN_CLEAR;
 /// [`FLAGS_KEEP`] as the sign-extended 32-bit immediate of `and`.
 #[allow(clippy::cast_possible_truncation)] // checked by the assert below
 const FLAGS_KEEP_IMM: i32 = FLAGS_KEEP as i32;

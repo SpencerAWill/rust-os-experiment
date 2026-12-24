@@ -547,15 +547,12 @@ static ACTIVE_ROOT: AtomicU64 = AtomicU64::new(0);
 ))]
 fn arena_tables() -> Option<(hw::x86_64::ArenaTables, u64)> {
     let (physical_base, virtual_base) = executable_address()?;
-    let arena_phys = image_layout()
-        .arena_start
-        .wrapping_sub(virtual_base)
-        .wrapping_add(physical_base);
+    let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
+    let arena_phys = to_phys(image_layout().arena_start);
     if TABLES_TAKEN.swap(true, Ordering::Relaxed) {
         return None;
     }
     ARENA_PHYS.store(arena_phys, Ordering::Relaxed);
-    let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
     IMAGE_PHYS_START.store(
         to_phys(core::ptr::from_ref(&__text_start).addr() as u64),
         Ordering::Relaxed,
