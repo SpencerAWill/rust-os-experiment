@@ -65,6 +65,13 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T17:56Z lesson? A hand-written scanner imitating a CommonMark parser must be tested against that parser (pulldown-cmark as a dev-dependency, same Options, a table of cases); hand-picked expectations missed a divergence in each of three rounds. Follow-up issue: needs a new dev-dependency, so the maintainer decides.
 - 2026-12-24T17:58Z done review review-code 0/0/1: final on 08ab4e5: removal complete, regression test not vacuous (fails against 075326a), documented divergences true; nit: the tab bullet is redundant; fixed.
 - 2026-12-24T17:58Z done review review-security 0/0/1: final on 08ab4e5: no security, licence or provenance issue; nit: the doc comment said every divergence fails closed, but two can cancel out; reworded.
+- 2026-12-24T17:59Z done review review-spec 0/4/2: round 1, corrected count (the 0/0/3 line above was entered before the report was recounted and is superseded): R5 ADR gaps, stale five-pages text, incomplete Deviations, step 17 and R1 evidence on the pre-rewrite tree (should-fix); workflow step reference, layering diagram (nit).
+- 2026-12-24T17:59Z done review review-spec 0/1/3: round 2: no blocker; should-fix: the absolute-URL link policy is in the plan Deviations but not the spec (left for the maintainer's agreement at the merge go-ahead); nits: Status line hard to follow, fence rules not in the spec, Governing-documents wording.
+- 2026-12-24T17:59Z done review review-code 0/1/1: round 2: mermaid_fences ignores HTML comments (should-fix, fixed in 075326a); fence opened after a list or quote marker not seen (nit, ended as a documented fail-closed divergence).
+- 2026-12-24T17:59Z done review review-security 0/1/1: round 2: same comment finding as review-code (should-fix, fixed in 075326a); a backtick line with a backtick in its info string is not a fence (nit, fixed).
+- 2026-12-24T17:59Z done review review-docs 0/0/3: round 2: all round 1 findings fixed; 3 nits (spec acceptance box, summary list, workflow step reference) fixed in 45f95ee.
+- 2026-12-24T17:59Z done review trial-replay 0/3/0: round 1 at 4b934e8: new gaps review-replay G16 and G17 and grill draft-spec G5, each should-fix, not yet appended to the trial files (the sandbox denies edits under .claude/skills; for the maintainer).
+- 2026-12-24T17:59Z decision Review triage: all blocker and should-fix findings of review-code, review-security and review-docs fixed. Not fixed: review-spec round 2 should-fix (link policy and fence rules not in the spec; the plan Deviations and book/README.md state them; the maintainer to agree or amend at the merge go-ahead); trial gaps review-replay G16, G17 and grill G5 not yet appended to the trial files (the sandbox denies edits under .claude/skills; for the maintainer); nit: running.md repeats a diagram of index.md.
 
 ## Metrics
 
@@ -72,33 +79,33 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 4
+security = 4
+docs = 2
+spec = 2
 conditional = 0
 sources = 0
-trial_replay = 0
+trial_replay = 2
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 6
+nit = 9
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 4
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 5
+nit = 10
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 5
+nit = 5
 
 [findings.conditional]
 blocker = 0
@@ -112,12 +119,12 @@ nit = 0
 
 [findings.trial_replay]
 blocker = 0
-should_fix = 0
+should_fix = 3
 nit = 0
 
 [lesson_covered]
 count = 0
-ids = []
+ids = ["docs-9", "specs-6", "specs-10", "specs-11", "tooling-20", "xtask-6"]
 
 [simplify]
 files = 0
