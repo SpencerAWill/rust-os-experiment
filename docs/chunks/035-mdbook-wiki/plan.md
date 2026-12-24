@@ -31,7 +31,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 3: `doctor` reports the tools (R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/doctor.rs`, `xtask/README.md` (the `doctor` row).
 - **Test first:** a doctor test with a fake runner: missing `mdbook` gives a `Fail` line naming the install command; a wrong version gives `Fail`; the pinned version gives `Ok` (fails first: no such check).
 - **Change:** a check `book-tools` that reads `.crates.toml` and uses `book::version_matches`; add it to `checks` and to any test that counts or orders the checks.

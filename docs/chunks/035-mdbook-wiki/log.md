@@ -24,6 +24,10 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T16:15Z done step 2: xtask/src/book.rs (installed_version, version_matches, check_built_page, run), Command::Book after Doc in ci_steps, README rows, fixtures in xtask/src/book/fixtures/; tests, clippy, fmt green
 - 2026-12-24T16:15Z surprise check_built_page tests: one fixture per page holds one diagram, so the two-fence case is made by changing the source, not the HTML; error.html is hand-made
 - 2026-12-24T16:15Z lesson? clippy -D warnings on test code rejects assert!(!x.is_empty()) and contains("8"); write assert on the content instead
+- 2026-12-24T16:17Z done 035 step 3: doctor check book-tools (check_book_tools, last in checks) reads cargo install --list via Runner; 4 tests; README row updated
+- 2026-12-24T16:17Z surprise doctor tests: book-tools placed last (after reference-library); spec 4.3 gives no order for it
+- 2026-12-24T16:19Z decision spec 4.3 and R10 amended (maintainer chose the recommendation): versions read from .crates.toml, because 'cargo install --list' exits 101 in the sandbox (opens the file for writing); steps 2 and 3 fixed by a builder
+- 2026-12-24T16:21Z decision 035 step 3 rework: versions read from CARGO_HOME/.crates.toml (book::read_crates_toml), since cargo install --list exits 101 in the sandbox; installed_version parses the toml entry lines; check_book_tools takes the file read as a Result
 
 ## Metrics
 
