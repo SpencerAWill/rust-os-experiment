@@ -56,7 +56,7 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 
 ### Step 6: live runs and the objdump check (R6, R9, R10)
 
-- [ ] **Who:** builder runs, main session records
+- [x] **Who:** builder runs, main session records
 - **Files:** `docs/chunks/038-entry-path-x86-64/log.md` (through `cargo xtask log`)
 - **Test first:** n/a, this is evidence: run before fixing anything and log each result with the commit it ran on (specs-4).
 - **Change:** `cargo xtask run --arch x86_64 --entry`, then `--arch aarch64 --entry`, `--arch riscv64 --entry`, and `--fault`, `--panic`, the default boot on all three, and `--paging` on x86_64; the aarch64 `llvm-objdump -d` check of §8 R10. Fix failures through the step that caused them. If the live check shows F.1 wrong for x86_64, stop and ask.
@@ -96,3 +96,4 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 - Step 3: `crates/kernel-image/src/trap.rs` (step 4's file) changed by one signature line (`handle` returns `Resume`, still diverging through `handler`) so the commit passes `ci --quick`. The `llvm-objdump` evidence was taken by the builder on a patched copy, since `xtask build --entry` for x86_64 is refused until step 5; it is repeated on the real image in step 6.
 - Step 4: the map policy is a pure function `kernel::mem::image::image_frame_allowed` (`crates/kernel/src/mem/image.rs`, host tests), as the plan allowed. `boot-paging` now enables `hw/test-entry` so `.user_text` is non-empty for the paging checks (the program is not run). `boot-entry` is unchanged.
 - Step 5: no real x86_64 log existed when the verdict tests were written (the live run fails, see step 6), so the good-log test is built from `kernel::call`'s `LINE_*` strings and `kernel::trap::report`'s format, with source-reading tests tying it to those files (specs-10, xtask-15). `entry_refusal` became `entry_ends_in_fault`.
+- Step 6: the first live x86_64 `--entry` run failed with `entry: FAIL order` (the image kept only a bool between calls, so the `CheckSlow` stage was lost); fixed in `fix(kernel-image): keep the whole check stage between calls` and the runs repeated. The fix is a defect in step 4's code, found by step 6's evidence.
