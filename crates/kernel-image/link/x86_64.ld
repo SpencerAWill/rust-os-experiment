@@ -2,7 +2,8 @@
  * 2 MiB above Limine's floor (0xffffffff80000000), each on a 4 KiB boundary so that Limine maps
  * the flags as given and no segment is both writable and executable. The ELF is ET_EXEC (no
  * PT_DYNAMIC): a static PIE would let Limine slide it. `.limine_requests` is in the writable
- * segment because Limine writes the base-revision word. */
+ * segment because Limine writes the base-revision word. `__text_*`, `__rodata_*` and `__data_start`
+ * .. `__image_end` are the ranges the `boot-paging` page tables map (spec 033 section 4.5). */
 ENTRY(_start)
 
 PHDRS
@@ -18,15 +19,20 @@ SECTIONS
     __image_start = .;
 
     .text : ALIGN(4096) {
+        __text_start = .;
         *(.text._start)
         *(.text .text.*)
+        __text_end = .;
     } :text
 
     .rodata : ALIGN(4096) {
+        __rodata_start = .;
         *(.rodata .rodata.*)
+        __rodata_end = .;
     } :rodata
 
     .limine_requests : ALIGN(4096) {
+        __data_start = .;
         KEEP(*(.limine_requests))
     } :data
 
@@ -46,6 +52,15 @@ SECTIONS
     .stack (NOLOAD) : ALIGN(16) {
         . += 16K;
         __stack_top = .;
+    } :data
+
+    /* The frame allocator's arena (chunk 033): 256 frames, 1 MiB, from the `.arena` static in
+     * `entry`. NOLOAD (no file bytes); `. = ...` fails the link if the static grows. */
+    .arena (NOLOAD) : ALIGN(4096) {
+        __arena_start = .;
+        *(.arena)
+        . = __arena_start + 0x100000;
+        __arena_end = .;
     } :data
 
     __image_end = .;

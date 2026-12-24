@@ -1,4 +1,4 @@
-//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault]`: build the kernel
+//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging]`: build the kernel
 //! image and boot it under QEMU.
 
 use std::ffi::OsString;
@@ -24,6 +24,9 @@ pub(crate) enum Mode {
     Panic,
     /// The image faults on purpose (`boot-fault`) and the trap report must match.
     Fault,
+    /// The image builds page tables, switches to them and maps a user page (`boot-paging`,
+    /// `x86_64` only; spec 033 section 4.7).
+    Paging,
 }
 
 /// Fails for an architecture with no row in the table: `Ok` exactly when the table has run facts for `arch`.
@@ -66,6 +69,7 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
         Mode::Normal => {}
         Mode::Panic => args.extend(["--features", "boot-panic"].map(OsString::from)),
         Mode::Fault => args.extend(["--features", "boot-fault"].map(OsString::from)),
+        Mode::Paging => args.extend(["--features", "boot-paging"].map(OsString::from)),
     }
     let mut link = OsString::from("link-arg=-T");
     link.push(script_path(root, arch));
@@ -347,6 +351,12 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
             TRAP_STOPPED.to_string(),
             TRAP_NESTED.to_string(),
         ],
+        Mode::Paging => vec![
+            format!("{PAGING_PASS}\n"),
+            PAGING_STOPPED.to_string(),
+            TRAP_STOPPED.to_string(),
+            TRAP_NESTED.to_string(),
+        ],
         Mode::Fault => vec![
             "trap: stopped".to_string(),
             "cap: FAIL".to_string(),
@@ -360,6 +370,34 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
 const TRAP_STOPPED: &str = "trap: stopped\n";
 /// The nested-trap line: an unexpected exception whose report itself trapped.
 const TRAP_NESTED: &str = "trap: nested\n";
+
+/// The lines of a `--paging` run (spec 033 section 4.7), printed by `boot-paging`'s sequence in
+/// `crates/kernel-image/src/boot.rs`; `{:#018x}` is the width of every address and value.
+///
+/// ```text
+/// mm: tables switched cr3=0x<phys>
+/// mm: user page 0x<virt> -> 0x<phys> read back 0x<value>
+/// mm: refused 0x<virt> UpperHalf
+/// mm: all checks passed
+/// ```
+const PAGING_SWITCHED: &str = "mm: tables switched";
+/// Start of the user-page line; ` -> ` and ` read back ` follow.
+const PAGING_USER: &str = "mm: user page ";
+/// The text between the physical address and the value on the user-page line.
+const PAGING_READ_BACK: &str = " read back ";
+/// Start of the refusal line; the error name ends it.
+const PAGING_REFUSED: &str = "mm: refused ";
+/// The refusal's error name: a user page over a kernel address.
+const PAGING_REFUSED_ERROR: &str = " UpperHalf";
+/// The last line of a passing run (a whole line, xtask-14).
+const PAGING_PASS: &str = "mm: all checks passed";
+/// A failure line (`mm: FAIL <what>`); any log line starting with it fails the run.
+const PAGING_FAIL: &str = "mm: FAIL";
+/// The line after a failure, with its newline: the wait ends on it, so the log holds the whole
+/// failure (xtask-14).
+const PAGING_STOPPED: &str = "mm: stopped\n";
+/// The value the kernel writes to the user page and reads back.
+const PAGING_VALUE: u64 = 0xa5a5_a5a5_a5a5_a5a5;
 
 /// Judges a finished wait. `found` is the index into [`wait_markers`] that appeared first.
 /// Without `panic`, the banner marker must also be in `log`.
@@ -495,6 +533,97 @@ fn fault_verdict(
     Ok(())
 }
 
+/// Judges a `--paging` run (spec 033 R11). `found` indexes [`wait_markers`] for `Mode::Paging`.
+/// Passes only when the log has the banner, `cap: all checks passed`, then in this order whole
+/// lines `mm: tables switched ...`, `mm: user page 0x<v> -> 0x<p> read back <value>` with the
+/// written value, `mm: refused 0x<v> UpperHalf`, and `mm: all checks passed`.
+fn paging_verdict(
+    found: Result<Option<usize>, String>,
+    banner: &str,
+    log: &str,
+) -> Result<(), String> {
+    let failure = log.lines().find(|l| l.starts_with(PAGING_FAIL));
+    match found {
+        Ok(Some(1)) => {
+            let line = failure.unwrap_or(PAGING_FAIL);
+            return Err(format!(
+                "the kernel reported `{}`; last lines of the log:\n{}",
+                escape_control(line),
+                log_tail(log)
+            ));
+        }
+        Ok(Some(2 | 3)) => {
+            let line = log
+                .lines()
+                .find(|l| l.starts_with("trap: "))
+                .unwrap_or("trap: ");
+            return Err(format!(
+                "an unexpected exception (`{}`); last lines of the log:\n{}",
+                escape_control(line),
+                log_tail(log)
+            ));
+        }
+        other => outcome(other.map(|f| f.is_some()), log)?,
+    }
+    let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    if let Some(line) = failure {
+        return fail(format!("the kernel reported `{}`", escape_control(line)));
+    }
+    if !log.contains(banner) {
+        return fail(format!("the banner marker `{banner}` is missing"));
+    }
+    let lines: Vec<&str> = log.lines().collect();
+    let Some(cap) = lines.iter().position(|l| *l == "cap: all checks passed") else {
+        return fail("`cap: all checks passed` is missing".to_string());
+    };
+    let find = |from: usize, ok: &dyn Fn(&str) -> bool| {
+        lines
+            .iter()
+            .enumerate()
+            .skip(from)
+            .find(|(_, l)| ok(l))
+            .map(|(i, _)| i + 1)
+    };
+    let Some(next) = find(cap + 1, &|l| {
+        l.starts_with(&format!("{PAGING_SWITCHED} cr3=0x"))
+    }) else {
+        return fail(format!(
+            "`{PAGING_SWITCHED} cr3=0x<a>` is missing after the capability line"
+        ));
+    };
+    let want = format!("{PAGING_VALUE:#018x}");
+    let Some(next) = find(next, &|l| user_page_value(l) == Some(&want)) else {
+        return fail(format!(
+            "no `{PAGING_USER}0x<v> -> 0x<p>{PAGING_READ_BACK}{want}` line after the switch"
+        ));
+    };
+    let Some(next) = find(next, &|l| refusal_is_upper_half(l)) else {
+        return fail(format!(
+            "no `{PAGING_REFUSED}0x<v>{PAGING_REFUSED_ERROR}` line after the user page"
+        ));
+    };
+    if find(next, &|l| l == PAGING_PASS).is_none() {
+        return fail(format!("`{PAGING_PASS}` is missing after the refusal"));
+    }
+    Ok(())
+}
+
+/// The read-back text of a whole `mm: user page 0x<v> -> 0x<p> read back 0x<n>` line.
+fn user_page_value(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix(PAGING_USER)?;
+    let (virt, rest) = rest.split_once(" -> ")?;
+    let (phys, value) = rest.split_once(PAGING_READ_BACK)?;
+    let hex18 = |t: &str| t.len() == 18 && hex_prefix(t).is_some();
+    (hex18(virt) && hex18(phys) && hex18(value)).then_some(value)
+}
+
+/// Whether `line` is exactly `mm: refused 0x<v> UpperHalf`.
+fn refusal_is_upper_half(line: &str) -> bool {
+    line.strip_prefix(PAGING_REFUSED)
+        .and_then(|r| r.strip_suffix(PAGING_REFUSED_ERROR))
+        .is_some_and(|v| v.len() == 18 && hex_prefix(v).is_some())
+}
+
 /// The exit result of `run`: `Ok` only when the marker appeared; otherwise an error with the last
 /// 10 lines of `log`, control characters escaped (lesson xtask-10).
 fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
@@ -512,7 +641,7 @@ fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
     }
 }
 
-/// `cargo xtask run --arch <arch> [--panic|--fault]`.
+/// `cargo xtask run --arch <arch> [--panic|--fault|--paging]`.
 pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
     // Looked up once, before any build: a missing entry, Limine binary or firmware fails here.
     let facts = facts(arch)?;
@@ -551,6 +680,8 @@ pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
     let banner = marker(&facts, false);
     if mode == Mode::Fault {
         fault_verdict(found, &facts, arch.name(), &banner, &text)?;
+    } else if mode == Mode::Paging {
+        paging_verdict(found, &banner, &text)?;
     } else {
         let panic = mode == Mode::Panic;
         verdict(found, panic, &banner, &text)?;
@@ -561,7 +692,8 @@ pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
 }
 
 /// Parses what follows `build` or `run`: `--arch <a>` once, and for `run` one of `--panic` and
-/// `--fault`, at most once.
+/// `--fault` and `--paging`, at most once; `--paging` only on an architecture whose table has no
+/// refusal.
 pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), String> {
     let allow_mode = command == "run";
     let mut arch = None;
@@ -580,17 +712,19 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
                     None => return Err("`--arch` needs x86_64, aarch64 or riscv64".to_string()),
                 });
             }
-            "--panic" | "--fault" if allow_mode => {
-                let this = if arg == "--panic" {
-                    Mode::Panic
-                } else {
-                    Mode::Fault
+            "--panic" | "--fault" | "--paging" if allow_mode => {
+                let this = match arg {
+                    "--panic" => Mode::Panic,
+                    "--fault" => Mode::Fault,
+                    _ => Mode::Paging,
                 };
                 if mode == this {
                     return Err(format!("`{arg}` given twice"));
                 }
                 if mode != Mode::Normal {
-                    return Err("`--panic` and `--fault` cannot be combined".to_string());
+                    return Err(
+                        "`--panic`, `--fault` and `--paging` cannot be combined".to_string()
+                    );
                 }
                 mode = this;
             }
@@ -602,12 +736,23 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
     }
     let arch =
         arch.ok_or_else(|| format!("`{command}` needs `--arch <x86_64|aarch64|riscv64>`"))?;
+    if mode == Mode::Paging
+        && let Some(why) = arch.run_facts().and_then(|f| f.paging_refusal)
+    {
+        return Err(format!(
+            "`--paging` is not available on {}: {why}",
+            arch.name()
+        ));
+    }
     Ok((arch, mode))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::Mode;
+    use super::{
+        Mode, PAGING_FAIL, PAGING_PASS, PAGING_REFUSED, PAGING_STOPPED, PAGING_SWITCHED,
+        PAGING_USER, PAGING_VALUE,
+    };
     use crate::targets::Arch;
     use crate::{Command, parse};
 
@@ -1621,6 +1766,169 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let err = fault_verdict(Ok(Some(2)), &log).unwrap_err();
         assert!(err.contains("trap: nested"), "{err}");
         let err = fault_verdict(Ok(None), &log).unwrap_err();
+        assert!(err.contains("did not appear"), "{err}");
+    }
+
+    const X86_BANNER: &str = "image at 0xffffffff80200000";
+    const PAGING_OK: &str = "mm: arena phys=0x0000000001a00000 frames=255\n\
+        mm: tables switched cr3=0x0000000001a00000\n\
+        mm: user page 0x0000000040000000 -> 0x0000000001aff000 read back 0xa5a5a5a5a5a5a5a5\n\
+        mm: refused 0xffff800000000000 UpperHalf\n\
+        mm: all checks passed\n";
+
+    fn paging_log(mm: &str) -> String {
+        format!("{X86_BANNER}\ncap: all checks passed\n{mm}")
+    }
+
+    fn paging_verdict(found: Result<Option<usize>, String>, log: &str) -> Result<(), String> {
+        super::paging_verdict(found, X86_BANNER, log)
+    }
+
+    #[test]
+    fn paging_flag_parses_for_x86_64_run_only() {
+        let want = Ok(Command::Run {
+            arch: Arch::X86_64,
+            mode: Mode::Paging,
+        });
+        assert_eq!(parse(&["run", "--arch", "x86_64", "--paging"]), want);
+        assert_eq!(parse(&["run", "--paging", "--arch", "x86_64"]), want);
+        for bad in [
+            &["build", "--arch", "x86_64", "--paging"][..],
+            &["run", "--arch", "aarch64", "--paging"],
+            &["run", "--arch", "riscv64", "--paging"],
+            &["run", "--arch", "x86_64", "--paging", "--panic"],
+            &["run", "--arch", "x86_64", "--fault", "--paging"],
+            &["run", "--arch", "x86_64", "--paging", "--paging"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?} must be refused");
+        }
+        let err = parse(&["run", "--arch", "riscv64", "--paging"]).unwrap_err();
+        assert!(err.contains("MMU"), "{err}");
+    }
+
+    #[test]
+    fn build_args_for_paging_add_the_boot_paging_feature() {
+        let args = super::build_args(std::path::Path::new("/r"), Arch::X86_64, Mode::Paging, "h");
+        let at = args.iter().position(|a| a == "--features").unwrap();
+        assert_eq!(args[at + 1], "boot-paging");
+    }
+
+    #[test]
+    fn paging_wait_markers_are_whole_lines() {
+        let facts = Arch::X86_64.run_facts().unwrap();
+        assert_eq!(
+            super::wait_markers(&facts, Mode::Paging),
+            [
+                "mm: all checks passed\n",
+                "mm: stopped\n",
+                "trap: stopped\n",
+                "trap: nested\n"
+            ]
+        );
+    }
+
+    #[test]
+    fn paging_markers_are_the_literals_the_kernel_prints() {
+        let src = include_str!("../../crates/kernel-image/src/boot.rs");
+        for needle in [
+            PAGING_SWITCHED,
+            PAGING_USER,
+            PAGING_REFUSED,
+            PAGING_PASS,
+            PAGING_FAIL,
+            PAGING_STOPPED.trim_end(),
+            // The width every address and value is printed with.
+            "{:#018x}",
+            "{upper:#018x}",
+            "{read:#018x}",
+        ] {
+            assert!(src.contains(needle), "boot.rs lacks `{needle}`");
+        }
+        // The test value, written with the underscores Rust source uses.
+        let hex = format!("{PAGING_VALUE:016x}");
+        let grouped: Vec<&str> = (0..4).map(|i| &hex[i * 4..i * 4 + 4]).collect();
+        let literal = format!("0x{}", grouped.join("_"));
+        assert!(src.contains(&literal), "boot.rs lacks `{literal}`");
+    }
+
+    #[test]
+    fn paging_verdict_passes_a_full_log() {
+        assert_eq!(paging_verdict(Ok(Some(0)), &paging_log(PAGING_OK)), Ok(()));
+    }
+
+    #[test]
+    fn paging_verdict_rejects_each_bad_log() {
+        for (why, log) in [
+            (
+                "read back",
+                paging_log(&PAGING_OK.replace(
+                    "read back 0xa5a5a5a5a5a5a5a5",
+                    "read back 0xa5a5a5a5a5a5a5a4",
+                )),
+            ),
+            (
+                "read back",
+                paging_log(&PAGING_OK.replace(" read back 0xa5a5a5a5a5a5a5a5", "")),
+            ),
+            (
+                "UpperHalf",
+                paging_log(&PAGING_OK.replace("UpperHalf", "Misaligned")),
+            ),
+            (
+                "UpperHalf",
+                paging_log(&PAGING_OK.replace("mm: refused 0xffff800000000000 UpperHalf\n", "")),
+            ),
+            (
+                "tables switched",
+                paging_log(&PAGING_OK.replace("mm: tables switched cr3=0x0000000001a00000\n", "")),
+            ),
+            (
+                "all checks passed",
+                paging_log(&PAGING_OK.replace("mm: all checks passed\n", "")),
+            ),
+            (
+                "all checks passed",
+                paging_log(
+                    &PAGING_OK.replace("mm: all checks passed\n", "mm: all checks passed twice\n"),
+                ),
+            ),
+            (
+                "banner",
+                PAGING_OK.replace("mm: arena", "cap: all checks passed\nmm: arena"),
+            ),
+            (
+                "cap: all checks passed",
+                format!("{X86_BANNER}\n{PAGING_OK}"),
+            ),
+            // The lines out of order: the refusal before the switch.
+            (
+                "UpperHalf",
+                paging_log(
+                    "mm: refused 0xffff800000000000 UpperHalf\nmm: tables switched cr3=0x1\n\
+                     mm: user page 0x0000000040000000 -> 0x0000000001aff000 read back 0xa5a5a5a5a5a5a5a5\nmm: all checks passed\n",
+                ),
+            ),
+        ] {
+            let err = paging_verdict(Ok(Some(0)), &log).unwrap_err();
+            assert!(err.contains(why), "{why}: {err}");
+        }
+    }
+
+    #[test]
+    fn paging_verdict_reports_fail_trap_nested_and_timeout() {
+        let log = paging_log("mm: FAIL read back differs\nmm: stopped\n");
+        let err = paging_verdict(Ok(Some(1)), &log).unwrap_err();
+        assert!(err.contains("mm: FAIL read back differs"), "{err}");
+        // A failure line fails the run even when the pass line was found.
+        let log = paging_log(&format!("mm: FAIL late\n{PAGING_OK}"));
+        let err = paging_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("mm: FAIL late"), "{err}");
+        let log = paging_log("trap: x86_64 page fault cause=0x0e cr2=0x0\ntrap: stopped\n");
+        let err = paging_verdict(Ok(Some(2)), &log).unwrap_err();
+        assert!(err.contains("trap: x86_64 page fault"), "{err}");
+        let err = paging_verdict(Ok(Some(3)), &log).unwrap_err();
+        assert!(err.contains("trap"), "{err}");
+        let err = paging_verdict(Ok(None), &paging_log("")).unwrap_err();
         assert!(err.contains("did not appear"), "{err}");
     }
 }

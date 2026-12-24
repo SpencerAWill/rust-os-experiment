@@ -1,5 +1,9 @@
 //! The first safe Rust function of the image.
 
+// `boot-paging` does nothing on aarch64 and riscv64 (they run with translation off, spec 033 R9):
+// not a `compile_error!`, because CI lints every crate with `--all-features` on all three targets.
+// `xtask run --paging` refuses those architectures.
+
 /// Prints the boot banner and the capability demo's lines, then panics on purpose
 /// (`boot-panic`) or parks. Never returns.
 ///
@@ -29,6 +33,8 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     );
     // The capability table demo; a failed write is ignored for the same reason.
     let _ = kernel::cap::boot_demo(&mut console);
+    #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+    paging(&mut console);
     // `boot-fault` wins over `boot-panic`: the fault is the test (spec 032 §4.6).
     #[cfg(feature = "boot-fault")]
     {
@@ -67,4 +73,89 @@ fn test_fault() {
     hw::aarch64::test_fault();
     #[cfg(target_arch = "x86_64")]
     hw::x86_64::test_fault();
+}
+
+/// The value written to the test page and compared on read-back (one constant for both).
+#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+const TEST_VALUE: u64 = 0xa5a5_a5a5_a5a5_a5a5;
+
+/// Prints `mm: FAIL <what>`, then the line `mm: stopped` (what `xtask run --paging` waits for, so
+/// the whole failure is in the log), and parks.
+#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> ! {
+    // A failed write is ignored: there is nowhere else to report.
+    let _ = writeln!(console, "mm: FAIL {what}");
+    let _ = writeln!(console, "mm: stopped");
+    crate::entry::park()
+}
+
+/// The `boot-paging` sequence (spec 033 section 4.5 to 4.6): builds tables for the image,
+/// switches to them, maps a user test page, reads it back and checks the upper-half refusal and
+/// the `TableFrame` refusals (mapping a live table frame is refused).
+#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+fn paging(console: &mut impl core::fmt::Write) {
+    use crate::entry::ActiveMapError;
+    use kernel::mem::paging::{MapError, Perms};
+    let tables = match crate::entry::image_tables() {
+        Ok(t) => t,
+        Err(e) => fail(console, format_args!("{e}")),
+    };
+    let arena_phys = tables.arena_phys();
+    let _ = writeln!(
+        console,
+        "mm: arena phys={arena_phys:#018x} frames={}",
+        crate::entry::FRAMES
+    );
+    let Some(mut mapper) = crate::entry::switch_tables(tables) else {
+        fail(console, format_args!("the tables do not map the image"))
+    };
+    let _ = writeln!(console, "mm: tables switched cr3={:#018x}", mapper.root());
+    // The user test page: the arena's data frame, mapped user read-write, no execute.
+    let frame = arena_phys + crate::entry::DATA_FRAME_OFFSET as u64;
+    let user_rw = Perms {
+        read: true,
+        write: true,
+        execute: false,
+        user: true,
+    };
+    if let Err(e) = mapper.map(crate::entry::TEST_PAGE, frame, user_rw) {
+        fail(console, format_args!("map test page: {e}"));
+    }
+    hw::x86_64::invlpg(crate::entry::TEST_PAGE);
+    if mapper.translate(crate::entry::TEST_PAGE).map(|(f, _)| f) != Some(frame) {
+        fail(console, format_args!("test page translates elsewhere"));
+    }
+    crate::entry::write_data_word(TEST_VALUE);
+    let Some(read) = mapper.read_test_page() else {
+        fail(console, format_args!("the test page is not mapped"))
+    };
+    if read != TEST_VALUE {
+        fail(console, format_args!("read back {read:#x}"));
+    }
+    let _ = writeln!(
+        console,
+        "mm: user page {:#018x} -> {frame:#018x} read back {read:#018x}",
+        crate::entry::TEST_PAGE
+    );
+    let upper = 0xffff_8000_0000_0000;
+    let spare = match mapper.alloc_frame() {
+        Ok(f) => f,
+        Err(e) => fail(console, format_args!("spare frame: {e}")),
+    };
+    match mapper.map(upper, frame, user_rw) {
+        Err(ActiveMapError::Map(MapError::UpperHalf)) => {
+            let _ = writeln!(console, "mm: refused {upper:#018x} UpperHalf");
+        }
+        other => fail(console, format_args!("upper-half map gave {other:?}")),
+    }
+    // A table frame (the root, and the spare just allocated) is refused, even user read-write.
+    for table in [mapper.root(), spare] {
+        match mapper.map(crate::entry::TEST_PAGE + 0x1000, table, user_rw) {
+            Err(ActiveMapError::TableFrame) => {
+                let _ = writeln!(console, "mm: refused {table:#018x} TableFrame");
+            }
+            other => fail(console, format_args!("table-frame map gave {other:?}")),
+        }
+    }
+    let _ = writeln!(console, "mm: all checks passed");
 }

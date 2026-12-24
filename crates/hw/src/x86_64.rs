@@ -7,6 +7,7 @@ use core::fmt;
 use core::mem::{offset_of, size_of};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
+use kernel::mem::frame::FRAME_SIZE as TABLE_BYTES;
 use kernel::trap::{
     GDT_NULL, IDT_GATES, SEL_KERNEL_CODE, SEL_KERNEL_DATA, SEL_TSS, TSS_SIZE, X86Frame,
     gdt_kernel_code, gdt_kernel_data, gdt_tss, idt_entries, tss_bytes,
@@ -340,5 +341,108 @@ pub fn test_fault() {
     // clobber list covers, and faults into the installed IDT.
     unsafe {
         core::arch::asm!("call {f}", f = sym hw_test_fault, clobber_abi("C"));
+    }
+}
+
+/// Loads `CR3` with the root table at `phys`, which switches to those page tables and flushes
+/// the non-global TLB entries (spec 033 §4.5).
+///
+/// # Safety
+///
+/// `phys` is the 4 KiB aligned physical address of a valid 4-level root table. The tables must
+/// map everything the core uses after the write: the code that runs next, the stack, the
+/// trap tables (GDT, IDT, TSS and trap stacks), the arena and the statics it touches, with the
+/// permissions it needs. Nothing else from the previous tables (Limine's structures, the
+/// direct map) may be used afterwards. Ring 0 only.
+pub unsafe fn load_cr3(phys: u64) {
+    // SAFETY: by the contract the new tables map the running code and data, so the next
+    // instruction fetch and every later access still resolve. The block is not `nomem`: it
+    // changes how every memory access translates, so the compiler must not move memory
+    // accesses across it (kernel-2). Flags are untouched by `mov cr3`.
+    unsafe {
+        core::arch::asm!(
+            "mov cr3, {root}",
+            root = in(reg) phys,
+            options(nostack, preserves_flags),
+        );
+    }
+}
+
+/// Invalidates the TLB entry for the page containing `addr` (`invlpg`).
+pub fn invlpg(addr: u64) {
+    // SAFETY: `invlpg` only drops a cached translation; it reads and writes no register the
+    // compiler uses and any address is accepted (it does not fault for an unmapped one). It is
+    // not `nomem`, so memory accesses stay ordered around it. It needs ring 0, which Limine's
+    // entry state has.
+    unsafe {
+        core::arch::asm!(
+            "invlpg [{addr}]",
+            addr = in(reg) addr,
+            options(nostack, preserves_flags),
+        );
+    }
+}
+
+/// The byte offset into an arena of `len` bytes starting at physical address `phys_base` of the
+/// table frame at `phys`, or `None` if `phys` is unaligned or the frame is not inside the arena.
+const fn arena_offset(phys: u64, phys_base: u64, len: usize) -> Option<usize> {
+    if !phys.is_multiple_of(TABLE_BYTES) || phys < phys_base {
+        return None;
+    }
+    let off = phys - phys_base;
+    // `len` is a usize and `off + 4096 <= len` is checked without overflow.
+    if off > len as u64 || len as u64 - off < TABLE_BYTES {
+        return None;
+    }
+    #[allow(clippy::cast_possible_truncation)] // `off <= len`, which is a usize
+    Some(off as usize)
+}
+
+/// [`kernel::mem::paging::TableMemory`] over the arena in the image (spec 033 §4.2): a table's
+/// physical address is turned into the image address of the same frame, and no other memory
+/// is reachable.
+#[derive(Debug)]
+pub struct ArenaTables {
+    /// The image (virtual) address of the arena's first byte; 4 KiB aligned.
+    virt_base: usize,
+    /// The arena's physical address: `virt_base - virtual_base + physical_base`.
+    phys_base: u64,
+    /// The arena's length in bytes.
+    len: usize,
+}
+
+impl ArenaTables {
+    /// Table memory over the `len` bytes at image address `virt_base`, whose physical address
+    /// is `phys_base`. `None` if `virt_base` or `phys_base` is not 4 KiB aligned.
+    ///
+    /// # Safety
+    ///
+    /// `virt_base..virt_base + len` must be mapped, writable memory, and a frame of it that
+    /// `table` is asked for must be a table frame that nothing accesses but the MMU (its accessed
+    /// and dirty bit updates) while the returned reference is alive (other frames of the range
+    /// may be accessed elsewhere); `phys_base` must be the physical address that range is
+    /// mapped from.
+    pub unsafe fn new(virt_base: usize, phys_base: u64, len: usize) -> Option<Self> {
+        if !(virt_base as u64).is_multiple_of(TABLE_BYTES) || !phys_base.is_multiple_of(TABLE_BYTES)
+        {
+            return None;
+        }
+        Some(Self {
+            virt_base,
+            phys_base,
+            len,
+        })
+    }
+}
+
+impl kernel::mem::paging::TableMemory for ArenaTables {
+    fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]> {
+        let off = arena_offset(phys, self.phys_base, self.len)?;
+        let ptr = (self.virt_base + off) as *mut [u64; 512];
+        // SAFETY: `new`'s contract makes the range mapped and writable and the requested table
+        // frame ours alone; the offset check puts the whole 4 KiB frame inside it, and
+        // `virt_base` and the offset are 4 KiB aligned, so the pointer is aligned for `u64`.
+        // `&mut self` keeps the returned reference unique for its lifetime.
+        Some(unsafe { &mut *ptr })
     }
 }

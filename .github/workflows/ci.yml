@@ -154,6 +154,11 @@ jobs:
       - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --fault
+      # The page-table test runs on x86_64 only: the other two architectures boot with the MMU off.
+      - if: matrix.arch == 'x86_64'
+        run: |
+          rm -f "target/run/$ARCH.log"
+          cargo xtask run --arch "$ARCH" --paging
       - if: failure()
         run: tail -n 40 "target/run/$ARCH.log"
 
