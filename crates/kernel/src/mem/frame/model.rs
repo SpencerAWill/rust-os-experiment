@@ -17,10 +17,23 @@ const DEPTH: usize = 8;
 
 type A = Allocator<FRAMES>;
 
-/// A deliberate bug in the allocator under test.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Fault {
-    None,
+/// Declares [`Fault`] (`None` plus the listed bugs) and [`FAULTS`] (the listed bugs) from one
+/// list, so a variant added here is in both and `every_fault_is_listed` runs it.
+macro_rules! faults {
+    ($($(#[$doc:meta])* $name:ident,)*) => {
+        /// A deliberate bug in the allocator under test.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        enum Fault {
+            None,
+            $($(#[$doc])* $name,)*
+        }
+
+        /// Every fault but `None`.
+        const FAULTS: &[Fault] = &[$(Fault::$name),*];
+    };
+}
+
+faults! {
     /// `free` accepts an unaligned address inside the arena (rounds down).
     FreeAcceptsUnaligned,
     /// `free` of a frame past the arena end is accepted (and ignored).
@@ -36,16 +49,6 @@ enum Fault {
     /// `alloc` returns an address one byte past the frame start.
     AllocUnaligned,
 }
-
-const FAULTS: [Fault; 7] = [
-    Fault::FreeAcceptsUnaligned,
-    Fault::FreeAcceptsOutOfRange,
-    Fault::DoubleFreeSucceeds,
-    Fault::AllocReturnsAllocated,
-    Fault::AllocSkipsFree,
-    Fault::RefusedFreeMutates,
-    Fault::AllocUnaligned,
-];
 
 /// The reference model: which frame indices are allocated.
 #[derive(Clone, Debug, Default)]
@@ -254,23 +257,13 @@ mod tests {
 
     #[test]
     fn every_fault_is_listed() {
-        // The match is exhaustive, so a new `Fault` variant fails to compile until whoever adds
-        // it edits this match; the length assertion below then reminds them to extend `FAULTS`.
-        fn index(fault: Fault) -> Option<usize> {
-            match fault {
-                Fault::None => None,
-                Fault::FreeAcceptsUnaligned => Some(0),
-                Fault::FreeAcceptsOutOfRange => Some(1),
-                Fault::DoubleFreeSucceeds => Some(2),
-                Fault::AllocReturnsAllocated => Some(3),
-                Fault::AllocSkipsFree => Some(4),
-                Fault::RefusedFreeMutates => Some(5),
-                Fault::AllocUnaligned => Some(6),
-            }
-        }
-        const _: () = assert!(FAULTS.len() == 7);
-        for (i, fault) in FAULTS.into_iter().enumerate() {
-            assert_eq!(index(fault), Some(i));
+        // `faults!` builds the enum and `FAULTS` from one list, so every variant but `None` is in
+        // `FAULTS`; this checks that each is distinct and is rejected by the comparison.
+        use std::format;
+        let distinct: HashSet<String> = FAULTS.iter().map(|f| format!("{f:?}")).collect();
+        assert_eq!(distinct.len(), FAULTS.len());
+        assert!(!FAULTS.contains(&Fault::None));
+        for &fault in FAULTS {
             rejected(fault);
         }
     }

@@ -326,9 +326,57 @@ mod tests {
 
     /// The root entry for `virt`, replaced by `f`.
     fn edit_root_entry(m: &mut Mapper<Mem, N>, virt: u64, f: impl FnOnce(u64) -> u64) {
-        let root = m.root();
-        let e = &mut m.memory().table(root).unwrap()[index(virt, 0)];
+        edit_entry(m, virt, 0, f);
+    }
+
+    /// The entry for `virt` at `level` (0 root, 3 leaf), replaced by `f`.
+    fn edit_entry(m: &mut Mapper<Mem, N>, virt: u64, level: usize, f: impl FnOnce(u64) -> u64) {
+        let mut table = m.root();
+        for l in 0..level {
+            table = m.memory().table(table).unwrap()[index(virt, l)] & ADDR_MASK;
+        }
+        let e = &mut m.memory().table(table).unwrap()[index(virt, level)];
         *e = f(*e);
+    }
+
+    #[test]
+    fn upper_level_entries_of_every_level_restrict_translate() {
+        let virt = 0x4000_0000;
+        for level in 0..3 {
+            let mut m = mapper();
+            m.map(virt, 0x2000, perms(true, false, true)).unwrap();
+            edit_entry(&mut m, virt, level, |e| e | NO_EXECUTE);
+            assert!(!m.translate(virt).unwrap().1.execute, "level {level} NX");
+            let mut m = mapper();
+            m.map(virt, 0x2000, perms(true, false, true)).unwrap();
+            edit_entry(&mut m, virt, level, |e| e & !WRITABLE);
+            assert!(!m.translate(virt).unwrap().1.write, "level {level} W");
+            let mut m = mapper();
+            m.map(virt, 0x2000, perms(true, false, true)).unwrap();
+            edit_entry(&mut m, virt, level, |e| e & !USER);
+            assert!(!m.translate(virt).unwrap().1.user, "level {level} U");
+        }
+    }
+
+    #[test]
+    fn a_large_page_bit_on_an_upper_entry_is_refused_and_on_the_leaf_is_not() {
+        let virt = 0x4000_0000;
+        for level in 0..3 {
+            let mut m = mapper();
+            m.map(virt, 0x2000, perms(true, false, true)).unwrap();
+            edit_entry(&mut m, virt, level, |e| e | HUGE);
+            assert_eq!(m.translate(virt), None, "level {level}");
+            assert_eq!(
+                m.map(virt + FRAME_SIZE, 0x3000, perms(true, false, true)),
+                Err(MapError::BadTable),
+                "level {level}"
+            );
+        }
+        // In a 4 KiB leaf, bit 7 is the PAT bit, not a size bit.
+        let mut m = mapper();
+        m.map(virt, 0x2000, perms(true, false, true)).unwrap();
+        edit_entry(&mut m, virt, 3, |e| e | HUGE);
+        assert_eq!(m.translate(virt).map(|(f, _)| f), Some(0x2000));
     }
 
     #[test]

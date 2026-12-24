@@ -142,6 +142,13 @@ impl<const FRAMES: usize> Allocator<FRAMES> {
     }
 }
 
+/// Whether `phys` lies in the `frames` frames from `base` (any byte of them, aligned or not).
+#[must_use]
+pub fn arena_contains(base: u64, frames: usize, phys: u64) -> bool {
+    let len = (frames as u64).saturating_mul(FRAME_SIZE);
+    phys.checked_sub(base).is_some_and(|offset| offset < len)
+}
+
 #[cfg(test)]
 #[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
 mod tests {
@@ -237,6 +244,32 @@ mod tests {
         let mut a = Allocator::<0>::new(BASE).unwrap();
         assert_eq!(a.alloc(), Err(AllocError::Exhausted));
         assert_eq!(a.free(BASE), Err(FreeError::OutOfRange));
+    }
+
+    #[test]
+    fn is_allocated_answers_only_for_allocated_frame_addresses() {
+        let mut a = arena();
+        let first = a.alloc().unwrap();
+        assert_eq!(first, BASE);
+        assert!(a.is_allocated(BASE));
+        assert!(!a.is_allocated(BASE + FRAME_SIZE), "a free frame");
+        assert!(!a.is_allocated(BASE - FRAME_SIZE), "below the arena");
+        assert!(!a.is_allocated(BASE + 8), "not frame-aligned");
+        assert!(!a.is_allocated(BASE + 4 * FRAME_SIZE), "past the arena");
+        a.free(BASE).unwrap();
+        assert!(!a.is_allocated(BASE), "freed again");
+    }
+
+    #[test]
+    fn arena_contains_covers_exactly_the_frames() {
+        let end = BASE + 4 * FRAME_SIZE;
+        assert!(!arena_contains(BASE, 4, BASE - 1));
+        assert!(arena_contains(BASE, 4, BASE));
+        assert!(arena_contains(BASE, 4, BASE + 0xfff));
+        assert!(arena_contains(BASE, 4, end - 1));
+        assert!(!arena_contains(BASE, 4, end));
+        assert!(!arena_contains(BASE, 0, BASE));
+        assert!(arena_contains(0, usize::MAX, u64::MAX - 1));
     }
 
     #[test]

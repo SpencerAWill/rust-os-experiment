@@ -373,7 +373,7 @@ static ACTIVE_ROOT: AtomicU64 = AtomicU64::new(0);
 /// Limine's executable address and the link layout (`arena_start`). It hands them out once: the
 /// second call, or a call with no Limine response (or after the switch), returns `None`.
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
-pub(crate) fn arena_tables() -> Option<(hw::x86_64::ArenaTables, u64)> {
+fn arena_tables() -> Option<(hw::x86_64::ArenaTables, u64)> {
     let (physical_base, virtual_base) = executable_address()?;
     let arena_phys = image_layout()
         .arena_start
@@ -438,7 +438,9 @@ type ImageMapper = kernel::mem::paging::Mapper<hw::x86_64::ArenaTables, FRAMES>;
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
 #[derive(Debug)]
 pub(crate) enum BuildError {
-    /// Limine gave no executable address, or the arena memory was already taken.
+    /// Limine gave no executable address.
+    NoExecutableAddress,
+    /// The arena memory was already taken.
     NoArena,
     /// The allocator refused the arena's physical address.
     Allocator(kernel::mem::frame::NewError),
@@ -452,6 +454,7 @@ pub(crate) enum BuildError {
 impl core::fmt::Display for BuildError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
+            Self::NoExecutableAddress => f.write_str("no executable address"),
             Self::NoArena => f.write_str("no arena tables"),
             Self::Allocator(e) => write!(f, "allocator: {e}"),
             Self::Mapper(e) => write!(f, "mapper: {e}"),
@@ -490,7 +493,8 @@ pub(crate) fn image_tables() -> Result<ImageTables, BuildError> {
         frame::{Allocator, FRAME_SIZE},
         paging::{Mapper, Perms},
     };
-    let (physical_base, virtual_base) = executable_address().ok_or(BuildError::NoArena)?;
+    let (physical_base, virtual_base) =
+        executable_address().ok_or(BuildError::NoExecutableAddress)?;
     let layout = image_layout();
     let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
     let (tables, arena_phys) = arena_tables().ok_or(BuildError::NoArena)?;
@@ -518,6 +522,26 @@ pub(crate) fn image_tables() -> Result<ImageTables, BuildError> {
     Ok(ImageTables { mapper, arena_phys })
 }
 
+/// Why [`ActiveTables::map`] refused.
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum ActiveMapError {
+    /// `phys` is one of the live table frames (the arena's table range).
+    TableFrame,
+    /// `Mapper::map` refused.
+    Map(kernel::mem::paging::MapError),
+}
+
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+impl core::fmt::Display for ActiveMapError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::TableFrame => f.write_str("the frame is a live page table"),
+            Self::Map(e) => write!(f, "{e}"),
+        }
+    }
+}
+
 /// The page tables `switch_tables` loaded, with the mapper that built them. It exposes only
 /// what the boot path needs: no access to the table memory, and the allocator only to take a
 /// frame, so safe code cannot rewrite or free the live tables behind the MMU's back. The mapper
@@ -536,17 +560,25 @@ impl ActiveTables {
     }
 
     /// Maps `virt` to `phys` in the live tables; the caller flushes the entry with `invlpg`.
+    /// Refuses any `phys` in the arena's table frames, whatever the permissions, so a mapping
+    /// cannot expose a live table (the data frame after them stays allowed).
     ///
     /// # Errors
     ///
-    /// The [`MapError`](kernel::mem::paging::MapError) from `Mapper::map`.
+    /// [`ActiveMapError::TableFrame`], or the
+    /// [`MapError`](kernel::mem::paging::MapError) from `Mapper::map`.
     pub(crate) fn map(
         &mut self,
         virt: u64,
         phys: u64,
         perms: kernel::mem::paging::Perms,
-    ) -> Result<(), kernel::mem::paging::MapError> {
-        self.mapper.map(virt, phys, perms)
+    ) -> Result<(), ActiveMapError> {
+        if kernel::mem::frame::arena_contains(ARENA_PHYS.load(Ordering::Relaxed), FRAMES, phys) {
+            return Err(ActiveMapError::TableFrame);
+        }
+        self.mapper
+            .map(virt, phys, perms)
+            .map_err(ActiveMapError::Map)
     }
 
     /// The frame and permissions `virt` translates to, if mapped.

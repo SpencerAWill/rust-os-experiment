@@ -93,6 +93,7 @@ fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> 
 /// switches to them, maps a user test page, reads it back and checks the upper-half refusal.
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 fn paging(console: &mut impl core::fmt::Write) {
+    use crate::entry::ActiveMapError;
     use kernel::mem::paging::{MapError, Perms};
     let tables = match crate::entry::image_tables() {
         Ok(t) => t,
@@ -140,11 +141,20 @@ fn paging(console: &mut impl core::fmt::Write) {
         Ok(f) => f,
         Err(e) => fail(console, format_args!("spare frame: {e}")),
     };
-    match mapper.map(upper, spare, user_rw) {
-        Err(MapError::UpperHalf) => {
+    match mapper.map(upper, frame, user_rw) {
+        Err(ActiveMapError::Map(MapError::UpperHalf)) => {
             let _ = writeln!(console, "mm: refused {upper:#018x} UpperHalf");
         }
         other => fail(console, format_args!("upper-half map gave {other:?}")),
+    }
+    // A table frame (the root, and the spare just allocated) is refused, even user read-write.
+    for table in [mapper.root(), spare] {
+        match mapper.map(crate::entry::TEST_PAGE + 0x1000, table, user_rw) {
+            Err(ActiveMapError::TableFrame) => {
+                let _ = writeln!(console, "mm: refused {table:#018x} TableFrame");
+            }
+            other => fail(console, format_args!("table-frame map gave {other:?}")),
+        }
     }
     let _ = writeln!(console, "mm: all checks passed");
 }
