@@ -1,11 +1,18 @@
-# <NNN> log: <title>
+# 035 log: mdBook project wiki
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-24T15:35Z decision renderer: mdbook-mermaid-mmdr (build-time SVG), so a broken diagram fails the build; client-side mdbook-mermaid rejected (maintainer chose the recommendation)
+- 2026-12-24T15:38Z decision location: book/ at the root (book.toml, src/), output target/book untracked (maintainer chose the recommendation)
+- 2026-12-24T15:38Z decision tools: mdbook and mdbook-mermaid-mmdr installed by pinned cargo install, outside the workspace (not under cargo deny); xtask book uses require_tool; doctor checks versions; CI installs with cargo install --locked --version behind a cache (maintainer chose the recommendation)
+- 2026-12-24T15:39Z decision no ADR for the tooling choice; choice and rejected alternative go in spec section 7 and book/README.md (maintainer chose the recommendation)
+- 2026-12-24T15:40Z decision history: banner in docs/chunks/README.md, docs/research/README.md and docs/README.md only; no per-file edits (maintainer chose the recommendation)
+- 2026-12-24T15:41Z done lessons: xtask/** .github/workflows/** docs/** book/** crates/*/src/** .claude/skills/chunk/** -> ci-2, docs-2, docs-9, specs-6, specs-10, specs-11, tooling-18, tooling-20, xtask-1, xtask-2, xtask-6
+- 2026-12-24T15:41Z decision tier: full, the diff touches xtask/ and .github/workflows/ (workflow light-chunk condition 1 fails)
 
 ## Metrics
 

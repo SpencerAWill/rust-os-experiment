@@ -1,77 +1,135 @@
-# <NNN>: <title>
+# 035: mdBook project wiki with subsystem overview pages
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
-
-Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+- **Status:** Draft (2026-12-24)
+- **Kind:** build · **Tier:** full · **Milestone:** M3 (the milestone goal in [roadmap](../../roadmap.md)) · **Depends on:** #207 (merged, chunk 034) · **Decides:** no ADR
+- **Issue:** #208, the chunk issue
+- **Estimated size:** about 750 changed lines, excluding tests, lockfiles and generated files (about 450 of them book pages and documentation edits, 300 `xtask` code)
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+Nothing in the repository says how the system works now: 35 chunk folders and 94 research files record history and decisions. This chunk adds an mdBook under `book/` with five capped overview pages, each with a Mermaid diagram, built by `cargo xtask book` and gated by `cargo xtask ci`. At the end `cargo xtask book` writes `target/book/`, and a broken diagram, a broken link, an over-long page or a missing diagram fails CI.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
+- A reader finds the current design in five pages, each linking to the ADRs and chunks that govern it.
+- The pages stay current: stage 7 requires updating the page of any subsystem a chunk changed.
+- Old chunk and research folders say they are history.
 
-## 3. Guide-level explanation (optional for a small chunk)
+Non-goals:
+- Publishing the book (GitHub Pages or other). Outward-facing; its own issue when the content is worth hosting.
+- Pages for subsystems not built yet (domains, revocation, scheduling). A page is added by the chunk that builds the subsystem.
+- Rewriting rustdoc: it stays the API reference. The book links to source and to `cargo doc`, not the other way round.
+- Editing the roughly 200 old chunk and research files.
+- An explainer or interactive content ([#209](https://github.com/SpencerAWill/rust-os-experiment/issues/209)).
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+## 3. Guide-level explanation
+
+`cargo xtask book` builds the book and prints the path of `target/book/index.html`; `cargo xtask book --open` is not provided (the sandbox cannot open files). `cargo xtask doctor` reports whether `mdbook` and `mdbook-mermaid-mmdr` are installed at the pinned versions and prints the `cargo install --locked --version` line when not.
+
+A contributor closing out a chunk that changed a subsystem edits that subsystem's page in the same pull request. The page is a description of what is true now, not of what the chunk did: the chunk's spec says what it did.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Layout
+
+```
+book/book.toml       title, preprocessor mermaid-mmdr, output html
+book/README.md       what the book is, the tool pins, how to add a page (the check-docs README for book/)
+book/src/SUMMARY.md  the page list
+book/src/*.md        index.md, boot.md, memory.md, privilege.md, exokernel-interface.md
+```
+
+`index.md` is the system overview with the C4 context and container diagrams. Each other page has one diagram of its subsystem. Output is `target/book/`, already untracked.
+
+### 4.2 Pages
+
+Each page opens with a status line (`Living (date)`), then a "Governing documents" list (ADRs and the chunks that built the subsystem), then the description. A page is at most **350 words** outside code fences, HTML comments and its governing-documents list, and has at least one fence with the info string `mermaid`. The pages and what each covers:
+
+| Page | Covers | Governing ADRs |
+|---|---|---|
+| `index.md` | the system as a whole: core, guests, targets, workspace crates | 0003, 0004, 0007, 0010 |
+| `boot.md` | firmware to core entry on each architecture | 0005 |
+| `memory.md` | frame allocator, page tables, user mappings | 0006, 0007 |
+| `privilege.md` | where the core and guests run on each architecture | 0004 |
+| `exokernel-interface.md` | capability table, system-call entry, error words | 0007, 0009, 0012 |
+
+### 4.3 Build and tools
+
+`cargo xtask book` runs `mdbook build book`; the `mdbook-mermaid-mmdr` preprocessor replaces each `mermaid` fence with SVG at build time and exits non-zero on a diagram it cannot render. `mdbook` and the preprocessor are not workspace dependencies, so `cargo deny` does not see them; they are installed by `cargo install --locked --version <pin>` and the pins live in one constant in `xtask`. The command uses `require_tool` like `deny` and `nextest` do. `Command::Book` is added to the non-quick steps of `ci_steps` after `Doc`.
+
+### 4.4 `check-docs`
+
+A new module `check_docs/book.rs`: for every `book/src/*.md` except `SUMMARY.md`, the word cap and the `mermaid` fence of §4.2; every such page is listed in `SUMMARY.md` and every entry of `SUMMARY.md` exists. `book/` is added to `REQUIRED_READMES`. The relative-link check already covers every tracked Markdown file, so it covers the pages.
+
+### 4.5 CI
+
+A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two tools with `cargo install --locked --version` (cached by `rust-cache`), then `cargo xtask book`. No new action, so `check-workflows` is unchanged; the job needs `libfontconfig1-dev` if the renderer's build requires it (decided in step 1 of the plan from the actual build error). The job has read-only permissions like its siblings, and the install step has its own `timeout-minutes` (lesson ci-2).
+
+### 4.6 Documentation changes
+
+- `docs/workflow.md` and `.claude/skills/chunk/stages/7-close-out.md`: close-out includes updating the book page of any subsystem the chunk changed (a pull request that changes one of the five subsystems and no page says why in its Walkthrough).
+- `docs/chunks/README.md`, `docs/research/README.md` and `docs/README.md`: a notice that chunk and research folders are history, not required reading, and that the book is where to start. The root `README.md` links to the book.
+- Module `//!` summaries in `kernel::mem`, `kernel::cap`, `kernel::trap`, and the `abi` and `hw` crate roots: each states in at most five lines the module's role and its invariant, and names the book page. A doc link is not used (the book is not rustdoc); the page is named in text.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **035-R1** `cargo xtask book` MUST build the book to `target/book/` and MUST exit non-zero when a `mermaid` fence cannot be rendered.
+- **035-R2** `cargo xtask ci` (without `--quick`) MUST run the book build, and the `book` CI job MUST run it.
+- **035-R3** `check-docs` MUST fail on a page over 350 words, a page without a `mermaid` fence, a page missing from `SUMMARY.md`, a `SUMMARY.md` entry without a file, and a missing `book/README.md`.
+- **035-R4** `check-docs` MUST fail on a broken relative link in a page.
+- **035-R5** The five pages of §4.2 MUST exist, each with its governing-documents list naming the ADRs of the table.
+- **035-R6** `index.md` MUST contain a C4 context diagram and a container diagram.
+- **035-R7** Stage 7 and `docs/workflow.md` MUST require the page update of §4.6.
+- **035-R8** The two READMEs and `docs/README.md` MUST carry the history notice; the root README MUST link to the book.
+- **035-R9** The module and crate `//!` summaries of §4.6 MUST exist and name their page.
+- **035-R10** `mdbook` and `mdbook-mermaid-mmdr` MUST be pinned in one place in `xtask`, and `doctor` MUST report them.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none; `//!` comments only in the crates.
+- **Privilege and trust boundaries:** the preprocessor runs build-time code from crates.io on the contributor's machine and in CI. Pinned versions, `--locked`, no network at build, read-only CI token. The pages are `main`-reviewed text; a diagram is data to the renderer.
+- **Architecture portability:** n/a, host tooling. The pages describe all three architectures.
+- **Concurrency and memory ordering:** n/a.
+- **Interfaces and ABI:** none. `xtask book` and the new `check-docs` rules are the interfaces.
+- **Goals and scenarios (ADR 0003):** no effect: documentation only.
+- **Hardware and specification assumptions:** none. Page claims are checked against the ADRs and the code at write time; a claim not backed by either is not written.
+- **Testing level:** host unit tests for `book.rs` (each failure in R3 and a passing set); `cargo xtask book` run on this machine with a deliberately broken diagram to show the failure of R1.
+- **Performance:** n/a. The book build adds seconds, not measured.
+- **Documentation:** this chunk is documentation; the book README states the renderer choice.
+- **Policy changes:** `ci_steps` gains `Book`; `check-docs` gains the book rules and `book` in `REQUIRED_READMES`; `check-workflows` unchanged (no new action). Both are named here so the stop-and-ask rule is met.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **`mdbook-mermaid` (client side):** mature and simple, but diagrams draw in the browser, so a broken diagram would not fail the build, which the issue's verification requires. Rejected by the maintainer.
+- **`book/` as `docs/wiki/`:** reuses the existing checks but mixes the current-state view with the decision record. Rejected.
+- **An ADR for the tooling:** cheap to reverse (`book/` and one command), so none.
+- **A banner in every old file:** 200+ files for the same effect as a banner in the two READMEs. Rejected.
+- **taiki-e/install-action for the tools:** unverified that either tool is in its list; `cargo install --locked` needs no new action pin.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1 | `cargo xtask book` output on this machine; the same run with a broken fence fails (shown in the log) |
+| R2 | `ci_steps` unit test; the `book` job green in the pull request |
+| R3, R4 | unit tests in `check_docs/book.rs` and `links.rs` |
+| R5, R6 | `cargo xtask check-docs`; review-spec reads the pages against the ADRs |
+| R7, R8 | `cargo xtask check-docs` links; review-docs |
+| R9 | `cargo doc` without warnings (`cargo xtask doc`); review-docs |
+| R10 | unit test of the pin table; `cargo xtask doctor` output |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] Every requirement has the evidence in §8.
+- [ ] `cargo xtask ci` is green, with the book build included.
+- [ ] The five pages read correctly against the ADRs and code (review-spec).
+- [ ] The maintainer has answered the comprehension check ([workflow](../../workflow.md#the-loop)).
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None. Risk, not a question: if `mdbook-mermaid-mmdr` renders a broken diagram without failing, or cannot be installed in the sandbox, plan step 1 finds it before anything else is built, and the chunk stops and asks (a different renderer is a change to §4.3 and R1).
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+- [mdBook](https://rust-lang.github.io/mdBook/), [mdbook-mermaid-mmdr](https://adamcavendish.github.io/mdbook-mermaid-mmdr/); tool pins are read from crates.io when the plan is written.
