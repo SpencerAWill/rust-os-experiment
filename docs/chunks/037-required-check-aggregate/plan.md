@@ -40,7 +40,7 @@ The rule lives in a new function `aggregate_findings(file: &str, text: &str) -> 
 
 ### Step 4: the live checks (R2)
 
-- [ ] **Who:** main session (git and `gh` work; no product code).
+- [x] **Who:** main session (git and `gh` work; no product code).
 - **Files:** temporary only; each temporary commit is reverted before the step ends.
 - **Test first:** this is the test of R2. Expected before: no `ci-pass` result on GitHub.
 - **Change:** push the branch and open the chunk's pull request as a draft (`gh pr create --draft`, title `ci: one required check that aggregates ci.yml (#202)`, the template body with a short placeholder; stage 7 completes it). Wait for the checks on the head (`gh pr checks <n> --watch` as a background command), record `ci-pass` green on it. Then (a) commit a `fmt` job step `run: exit 1` (`test: make fmt fail to see ci-pass red (#202)`), push, wait: `ci-pass` MUST be red while `fmt` is red; record the run URL and head. Revert it with a commit `test: revert the failing fmt step (#202)` (`revert` is not an allowed type). (b) push any trivial commit (the revert of (a) is one), and while its jobs are running cancel the run: `gh run cancel <id>`; record `ci-pass`'s end state (`failure` or `cancelled`) and that it is not successful. Push a new commit if needed to get a fresh run, since a cancelled run is not re-run in place. End on a head whose `ci-pass` is green.
