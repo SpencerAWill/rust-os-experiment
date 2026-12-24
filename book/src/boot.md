@@ -14,14 +14,13 @@ A processor starts in a fixed, awkward state: no stack, no memory protection, no
 
 ```mermaid
 flowchart TD
-  R["riscv64: QEMU loads the ELF at 0x8020_0000"] --> RS["stub: clear .bss, set stack"]
-  A["aarch64: QEMU loads the ELF at 0x4020_0000"] --> AS["stub: park unless EL1, clear .bss, set stack"]
-  X["x86_64: Limine loads the image in the higher half"] --> XS["stub: switch to the image's stack"]
-  RS --> E["rust_entry: shared by all three"]
-  AS --> E
-  XS --> E
-  E --> K["kmain: install trap vectors, print banner and capability demo"]
-  K --> P["park, or run a test feature"]
+  R[riscv64 stub] --> E[rust_entry]
+  A[aarch64 stub] --> E
+  X[x86_64 stub] --> E
+  E --> K[kmain]
+  K --> T[install trap vectors]
+  T --> B[print banner]
+  B --> P[park or run a test feature]
 ```
 
 1. **riscv64 and aarch64.** QEMU's `virt` machine loads the ELF straight into memory, at `0x8020_0000` on riscv64 and `0x4020_0000` on aarch64, with the MMU off. The stub clears `.bss`, sets the stack and jumps to `rust_entry`. On riscv64 the hart id and the device-tree address pass through untouched. On aarch64 the stub parks the processor unless it runs at EL1, and passes the device-tree address on without reading it.

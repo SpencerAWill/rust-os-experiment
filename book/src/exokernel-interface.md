@@ -14,23 +14,15 @@ The rest of the contract is the call convention. ADR 0007 designs interface vers
 
 ## How it works
 
-Today there is one kind of capability, a memory range, in a flat table of slots. The diagram shows a guest asking to derive a smaller range. The table and its checks are built. The guest and the system-call entry are designed and not yet written.
+Today there is one kind of capability, a memory range, in a flat table of slots. The diagram shows a guest asking to derive a smaller range. The table and its checks are built. The guest and the system-call entry that would carry the request to the table are designed and not yet written, so the diagram leaves the entry out.
 
 ```mermaid
 sequenceDiagram
   participant G as Guest
-  participant E as System-call entry
   participant T as Capability table
-  Note over G,E: designed, not built
-  G->>E: derive a sub-range
-  E->>T: derive
+  G->>T: derive a sub-range
   T->>T: check source, rights, range, slot
-  alt all checks pass
-    T-->>E: new CapRef
-  else refused
-    T-->>E: an error word
-  end
-  E-->>G: status and value
+  T-->>G: new CapRef, or an error word
 ```
 
 1. A **`CapRef`** names a capability by slot index and generation. A reused slot gets a new generation, so an old reference is refused as stale instead of landing on the wrong capability.

@@ -16,17 +16,9 @@ The names differ per architecture, but the choice is the same on all three. The 
 
 ```mermaid
 flowchart LR
-  subgraph user ["User mode: guests"]
-    G["Guest code"]
-  end
-  subgraph kernel ["Kernel mode: the core"]
-    C["Core"]
-  end
-  H["Hardware"]
-  G -->|"system call"| C
-  G -->|"fault, interrupt, timer tick"| C
-  C -->|"return, or an event record"| G
-  C -->|"the only code allowed to touch it"| H
+  G[Guest, user mode] --> C[Core, kernel mode]
+  C --> G
+  C --> H[Hardware]
 ```
 
 1. The guest runs on its own. It can use the memory its capabilities cover and compute freely.

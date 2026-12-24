@@ -45,7 +45,7 @@
   margin: 1.5em 0;
   padding: 1em;
   text-align: center;
-  background: var(--quote-bg);
+  background: #fff;
   border: 1px solid var(--quote-border);
   border-radius: 6px;
   overflow-x: auto;
