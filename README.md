@@ -10,6 +10,10 @@ Experimental, and nothing boots yet. The repository starts with its workflow and
 
 Work is planned as milestones of small chunks, one pull request each, each with a spec, a plan and a log ([docs/workflow.md](docs/workflow.md)). The rules are in [CONTRIBUTING.md](CONTRIBUTING.md); decisions are ADRs in [docs/adr/](docs/adr/README.md). AI assistants are used throughout, under the rules in [AGENTS.md](AGENTS.md).
 
+## How the system works now
+
+The [book](book/README.md) has five short pages with diagrams: the system, boot, memory, privilege and the exokernel interface. Build it with `cargo xtask book`.
+
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option.

@@ -85,7 +85,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 9: process text and history notices (R7, R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session (all but `7-close-out.md`: the sandbox denies writes under `.claude/skills/`; the maintainer applies that edit, see the log)
 - **Files:** `docs/workflow.md` (the rule, once), `.claude/skills/chunk/stages/7-close-out.md` step 2, `.github/PULL_REQUEST_TEMPLATE.md` (Walkthrough), `docs/chunks/README.md`, `docs/research/README.md`, `docs/README.md` (a `book/` row and the notice), root `README.md` (link).
 - **Test first:** `cargo xtask check-docs` before and after; the root README link and each notice are grepped after staging (specs-8).
 - **Change:** as spec §4.6. The stage 7 edit changes a skill, so its trial is replayed at stage 5 (`cargo xtask trials`).

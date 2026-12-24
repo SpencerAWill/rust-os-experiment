@@ -35,6 +35,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T16:29Z done step 6: boot.md and memory.md written; claims checked against crates/kernel-image entry.rs and boot.rs, crates/kernel/src/mem, chunk 033 summary; cargo xtask book exit 0, check-docs 0 problems
 - 2026-12-24T16:30Z done step 7: privilege.md and exokernel-interface.md written; claims checked against ADR 0004, abi error words, kernel::cap MAX_DEPTH 8, hw trap-vector installs; cargo xtask book exit 0, check-docs 0 problems
 - 2026-12-24T16:30Z done step 8: book job added to ci.yml (pinned actions, cargo install --locked per tool with CARGO_NET_RETRY and step timeouts; no libfontconfig1-dev, not reproduced locally; CI decides); check-workflows ok
+- 2026-12-24T16:30Z decision step 9: the sandbox denied writing .claude/skills/chunk/stages/7-close-out.md (Operation not permitted); not worked around. Maintainer applies it: ! python3 /private/tmp/claude-501/s/010953887040/scratchpad/apply-close-out.py (from the repo root), then commit it. All other step 9 files done.
 
 ## Metrics
 

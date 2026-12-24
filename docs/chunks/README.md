@@ -2,6 +2,8 @@
 
 Status: Living (2026-12-05). One folder per chunk, numbered in the order the chunks started: its spec, plan and log. Each chunk is a GitHub issue, which holds its status and order; how a chunk is named before and after it starts is in [workflow.md](../workflow.md#from-issue-to-chunk). The [roadmap](../roadmap.md)'s history table indexes the chunks up to M0.2.
 
+Chunk folders are history: read them to learn why something was built a certain way, not to learn how the system works now. For that, start at the [book](../../book/README.md).
+
 ## When this applies
 
 - You start, resume or review a chunk ([workflow](../workflow.md)).
