@@ -11,6 +11,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T19:33Z decision rollout: pulumi preview and up by the maintainer after merge, from main; the 'exactly ci-pass and commits' item is checked post-merge (maintainer)
 - 2026-12-24T19:33Z done lessons: xtask/src/check_workflows.rs .github/workflows/ci.yml infra/github/index.ts CONTRIBUTING.md docs/maintainers.md infra/github/README.md xtask/README.md docs/chunks/** -> xtask-1, xtask-2, xtask-6, specs-1, specs-3, specs-6, specs-11, docs-9
 - 2026-12-24T19:33Z decision tier: full, condition 2 and 4 fail (non-Markdown files; edits What CI enforces in CONTRIBUTING.md)
+- 2026-12-24T19:35Z decision grill, main session's calls: needs forms = flow one-line, block, scalar (multi-line flow reported unreadable); always() only as plain job-level key; fifth case: ci-pass must have no name:; cancel check is a whole-run cancel, end state logged; R5 grep strings named; twelve not thirteen names
 
 ## Metrics
 

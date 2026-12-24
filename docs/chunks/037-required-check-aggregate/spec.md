@@ -11,7 +11,7 @@ Decided by the maintainer on 2026-12-24: `book` goes into `needs` like any job (
 
 ## 1. Summary
 
-`ci.yml` gains a job `ci-pass` that needs every other job in the file and fails when any of them failed or was cancelled. The `main` ruleset requires `ci-pass` and `commits` instead of the thirteen per-job names, so adding, renaming or removing a `ci.yml` job no longer needs a Pulumi change. A new `check-workflows` rule keeps `ci-pass`'s `needs` complete.
+`ci.yml` gains a job `ci-pass` that needs every other job in the file and fails when any of them failed or was cancelled. The `main` ruleset requires `ci-pass` and `commits` instead of the twelve per-job `ci.yml` names, so adding, renaming or removing a `ci.yml` job no longer needs a Pulumi change. A new `check-workflows` rule keeps `ci-pass`'s `needs` complete.
 
 ## 2. Goals and non-goals
 
@@ -49,11 +49,12 @@ Non-goals:
 For the file `ci.yml` only (the constants `AGGREGATE_FILE = "ci.yml"` and `AGGREGATE_JOB = "ci-pass"`), `check-workflows` reports, each with the file and line:
 
 1. no job `ci-pass`;
-2. `ci-pass` has no `if: always()` (the line, with quotes or `${{ }}` forms not accepted: the plain text `always()`);
-3. a job of the file other than `ci-pass` that is not listed in `ci-pass`'s `needs`;
-4. a name in `needs` that is not a job of the file.
+2. `ci-pass` has no job-level `if: always()` (the key at the job's own indent, value exactly `always()`; a quoted or `${{ }}` form, or an `if:` on a step, does not count, so it is reported as missing) *(main session's call)*;
+3. a job of the file other than `ci-pass` that is not listed in `ci-pass`'s `needs` (a missing `needs` is this case for every job, and is also reported once as its own finding);
+4. a name in `needs` that is not a job of the file;
+5. `ci-pass` has a `name:` key: the required-check context is the job's displayed name, so renaming it would leave the required check never reporting *(main session's call)*.
 
-`needs` is read in the flow form (`[a, b]`) and the block form (`- a` lines), as the other rules read the text line by line without a YAML parser. Other workflows are untouched.
+`needs` is read as a one-line flow list (`[a, b]`), a block list (`- a` lines) or a single scalar (`needs: a`), as the other rules read the text line by line without a YAML parser. A flow list spread over several lines is not read: it is reported as an unreadable `needs` rather than guessed at *(main session's call)*. Other workflows are untouched.
 
 ### 4.3 Required checks and rollout
 
@@ -75,7 +76,7 @@ Until stage 2, `book` is not yet blocking (it is a `needs` entry of `ci-pass`, w
 
 - **037-R1** `ci.yml` MUST contain a job `ci-pass` with `if: always()` whose `needs` lists every other job of the file.
 - **037-R2** `ci-pass` MUST fail when any needed job's result is `failure` or `cancelled`, and MUST pass when every needed job is `success` or `skipped`.
-- **037-R3** `check-workflows` MUST report each of the four cases of §4.2, naming the job.
+- **037-R3** `check-workflows` MUST report each of the five cases of §4.2 and an unreadable `needs`, naming the job.
 - **037-R4** `requiredChecks` MUST be exactly `ci-pass` and `commits`.
 - **037-R5** `CONTRIBUTING.md`, `docs/maintainers.md`, `infra/github/README.md` and `xtask/README.md` MUST describe the setup of §4 and no longer list the per-job required checks.
 - **037-R6** The change MUST NOT alter any other job's steps, nor `commits.yml`.
@@ -85,7 +86,7 @@ Until stage 2, `book` is not yet blocking (it is a `needs` entry of `ci-pass`, w
 - **`unsafe`:** none.
 - **Privilege and trust boundaries:** the job runs no repository code and reads only `needs` results. The `if:` expressions use no pull request text.
 - **Architecture portability:** n/a, because it concerns CI only.
-- **Concurrency and memory ordering:** n/a. With `cancel-in-progress`, a superseded run's `ci-pass` is red (cancelled); the newer run's is what the pull request shows.
+- **Concurrency and memory ordering:** n/a. With `cancel-in-progress`, a superseded run is cancelled as a whole, and its `ci-pass` ends red or cancelled (§8 records which); the newer run's is what the pull request shows.
 - **Interfaces and ABI:** the ruleset's required-check names are the interface; §4.3 sets the order of change.
 - **Goals and scenarios (ADR 0003):** no effect, because it changes how CI results are gathered, not what is built or run.
 - **Hardware and specification assumptions:** GitHub Actions semantics: a skipped job counts as passing for a required check, `needs.*.result` is one of `success`, `failure`, `cancelled`, `skipped`, and a job with a failed need is skipped unless its `if` says `always()`. Checked live by §8's temporary commits, not assumed.
@@ -105,10 +106,10 @@ Until stage 2, `book` is not yet blocking (it is a `needs` entry of `ci-pass`, w
 | Requirement | Verified by |
 |---|---|
 | 037-R1 | `cargo xtask check-workflows` on the real `ci.yml` passes; `ci-pass` appears in the pull request's checks |
-| 037-R2 | Two temporary commits on this pull request, each reverted before the review stage: one makes the `fmt` job fail, one cancels a running job (`gh run cancel`). `ci-pass` is red in both, and green on the final head. The run URLs and the head each ran on go in `log.md` |
-| 037-R3 | Unit tests: one fixture per case of §4.2, each a failing case and the passing `ci.yml` shape; the flow and block forms of `needs`; a CRLF copy |
+| 037-R2 | Two temporary commits on this pull request, each reverted before the review stage: one makes the `fmt` job fail, one cancels the whole run while jobs are running (`gh run cancel`: GitHub cancels the run, not one job, so this shows `ci-pass`'s end state under cancellation, whatever it is *(main session's call)*). `ci-pass` MUST end not-successful in both, and green on the final head; the end state seen (`failure` or `cancelled`) is logged. The run URLs and the head each ran on go in `log.md` |
+| 037-R3 | Unit tests: one fixture per case of §4.2 and for an unreadable `needs`, the passing `ci.yml` shape, each readable form of `needs` (flow, block, scalar), and a quoted `always()` and a step-level `if: always()` that a naive search would accept; a CRLF copy |
 | 037-R4 | `pulumi preview` output after the merge shows only the required-check change; `gh api repos/SpencerAWill/rust-os-experiment/rulesets` shows `ci-pass` and `commits` after `pulumi up` (the maintainer's step, recorded in the pull request) |
-| 037-R5 | `cargo xtask check-docs`; `grep -rn` for the old per-job wording in the four files |
+| 037-R5 | `cargo xtask check-docs`; `grep -rnE 'boot \(riscv64\)|each architecture one required check|every `ci.yml` job|the job names in' CONTRIBUTING.md docs/maintainers.md infra/github/README.md xtask/README.md` prints no stale line (the four files are the whole set it covers) |
 | 037-R6 | `git diff main...HEAD -- .github` shows the `ci-pass` addition only |
 
 ## 9. Done when
