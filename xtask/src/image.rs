@@ -1770,7 +1770,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     const X86_BANNER: &str = "image at 0xffffffff80200000";
-    const PAGING_OK: &str = "mm: arena phys=0x0000000001a00000 frames=256\n\
+    const PAGING_OK: &str = "mm: arena phys=0x0000000001a00000 frames=255\n\
         mm: tables switched cr3=0x0000000001a00000\n\
         mm: user page 0x0000000040000000 -> 0x0000000001a05000 read back 0xa5a5a5a5a5a5a5a5\n\
         mm: refused 0xffff800000000000 UpperHalf\n\

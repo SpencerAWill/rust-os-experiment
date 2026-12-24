@@ -131,8 +131,9 @@ impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
     }
 
     /// Map the 4 KiB page at `virt` to the frame at `phys` with `perms`. Checks run in the order
-    /// `Unreadable`, `WriteExecute`, `Misaligned`, `PhysOutOfRange`, `NonCanonical`, `UpperHalf`, `AlreadyMapped`,
-    /// then `OutOfFrames` and `BadTable` while walking. Only the last two can leave new tables.
+    /// `Unreadable`, `WriteExecute`, `Misaligned`, `PhysOutOfRange`, `NonCanonical`, `UpperHalf`,
+    /// `AlreadyMapped`, then `OutOfFrames` and `BadTable` while walking. Only the last two can
+    /// leave new tables.
     ///
     /// # Errors
     ///

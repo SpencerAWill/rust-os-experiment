@@ -105,11 +105,10 @@ fn paging(console: &mut impl core::fmt::Write) {
     };
     let layout = crate::entry::image_layout();
     let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
-    let arena_phys = to_phys(layout.arena_start);
-    let _ = writeln!(console, "mm: arena phys={arena_phys:#018x} frames={FRAMES}");
-    let Some(tables) = crate::entry::arena_tables(arena_phys) else {
+    let Some((tables, arena_phys)) = crate::entry::arena_tables() else {
         fail(console, format_args!("arena tables"))
     };
+    let _ = writeln!(console, "mm: arena phys={arena_phys:#018x} frames={FRAMES}");
     let mut alloc = match Allocator::<FRAMES>::new(arena_phys) {
         Ok(a) => a,
         Err(e) => fail(console, format_args!("allocator: {e}")),
@@ -141,9 +140,9 @@ fn paging(console: &mut impl core::fmt::Write) {
             v += FRAME_SIZE;
         }
     }
-    if !crate::entry::switch_tables(&mut mapper) {
-        fail(console, format_args!("the tables do not map the image"));
-    }
+    let Some(mut mapper) = crate::entry::switch_tables(mapper) else {
+        fail(console, format_args!("the tables do not map the image"))
+    };
     let _ = writeln!(console, "mm: tables switched cr3={:#018x}", mapper.root());
     // The user test page: the arena's data frame, mapped user read-write, no execute.
     let frame = arena_phys + crate::entry::DATA_FRAME_OFFSET as u64;
@@ -157,8 +156,11 @@ fn paging(console: &mut impl core::fmt::Write) {
         fail(console, format_args!("map test page: {e}"));
     }
     hw::x86_64::invlpg(crate::entry::TEST_PAGE);
+    if mapper.translate(crate::entry::TEST_PAGE).map(|(f, _)| f) != Some(frame) {
+        fail(console, format_args!("test page translates elsewhere"));
+    }
     crate::entry::write_data_word(TEST_VALUE);
-    let Some(read) = crate::entry::read_test_page(&mut mapper) else {
+    let Some(read) = mapper.read_test_page() else {
         fail(console, format_args!("the test page is not mapped"))
     };
     if read != TEST_VALUE {
@@ -170,7 +172,7 @@ fn paging(console: &mut impl core::fmt::Write) {
         crate::entry::TEST_PAGE
     );
     let upper = 0xffff_8000_0000_0000;
-    let spare = match mapper.allocator_mut().alloc() {
+    let spare = match mapper.alloc_frame() {
         Ok(f) => f,
         Err(e) => fail(console, format_args!("spare frame: {e}")),
     };

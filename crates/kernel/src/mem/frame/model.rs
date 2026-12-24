@@ -254,18 +254,24 @@ mod tests {
 
     #[test]
     fn every_fault_is_listed() {
-        // A new `Fault` variant fails to compile here until it is listed in `FAULTS` too.
-        for fault in FAULTS {
+        // The match is exhaustive, so a new `Fault` variant fails to compile until it has an
+        // index here; the assertion then fails unless `FAULTS` holds it at that index.
+        fn index(fault: Fault) -> Option<usize> {
             match fault {
-                Fault::None => unreachable!("`None` is the correct allocator, not a fault"),
-                Fault::FreeAcceptsUnaligned
-                | Fault::FreeAcceptsOutOfRange
-                | Fault::DoubleFreeSucceeds
-                | Fault::AllocReturnsAllocated
-                | Fault::AllocSkipsFree
-                | Fault::RefusedFreeMutates
-                | Fault::AllocUnaligned => rejected(fault),
+                Fault::None => None,
+                Fault::FreeAcceptsUnaligned => Some(0),
+                Fault::FreeAcceptsOutOfRange => Some(1),
+                Fault::DoubleFreeSucceeds => Some(2),
+                Fault::AllocReturnsAllocated => Some(3),
+                Fault::AllocSkipsFree => Some(4),
+                Fault::RefusedFreeMutates => Some(5),
+                Fault::AllocUnaligned => Some(6),
             }
+        }
+        for (i, fault) in FAULTS.into_iter().enumerate() {
+            assert_eq!(index(fault), Some(i));
+            assert_eq!(FAULTS[index(fault).unwrap()], fault);
+            rejected(fault);
         }
     }
 }
