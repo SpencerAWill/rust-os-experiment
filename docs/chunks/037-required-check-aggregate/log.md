@@ -23,6 +23,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T19:43Z lesson? a test per mutation target: one test looping over three always() forms showed 1 failure under the mutation, so split into one test per form to make the mutation visible per case (xtask-6)
 - 2026-12-24T19:52Z done R2 case (a): head fca88b3 (fmt step exit 1), run https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51655894664: fmt fail, ci-pass fail (red as required); baseline head 9bf6e55 run 51655266506 ci-pass pass, all checks green
 - 2026-12-24T19:57Z done R2 case (b): head 6588858 (revert of the failing step), run https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51656449257 cancelled by gh api POST .../cancel while jobs ran; ci-pass job https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51656449257/job/159675099048 ended conclusion=failure (not cancelled, not success); gh run is refused in the sandbox, gh api worked
+- 2026-12-24T20:02Z done R2 final: head cfbc857 run https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51657112646 ci-pass pass and every other check pass
 
 ## Metrics
 
