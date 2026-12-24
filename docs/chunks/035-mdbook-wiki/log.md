@@ -37,6 +37,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T16:30Z done step 8: book job added to ci.yml (pinned actions, cargo install --locked per tool with CARGO_NET_RETRY and step timeouts; no libfontconfig1-dev, not reproduced locally; CI decides); check-workflows ok
 - 2026-12-24T16:30Z decision step 9: the sandbox denied writing .claude/skills/chunk/stages/7-close-out.md (Operation not permitted); not worked around. Maintainer applies it: ! python3 /private/tmp/claude-501/s/010953887040/scratchpad/apply-close-out.py (from the repo root), then commit it. All other step 9 files done.
 - 2026-12-24T16:32Z done step 10: //! summaries in mem, cap, trap, abi, hw name their book page; grep -c book 0 before, >=1 after; cargo xtask doc and check-unsafe exit clean
+- 2026-12-24T16:32Z done step 11 (R1) at 1f9f007: blank fence (flowchart TD / A[unclosed --> B) added to memory.md: cargo xtask book exit 1, 'memory.md: block 2 is Some(8.0) by Some(8.0) pixels (a drawn diagram is at least 20 each way)', 'memory.md: block 2 has no <text', 'xtask: 2 problem(s) in the built book'
+- 2026-12-24T16:32Z done step 11 (R1) at 1f9f007: fence 'notadiagram' added to memory.md: cargo xtask check-docs exit 1, 'book/src/memory.md:30: the mermaid fence starts with notadiagram, not a diagram keyword (...)', 'xtask: check-docs: 1 problem'
+- 2026-12-24T16:32Z done step 11 (R1) at 1f9f007: both edits reverted with git checkout; cargo xtask book exit 0; git status clean of book/
 
 ## Metrics
 

@@ -103,7 +103,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 11: evidence for R1 (R1)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md`.
 - **Test first:** n/a (evidence).
 - **Change:** on the final tree, run `cargo xtask book` once with an unclosed-bracket (blank) fence added to one page and once with a `notadiagram` fence (the second is stopped by `cargo xtask check-docs`, the first by `cargo xtask book`); log both non-zero exits and their messages, revert the page (`git checkout`), and run `cargo xtask book` again to log the exit 0 (specs-10, specs-11, specs-4: with the commit hash).
