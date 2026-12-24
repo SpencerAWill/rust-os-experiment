@@ -149,6 +149,13 @@ pub fn arena_contains(base: u64, frames: usize, phys: u64) -> bool {
     phys.checked_sub(base).is_some_and(|offset| offset < len)
 }
 
+/// Whether `phys` lies in the half-open range `[start, end)`; an empty or inverted range
+/// contains nothing.
+#[must_use]
+pub fn range_contains(start: u64, end: u64, phys: u64) -> bool {
+    start <= phys && phys < end
+}
+
 #[cfg(test)]
 #[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
 mod tests {
@@ -270,6 +277,23 @@ mod tests {
         assert!(!arena_contains(BASE, 4, end));
         assert!(!arena_contains(BASE, 0, BASE));
         assert!(arena_contains(0, usize::MAX, u64::MAX - 1));
+    }
+
+    #[test]
+    fn range_contains_is_half_open() {
+        assert!(!range_contains(0x1000, 0x3000, 0xfff));
+        assert!(range_contains(0x1000, 0x3000, 0x1000));
+        assert!(range_contains(0x1000, 0x3000, 0x1001));
+        assert!(range_contains(0x1000, 0x3000, 0x2fff));
+        assert!(!range_contains(0x1000, 0x3000, 0x3000));
+        assert!(!range_contains(0x1000, 0x3000, 0x3001));
+        // Empty and inverted ranges contain nothing.
+        assert!(!range_contains(0x1000, 0x1000, 0x1000));
+        assert!(!range_contains(0x3000, 0x1000, 0x2000));
+        // The top of the address space: `end` is exclusive, so `u64::MAX` is never inside.
+        assert!(range_contains(0, u64::MAX, u64::MAX - 1));
+        assert!(!range_contains(0, u64::MAX, u64::MAX));
+        assert!(!range_contains(u64::MAX, u64::MAX, u64::MAX));
     }
 
     #[test]

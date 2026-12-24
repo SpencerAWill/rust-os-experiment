@@ -364,6 +364,12 @@ static TABLES_TAKEN: AtomicBool = AtomicBool::new(false);
 /// The arena's physical address, recorded by `arena_tables` (0 before).
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
 static ARENA_PHYS: AtomicU64 = AtomicU64::new(0);
+/// The image's physical range `[start, end)` (`__text_start` to `__image_end` through Limine's
+/// base pair), recorded by `arena_tables` (both 0 before, an empty range).
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+static IMAGE_PHYS_START: AtomicU64 = AtomicU64::new(0);
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+static IMAGE_PHYS_END: AtomicU64 = AtomicU64::new(0);
 /// The root of the tables `switch_tables` loaded (0 before).
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
 static ACTIVE_ROOT: AtomicU64 = AtomicU64::new(0);
@@ -383,6 +389,15 @@ fn arena_tables() -> Option<(hw::x86_64::ArenaTables, u64)> {
         return None;
     }
     ARENA_PHYS.store(arena_phys, Ordering::Relaxed);
+    let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
+    IMAGE_PHYS_START.store(
+        to_phys(core::ptr::from_ref(&__text_start).addr() as u64),
+        Ordering::Relaxed,
+    );
+    IMAGE_PHYS_END.store(
+        to_phys(core::ptr::from_ref(&__image_end).addr() as u64),
+        Ordering::Relaxed,
+    );
     // SAFETY: `ARENA` is the `.arena` static: `ARENA_SIZE` bytes of writable image memory at
     // `__arena_start` (page-aligned by its type and the link script), mapped by Limine now and
     // by the new tables later. The range given is the table frames only; the one other access
@@ -528,6 +543,9 @@ pub(crate) fn image_tables() -> Result<ImageTables, BuildError> {
 pub(crate) enum ActiveMapError {
     /// `phys` is one of the live table frames (the arena's table range).
     TableFrame,
+    /// A user mapping of a frame of the kernel image (text, data, stacks, descriptor tables),
+    /// other than the test data frame.
+    ImageFrame,
     /// `Mapper::map` refused.
     Map(kernel::mem::paging::MapError),
 }
@@ -537,6 +555,7 @@ impl core::fmt::Display for ActiveMapError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::TableFrame => f.write_str("the frame is a live page table"),
+            Self::ImageFrame => f.write_str("the frame belongs to the kernel image"),
             Self::Map(e) => write!(f, "{e}"),
         }
     }
@@ -561,11 +580,12 @@ impl ActiveTables {
 
     /// Maps `virt` to `phys` in the live tables; the caller flushes the entry with `invlpg`.
     /// Refuses any `phys` in the arena's table frames, whatever the permissions, so a mapping
-    /// cannot expose a live table (the data frame after them stays allowed).
+    /// cannot expose a live table (the data frame after them stays allowed). Also refuses a user
+    /// mapping (`perms.user`) of any frame in the image's physical range, except the data frame.
     ///
     /// # Errors
     ///
-    /// [`ActiveMapError::TableFrame`], or the
+    /// [`ActiveMapError::TableFrame`], [`ActiveMapError::ImageFrame`], or the
     /// [`MapError`](kernel::mem::paging::MapError) from `Mapper::map`.
     pub(crate) fn map(
         &mut self,
@@ -575,6 +595,24 @@ impl ActiveTables {
     ) -> Result<(), ActiveMapError> {
         if kernel::mem::frame::arena_contains(ARENA_PHYS.load(Ordering::Relaxed), FRAMES, phys) {
             return Err(ActiveMapError::TableFrame);
+        }
+        if perms.user {
+            let data_frame = ARENA_PHYS
+                .load(Ordering::Relaxed)
+                .wrapping_add(DATA_FRAME_OFFSET as u64);
+            let in_image = kernel::mem::frame::range_contains(
+                IMAGE_PHYS_START.load(Ordering::Relaxed),
+                IMAGE_PHYS_END.load(Ordering::Relaxed),
+                phys,
+            );
+            // Any byte of the data frame is allowed; every other image byte is refused.
+            let Some(data_end) = data_frame.checked_add(kernel::mem::frame::FRAME_SIZE) else {
+                return Err(ActiveMapError::ImageFrame);
+            };
+            let in_data = kernel::mem::frame::range_contains(data_frame, data_end, phys);
+            if in_image && !in_data {
+                return Err(ActiveMapError::ImageFrame);
+            }
         }
         self.mapper
             .map(virt, phys, perms)

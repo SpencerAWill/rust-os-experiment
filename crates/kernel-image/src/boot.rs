@@ -124,7 +124,8 @@ fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> 
 
 /// The `boot-paging` sequence (spec 033 section 4.5 to 4.6): builds tables for the image,
 /// switches to them, maps a user test page, reads it back and checks the upper-half refusal and
-/// the `TableFrame` refusals (mapping a live table frame is refused).
+/// the `TableFrame` refusals (mapping a live table frame is refused) and the `ImageFrame`
+/// refusals (a user mapping of an image frame is refused).
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 fn paging(console: &mut impl core::fmt::Write) {
     use crate::entry::ActiveMapError;
@@ -188,6 +189,21 @@ fn paging(console: &mut impl core::fmt::Write) {
                 let _ = writeln!(console, "mm: refused {table:#018x} TableFrame");
             }
             other => fail(console, format_args!("table-frame map gave {other:?}")),
+        }
+    }
+    // A user mapping of an image frame (text, a data-section frame, then the last image frame
+    // below the arena) is refused. The
+    // physical addresses come from the live tables, not from the check itself.
+    let layout = crate::entry::image_layout();
+    for virt in [layout.text.0, layout.data.0, layout.arena_start - 0x1000] {
+        let Some((image_frame, _)) = mapper.translate(virt) else {
+            fail(console, format_args!("image page {virt:#x} is not mapped"))
+        };
+        match mapper.map(crate::entry::TEST_PAGE + 0x2000, image_frame, user_rw) {
+            Err(ActiveMapError::ImageFrame) => {
+                let _ = writeln!(console, "mm: refused {image_frame:#018x} ImageFrame");
+            }
+            other => fail(console, format_args!("image-frame map gave {other:?}")),
         }
     }
     let _ = writeln!(console, "mm: all checks passed");
