@@ -1,6 +1,6 @@
 # 038: Entry path on x86_64: a SYSCALL call into the core
 
-- **Status:** Draft (2026-12-24)
+- **Status:** Accepted (2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none (#198 trap vectors, #199 page tables, #211 and #227 image-frame refusals are merged) · **Decides:** no ADR
 - **Issue:** #197, the chunk issue (the pull request closes it)
 - **Estimated size:** about 850 changed lines, excluding tests, lockfiles and generated files (`hw` x86_64 GDT, `SYSCALL` entry stub, `enter_user`, test program 380; `kernel` frame impl, return-flags rule, `Resume` third value 120; `kernel-image` user pages, handler wiring 220; `xtask` 100; docs 30)
