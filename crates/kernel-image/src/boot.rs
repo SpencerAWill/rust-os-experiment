@@ -52,14 +52,17 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     // `boot-entry` yields to `boot-fault` and `boot-panic` (spec 036 §4.6).
     #[cfg(all(
         feature = "boot-entry",
-        target_arch = "riscv64",
+        any(target_arch = "riscv64", target_arch = "aarch64"),
         not(any(feature = "boot-panic", feature = "boot-fault"))
     ))]
     enter_user(&mut console);
     #[cfg(not(any(
         feature = "boot-panic",
         feature = "boot-fault",
-        all(feature = "boot-entry", target_arch = "riscv64")
+        all(
+            feature = "boot-entry",
+            any(target_arch = "riscv64", target_arch = "aarch64")
+        )
     )))]
     crate::entry::park()
 }
@@ -67,13 +70,17 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
 /// Prints the `entry: user mode` line and enters the test program; never returns.
 #[cfg(all(
     feature = "boot-entry",
-    target_arch = "riscv64",
+    any(target_arch = "riscv64", target_arch = "aarch64"),
     not(any(feature = "boot-panic", feature = "boot-fault"))
 ))]
 fn enter_user(console: &mut impl core::fmt::Write) -> ! {
-    let pc = hw::riscv64::test_user_entry();
-    let sp = hw::riscv64::test_user_stack_top();
-    crate::trap::set_expected_pc(hw::riscv64::test_user_after_call() as u64);
+    #[cfg(target_arch = "aarch64")]
+    use hw::aarch64 as arch;
+    #[cfg(target_arch = "riscv64")]
+    use hw::riscv64 as arch;
+    let pc = arch::test_user_entry();
+    let sp = arch::test_user_stack_top();
+    crate::trap::set_expected_pc(arch::test_user_after_call() as u64);
     // A failed write is ignored: there is nowhere else to report.
     let _ = kernel::call::write_user_mode(console, pc as u64, sp as u64);
     crate::entry::enter_user(pc, sp)

@@ -49,7 +49,7 @@ Choices the spec leaves open (builder follows them): `Resume` is `#[repr(u64)] e
 
 ### Step 5: aarch64 return path, user entry and live check (R1 to R6, R9, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/aarch64.rs`, `crates/kernel-image/src/trap.rs`, `crates/kernel-image/src/boot.rs`
 - **Test first:** as step 4: `--entry` fails before, `--fault` baseline recorded.
 - **Change:** as spec §4.2 to §4.4 for aarch64: the restore epilogue (`ldp` pairs, `msr elr_el1`/`spsr_el1`/`sp_el0`, `eret`; resume only for source 8, else park), `enter_user` (SPSR `EL0t` with `DAIF` masked, resets `SP_EL1`, `eret`), the program with `NZCV` set and read back, aligned accesses only. No atomic read-modify-write anywhere (lesson kernel-1); the `msr`/`mrs` blocks follow lesson kernel-2.

@@ -30,6 +30,10 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T18:52Z decision boot-entry code is cfg'd out under boot-fault or boot-panic so all-features clippy sees no dead code; entry::enter_user wrapper in entry.rs because boot.rs denies unsafe
 - 2026-12-24T18:52Z lesson? asm! with noreturn cannot have output operands; li of a u64 constant needs i64::from_ne_bytes (clippy cast_possible_wrap)
 - 2026-12-24T18:52Z lesson? with --all-features a feature's helpers count as dead code when a higher-priority feature wins; cfg the helpers like the call site
+- 2026-12-24T18:56Z done step 5: aarch64 --entry passes (entry: stopped); aarch64 --fault, --panic, default, riscv64 --entry/--fault, x86_64 default pass; ci --quick passes
+- 2026-12-24T18:56Z done R9 atomics check: /Library/Developer/CommandLineTools/usr/bin/llvm-objdump -d target/aarch64-unknown-none-softfloat/debug/kernel-image (built with --entry) | grep -cE 'ldxr|stxr|ldaxr|stlxr|ldadd|cas|swp' prints 0; the dump has 2 svc, at the step 5 commit
+- 2026-12-24T18:56Z decision aarch64 enter_user does msr spsel,#1 first so mov sp writes SP_EL1; SPSR_EL1 = 0x3c0 (EL0t, DAIF masked)
+- 2026-12-24T18:56Z decision aarch64 program builds 64-bit constants from movz/movk; compare mask bit n = xn, bit 31 = sp, bit 32 = NZCV
 
 ## Metrics
 

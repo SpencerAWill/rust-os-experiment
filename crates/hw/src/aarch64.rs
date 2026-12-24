@@ -4,7 +4,7 @@ use core::fmt;
 use core::mem::{offset_of, size_of};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
-use kernel::trap::Aarch64Frame;
+use kernel::trap::{Aarch64Frame, Resume};
 
 /// Where QEMU `virt` maps the first PL011 (an assumption about the machine, not read from the
 /// device tree).
@@ -69,8 +69,10 @@ pub fn wait_for_interrupt() {
     unsafe { core::arch::asm!("wfi", options(nomem, nostack)) };
 }
 
-/// The trap handler `install` takes: called with the saved frame, never returns.
-pub type Handler = extern "C" fn(&mut Aarch64Frame) -> !;
+/// The trap handler `install` takes: called with the saved frame; it returns whether the stub
+/// restores the frame and `eret`s (`Resume`, only for vector entry 8) or parks (`Park`, spec 036
+/// R3).
+pub type Handler = extern "C" fn(&mut Aarch64Frame) -> Resume;
 
 /// The handler `install` was given, as an address; 0 until then.
 static HANDLER: AtomicUsize = AtomicUsize::new(0);
@@ -82,7 +84,10 @@ const FRAME_BYTES: usize = size_of::<Aarch64Frame>().next_multiple_of(16);
 // the 16 entries is 0x80 bytes. Every entry reserves the frame on the current stack, saves
 // x0 and x1, puts its index (0 to 15) in x0 and branches to the common stub, which saves the
 // rest into an `Aarch64Frame` (offsets from `offset_of!`) and calls the installed handler with
-// a pointer to it. The handler does not return, so there is no restore path. Entries 0 to 3
+// a pointer to it. If the handler returns `Resume` (1) and the entry was 8 (synchronous, lower
+// EL, AArch64), the stub restores `ELR_EL1`, `SPSR_EL1`, `SP_EL0` and x0 to x30 from the frame,
+// drops the frame (`SP_EL1` is the kernel stack top again) and `eret`s; any other return value,
+// or any other entry, parks (spec 036 §4.2). Entries 0 to 3
 // interrupt code running on `SP_EL0` (the current EL with `SPSel` 0) and entries 8 to 15 come
 // from a lower EL (its `SP_EL0`); the frame records `SP_EL0` for both. Only entries 4 to 7
 // (current EL on `SP_ELx`) interrupt code on the stack the stub is using.
@@ -141,7 +146,36 @@ core::arch::global_asm!(
     "adrp x1, {handler}",
     "ldr x1, [x1, :lo12:{handler}]",
     "blr x1",
-    // Not reached: the handler is `-> !`. Park if it ever returns.
+    // The handler's result is in x0: resume only on exactly 1 (`Resume::Resume`) from entry 8.
+    "cmp x0, #1",
+    "b.ne 2f",
+    "ldr x1, [sp, #{o_source}]",
+    "cmp x1, #8",
+    "b.ne 2f",
+    "ldr x1, [sp, #{o_elr}]",
+    "msr elr_el1, x1",
+    "ldr x1, [sp, #{o_spsr}]",
+    "msr spsr_el1, x1",
+    "ldr x1, [sp, #{o_sp}]",
+    "msr sp_el0, x1",
+    "ldp x2, x3, [sp, #{o_x2}]",
+    "ldp x4, x5, [sp, #{o_x4}]",
+    "ldp x6, x7, [sp, #{o_x6}]",
+    "ldp x8, x9, [sp, #{o_x8}]",
+    "ldp x10, x11, [sp, #{o_x10}]",
+    "ldp x12, x13, [sp, #{o_x12}]",
+    "ldp x14, x15, [sp, #{o_x14}]",
+    "ldp x16, x17, [sp, #{o_x16}]",
+    "ldp x18, x19, [sp, #{o_x18}]",
+    "ldp x20, x21, [sp, #{o_x20}]",
+    "ldp x22, x23, [sp, #{o_x22}]",
+    "ldp x24, x25, [sp, #{o_x24}]",
+    "ldp x26, x27, [sp, #{o_x26}]",
+    "ldp x28, x29, [sp, #{o_x28}]",
+    "ldr x30, [sp, #{o_x30}]",
+    "ldp x0, x1, [sp, #{o_x0}]",
+    "add sp, sp, #{frame_bytes}",
+    "eret",
     "2: wfi",
     "b 2b",
     frame_bytes = const FRAME_BYTES,
@@ -232,5 +266,278 @@ pub fn test_fault() {
     // clobber list covers, and faults into the installed vector table.
     unsafe {
         core::arch::asm!("bl {f}", f = sym hw_test_fault, clobber_abi("C"));
+    }
+}
+
+// The user-mode test program (spec 036 §4.4): sets `NZCV`, loads sentinels, `svc #0`, spills x0 to
+// x30, `sp` and `NZCV` to its stack with aligned stores, compares them with what they must hold
+// and reports a mask (bit n for xn, bit 31 `sp`, bit 32 `NZCV`) in a second call. Constants are
+// built from 16-bit pieces (`movz`/`movk`); the sentinel and argument bases have only their top
+// 16 bits set, which the const asserts below check. Data accesses are aligned (MMU off: Device
+// memory) and no atomic read-modify-write is used (lesson kernel-1).
+/// A constant's bit pattern as the signed immediate `global_asm!` takes.
+#[cfg(feature = "test-entry")]
+const fn as_i64(v: u64) -> i64 {
+    i64::from_ne_bytes(v.to_ne_bytes())
+}
+
+/// The 16-bit piece of `v` at bit `shift`, as an immediate.
+#[cfg(feature = "test-entry")]
+const fn piece(v: u64, shift: u32) -> i64 {
+    as_i64((v >> shift) & 0xffff)
+}
+
+#[cfg(feature = "test-entry")]
+const _: () = {
+    assert!(kernel::call::SENTINEL_BASE.trailing_zeros() >= 48);
+    assert!(kernel::call::ARG_BASE.trailing_zeros() >= 48);
+    assert!(kernel::call::CALL_CHECK >> 32 == 0);
+    assert!(kernel::call::CALL_DONE >> 32 == 0);
+    assert!(kernel::call::CHECK_STATUS == 0);
+};
+
+#[cfg(feature = "test-entry")]
+core::arch::global_asm!(
+    ".section .text.test_entry,\"ax\"",
+    ".balign 4",
+    ".global hw_test_user",
+    ".global hw_test_user_after_call",
+    // `chk slot, n, hi, mid, lo, low`: bit n of x2 |= (saved value at slot != the constant).
+    ".macro chk slot, n, hi, mid, lo, low",
+    "ldr x0, [sp, #\\slot]",
+    "movz x1, #\\hi, lsl #48",
+    "movk x1, #\\mid, lsl #32",
+    "movk x1, #\\lo, lsl #16",
+    "movk x1, #\\low",
+    "cmp x0, x1",
+    "cset x0, ne",
+    "lsl x0, x0, #\\n",
+    "orr x2, x2, x0",
+    ".endm",
+    "hw_test_user:",
+    "sub sp, sp, #272",
+    // NZCV = N and C (0xa000_0000), through x0, which is loaded afterwards.
+    "movz x0, #0xa000, lsl #16",
+    "msr nzcv, x0",
+    "movz x0, #{arg_hi}, lsl #48",
+    "movk x0, #0",
+    "movz x1, #{arg_hi}, lsl #48",
+    "movk x1, #1",
+    "movz x2, #{arg_hi}, lsl #48",
+    "movk x2, #2",
+    "movz x3, #{arg_hi}, lsl #48",
+    "movk x3, #3",
+    "movz x4, #{arg_hi}, lsl #48",
+    "movk x4, #4",
+    "movz x5, #{arg_hi}, lsl #48",
+    "movk x5, #5",
+    "movz x6, #{sent_hi}, lsl #48",
+    "movk x6, #6",
+    "movz x7, #{sent_hi}, lsl #48",
+    "movk x7, #7",
+    "movz x8, #{check_mid}, lsl #16",
+    "movk x8, #{check_low}",
+    "movz x9, #{sent_hi}, lsl #48",
+    "movk x9, #9",
+    "movz x10, #{sent_hi}, lsl #48",
+    "movk x10, #10",
+    "movz x11, #{sent_hi}, lsl #48",
+    "movk x11, #11",
+    "movz x12, #{sent_hi}, lsl #48",
+    "movk x12, #12",
+    "movz x13, #{sent_hi}, lsl #48",
+    "movk x13, #13",
+    "movz x14, #{sent_hi}, lsl #48",
+    "movk x14, #14",
+    "movz x15, #{sent_hi}, lsl #48",
+    "movk x15, #15",
+    "movz x16, #{sent_hi}, lsl #48",
+    "movk x16, #16",
+    "movz x17, #{sent_hi}, lsl #48",
+    "movk x17, #17",
+    "movz x18, #{sent_hi}, lsl #48",
+    "movk x18, #18",
+    "movz x19, #{sent_hi}, lsl #48",
+    "movk x19, #19",
+    "movz x20, #{sent_hi}, lsl #48",
+    "movk x20, #20",
+    "movz x21, #{sent_hi}, lsl #48",
+    "movk x21, #21",
+    "movz x22, #{sent_hi}, lsl #48",
+    "movk x22, #22",
+    "movz x23, #{sent_hi}, lsl #48",
+    "movk x23, #23",
+    "movz x24, #{sent_hi}, lsl #48",
+    "movk x24, #24",
+    "movz x25, #{sent_hi}, lsl #48",
+    "movk x25, #25",
+    "movz x26, #{sent_hi}, lsl #48",
+    "movk x26, #26",
+    "movz x27, #{sent_hi}, lsl #48",
+    "movk x27, #27",
+    "movz x28, #{sent_hi}, lsl #48",
+    "movk x28, #28",
+    "movz x29, #{sent_hi}, lsl #48",
+    "movk x29, #29",
+    "movz x30, #{sent_hi}, lsl #48",
+    "movk x30, #30",
+    "svc #0",
+    "hw_test_user_after_call:",
+    "stp x0, x1, [sp, #0]",
+    "stp x2, x3, [sp, #16]",
+    "stp x4, x5, [sp, #32]",
+    "stp x6, x7, [sp, #48]",
+    "stp x8, x9, [sp, #64]",
+    "stp x10, x11, [sp, #80]",
+    "stp x12, x13, [sp, #96]",
+    "stp x14, x15, [sp, #112]",
+    "stp x16, x17, [sp, #128]",
+    "stp x18, x19, [sp, #144]",
+    "stp x20, x21, [sp, #160]",
+    "stp x22, x23, [sp, #176]",
+    "stp x24, x25, [sp, #192]",
+    "stp x26, x27, [sp, #208]",
+    "stp x28, x29, [sp, #224]",
+    "str x30, [sp, #240]",
+    "mrs x0, nzcv",
+    "str x0, [sp, #256]",
+    "mov x2, #0",
+    // `sp` must be the stack top less the 272 bytes taken.
+    "adrp x0, hw_test_user_stack_top",
+    "add x0, x0, :lo12:hw_test_user_stack_top",
+    "sub x0, x0, #272",
+    "mov x1, sp",
+    "cmp x0, x1",
+    "cset x0, ne",
+    "lsl x0, x0, #31",
+    "orr x2, x2, x0",
+    // NZCV: the `mrs` result keeps the flag bits only; compare those with N and C.
+    "ldr x0, [sp, #256]",
+    "movz x1, #0xa000, lsl #16",
+    "cmp x0, x1",
+    "cset x0, ne",
+    "lsl x0, x0, #32",
+    "orr x2, x2, x0",
+    "chk 0, 0, 0, 0, 0, {status}",
+    "chk 8, 1, {value_hi}, {value_mid}, 0, {value_low}",
+    "chk 16, 2, {arg_hi}, 0, 0, 2",
+    "chk 24, 3, {arg_hi}, 0, 0, 3",
+    "chk 32, 4, {arg_hi}, 0, 0, 4",
+    "chk 40, 5, {arg_hi}, 0, 0, 5",
+    "chk 48, 6, {sent_hi}, 0, 0, 6",
+    "chk 56, 7, {sent_hi}, 0, 0, 7",
+    "chk 64, 8, 0, 0, {check_mid}, {check_low}",
+    "chk 72, 9, {sent_hi}, 0, 0, 9",
+    "chk 80, 10, {sent_hi}, 0, 0, 10",
+    "chk 88, 11, {sent_hi}, 0, 0, 11",
+    "chk 96, 12, {sent_hi}, 0, 0, 12",
+    "chk 104, 13, {sent_hi}, 0, 0, 13",
+    "chk 112, 14, {sent_hi}, 0, 0, 14",
+    "chk 120, 15, {sent_hi}, 0, 0, 15",
+    "chk 128, 16, {sent_hi}, 0, 0, 16",
+    "chk 136, 17, {sent_hi}, 0, 0, 17",
+    "chk 144, 18, {sent_hi}, 0, 0, 18",
+    "chk 152, 19, {sent_hi}, 0, 0, 19",
+    "chk 160, 20, {sent_hi}, 0, 0, 20",
+    "chk 168, 21, {sent_hi}, 0, 0, 21",
+    "chk 176, 22, {sent_hi}, 0, 0, 22",
+    "chk 184, 23, {sent_hi}, 0, 0, 23",
+    "chk 192, 24, {sent_hi}, 0, 0, 24",
+    "chk 200, 25, {sent_hi}, 0, 0, 25",
+    "chk 208, 26, {sent_hi}, 0, 0, 26",
+    "chk 216, 27, {sent_hi}, 0, 0, 27",
+    "chk 224, 28, {sent_hi}, 0, 0, 28",
+    "chk 232, 29, {sent_hi}, 0, 0, 29",
+    "chk 240, 30, {sent_hi}, 0, 0, 30",
+    "mov x0, x2",
+    "movz x8, #{done_mid}, lsl #16",
+    "movk x8, #{done_low}",
+    "svc #0",
+    // Not reached: the core parks after the second call.
+    "1: wfi",
+    "b 1b",
+    // The user stack: 4 KiB, 4 KiB aligned, in the zero-initialised data.
+    ".section .bss.test_entry_stack,\"aw\",@nobits",
+    ".balign 4096",
+    ".global hw_test_user_stack_top",
+    "hw_test_user_stack:",
+    ".space 4096",
+    "hw_test_user_stack_top:",
+    sent_hi = const piece(kernel::call::SENTINEL_BASE, 48),
+    arg_hi = const piece(kernel::call::ARG_BASE, 48),
+    check_mid = const piece(kernel::call::CALL_CHECK, 16),
+    check_low = const piece(kernel::call::CALL_CHECK, 0),
+    done_mid = const piece(kernel::call::CALL_DONE, 16),
+    done_low = const piece(kernel::call::CALL_DONE, 0),
+    status = const piece(kernel::call::CHECK_STATUS, 0),
+    value_hi = const piece(kernel::call::CHECK_VALUE, 48),
+    value_mid = const piece(kernel::call::CHECK_VALUE, 32),
+    value_low = const piece(kernel::call::CHECK_VALUE, 0),
+);
+
+#[cfg(feature = "test-entry")]
+unsafe extern "C" {
+    fn hw_test_user();
+    fn hw_test_user_after_call();
+    static hw_test_user_stack_top: u8;
+}
+
+/// The entry address of the user test program (spec 036 §4.4).
+#[cfg(feature = "test-entry")]
+#[must_use]
+pub fn test_user_entry() -> usize {
+    hw_test_user as unsafe extern "C" fn() as usize
+}
+
+/// The address of the instruction after the program's first `svc`.
+#[cfg(feature = "test-entry")]
+#[must_use]
+pub fn test_user_after_call() -> usize {
+    hw_test_user_after_call as unsafe extern "C" fn() as usize
+}
+
+/// The top of the program's 4 KiB user stack.
+#[cfg(feature = "test-entry")]
+#[must_use]
+pub fn test_user_stack_top() -> usize {
+    core::ptr::addr_of!(hw_test_user_stack_top) as usize
+}
+
+/// Enters EL0 at `pc` with the user stack pointer `sp` (spec 036 §4.3): sets `SP_EL0`, `ELR_EL1`
+/// and `SPSR_EL1` (`EL0t`, `DAIF` masked), selects `SP_EL1`, resets it to the kernel stack top
+/// and executes `eret`. The MMU stays off.
+///
+/// # Safety
+///
+/// Call it once at EL1 with `install` done. `pc` must be the entry of code that is safe to run
+/// at EL0 on physical addresses, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
+#[cfg(feature = "test-entry")]
+pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
+    // SAFETY: `SP_EL0`, `ELR_EL1`, `SPSR_EL1` and `SPSel` are EL1 registers the kernel owns.
+    // `__stack_top` is the linker script's kernel stack top; traps from EL0 use `SP_EL1`, so it
+    // is set to that top (after `SPSel` = 1, so `mov sp` writes `SP_EL1`). `SPSR_EL1` = 0x3c0 is
+    // `M` = `EL0t` with `D`, `A`, `I` and `F` set. The block ends in `eret` and never falls
+    // through (the loop after it is for the type). It is not `nomem`: the register writes
+    // change what the following trap does with memory.
+    unsafe {
+        core::arch::asm!(
+            "msr spsel, #1",
+            "msr sp_el0, {usp}",
+            "msr elr_el1, {pc}",
+            "mov {tmp}, #0x3c0",
+            "msr spsr_el1, {tmp}",
+            "adrp {tmp}, __stack_top",
+            "add {tmp}, {tmp}, :lo12:__stack_top",
+            "mov sp, {tmp}",
+            "eret",
+            pc = in(reg) pc,
+            usp = in(reg) sp,
+            tmp = out(reg) _,
+            options(nostack)
+        );
+    }
+    // Not reached: `eret` left for EL0.
+    loop {
+        wait_for_interrupt();
     }
 }
