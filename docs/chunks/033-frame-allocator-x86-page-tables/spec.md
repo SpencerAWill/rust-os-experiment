@@ -39,6 +39,8 @@ mm: arena phys=0x0000000001a00000 frames=255
 mm: tables switched cr3=0x0000000001a00000
 mm: user page 0x0000000040000000 -> 0x0000000001aff000 read back 0xa5a5a5a5a5a5a5a5
 mm: refused 0xffff800000000000 UpperHalf
+mm: refused 0x0000000001a00000 TableFrame
+mm: refused 0x0000000001a01000 TableFrame
 mm: all checks passed
 ```
 
@@ -77,7 +79,7 @@ The arena is 256 frames (1 MiB) in `.arena`; the allocator and the tables use th
 
 ### 4.6 The test page
 
-After the switch, with `boot-paging`: map the arena's last frame `f` (the data frame, outside the allocator's 255) with `map(0x0000_0000_4000_0000, f, user rw NX)`, write `0xa5a5_a5a5_a5a5_a5a5` to it through `write_data_word`, read it through the user address from ring 0 (no SMAP on the QEMU CPU: read in plan step 1), compare, and print the `mm:` line. Then try `map(0xffff_8000_0000_0000, f2, user read-write, no execute)` (readable, so `Unreadable` is not the error) and print `mm: refused ... UpperHalf` when `Err(UpperHalf)`. `mm: all checks passed` closes the run; `mm: FAIL <what>` on any other result.
+After the switch, with `boot-paging`: map the arena's last frame `f` (the data frame, outside the allocator's 255) with `map(0x0000_0000_4000_0000, f, user rw NX)`, write `0xa5a5_a5a5_a5a5_a5a5` to it through `write_data_word`, read it through the user address from ring 0 (no SMAP on the QEMU CPU: read in plan step 1), compare, and print the `mm:` line. Then try `map(0xffff_8000_0000_0000, f, user read-write, no execute)` (readable, so `Unreadable` is not the error) and print `mm: refused ... UpperHalf` when `Err(UpperHalf)`. Then try to map the live root and a spare allocator frame user read-write at an unmapped low address: `ActiveTables::map` refuses any frame of the table arena with `TableFrame` (added in review so that user code cannot later write the live tables), and boot prints `mm: refused <frame> TableFrame` for each. `mm: all checks passed` closes the run; `mm: FAIL <what>` on any other result.
 
 ### 4.7 The runner
 

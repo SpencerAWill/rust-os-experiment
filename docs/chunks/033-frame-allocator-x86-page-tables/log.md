@@ -51,6 +51,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T06:26Z decision Pre-switch hole: entry::image_tables builds allocator+mapper (Mapper::new now allocates its own root) and maps the image; boot.rs holds only ImageTables, then ActiveTables. Mapper::memory/allocator_mut are cfg(test); alloc_frame added; Allocator::is_allocated added; translate checks allocated table frames and ANDs W/U, ORs NX over all levels.
 - 2026-12-24T06:26Z lesson? A safe wrapper only closes a hole if the type it wraps is never handed out first: build the inner object inside the unsafe-owning module, and make its constructor allocate its own invariants (root frame) rather than accept them.
 - 2026-12-24T06:30Z decision round 3 fixes (maintainer chose full fix): image_tables() in entry, Mapper::new allocates its root, translate checks allocated frames and ANDs W/U ORs NX; ci, kani (3 harnesses) pass
+- 2026-12-24T06:43Z decision round 4 fixes: ActiveTables::map refuses the arena table frames, NoExecutableAddress, Fault/FAULTS from one macro, HUGE and is_allocated tests; ci, kani, 4 x86_64 boots pass
 
 ## Metrics
 
