@@ -100,7 +100,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 11: Evidence the spec names (R6 to R9, R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md` (via `cargo xtask log`).
 - **Test first:** n/a, this step runs the checks.
 - **Change:** log, with the commit hash each ran on (specs-4): `cargo xtask run --arch x86_64 --paging` output; `readelf -l` of the x86_64 ELF showing no `W X` segment (R6); `run`, `run --panic`, `run --fault` on all three architectures unchanged (R8); `.arena` size in the aarch64 and riscv64 ELFs and no MMU enable (R9); a patched-fixture run where the read-back value is wrong fails (R11, specs-10); `cargo kani -p kernel`.

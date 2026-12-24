@@ -35,6 +35,12 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T04:42Z decision step 9: boot-paging is a silent no-op on aarch64/riscv64, not compile_error!: CI lints --all-features on all three targets (runner refuses --paging there). Unsafe accessors in entry: image_layout, arena_tables, write_arena_word, read_test_page, switch_tables; trap statics are in .data/.bss inside __data_start..__image_end, no link change needed
 - 2026-12-24T04:42Z done step 9: boot-paging sequence in boot.rs; --paging passes on x86_64 (cr3 0x9a61000); plain x3, --fault, --panic unchanged; ci --quick, check-unsafe pass
 - 2026-12-24T04:43Z done step9: run --arch x86_64 --paging passes on HEAD ced50a7 plus step 9 changes (re-run by main session): mm: arena phys=0x0000000009a60000 frames=256 / tables switched cr3=0x0000000009a60000 / user page 0x40000000 -> 0x9a64000 read back 0xa5a5a5a5a5a5a5a5 / refused 0xffff800000000000 UpperHalf / all checks passed; plain x86_64 run prints no mm: line
+- 2026-12-24T04:46Z done step11 (HEAD 278e007): run --arch x86_64 --paging exit 0, log: arena phys=0x9a60000 frames=256, tables switched cr3=0x9a60000, user page 0x40000000 -> 0x9a64000 read back 0xa5a5a5a5a5a5a5a5, refused 0xffff800000000000 UpperHalf, all checks passed (R6, R7)
+- 2026-12-24T04:46Z done step11 (HEAD 278e007): x86_64 ELF program headers via llvm-readobj -l: flags 0x5 (R+X), 0x4 (R), 0x6 (RW); no W+X segment (R6)
+- 2026-12-24T04:46Z done step11 (HEAD 278e007): run, run --panic, run --fault on x86_64, aarch64, riscv64: all nine exit 0; x86_64 plain log has 0 mm: lines (R8)
+- 2026-12-24T04:46Z done step11 (HEAD 278e007): .arena SHT_NOBITS size 1048576 in x86_64, aarch64 and riscv64 ELFs (llvm-readobj -S); crates/hw aarch64.rs and riscv64.rs unchanged since the spec commit, so no MMU enable there (R9)
+- 2026-12-24T04:46Z done step11 (HEAD 278e007): patched fixture: runner expecting 0xa5a5a5a5a5a5a5a4 against the real image fails, exit 1; restored runner passes, exit 0 (R11, specs-10)
+- 2026-12-24T04:46Z done step11 (HEAD 278e007): cargo kani -p kernel exit 0: 3 successfully verified harnesses, 0 failures (R3)
 
 ## Metrics
 
