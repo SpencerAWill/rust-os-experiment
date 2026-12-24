@@ -20,12 +20,12 @@ With the `boot-paging` feature the core builds tables for itself and switches to
 
 ```mermaid
 flowchart TD
-  L[Limine's tables] --> I[build tables for the image]
-  I --> S[write CR3]
-  S --> A[ActiveTables]
-  A -->|allowed| M[map a user page]
-  A -.refused.-> U[user page in the upper half]
-  A -.refused.-> T[mapping a live table frame]
+  L["Limine's tables are active"] --> I["core builds its own tables, one mapping per image segment"]
+  I --> S["write CR3: the new tables go live"]
+  S --> A["ActiveTables: the only way to edit live tables"]
+  A -->|"allowed"| M["map a user page, read it back"]
+  A -.->|"refused"| U["a user page in the upper half"]
+  A -.->|"refused"| T["a mapping of a live table frame"]
 ```
 
 1. Limine leaves its own tables active when it hands over.

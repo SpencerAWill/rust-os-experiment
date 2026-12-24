@@ -15,11 +15,18 @@ The names differ per architecture, but the choice is the same on all three. The 
 ## How it works
 
 ```mermaid
-flowchart TD
-  G[Guest in user mode] -->|system call| C[Core in kernel mode]
-  G -->|fault, interrupt, timer tick| C
-  C -->|upcall or event record| G
-  C -->|the only way to touch it| H[Hardware]
+flowchart LR
+  subgraph user ["User mode: guests"]
+    G["Guest code"]
+  end
+  subgraph kernel ["Kernel mode: the core"]
+    C["Core"]
+  end
+  H["Hardware"]
+  G -->|"system call"| C
+  G -->|"fault, interrupt, timer tick"| C
+  C -->|"return, or an event record"| G
+  C -->|"the only code allowed to touch it"| H
 ```
 
 1. The guest runs on its own. It can use the memory its capabilities cover and compute freely.

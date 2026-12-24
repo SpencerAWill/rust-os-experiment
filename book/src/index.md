@@ -14,19 +14,19 @@ A guest can be a microkernel, a library OS or a plain program. They run in user 
 
 ## How it works
 
-The workspace is split by where code runs and how far it is trusted. Each box below is one crate, and an arrow means "depends on".
+The workspace is split by where code runs and how far it is trusted. Each box below is one crate, and an arrow means "depends on". Higher boxes use lower ones.
 
 ```mermaid
-C4Container
-  Container(abi, "abi", "Rust, forbid unsafe", "the shared language: layouts, constants, error words")
-  Container(kernel, "kernel", "Rust, forbid unsafe", "the logic: capabilities, frames, page tables")
-  Container(hw, "hw", "Rust, deny unsafe", "the only code that touches the processor")
-  Container(img, "kernel-image", "Rust, no_main", "the binary that boots")
-  Container(guest, "guests", "Rust, user mode", "planned")
-  Rel(kernel, abi, "speaks")
-  Rel(hw, kernel, "implements its traits")
-  Rel(img, hw, "wires together")
-  Rel(guest, abi, "calls the core using")
+flowchart TB
+  guests["Guests (planned): library OSes, microkernels, programs. User mode"]
+  subgraph core ["The core: kernel mode"]
+    img["kernel-image: boots, wires the pieces together"]
+    hw["hw: the only code that touches the processor"]
+    kernel["kernel: the rules for capabilities, frames, page tables"]
+    abi["abi: shared layouts and error words"]
+    img --> hw --> kernel --> abi
+  end
+  guests -->|"asks by system call, speaking abi"| abi
 ```
 
 1. `abi` defines what a guest and the core both need to agree on. It has no logic.
@@ -37,12 +37,9 @@ C4Container
 The system as a whole sits in one place: a maintainer builds it with `cargo xtask` and runs it under an emulator.
 
 ```mermaid
-C4Context
-  Person(m, "Maintainer", "builds and runs the system")
-  System(os, "The OS", "the core, and later guests, on three architectures")
-  System_Ext(q, "QEMU", "emulated machine used for every run")
-  Rel(m, os, "builds with cargo xtask")
-  Rel(os, q, "boots inside")
+flowchart LR
+  m["Maintainer"] -->|"builds with cargo xtask"| os["The OS: core, later guests"]
+  os -->|"boots inside"| q["QEMU: emulated machine"]
 ```
 
 ## Terms

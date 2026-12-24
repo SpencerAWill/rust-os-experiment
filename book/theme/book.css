@@ -2,7 +2,7 @@
    theme files stay as they are and keep receiving mdBook's fixes. */
 
 :root {
-  --content-max-width: 46rem;
+  --content-max-width: 60rem;
 }
 
 .content main {

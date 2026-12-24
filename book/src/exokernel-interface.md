@@ -20,15 +20,15 @@ Today there is one kind of capability, a memory range, in a flat table of slots.
 sequenceDiagram
   participant G as Guest
   participant E as System-call entry
-  participant T as kernel::cap table
+  participant T as Capability table
   Note over G,E: designed, not built
-  G->>E: call: derive(source, sub-range, rights)
+  G->>E: derive a sub-range
   E->>T: derive
   T->>T: check source, rights, range, slot
   alt all checks pass
     T-->>E: new CapRef
   else refused
-    T-->>E: an abi error word
+    T-->>E: an error word
   end
   E-->>G: status and value
 ```
