@@ -53,6 +53,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T15:12Z decision trace: README and CONTRIBUTING chunk-folder lists stale (docs should-fix): recurred: docs-1; *Recurred:* 034 added, Not enforced kept, comment on #23
 - 2026-12-24T15:12Z decision trace: skill-edits-2.patch apply path (docs should-fix): added tooling-31
 - 2026-12-24T15:12Z decision trace: draft-spec G4 (trial-replay should-fix): none: recorded as an open gap with an Inbox follow-up issue, named in the merge go-ahead message
+- 2026-12-24T15:13Z decision follow-ups opened: #213 (draft-spec G4: grill 5.3 and chunks before 034), #214 (two skill nits: stage 7 --attach wording, grill line 45 double quotes). G4 is recorded in skill-edits-3.patch for the maintainer to apply; it is named in the merge go-ahead message because the trial file is under .claude/skills
 
 ## Metrics
 

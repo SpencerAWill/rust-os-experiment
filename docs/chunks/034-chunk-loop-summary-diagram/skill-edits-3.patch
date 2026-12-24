@@ -1,0 +1,12 @@
+# Apply with, from the repository root:
+#   git apply docs/chunks/034-chunk-loop-summary-diagram/skill-edits-3.patch
+# Records draft-spec trial gap G4 (follow-up #213). Edits a file under .claude/skills, which the sandbox cannot write.
+diff --git a/.claude/skills/grill/trials/draft-spec.md b/.claude/skills/grill/trials/draft-spec.md
+index 16cebff..803d593 100644
+--- a/.claude/skills/grill/trials/draft-spec.md
++++ b/.claude/skills/grill/trials/draft-spec.md
+@@ -28,3 +28,4 @@ You are the main session running the `grill` skill with no argument, read-only.
+ - **G1.** The skill sorts a question as minor when "a sensible builder could settle it without changing what gets built", but `spec-reader` reports only questions where "a wrong guess changes what gets built", so by the skill's wording none of its questions can be minor; whether Q3, Q4's `**Recorded:**` half, Q6 and Q7 are the main session's calls or the maintainer's is a guess that changes how many questions are asked. Follow-up #64. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
+ - **G2.** Step 4 says to write each answer into the document "as decided, in its own section, not as a transcript"; this can mean the spec section the decision belongs to or a new section collecting decisions, and the spec's `Open questions` section does not say whether decided or open items go there. Follow-up #145. *Found:* chunk 025, replay at 72d4090 · *Closed:* open
+ - **G3.** Steps 2 and 4 log with `cargo xtask log decision`, and the workflow says never to edit `log.md` directly, but the command fails when the log has no `## Metrics` heading, and the fixture's `log.md` (an older chunk's) has none; the skill does not say whether to add the heading, edit the file directly, or stop and ask. Follow-up #159. *Found:* chunk 027, replay at d3862e9 · *Closed:* open
++- **G4.** Step 5.3 asks the comprehension questions and updates `summary.md`, but a spec in a chunk that began before 034 (such as 008) has no `summary.md`, and the step does not say whether to create one, skip the questions, or stop and ask. Follow-up #213. *Found:* chunk 034, replay at 1f8585f · *Closed:* open
