@@ -263,6 +263,28 @@ pub enum Stage {
     Done,
 }
 
+impl Stage {
+    /// The stage as a byte, for a static that persists it between calls.
+    #[must_use]
+    pub const fn to_u8(self) -> u8 {
+        match self {
+            Self::Check => 0,
+            Self::CheckSlow => 1,
+            Self::Done => 2,
+        }
+    }
+
+    /// The stage a byte from [`Stage::to_u8`] stands for; any other byte is [`Stage::Check`].
+    #[must_use]
+    pub const fn from_u8(b: u8) -> Self {
+        match b {
+            1 => Self::CheckSlow,
+            2 => Self::Done,
+            _ => Self::Check,
+        }
+    }
+}
+
 /// The test state of spec §4.4: plain data, read and written with loads and stores only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EntryCheck {
@@ -417,6 +439,14 @@ mod tests {
     use std::vec::Vec;
 
     const PC: u64 = 0x8020_0100;
+
+    #[test]
+    fn stage_round_trips_through_u8() {
+        for s in [Stage::Check, Stage::CheckSlow, Stage::Done] {
+            assert_eq!(Stage::from_u8(s.to_u8()), s);
+        }
+        assert_eq!(Stage::from_u8(0), Stage::Check);
+    }
 
     #[derive(Default)]
     struct Recorder(Vec<&'static str>);

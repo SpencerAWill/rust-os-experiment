@@ -27,6 +27,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T21:50Z surprise Mapper itself refuses write+execute, so the user-text w=true x=true boot check is refused by Map(WriteExecute) mapped ImageFrame-first by policy; ordering keeps ImageFrame first. Table machinery cfg is any(boot-paging, boot-entry without panic/fault) to avoid dead code in every feature combo (checked 8 combos by clippy)
 - 2026-12-24T21:55Z done step 5: xtask x86_64 --entry verdict (entry_fault_verdict), entry_refusal replaced by entry_ends_in_fault in the arch table, README updated; unit tests built from kernel strings (no real log existed)
 - 2026-12-24T21:55Z surprise live 'cargo xtask run --arch x86_64 --entry' FAILS in the image: 'entry: user mode pc=0x40100000 sp=0x40105000', 'entry: call 0x7e570001 args ok regs ok pc ok', then 'entry: FAIL order', 'entry: stopped' (second call 0x7e570003 never reached the core in order). Product code not touched; log in scratchpad live-x86-entry.log
+- 2026-12-24T21:57Z done trap.rs persists the whole Stage (AtomicU8, Stage::to_u8/from_u8 in kernel call.rs, host round-trip test); x86_64 --entry now passes with ring-3 fault report; aarch64, riscv64 pass
 
 ## Metrics
 

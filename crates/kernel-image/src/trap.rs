@@ -12,8 +12,8 @@ static GUARD: Guard = Guard::new();
 /// it enters user mode (spec 036 §4.4); read with plain loads and stores only.
 static EXPECTED_PC: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
 
-/// True once the first test call passed, so the second is expected next.
-static CHECK_PASSED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+/// The test stage between calls, as `Stage::to_u8` gives it (0 is `Stage::Check`).
+static CHECK_STAGE: core::sync::atomic::AtomicU8 = core::sync::atomic::AtomicU8::new(0);
 
 /// Records where the program resumes after its first call, for the core's pc check.
 #[cfg(all(
@@ -31,9 +31,7 @@ fn handle_call<F: kernel::call::CallFrame>(frame: &mut F) -> kernel::trap::Resum
     use core::sync::atomic::Ordering::Relaxed;
     use kernel::call::{EntryCheck, Stage};
     let mut check = EntryCheck::new(EXPECTED_PC.load(Relaxed));
-    if CHECK_PASSED.load(Relaxed) {
-        check.stage = Stage::Done;
-    }
+    check.stage = Stage::from_u8(CHECK_STAGE.load(Relaxed));
     let resume = kernel::trap::on_trap(
         frame,
         &GUARD,
@@ -41,7 +39,7 @@ fn handle_call<F: kernel::call::CallFrame>(frame: &mut F) -> kernel::trap::Resum
         &mut check,
         &mut crate::entry::console(),
     );
-    CHECK_PASSED.store(check.stage == Stage::Done, Relaxed);
+    CHECK_STAGE.store(check.stage.to_u8(), Relaxed);
     resume
 }
 
