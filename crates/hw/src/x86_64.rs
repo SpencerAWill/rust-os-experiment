@@ -7,6 +7,7 @@ use core::fmt;
 use core::mem::{offset_of, size_of};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
+use kernel::mem::frame::FRAME_SIZE as TABLE_BYTES;
 use kernel::trap::{
     GDT_NULL, IDT_GATES, SEL_KERNEL_CODE, SEL_KERNEL_DATA, SEL_TSS, TSS_SIZE, X86Frame,
     gdt_kernel_code, gdt_kernel_data, gdt_tss, idt_entries, tss_bytes,
@@ -381,9 +382,6 @@ pub fn invlpg(addr: u64) {
         );
     }
 }
-
-/// The size of a table frame in bytes.
-const TABLE_BYTES: u64 = 4096;
 
 /// The byte offset into an arena of `len` bytes starting at physical address `phys_base` of the
 /// table frame at `phys`, or `None` if `phys` is unaligned or the frame is not inside the arena.

@@ -83,7 +83,7 @@ const TEST_VALUE: u64 = 0xa5a5_a5a5_a5a5_a5a5;
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> ! {
     // A failed write is ignored: there is nowhere else to report.
-    let _ = core::fmt::Write::write_fmt(console, format_args!("mm: FAIL {what}\n"));
+    let _ = writeln!(console, "mm: FAIL {what}");
     crate::entry::park()
 }
 
@@ -92,7 +92,7 @@ fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> 
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 fn paging(console: &mut impl core::fmt::Write) {
     use kernel::mem::{
-        frame::Allocator,
+        frame::{Allocator, FRAME_SIZE},
         paging::{MapError, Mapper, Perms},
     };
     const FRAMES: usize = crate::entry::ARENA_SIZE / 4096;
@@ -103,10 +103,7 @@ fn paging(console: &mut impl core::fmt::Write) {
     let layout = crate::entry::image_layout();
     let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
     let arena_phys = to_phys(layout.arena_start);
-    let _ = core::fmt::Write::write_fmt(
-        console,
-        format_args!("mm: arena phys={arena_phys:#018x} frames={FRAMES}\n"),
-    );
+    let _ = writeln!(console, "mm: arena phys={arena_phys:#018x} frames={FRAMES}");
     let Some(tables) = crate::entry::arena_tables(arena_phys) else {
         fail(console, format_args!("arena tables"))
     };
@@ -138,14 +135,11 @@ fn paging(console: &mut impl core::fmt::Write) {
             if let Err(e) = mapper.map(v, to_phys(v), perms) {
                 fail(console, format_args!("map {v:#x}: {e}"));
             }
-            v += 4096;
+            v += FRAME_SIZE;
         }
     }
     crate::entry::switch_tables(mapper.root());
-    let _ = core::fmt::Write::write_fmt(
-        console,
-        format_args!("mm: tables switched cr3={:#018x}\n", mapper.root()),
-    );
+    let _ = writeln!(console, "mm: tables switched cr3={:#018x}", mapper.root());
     // The user test page: a fresh frame, mapped user read-write, no execute.
     let frame = match mapper.allocator_mut().alloc() {
         Ok(f) => f,
@@ -169,12 +163,10 @@ fn paging(console: &mut impl core::fmt::Write) {
     if read != TEST_VALUE {
         fail(console, format_args!("read back {read:#x}"));
     }
-    let _ = core::fmt::Write::write_fmt(
+    let _ = writeln!(
         console,
-        format_args!(
-            "mm: user page {:#018x} -> {frame:#018x} read back {read:#018x}\n",
-            crate::entry::TEST_PAGE
-        ),
+        "mm: user page {:#018x} -> {frame:#018x} read back {read:#018x}",
+        crate::entry::TEST_PAGE
     );
     let upper = 0xffff_8000_0000_0000;
     let spare = match mapper.allocator_mut().alloc() {
@@ -183,12 +175,9 @@ fn paging(console: &mut impl core::fmt::Write) {
     };
     match mapper.map(upper, spare, user_rw) {
         Err(MapError::UpperHalf) => {
-            let _ = core::fmt::Write::write_fmt(
-                console,
-                format_args!("mm: refused {upper:#018x} UpperHalf\n"),
-            );
+            let _ = writeln!(console, "mm: refused {upper:#018x} UpperHalf");
         }
         other => fail(console, format_args!("upper-half map gave {other:?}")),
     }
-    let _ = core::fmt::Write::write_str(console, "mm: all checks passed\n");
+    let _ = writeln!(console, "mm: all checks passed");
 }
