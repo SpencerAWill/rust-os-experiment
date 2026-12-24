@@ -2,6 +2,8 @@
 
 Status: Living (2026-12-06). Research notes: what was surveyed, what it suggests, and what is still open. **Not decisions**: decisions are ADRs in [`../adr/`](../adr/README.md).
 
+Research notes are history, not required reading. For how the system works now, start at the [book](../../book/README.md).
+
 ## When this applies
 
 - You plan or run a research chunk ([workflow](../workflow.md#research-chunks)): read the notes it builds on, and write its note here.

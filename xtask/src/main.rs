@@ -4,6 +4,7 @@
 
 //! `cargo xtask <command>`: the single entry point that CI and humans both run.
 
+mod book;
 mod check_commits;
 mod check_docs;
 mod check_settings;
@@ -44,6 +45,7 @@ enum Command {
         include_ignored: bool,
     },
     Doc,
+    Book,
     Deny,
     Typos,
     CheckWorkflows,
@@ -213,7 +215,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic|--fault|--paging])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic|--fault|--paging])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -233,6 +235,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
             include_ignored: has("--include-ignored"),
         }),
         "doc" => only(&[]).map(|()| Command::Doc),
+        "book" => only(&[]).map(|()| Command::Book),
         "deny" => only(&[]).map(|()| Command::Deny),
         "typos" => only(&[]).map(|()| Command::Typos),
         "check-workflows" => only(&[]).map(|()| Command::CheckWorkflows),
@@ -418,6 +421,7 @@ fn ci_steps(quick: bool) -> Vec<Command> {
                 include_ignored: true,
             },
             Command::Doc,
+            Command::Book,
             Command::CheckWorkflows,
             Command::CheckSettings,
             Command::CheckDocs,
@@ -458,6 +462,7 @@ fn execute(command: &Command) -> Result<(), String> {
             &["doc", "--workspace", "--no-deps", "--all-features"],
             &[("RUSTDOCFLAGS", "-D warnings")],
         ),
+        Command::Book => book::run(),
         Command::Deny => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
             for args in deny_invocations(&metrics::repository_root()?) {
@@ -663,6 +668,10 @@ mod tests {
 
     #[test]
     fn doctor_takes_no_flags() {
+        assert_eq!(parse(&["book"]), Ok(Command::Book));
+        let help = parse(&[]).unwrap_err();
+        assert!(help.contains("doc, book, deny"), "{help}");
+        assert!(parse(&["book", "--open"]).is_err());
         assert_eq!(parse(&["doctor"]), Ok(Command::Doctor));
         assert!(parse(&["doctor", "--x"]).is_err());
     }
@@ -1024,6 +1033,7 @@ mod tests {
                 include_ignored: true,
             },
             Command::Doc,
+            Command::Book,
             Command::CheckWorkflows,
             Command::CheckSettings,
             Command::CheckDocs,

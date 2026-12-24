@@ -1,0 +1,55 @@
+# Running and checking it
+
+Status: Living (2026-12-24)
+
+## What this is
+
+How to see the system run and how it is tested. Everything goes through `cargo xtask`, and the only output of a boot is the serial log.
+
+## The idea
+
+There is no screen and no shell, so a test is a boot that must print a particular line before a timeout. The same log you read by hand is what CI reads. That keeps the check honest: the evidence is output the code produced.
+
+## How it works
+
+```mermaid
+flowchart TD
+  A[cargo xtask run] --> B[Build image]
+  B --> C[QEMU boots it]
+  C --> D[Log in target/run]
+  D --> E[Marker line found]
+```
+
+Commands, from the repository root:
+
+| Command | Does |
+|---|---|
+| `cargo xtask run --arch riscv64` | boots the image under QEMU and writes `target/run/riscv64.log` |
+| `... --fault` | adds a deliberate fault and expects a trap report |
+| `... --paging` | x86_64 only: runs the memory sequence |
+| `cargo xtask test` | host tests and doctests |
+| `cargo xtask ci` | every check CI gates on |
+| `cargo xtask book` | builds this book into `target/book/` |
+
+`cargo xtask doctor` checks that the host has the tools and firmware, and smoke-boots each architecture.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| QEMU | the emulator that runs the image |
+| Marker | the log line a test waits for |
+| xtask | the repository's own command runner |
+
+## Where it is in the code
+
+| Path | Holds |
+|---|---|
+| `xtask/README.md` | every command |
+| `xtask/src/` | the runner and the checks |
+
+## Governing documents
+
+- [ADR 0006: test strategy and unsafe policy](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0006-test-strategy-and-unsafe-policy.md)
+- [ADR 0005: boot path and toolchain](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0005-boot-path-and-toolchain.md)
+- [xtask/README.md](https://github.com/SpencerAWill/rust-os-experiment/blob/main/xtask/README.md)

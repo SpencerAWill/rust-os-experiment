@@ -497,6 +497,29 @@ fn check_references(statuses: Result<Vec<(String, RefStatus)>, String>) -> Vec<L
     }]
 }
 
+/// The `mdbook` and `mdbook-mermaid-mmdr` versions in the text of `$CARGO_HOME/.crates.toml`
+/// (`listing`, or why it could not be read) against their pins (spec 035 R10); a failure names
+/// the `cargo install --locked --version` command.
+fn check_book_tools(listing: &Result<String, String>) -> Vec<Line> {
+    use crate::book::{MDBOOK_PIN, MMDR_PIN, installed_version};
+    [("mdbook", MDBOOK_PIN), ("mdbook-mermaid-mmdr", MMDR_PIN)]
+        .iter()
+        .map(|&(name, pin)| {
+            let install = format!("cargo install --locked --version {pin} {name}");
+            let (status, detail) = match listing.as_ref().map(|t| installed_version(t, name)) {
+                Err(e) => (Status::Fail, format!("{e}; run `{install}`")),
+                Ok(Some(v)) if v == pin => (Status::Ok, format!("{v} (pinned)")),
+                Ok(Some(v)) => (
+                    Status::Fail,
+                    format!("installed {v}, pinned {pin}; run `{install}`"),
+                ),
+                Ok(None) => (Status::Fail, format!("not installed; run `{install}`")),
+            };
+            Line::new(status, "book-tools", name, detail)
+        })
+        .collect()
+}
+
 /// One check: reads and updates what earlier checks found.
 type Check<'a> = &'a dyn Fn(&mut State) -> Vec<Line>;
 
@@ -554,6 +577,10 @@ fn checks<'a>(
         (
             "reference-library",
             Box::new(move |_| check_references(root.clone().and_then(|r| refs::statuses(&r)))),
+        ),
+        (
+            "book-tools",
+            Box::new(|_| check_book_tools(&crate::book::read_crates_toml())),
         ),
     ]
 }
@@ -1082,6 +1109,7 @@ mod tests {
             "accelerator",
             "smoke-boot",
             "reference-library",
+            "book-tools",
         ];
         let names: Vec<&str> = list.iter().map(|(name, _)| *name).collect();
         assert_eq!(names, order);
@@ -1093,6 +1121,54 @@ mod tests {
                 assert_eq!(l.check, *name, "{l}");
             }
         }
+    }
+
+    fn toml_line(name: &str, version: &str) -> String {
+        format!(
+            "\"{name} {version} (registry+https://github.com/rust-lang/crates.io-index)\" = [\"{name}\"]\n"
+        )
+    }
+
+    const LIST: &str = "[v1]\n\"mdbook 0.5.4 (registry+x)\" = [\"mdbook\"]\n\"mdbook-mermaid-mmdr 0.1.3 (registry+x)\" = [\"mdbook-mermaid-mmdr\"]\n";
+
+    #[test]
+    fn book_tools_at_the_pins_are_ok() {
+        let lines = check_book_tools(&Ok(LIST.to_string()));
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines.iter().all(|l| l.status == Status::Ok), "{lines:?}");
+        assert!(lines.iter().all(|l| l.check == "book-tools"));
+    }
+
+    #[test]
+    fn a_missing_book_tool_fails_with_its_install_command() {
+        let lines = check_book_tools(&Ok(toml_line("mdbook", "0.5.4")));
+        assert_eq!(lines[0].status, Status::Ok);
+        assert_eq!(lines[1].status, Status::Fail, "{}", lines[1]);
+        assert!(
+            lines[1].detail.contains(&format!(
+                "cargo install --locked --version {} mdbook-mermaid-mmdr",
+                crate::book::MMDR_PIN
+            )),
+            "{}",
+            lines[1]
+        );
+    }
+
+    #[test]
+    fn a_wrong_book_tool_version_fails() {
+        let text = toml_line("mdbook", "0.5.40") + &toml_line("mdbook-mermaid-mmdr", "0.1.3");
+        let lines = check_book_tools(&Ok(text));
+        assert_eq!(lines[0].status, Status::Fail, "{}", lines[0]);
+        assert!(lines[0].detail.contains("0.5.40"), "{}", lines[0]);
+        assert_eq!(lines[1].status, Status::Ok);
+    }
+
+    #[test]
+    fn book_tools_fail_when_the_file_cannot_be_read() {
+        let lines = check_book_tools(&Err("cannot read .crates.toml".to_string()));
+        assert_eq!(lines.len(), 2);
+        assert!(lines.iter().all(|l| l.status == Status::Fail), "{lines:?}");
+        assert!(lines[0].detail.contains("cargo install --locked --version"));
     }
 
     fn references(statuses: &[RefStatus]) -> Vec<Line> {

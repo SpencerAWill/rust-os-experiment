@@ -1,6 +1,7 @@
 //! Trap frames, cause names and the fault report, for the three architectures (spec 032 §4.2,
-//! §4.3). The frames are `#[repr(C)]` data the entry assembly fills in; everything here is safe
-//! code and compiles on every target, so the host tests cover it.
+//! §4.3). The frames are `#[repr(C)]` data the entry assembly fills in, with no padding (checked
+//! at compile time); safe code on every target. Role: the core in kernel mode sees every fault
+//! first. See the book page "Privilege" (book/src/privilege.md).
 
 use core::fmt::{self, Write};
 use core::sync::atomic::{AtomicU8, Ordering};

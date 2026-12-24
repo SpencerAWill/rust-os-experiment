@@ -1,0 +1,77 @@
+# Memory
+
+Status: Living (2026-12-24)
+
+## What this is
+
+How the core hands out physical memory and builds page tables. The frame allocator and mapper are portable code with host tests. In the image only x86_64 uses them, behind the `boot-paging` feature. riscv64 and aarch64 run with translation off.
+
+## The idea
+
+Memory arrives as raw bytes at physical addresses. A **frame** is a 4 KiB piece of it. Two jobs follow. First, track which frames are in use: the **allocator**. Second, decide which **virtual** addresses a program sees and with what permissions: the **mapper**, which writes the processor's page tables.
+
+The mapper refuses by default. It will not make a page both writable and executable (**W^X**). It will not map a user page in the kernel half of the address space. It checks every request before it changes any table, so a refused request leaves nothing behind ([ADR 0006](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0006-test-strategy-and-unsafe-policy.md)).
+
+## How it works
+
+The allocator is an array with one flag per frame. `alloc` returns the lowest free frame. `free` refuses an address outside the arena or a frame that is not allocated. A frame is not cleared on return. The arena is 1 MiB inside the image, so there are no pages to ask for from anyone else.
+
+Follow one request, the `--paging` run on x86_64:
+
+```mermaid
+sequenceDiagram
+  participant K as kmain
+  participant M as Mapper
+  participant A as Allocator
+  K->>M: new
+  M->>A: alloc root table
+  K->>M: map 0x4000_0000 to a frame
+  M->>A: alloc 3 table frames
+  K->>M: map 0xffff_8000_0000_0000
+  M-->>K: refused UpperHalf
+```
+
+1. `Mapper::new` takes a frame for the top-level table and zeroes it.
+2. The image maps its own code, data and arena with their real permissions, then loads the new tables into `CR3`. The `CR3` load is `unsafe`. It first checks that every image page translates to where it runs.
+3. `map(virt, phys, perms)` checks the request in a fixed order: readable, not both writable and executable, aligned, in range, canonical, not in the upper half for a user page, not already mapped. Only then does it walk the four levels, allocating missing tables.
+4. The test maps a user page, writes a pattern and reads it back. It then tries the upper half and the table frames themselves. Both are refused.
+
+Real output:
+
+```text
+mm: arena phys=0x0000000009a49000 frames=255
+mm: user page 0x0000000040000000 -> 0x0000000009b48000 read back 0xa5a5a5a5a5a5a5a5
+mm: refused 0xffff800000000000 UpperHalf
+mm: refused 0x0000000009a49000 TableFrame
+```
+
+The intermediate tables are permissive, and the leaf page carries the real permissions. `translate` returns the effective permissions, the AND of all four levels.
+
+> [!NOTE]
+> No user program is mapped or run. The user page is a test of the refusals.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| Frame | a 4 KiB piece of physical memory |
+| Arena | the 1 MiB region the allocator manages; 255 frames are allocatable |
+| Page table | the structure the processor walks to translate addresses |
+| W^X | no page is both writable and executable |
+| `CR3` | the x86_64 register holding the top table's address |
+
+## Where it is in the code
+
+| Path | Holds |
+|---|---|
+| `crates/kernel/src/mem/frame/` | the allocator |
+| `crates/kernel/src/mem/paging.rs` | the mapper and its checks |
+| `crates/hw/src/x86_64.rs` | `CR3` load, table memory |
+| `crates/kernel-image/src/entry.rs` | image tables, switch, test page |
+
+## Governing documents
+
+- [ADR 0006: test strategy and unsafe policy](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0006-test-strategy-and-unsafe-policy.md)
+- [ADR 0007: exokernel interface](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0007-exokernel-interface.md)
+- [ADR 0010: crate and workspace layout](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0010-crate-and-workspace-layout.md)
+- [crates/kernel/README.md](https://github.com/SpencerAWill/rust-os-experiment/blob/main/crates/kernel/README.md)

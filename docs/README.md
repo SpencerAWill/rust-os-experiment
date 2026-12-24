@@ -2,6 +2,8 @@
 
 Status: Living (2026-12-05). Why things are the way they are, how they were designed, what was researched, and what is planned.
 
+To learn how the system works now, start at the [book](../book/README.md). The folders below are the record of how it was decided and built; `chunks/` and `research/` are history, not required reading.
+
 ## When this applies
 
 - You look for why something is the way it is, what is planned, or what was researched.
@@ -19,6 +21,7 @@ Status: Living (2026-12-05). Why things are the way they are, how they were desi
 | [`research/`](research/) | Research notes: surveys of designs, hardware and tools, and the open questions they leave | Reference | **Not decisions.** Read a note's sources and its provenance line before a spec relies on it. |
 | [`glossary.md`](glossary.md) | The project's terms (chunk, chore, tier, wait, capability, interposition and the like), each with a one-line definition and a link to the document that defines it | Reference | **Not a source of rules.** Each entry points to the authoritative document; where they differ, that document wins. |
 | [`dependencies.md`](dependencies.md) | The table of crates from outside the workspace admitted into core and guest crates, one row each ([ADR 0011](adr/0011-external-crate-dependencies.md)) | Reference | **Living.** Each row is the evidence for one `deny.toml` allow entry; the rule is the ADR's. |
+| [`../book/`](../book/README.md) | The mdBook on how the system works now, with the ADRs that govern each page | Explanation | **Living summary.** Where an ADR and a page differ, the ADR decides. |
 | [`maintainers.md`](maintainers.md) | Repository settings, the issue tracking Project, and the checklists for merging and milestones | How-to | Operational; update it when the process changes. |
 
 Rules that are checked mechanically live in the tooling and in [CONTRIBUTING.md](../CONTRIBUTING.md), not here. Reporting a vulnerability is in [SECURITY.md](../SECURITY.md).

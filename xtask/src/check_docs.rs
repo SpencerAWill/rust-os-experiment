@@ -13,6 +13,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+pub(crate) mod book;
 pub(crate) mod frontmatter;
 pub(crate) mod glob;
 mod links;
@@ -30,7 +31,8 @@ const RULE_DIR: &str = ".claude/rules/";
 
 /// Directories that must have a `README.md` (spec §4.1), besides every `spikes/<topic>/` that
 /// holds tracked files.
-const REQUIRED_READMES: [&str; 15] = [
+const REQUIRED_READMES: [&str; 16] = [
+    "book",
     "docs",
     "docs/adr",
     "docs/chunks",
@@ -123,6 +125,7 @@ pub(crate) fn check(
     problems.extend(links::check(files, &texts));
     problems.extend(trials::check(files, &texts));
     problems.extend(summary::check(files, &texts));
+    problems.extend(book::check(files, &texts));
     problems.sort();
     problems
 }
