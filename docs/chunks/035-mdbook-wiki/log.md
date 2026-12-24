@@ -1,6 +1,6 @@
 # 035 log: mdBook project wiki
 
-- **Status:** Living (2026-12-24)
+- **Status:** Historical: PR #220 (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -141,6 +141,66 @@ count = 0
 ids = ["docs-9", "specs-6", "specs-10", "specs-11", "tooling-20", "xtask-6"]
 
 [simplify]
-files = 0
-lines = 0
+files = 2
+lines = 32
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 246
+output = 78131
+cache_read = 5104022
+cache_create = 521885
+
+[tokens."general-purpose"."claude-sonnet-5-5"]
+input = 94
+output = 40623
+cache_read = 4623471
+cache_create = 241749
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 734
+output = 185982
+cache_read = 37503469
+cache_create = 815541
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 178
+output = 59982
+cache_read = 4218441
+cache_create = 242730
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 70
+output = 17847
+cache_read = 1642490
+cache_create = 123893
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 78
+output = 25161
+cache_read = 969688
+cache_create = 149979
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 22
+output = 8677
+cache_read = 286362
+cache_create = 83624
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 14
+output = 5452
+cache_read = 136369
+cache_create = 35623
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 106
+output = 50790
+cache_read = 1066588
+cache_create = 366434
+
+[tokens."web-fetch"."claude-haiku-5-5"]
+input = 6
+output = 5236
+cache_read = 31433
+cache_create = 28335
 ```

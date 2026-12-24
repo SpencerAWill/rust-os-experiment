@@ -1,6 +1,6 @@
 # 035: mdBook project wiki with subsystem overview pages
 
-- **Status:** Accepted (2026-12-24). The page cap is 1000 words, from the latest amendment of §4.2; the amendments below are listed oldest first except the 1000-word one, which comes fifth. Amended (2026-12-24): §4.3, R10 and its §8 row, §6 testing (approved by the maintainer). Amended (2026-12-24, approved by the maintainer): §4.3, §4.4, R1, R3, §6 testing, §7, §8 R1 row, §10 (the preprocessor does not fail on a broken diagram). Amended (2026-12-24, approved by the maintainer): §4.3, R10 (versions read from `.crates.toml`, not `cargo install --list`). Amended (2026-12-24, approved by the maintainer): §4.2, §4.4, R3, R5, R6, R11 (the author's rewrite of the book: eight pages, a 1000-word cap, optional headings, a diagram where it helps, the diagram policy). Amended (2026-12-24, approved by the maintainer): §4.1, §4.2, §4.4, R3, R11 (the first pages were hard to follow and plain; the pages are rewritten for a reader learning the design: new page shape, 800-word cap, redrawn diagrams, a theme stylesheet)
+- **Status:** Implemented (PR #220, 2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the milestone goal in [roadmap](../../roadmap.md)) · **Depends on:** #207 (merged, chunk 034) · **Decides:** no ADR
 - **Issue:** #208, the chunk issue
 - **Estimated size:** about 750 changed lines, excluding tests, lockfiles and generated files (about 450 of them book pages and documentation edits, 300 `xtask` code)
@@ -129,8 +129,8 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 
 ## 9. Done when
 
-- [ ] Every requirement has the evidence in §8.
-- [ ] `cargo xtask ci` is green, with the book build included.
+- [x] Every requirement has the evidence in §8. (`review-spec` rounds 1 and 2 matched each requirement to its evidence; its remaining should-fix is the link policy missing from the spec, left for the maintainer.)
+- [ ] `cargo xtask ci` is green, with the book build included. (Pending: green locally at the last full run; CI on PR #220 is not yet read.)
 - [ ] The pages read correctly against the ADRs and code (review-spec).
 - [ ] The maintainer has answered the comprehension check ([workflow](../../workflow.md#the-loop)).
 
