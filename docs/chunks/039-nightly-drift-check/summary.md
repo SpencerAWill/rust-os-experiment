@@ -2,7 +2,7 @@
 
 ## What we are building
 
-A scheduled workflow, `nightly.yml`, that checks `main` every night for drift, repeats the boot on all three architectures 20 times, and runs Kani. A failure opens one tracking issue; a green run closes it. CONTRIBUTING gets a "CI tiers" section.
+A scheduled workflow, `nightly.yml`, that checks `main` every night for drift, repeats the boot on all three architectures 20 times, and runs Kani. A failure opens one tracking issue per branch; a green run closes it. CONTRIBUTING gets a "CI tiers" section.
 
 ## Why
 
@@ -32,4 +32,4 @@ flowchart LR
 
 ## What the maintainer needs to decide or understand
 
-The nightly never blocks a pull request. The `report` job is the only one holding `issues: write`. Boot-repeat and Kani skip when `main` has not moved since the last green nightly; drift always runs. Scheduled workflows stop after 60 days without repository activity, and no keep-alive is added. The $0 billing check can only happen after merge.
+The nightly never blocks a pull request. The `report` job is the only one holding `issues: write`. Boot-repeat and Kani skip when `main` has not moved since the last green nightly; drift always runs. Scheduled workflows stop after 60 days without repository activity, and no keep-alive is added. While the chunk is worked the file also triggers on `push` to two branches, because GitHub cannot dispatch a workflow that is not yet on `main`; the last commit removes that. The skip case and the $0 billing check can only be seen after merge.

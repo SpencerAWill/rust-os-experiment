@@ -12,6 +12,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T23:19Z decision drift: cargo xtask ci + cargo deny fresh advisories + cargo check on latest stable, nightly; boot-repeat and Kani skipped when main HEAD equals the last green nightly's SHA (maintainer)
 - 2026-12-24T23:19Z done lessons: .github/workflows/*, xtask/src/check_workflows.rs, xtask/src/image.rs, CONTRIBUTING.md, docs/maintainers.md, docs/chunks/** -> ci-1, ci-2, ci-3, xtask-14, xtask-15, specs-1, specs-8, specs-11, docs-9, docs-10
 - 2026-12-24T23:20Z decision tier: full, condition 1-4 fail: edits CI workflows, xtask and CONTRIBUTING What CI enforces
+- 2026-12-24T23:24Z decision grill: dispatch needs the file on main -> temporary push trigger on chunk branch + scratch/201-forced-failure, removed in last commit, test issue per ref (maintainer approved)
+- 2026-12-24T23:24Z decision grill calls (main session): cron 03:17; gate skips only on schedule, no host test, persistent drift failure accepted; drift = ci.yml tool installs + xtask ci (deny already fetches advisories) + cargo check on stable (maintainer's earlier choice, spec had said clippy); issue per ref; fail-<i> = boot number, old fail logs removed; PR-tier budget 15 min
 
 ## Metrics
 
