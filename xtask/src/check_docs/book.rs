@@ -206,34 +206,12 @@ fn shape_problems(path: &str, scan: &Scan) -> Vec<Problem> {
     out
 }
 
-/// `line` without leading indent and container markers (`- `, `* `, `+ `, `N. `, `N) `, `> `,
-/// repeatable), so a fence opened on the same line as a marker is seen.
-fn strip_markers(line: &str) -> &str {
-    let mut t = line.trim_start();
-    loop {
-        let digits = t.chars().take_while(char::is_ascii_digit).count();
-        let rest = if let Some(r) = t.strip_prefix('>') {
-            r
-        } else if let Some(r) = ["- ", "* ", "+ "].iter().find_map(|m| t.strip_prefix(m)) {
-            r
-        } else if (1..=9).contains(&digits)
-            && matches!(t[digits..].chars().next(), Some('.' | ')'))
-            && t[digits + 1..].starts_with(' ')
-        {
-            &t[digits + 1..]
-        } else {
-            return t;
-        };
-        t = rest.trim_start();
-    }
-}
-
 /// The opening of a fenced code block on `line`: its character, its length, and whether the info
 /// string is exactly `mermaid` (what the preprocessor renders). Any indent counts, so a fence in a
 /// list item is seen; a false positive in indented code only fails closed. A backtick line whose
 /// info string has a backtick is inline code.
 fn fence_open(line: &str) -> Option<(char, usize, bool)> {
-    let t = strip_markers(line);
+    let t = line.trim_start();
     let ch = t.chars().next().filter(|c| matches!(c, '`' | '~'))?;
     let len = t.chars().take_while(|&c| c == ch).count();
     let info = &t[len..];
@@ -242,7 +220,7 @@ fn fence_open(line: &str) -> Option<(char, usize, bool)> {
 
 /// Whether `line` closes a fence of `ch` and `len` or more.
 fn fence_closes(line: &str, ch: char, len: usize) -> bool {
-    let t = strip_markers(line).trim_end();
+    let t = line.trim();
     t.len() >= len && t.chars().all(|c| c == ch)
 }
 
@@ -271,6 +249,13 @@ fn uncomment(line: &str, in_comment: &mut bool) -> String {
 
 /// The number of `mermaid` fences in `text`, as the preprocessor would render them; shared with
 /// `cargo xtask book`.
+///
+/// Known divergences from the preprocessor's pulldown-cmark parse; all fail closed (`cargo xtask
+/// book` reports a count mismatch, never a false pass):
+/// - a fence opened on the same line as a list or blockquote marker is not seen;
+/// - `<!--` mid-line starts a comment here, though `CommonMark` hides a fence only after an HTML
+///   block that starts its line;
+/// - a tab after a list marker is not handled.
 pub(crate) fn mermaid_fences(text: &str) -> usize {
     let (mut open, mut count, mut in_comment) = (None, 0, false);
     for line in text.lines() {
@@ -644,18 +629,15 @@ mod tests {
     }
 
     #[test]
-    fn a_fence_after_a_container_marker_is_seen() {
-        for marker in ["- ", "* ", "+ ", "1. ", "12) ", "> ", "> - ", "- > "] {
-            let text = format!("{marker}```mermaid\nflowchart LR\n```\n");
+    fn a_marker_line_inside_a_fence_is_code_not_a_close() {
+        for marker in ["> ", "- "] {
+            let text =
+                format!("```text\n{marker}```\n```\n\n```mermaid\nflowchart LR\n  A --> B\n```\n");
             assert_eq!(mermaid_fences(&text), 1, "{marker}");
-            assert!(
-                fence_open(&format!("{marker}```mermaid")).is_some(),
-                "{marker}"
-            );
         }
-        let text = "- ```mermaid\n  flowchart LR\n  ```\n\n## Terms\n";
-        assert_eq!(mermaid_fences(text), 1);
-        assert_eq!(scan(text).headings.len(), 1);
+        let s = scan("# P\n\n```text\n> ```\n```\n\n## Next\n");
+        assert_eq!(s.headings.len(), 1);
+        assert_eq!(s.headings[0].1, "## Next");
     }
 
     #[test]
