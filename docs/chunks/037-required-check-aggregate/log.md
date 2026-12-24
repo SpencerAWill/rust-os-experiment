@@ -18,6 +18,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T19:39Z done plan 037 written: 4 steps (ci-pass job, needs rule, Pulumi and docs, live checks on the chunk's own draft PR); lessons followed: xtask-1, xtask-2, xtask-6, specs-1, specs-3, specs-6, specs-11, docs-9
 - 2026-12-24T19:40Z done step 1: ci-pass job added to ci.yml; check-workflows ok, grep prints 1, diff is the addition only
 - 2026-12-24T19:41Z done step 3: requiredChecks = ci-pass, commits; four docs edited; R5 grep prints nothing; check-docs ok; tsc --noEmit passed (npx tried the network, node_modules present)
+- 2026-12-24T19:43Z done 037 step 2: aggregate_findings in check_workflows.rs (rule 6, cases 1-5 + unreadable needs), called from run_in; README row updated; 40 check_workflows tests, 1045 xtask tests pass; clippy clean; whole-file contains(always()) mutation fails the 3 case-2 tests
+- 2026-12-24T19:43Z surprise clippy too_many_lines (100) forced aggregate_findings into read_jobs/read_needs/needs_findings helpers
+- 2026-12-24T19:43Z lesson? a test per mutation target: one test looping over three always() forms showed 1 failure under the mutation, so split into one test per form to make the mutation visible per case (xtask-6)
 
 ## Metrics
 
