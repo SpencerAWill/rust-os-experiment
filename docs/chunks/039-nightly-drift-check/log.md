@@ -20,6 +20,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T23:30Z decision repeat_boots takes the log path and keeps <arch>-fail-<i>.log beside it; the summary is printed and also returned as the Err (main sees it last on both streams); crates/kernel-image/README.md not edited (lists cargo features, not xtask flags)
 - 2026-12-24T23:30Z surprise builder wrote step 1 code before its tests (test-first not followed; red run not seen); tests checked by me and pass
 - 2026-12-24T23:32Z done step 2: WRITE_ALLOWLIST entry for nightly.yml/report/issues; test red then green; 1108 tests pass, check-workflows ok
+- 2026-12-24T23:33Z decision nightly.yml: drift uses fetch-depth 0; gate has no checkout and compares github.sha; report omits contents: read; kani job runs cargo kani -p kernel (untested locally)
+- 2026-12-24T23:33Z done step 3: nightly.yml (gate, drift, boot-repeat, kani 0.68.0, report); check-workflows ok; ci.yml untouched; untested on a runner until step 4
 
 ## Metrics
 

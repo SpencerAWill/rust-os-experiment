@@ -29,7 +29,7 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ### Step 3: `nightly.yml` (R1, R3, R4, R7, R8, R9, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `.github/workflows/nightly.yml` (new). `ci.yml` is not edited.
 - **Test first:** `test -f .github/workflows/nightly.yml` fails; then `cargo xtask check-workflows` must pass with the file and `git diff main...HEAD -- .github/workflows/ci.yml` must print nothing.
 - **Change:** spec §4.1: jobs `gate`, `drift`, `boot-repeat` (matrix; `Swatinem/rust-cache` with `key: ${{ matrix.arch }}`, [ci-1](../../lessons/ci.md)), `kani`, `report`; the temporary `push` trigger on the two branches, with a comment saying the last commit removes it; `timeout-minutes` on every job and on the apt and install steps ([ci-2](../../lessons/ci.md)); the run id, SHA and ref name only through `env:` ([ci-3](../../lessons/ci.md)); artifact upload of `target/run/` with `retention-days: 14`, `if: always()`; the per-architecture summary line appended to `$GITHUB_STEP_SUMMARY`. Comments say why, as `ci.yml`'s do.
