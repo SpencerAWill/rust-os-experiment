@@ -54,6 +54,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T15:12Z decision trace: skill-edits-2.patch apply path (docs should-fix): added tooling-31
 - 2026-12-24T15:12Z decision trace: draft-spec G4 (trial-replay should-fix): none: recorded as an open gap with an Inbox follow-up issue, named in the merge go-ahead message
 - 2026-12-24T15:13Z decision follow-ups opened: #213 (draft-spec G4: grill 5.3 and chunks before 034), #214 (two skill nits: stage 7 --attach wording, grill line 45 double quotes). G4 is recorded in skill-edits-3.patch for the maintainer to apply; it is named in the merge go-ahead message because the trial file is under .claude/skills
+- 2026-12-24T15:17Z decision comprehension (merge): Q1 what check-docs requires from 034 on and which chunks it skips; A1 a summary document in a specific format, skips chores and amendments (corrected: skips chunks 000 to 033 and dropped or superseded ones; chores have no chunk folder, amendments are not checked separately). Q2 how to pass the maintainer's words to cargo xtask log; A2 unsure (answer: single-quote with each quote written as quote-backslash-quote-quote, or --attach; double quotes run backticks). Q3 amendment to an Accepted spec: questions again and summary; A3 no questions, summary unchanged or slightly revised (corrected: the amendment updates summary.md). Application question Q3 mostly right, Q2 missed.
 
 ## Metrics
 
