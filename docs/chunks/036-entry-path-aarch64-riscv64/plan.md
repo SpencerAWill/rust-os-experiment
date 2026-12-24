@@ -22,7 +22,7 @@ Choices the spec leaves open (builder follows them): `Resume` is `#[repr(u64)] e
 
 ### Step 2: call dispatch and the trap decision (R1, R2, R5, R7, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/call.rs` (new), `crates/kernel/src/trap.rs` (`Resume`, `on_trap`, `CallFrame` impls live in `call.rs`), `crates/kernel/src/lib.rs`
 - **Test first:** host tests, each failing first because the items do not exist, one per row (lesson specs-3): `CallFrame` decoding for both frames (riscv64 `scause` 8 and 9, 2; aarch64 EC 0x15 with source 8 and imm 0 / 1, EC 0x15 with source 4, EC 0x25); `handle` with `CALL_CHECK` good (results set, pc skipped on riscv64 only, `Resume`, hook order `call_made, call_result, return_to_domain`), `CALL_CHECK` with one wrong argument, one wrong saved register and a wrong pc (each `Stop`, the `FAIL` text, no `return_to_domain`), `CALL_DONE` mask 0 and non-zero (`Stop`, lines), unknown number and non-zero immediate (status 5, value 0, `Resume`, all three hooks), a non-call (`Report`, no hooks); the `entry:` lines built from the `kernel::call` format constants; `on_trap` guard sequence call, call, fault (the third gets the report, not `trap: nested`) and fault, fault (nested).
 - **Change:** `CallFrame` (as spec §4.1, `user_call() -> Option<bool>`), `Outcome`, `EntryCheck { expected_pc: u64, stage }` (plain loads and stores, no RMW: lesson kernel-1), `handle`, the constants of spec §4.4 and the format strings once, `on_trap`. Status for invalid argument is `abi::error::Error::InvalidArgument as u64`.

@@ -321,6 +321,48 @@ pub fn report_nested(w: &mut dyn Write) -> fmt::Result {
     writeln!(w, "trap: nested")
 }
 
+/// What a handler tells the stub: park, or restore the frame and return to the interrupted
+/// code. `#[repr(u64)]` so the stub can compare the return register; it parks on anything but 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u64)]
+pub enum Resume {
+    /// Park: never return to the stub's restore path.
+    Park = 0,
+    /// Restore the frame and return to user mode.
+    Resume = 1,
+}
+
+/// The trap decision (spec 036 §4.1, R10): dispatches `frame` and goes through the guard only
+/// for a trap that ends the run, so a resumed call does not use up the guard. [`crate::call::Outcome::Report`]
+/// writes the fault report (or `trap: nested`, or nothing); [`crate::call::Outcome::Stop`] has written its own
+/// lines, so only a nested or later entry writes the nested line or nothing. Both park.
+pub fn on_trap<F: crate::call::CallFrame, H: crate::hook::Hooks>(
+    frame: &mut F,
+    guard: &Guard,
+    hooks: &mut H,
+    check: &mut crate::call::EntryCheck,
+    out: &mut dyn Write,
+) -> Resume {
+    use crate::call::Outcome;
+    let outcome = crate::call::handle(frame, hooks, check, out);
+    if outcome == Outcome::Resume {
+        return Resume::Resume;
+    }
+    // A failed write is ignored: there is nowhere else to report.
+    match guard.enter() {
+        Entry::First => {
+            if outcome == Outcome::Report {
+                let _ = report(out, frame);
+            }
+        }
+        Entry::Nested => {
+            let _ = report_nested(out);
+        }
+        Entry::Parked => {}
+    }
+    Resume::Park
+}
+
 // x86_64 descriptor encoders (spec 032 §4, R5). Pure values; `hw` places them in statics.
 
 /// The null descriptor (GDT slot 0).
@@ -761,6 +803,104 @@ mod tests {
             assert_eq!(ist, u64::from(v == 8), "vector {v}");
             let h = 0x1000 + v as u64;
             assert_eq!(g[0] & 0xFFFF, h & 0xFFFF);
+        }
+    }
+
+    // The trap decision (spec 036 R10, lesson kernel-3).
+
+    mod decision {
+        use super::super::*;
+        use crate::call::{ARG_BASE, CALL_CHECK, EntryCheck, SENTINEL_BASE};
+        use crate::hook::NoHooks;
+        use std::string::String;
+
+        fn good_call() -> Aarch64Frame {
+            let mut f = Aarch64Frame {
+                elr: 0x1000,
+                esr: 0x15 << 26,
+                source: 8,
+                x8: CALL_CHECK,
+                ..Aarch64Frame::default()
+            };
+            f.x0 = ARG_BASE;
+            f.x1 = ARG_BASE + 1;
+            f.x2 = ARG_BASE + 2;
+            f.x3 = ARG_BASE + 3;
+            f.x4 = ARG_BASE + 4;
+            f.x5 = ARG_BASE + 5;
+            let regs = [
+                &mut f.x6, &mut f.x7, &mut f.x9, &mut f.x10, &mut f.x11, &mut f.x12, &mut f.x13,
+                &mut f.x14, &mut f.x15, &mut f.x16, &mut f.x17, &mut f.x18, &mut f.x19, &mut f.x20,
+                &mut f.x21, &mut f.x22, &mut f.x23, &mut f.x24, &mut f.x25, &mut f.x26, &mut f.x27,
+                &mut f.x28, &mut f.x29, &mut f.x30,
+            ];
+            let nums = [
+                6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+                28, 29, 30,
+            ];
+            for (r, n) in regs.into_iter().zip(nums) {
+                *r = SENTINEL_BASE + n;
+            }
+            f
+        }
+
+        fn fault() -> Aarch64Frame {
+            Aarch64Frame {
+                esr: 0x25 << 26,
+                source: 4,
+                ..Aarch64Frame::default()
+            }
+        }
+
+        #[test]
+        fn call_call_fault_reports_the_fault_in_full() {
+            let guard = Guard::new();
+            let mut check = EntryCheck::new(0x1000);
+            let mut out = String::new();
+            let mut c1 = good_call();
+            assert_eq!(
+                on_trap(&mut c1, &guard, &mut NoHooks, &mut check, &mut out),
+                Resume::Resume
+            );
+            let mut c2 = good_call();
+            c2.x8 = 0x99;
+            assert_eq!(
+                on_trap(&mut c2, &guard, &mut NoHooks, &mut check, &mut out),
+                Resume::Resume
+            );
+            out.clear();
+            let mut f = fault();
+            assert_eq!(
+                on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out),
+                Resume::Park
+            );
+            assert!(out.starts_with("trap: aarch64 data abort current"), "{out}");
+            assert!(out.ends_with("trap: stopped\n"));
+            assert!(!out.contains("nested"));
+        }
+
+        #[test]
+        fn fault_fault_is_nested() {
+            let guard = Guard::new();
+            let mut check = EntryCheck::new(0x1000);
+            let mut out = String::new();
+            let mut f = fault();
+            assert_eq!(
+                on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out),
+                Resume::Park
+            );
+            out.clear();
+            assert_eq!(
+                on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out),
+                Resume::Park
+            );
+            assert_eq!(out, "trap: nested\n");
+            out.clear();
+            assert_eq!(
+                on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out),
+                Resume::Park
+            );
+            assert_eq!(out, "");
         }
     }
 }

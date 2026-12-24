@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
+pub mod call;
 pub mod cap;
 pub mod hook;
 pub mod mem;
