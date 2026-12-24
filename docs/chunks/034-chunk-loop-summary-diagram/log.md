@@ -40,6 +40,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T15:09Z done review review-security 0/1/2: round 2 (e76c91e..af8d8e4): skill fix confirmed; should-fix spec 4.5 double-quoted example fixed with plan Deviation; nits (stage 7 --attach wording, grill step 4 line 45 double quotes) go to a follow-up issue
 - 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/next.md at af8d8e4: G1 closed, G2,G3 still open, no new
 - 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/grill/trials/draft-spec.md at af8d8e4: G1-G3 and new G4 still open (same gap as round 1, not counted again)
+- 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/chore-lane-m02.md at af8d8e4: G13,G15,G16,G17,G20 still open, rest closed, no new
+- 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/light-tier.md at af8d8e4: all 17 closed, no new
+- 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/triage/trials/inbox.md at af8d8e4: G1-G7 still open, G8 closed, no new
 
 ## Metrics
 
