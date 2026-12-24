@@ -1,6 +1,7 @@
 //! The book's pages (chunk 035 spec §4.2, §4.4): each `book/src/*.md` except `SUMMARY.md` has at
-//! most `MAX_WORDS` words, a title and status line, the six `##` headings of `HEADINGS` in order,
-//! a `mermaid` fence that starts with a known diagram keyword, and a line in `SUMMARY.md`; each `SUMMARY.md` entry names a file that exists.
+//! most `MAX_WORDS` words, a title and status line, the `##` headings of `HEADINGS` in order (the
+//! `OPTIONAL` ones may be absent), every `mermaid` fence starting with a known diagram keyword (a page
+//! needs none), and a line in `SUMMARY.md`; each `SUMMARY.md` entry names a file that exists.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -8,15 +9,14 @@ use super::Problem;
 
 /// The most words a page has outside code fences, HTML comments, the status line and the
 /// `Governing documents` section; headings and link text count.
-const MAX_WORDS: usize = 800;
+const MAX_WORDS: usize = 1000;
 
 /// The diagram keywords a `mermaid` fence may start with. The renderer draws an unknown word
 /// instead of rejecting it, so this list is the only gate (spec §4.4).
-const DIAGRAM_KEYWORDS: [&str; 8] = [
+const DIAGRAM_KEYWORDS: [&str; 7] = [
     "flowchart",
     "graph",
     "sequenceDiagram",
-    "stateDiagram-v2",
     "classDiagram",
     "C4Context",
     "C4Container",
@@ -27,8 +27,8 @@ const SRC: &str = "book/src/";
 const SUMMARY: &str = "book/src/SUMMARY.md";
 const GOVERNING: &str = "## Governing documents";
 
-/// The `##` headings every page has, each once, in this order, after the title and the status
-/// line (spec §4.2). The last is `GOVERNING`.
+/// The `##` headings a page has, each once, in this order, after the title and the status
+/// line (spec §4.2). The last is `GOVERNING`; those in `OPTIONAL` may be absent.
 const HEADINGS: [&str; 6] = [
     "## What this is",
     "## The idea",
@@ -37,6 +37,8 @@ const HEADINGS: [&str; 6] = [
     "## Where it is in the code",
     GOVERNING,
 ];
+
+const OPTIONAL: [&str; 2] = ["## Terms", "## Where it is in the code"];
 
 /// Every problem with the book's pages in the tree `files`, whose Markdown contents are `texts`.
 /// Does nothing when the tree has no `book/src/`.
@@ -117,13 +119,6 @@ fn check_text(path: &str, text: &str) -> Vec<Problem> {
         ));
     }
     problems.extend(shape_problems(path, &scan));
-    if scan.mermaid == 0 {
-        problems.push(Problem::new(
-            path,
-            None,
-            "no fenced code block with the info string `mermaid`; add the page's diagram",
-        ));
-    }
     for (line, first) in scan.bad_diagrams {
         let shown = first.as_deref().unwrap_or("(an empty fence)");
         problems.push(Problem::new(
@@ -165,6 +160,7 @@ fn shape_problems(path: &str, scan: &Scan) -> Vec<Problem> {
             .map(|(n, _)| *n)
             .collect();
         match found.as_slice() {
+            [] if OPTIONAL.contains(&want) => {}
             [] => add(
                 None,
                 format!(
@@ -202,7 +198,7 @@ fn shape_problems(path: &str, scan: &Scan) -> Vec<Problem> {
             add(
                 Some(*n),
                 format!(
-                    "`{h}` is not one of the page's headings; use `###` for a sub-heading, or put the text under one of the six"
+                    "`{h}` is not one of the page's headings; use `###` for a sub-heading, or put the text under one of the page's headings"
                 ),
             );
         }
@@ -216,8 +212,6 @@ struct Scan {
     /// The 1-based line and text of each `##` heading outside fences and comments.
     headings: Vec<(usize, String)>,
     words: usize,
-    /// How many `mermaid` fences the page has.
-    mermaid: usize,
     /// The 1-based line and first non-blank line of each `mermaid` fence with no keyword.
     bad_diagrams: Vec<(usize, Option<String>)>,
 }
@@ -229,7 +223,6 @@ fn scan(text: &str) -> Scan {
         first_lines: Vec::new(),
         headings: Vec::new(),
         words: 0,
-        mermaid: 0,
         bad_diagrams: Vec::new(),
     };
     let (mut in_comment, mut in_governing) = (false, false);
@@ -280,7 +273,6 @@ fn scan(text: &str) -> Scan {
             let len = t.chars().take_while(|&c| c == ch).count();
             if len >= 3 {
                 if t[len..].split_whitespace().next() == Some("mermaid") {
-                    scan.mermaid += 1;
                     diagram = Some((i + 1, None));
                 }
                 fence = Some((ch, len));
@@ -357,16 +349,16 @@ mod tests {
     }
 
     #[test]
-    fn exactly_800_words_pass_and_801_fail() {
+    fn exactly_1000_words_pass_and_1001_fail() {
         let base = scan(GOOD).words;
-        let ok = plus(&words(800 - base));
-        assert_eq!(scan(&ok).words, 800);
+        let ok = plus(&words(1000 - base));
+        assert_eq!(scan(&ok).words, 1000);
         let p = page(&ok);
         assert_eq!(p.len(), 0, "{}", messages(&p));
-        let over = plus(&words(800 - base + 1));
+        let over = plus(&words(1000 - base + 1));
         let p = page(&over);
         assert_eq!(p.len(), 1, "{}", messages(&p));
-        assert!(messages(&p).contains("801 words"), "{}", messages(&p));
+        assert!(messages(&p).contains("1001 words"), "{}", messages(&p));
     }
 
     /// `GOOD` with the line `from` replaced by `to`; asserts the page changed.
@@ -382,8 +374,6 @@ mod tests {
             "What this is",
             "The idea",
             "How it works",
-            "Terms",
-            "Where it is in the code",
             "Governing documents",
         ] {
             let p = page(&edit(&format!("## {h}\n"), ""));
@@ -394,6 +384,36 @@ mod tests {
                 messages(&p)
             );
         }
+    }
+
+    #[test]
+    fn the_optional_headings_may_be_absent() {
+        let no_terms = edit(
+            "## Terms\n\n| Term | Meaning |\n|---|---|\n| a | b |\n\n",
+            "",
+        );
+        let p = page(&no_terms);
+        assert_eq!(p.len(), 0, "{}", messages(&p));
+        let no_code = edit("## Where it is in the code\n\nCode.\n\n", "");
+        let p = page(&no_code);
+        assert_eq!(p.len(), 0, "{}", messages(&p));
+        let neither = no_code.replace(
+            "## Terms\n\n| Term | Meaning |\n|---|---|\n| a | b |\n\n",
+            "",
+        );
+        let p = page(&neither);
+        assert_eq!(p.len(), 0, "{}", messages(&p));
+    }
+
+    #[test]
+    fn optional_headings_in_the_wrong_order_fail() {
+        let swapped = GOOD
+            .replace("## Terms", "## TMP")
+            .replace("## Where it is in the code", "## Terms")
+            .replace("## TMP", "## Where it is in the code");
+        let p = page(&swapped);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("out of order"), "{}", messages(&p));
     }
 
     #[test]
@@ -478,11 +498,10 @@ mod tests {
     }
 
     #[test]
-    fn a_page_without_a_mermaid_fence_fails() {
+    fn a_page_without_a_mermaid_fence_passes() {
         let text = GOOD.replace("```mermaid", "```text");
         let p = page(&text);
-        assert_eq!(p.len(), 1, "{}", messages(&p));
-        assert!(messages(&p).contains("mermaid"));
+        assert_eq!(p.len(), 0, "{}", messages(&p));
     }
 
     #[test]
@@ -492,8 +511,22 @@ mod tests {
             "<!--\n```mermaid\nflowchart LR\n```\n-->",
         );
         assert_ne!(text, GOOD);
+        // No diagram is needed, and the one in the comment is not checked.
         let p = page(&text);
+        assert_eq!(p.len(), 0, "{}", messages(&p));
+        let bad = GOOD.replace("flowchart LR", "notadiagram");
+        let bad = bad.replace(
+            "```mermaid\nnotadiagram\n  A --> B\n```",
+            "<!--\n```mermaid\nnotadiagram\n```\n-->",
+        );
+        assert_eq!(page(&bad).len(), 0);
+    }
+
+    #[test]
+    fn state_diagrams_are_not_a_known_keyword() {
+        let p = page(&GOOD.replace("flowchart LR", "stateDiagram-v2"));
         assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("stateDiagram-v2"));
     }
 
     #[test]

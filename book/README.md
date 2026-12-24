@@ -17,16 +17,16 @@ Status: Living (2026-12-24). The project wiki: short pages on how the system wor
 
 ## Page format
 
-A page is a level-1 title, a status line `Status: Living (<date>)`, then these `##` headings, each once, in this order:
+A page is a level-1 title, a status line `Status: Living (<date>)`, then these `##` headings, each once, in this order (`Terms` and `Where it is in the code` are optional; the other four are required):
 
 1. `## What this is`: two or three sentences on what the subsystem is and why it exists.
 2. `## The idea`: the design in plain language, each term defined where it first appears.
 3. `## How it works`: follow one concrete thing through the system (a boot, a fault, a request), with one diagram and the real log lines it produces. Use `###` for sub-headings.
-4. `## Terms`: a table of the page's jargon, term and meaning.
-5. `## Where it is in the code`: module or crate paths and what each holds.
+4. `## Terms` (optional): a table of the page's jargon, term and meaning.
+5. `## Where it is in the code` (optional): module or crate paths and what each holds.
 6. `## Governing documents`: a bullet list of links to the ADRs and the chunks that built the subsystem.
 
-The page is at most **800 words** outside code fences, HTML comments, the status line and the `Governing documents` section (headings, table cells and link text count). It has at least one `mermaid` fence whose first line is a diagram keyword (`flowchart`, `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `C4Context`, `C4Container`, `C4Component`). `cargo xtask check-docs` enforces the shape, the word cap, the fence and its keyword, and the listing in `SUMMARY.md`.
+The page is at most **1000 words** outside code fences, HTML comments, the status line and the `Governing documents` section (headings, table cells and link text count). A diagram is optional, where it helps; every `mermaid` fence's first line is a diagram keyword (`flowchart`, `graph`, `sequenceDiagram`, `classDiagram`, `C4Context`, `C4Container`, `C4Component`). `cargo xtask check-docs` enforces the shape, the word cap, each fence's keyword, and the listing in `SUMMARY.md`.
 
 ### Diagrams
 

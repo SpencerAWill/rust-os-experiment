@@ -48,6 +48,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T17:08Z decision steps 12 to 16 done; commit grouping is off: 55c1ca2 holds the check-docs change and the index, boot, privilege, memory and interface rewrites together (a git add of staged pages preceded the commit); f1893d5 and the next commit hold only follow-ups. Not rewritten, local history
 - 2026-12-24T17:08Z done step 17: no renderer to view images in the sandbox; built HTML checked (all diagrams drawn, widths 354 to 861 px, css linked). Maintainer to open target/book/index.html
 - 2026-12-24T17:25Z decision book rewritten by an independent author agent: 8 pages (crates, running, planned added), plain mmdr diagrams checked by a geometry script, css rewritten; draft spec amendment in the scratchpad book-amendment.md awaits the maintainer; unverified claims listed by the author (triple fault on x86_64, CI marker behaviour, mm: lines)
+- 2026-12-24T17:36Z done step 18: check-docs book rules relaxed (1000 words, optional Terms/Where headings, no diagram required, stateDiagram-v2 dropped); book/README.md and xtask/README.md aligned; 5 tests failed first, then pass; check-docs 0 problems
 
 ## Metrics
 
