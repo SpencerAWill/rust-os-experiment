@@ -20,7 +20,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 2: The frame allocator (R1, R2)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/mem/mod.rs`, `crates/kernel/src/mem/frame.rs`, `crates/kernel/src/lib.rs` (`pub mod mem;`), `crates/kernel/README.md`.
 - **Test first:** unit tests in `frame.rs`: alloc to exhaustion returns distinct aligned in-arena frames then `Exhausted`; `free` of unaligned, below-base, one-past-end gives `OutOfRange`; second free and free of never-allocated give `NotAllocated`; a refused call leaves the allocator equal to before (`PartialEq`); `new` with an unaligned base is `Err(BadBase)`. They fail to compile first (no module); then fail on assertions with a stub returning `Exhausted`.
 - **Change:** `Allocator<const FRAMES: usize>`; stable Rust cannot size an array by `FRAMES.div_ceil(64)`, so the bitmap is `[bool; FRAMES]` (256 bytes for the arena; the builder may use a second const `WORDS` instead). Errors derive and implement `Display`/`Error` (§4.4).

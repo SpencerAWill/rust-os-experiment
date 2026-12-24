@@ -19,6 +19,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T04:11Z done step1 fact: image is 'guaranteed to be physically contiguous', mapped via 'a single uniform offset', supervisor, PF_X/PF_W perms (PROTOCOL.md trunk 'Memory Layout at Entry'); formula phys(v)=v-virtual_base+physical_base holds incl. NOLOAD .arena (inferred: .arena lies in the image's span). HHDM at rev 6 covers usable/reclaimable/exec+modules/framebuffer/reserved-mapped/ACPI (inferred); the base-rev-6 list has no x86-64 change
 - 2026-12-24T04:11Z done step1 fact: 4-level entry bits from Intel SDM (reference/text/intel-sdm.txt, vol 3A ch 5 'Paging', Tables 5-15..5-20, not ch 4 as the spec says): bit0 P, bit1 R/W, bit2 U/S, bit63 XD (reserved 0 unless EFER.NXE=1), address bits M-1:12, bits 51:M reserved; PTE table 5-20. QEMU CPU is qemu64 (xtask/src/targets.rs:113)
 - 2026-12-24T04:11Z done step1 fact: kmain touches no Limine-mapped address after the switch except the response, read first (spec 4.2); not re-audited line by line, step 9 must read both values before load_cr3. Nothing contradicts the spec; two corrections: SDM chapter is 5, enable_nx_and_wp dropped
+- 2026-12-24T04:15Z decision step2: Allocator::new also returns BadBase when base + FRAMES*4096 overflows u64 (builder's addition; keeps address arithmetic total); error type for new is NewError
+- 2026-12-24T04:15Z done step2: frame allocator in kernel::mem::frame, 8 new tests, test/clippy/build x3 pass
 
 ## Metrics
 
