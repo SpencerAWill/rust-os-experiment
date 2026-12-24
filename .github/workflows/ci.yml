@@ -175,6 +175,11 @@ jobs:
       - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --fault
+      # The entry-path test runs on aarch64 and riscv64; x86_64 has no user call path yet.
+      - if: matrix.arch != 'x86_64'
+        run: |
+          rm -f "target/run/$ARCH.log"
+          cargo xtask run --arch "$ARCH" --entry
       # The page-table test runs on x86_64 only: the other two architectures boot with the MMU off.
       - if: matrix.arch == 'x86_64'
         run: |

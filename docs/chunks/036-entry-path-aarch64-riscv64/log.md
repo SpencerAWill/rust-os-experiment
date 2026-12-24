@@ -34,6 +34,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T18:56Z done R9 atomics check: /Library/Developer/CommandLineTools/usr/bin/llvm-objdump -d target/aarch64-unknown-none-softfloat/debug/kernel-image (built with --entry) | grep -cE 'ldxr|stxr|ldaxr|stlxr|ldadd|cas|swp' prints 0; the dump has 2 svc, at the step 5 commit
 - 2026-12-24T18:56Z decision aarch64 enter_user does msr spsel,#1 first so mov sp writes SP_EL1; SPSR_EL1 = 0x3c0 (EL0t, DAIF masked)
 - 2026-12-24T18:56Z decision aarch64 program builds 64-bit constants from movz/movk; compare mask bit n = xn, bit 31 = sp, bit 32 = NZCV
+- 2026-12-24T18:57Z done step 6: docs (xtask, hw, kernel READMEs, book privilege page, ci.yml --entry step on non-x86_64); check-docs, book, typos, check-workflows pass
 
 ## Metrics
 

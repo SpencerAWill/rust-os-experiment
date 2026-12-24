@@ -58,7 +58,7 @@ Choices the spec leaves open (builder follows them): `Resume` is `#[repr(u64)] e
 
 ### Step 6: documentation (spec §6 Documentation)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md` (the `run` row names `--entry`), `crates/hw/README.md`, `crates/kernel/README.md`, `book/src/privilege.md`, `.github/workflows/ci.yml` (one step in the `boot (<arch>)` job after the `--fault` step, `if: matrix.arch != 'x86_64'`, same two-line `run` body with `--entry`, as the `--paging` step does the other way round)
 - **Test first:** `cargo xtask check-docs` and `cargo xtask book` pass before; after the change they still do and `grep -n "\-\-entry" xtask/README.md` finds the row.
 - **Change:** one row or paragraph per file; the book paragraph is four sentences on the first user call and links the ADR. `cargo xtask check-workflows` must still pass; if it objects to the step, stop and ask.

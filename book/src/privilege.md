@@ -4,7 +4,7 @@ Status: Living (2026-12-24)
 
 ## What this is
 
-Which code runs with which authority, and what happens when something goes wrong. The core runs in kernel mode and installs a trap handler that reports faults. Guests in user mode are designed ([ADR 0004](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0004-privilege-model.md)) and not yet built: nothing enters user mode today.
+Which code runs with which authority, and what happens when something goes wrong. The core runs in kernel mode and installs a trap handler that reports faults. Guests in user mode are designed ([ADR 0004](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0004-privilege-model.md)); on aarch64 and riscv64 a test program already enters user mode once and calls into the core, and nothing else does yet.
 
 ## The idea
 
@@ -46,6 +46,10 @@ trap: stopped
 ```
 
 The cause name differs per architecture: `load access fault` on riscv64, `data abort current` on aarch64, `page fault` on x86_64. CI checks for the right one. The planned user-mode call into the core is in [Planned work](planned.md).
+
+### The first user call
+
+On aarch64 and riscv64 the `--entry` run drops to user mode and runs a small test program. The program fills its registers with known values and makes a call (`SVC` or `ECALL`). The trap handler decodes it as a call, checks that the arguments, the saved registers and the return address survived, sets the results and returns to user mode. The program checks its own registers and results, makes a second call that reports a pass, and the core prints `entry: all checks passed`. The call goes through five hook functions that do nothing yet ([ADR 0009](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0009-interposition-placement-and-first-feature.md)). x86_64 follows in a later chunk.
 
 ## Terms
 
