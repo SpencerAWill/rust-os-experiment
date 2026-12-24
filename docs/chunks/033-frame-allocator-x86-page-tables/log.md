@@ -68,23 +68,23 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 5
+security = 5
+docs = 2
+spec = 2
+conditional = 1
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 5
+nit = 12
 
 [findings.security]
-blocker = 0
-should_fix = 0
-nit = 0
+blocker = 1
+should_fix = 5
+nit = 3
 
 [findings.docs]
 blocker = 0
@@ -112,10 +112,64 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 4
+ids = ["specs-7", "xtask-6"]
 
 [simplify]
-files = 0
-lines = 0
+files = 2
+lines = 35
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 380
+output = 142310
+cache_read = 10002173
+cache_create = 836434
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 528
+output = 133504
+cache_read = 24088298
+cache_create = 631885
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 270
+output = 86526
+cache_read = 7596912
+cache_create = 423843
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 30
+output = 10497
+cache_read = 800440
+cache_create = 83974
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 30
+output = 7278
+cache_read = 309860
+cache_create = 89451
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 110
+output = 53458
+cache_read = 1958606
+cache_create = 290589
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 26
+output = 9730
+cache_read = 331042
+cache_create = 90214
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 12
+output = 7790
+cache_read = 108465
+cache_create = 31575
+
+[tokens."web-fetch"."claude-haiku-5-5"]
+input = 28
+output = 15915
+cache_read = 151613
+cache_create = 95918
 ```
