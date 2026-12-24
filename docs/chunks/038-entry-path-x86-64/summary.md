@@ -24,6 +24,7 @@ flowchart LR
 - `hw::x86_64`: user segments in the GDT, the `SYSCALL` setup, the entry stub, `enter_user`, the test program.
 - `kernel::trap` and `kernel::call`: `X86Frame` as a call frame, the flags rule, the canonical check and a third `Resume` value.
 - `kernel-image` and `xtask`: the user pages and `run --arch x86_64 --entry`.
+- Review round 1 added: the stub checks `rip` itself before `SYSRET`, `enter_user` zeroes the general registers, and vectors 1, 2 and 18 get their own `ist` stacks.
 
 ## What the maintainer needs to decide or understand
 
