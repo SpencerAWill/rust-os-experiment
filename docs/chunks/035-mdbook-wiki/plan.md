@@ -40,7 +40,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 4: `check-docs` rules for the book (R3, R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_docs/book.rs` (new), `xtask/src/check_docs.rs` (module, call, `REQUIRED_READMES` gains `book`, its array length), `xtask/README.md` (`check-docs` row).
 - **Test first:** tests in `book.rs` as for `summary.rs`, one per failure of R3 (351 words; no `mermaid` fence; a fence starting `notadiagram`, and one starting `flowchart` that passes; page missing from `SUMMARY.md`; `SUMMARY.md` entry without a file; missing `book/README.md` through the README check) and a passing page of exactly 350 words (xtask-6: the word count agrees with the page format of spec §4.2; a link in the description counts, the `Governing documents` list does not). A CRLF copy of a passing page also passes (xtask-2).
 - **Change:** as spec §4.4, the page format of §4.2.

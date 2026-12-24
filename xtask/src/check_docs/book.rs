@@ -1,0 +1,414 @@
+//! The book's pages (chunk 035 spec §4.2, §4.4): each `book/src/*.md` except `SUMMARY.md` has at
+//! most `MAX_WORDS` words, a `mermaid` fence that starts with a known diagram keyword, and a line
+//! in `SUMMARY.md`; each `SUMMARY.md` entry names a file that exists.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use super::Problem;
+
+/// The most words a page has outside code fences, HTML comments, the status line and the
+/// `Governing documents` section; headings and link text count.
+const MAX_WORDS: usize = 350;
+
+/// The diagram keywords a `mermaid` fence may start with. The renderer draws an unknown word
+/// instead of rejecting it, so this list is the only gate (spec §4.4).
+const DIAGRAM_KEYWORDS: [&str; 8] = [
+    "flowchart",
+    "graph",
+    "sequenceDiagram",
+    "stateDiagram-v2",
+    "classDiagram",
+    "C4Context",
+    "C4Container",
+    "C4Component",
+];
+
+const SRC: &str = "book/src/";
+const SUMMARY: &str = "book/src/SUMMARY.md";
+const GOVERNING: &str = "## Governing documents";
+
+/// Every problem with the book's pages in the tree `files`, whose Markdown contents are `texts`.
+/// Does nothing when the tree has no `book/src/`.
+pub(super) fn check(files: &BTreeSet<String>, texts: &BTreeMap<String, String>) -> Vec<Problem> {
+    let pages: Vec<&String> = files.iter().filter(|p| is_page(p)).collect();
+    let mut problems = Vec::new();
+    let entries = texts.get(SUMMARY).map(|t| summary_entries(t));
+    for page in &pages {
+        let name = &page[SRC.len()..];
+        if entries
+            .as_ref()
+            .is_none_or(|e| !e.iter().any(|(_, target)| target == name))
+        {
+            problems.push(Problem::new(
+                page,
+                None,
+                &format!("the page is not listed in `{SUMMARY}`; add a line `- [Title]({name})`"),
+            ));
+        }
+        // An unreadable page is reported where the files are read.
+        if let Some(text) = texts.get(*page) {
+            problems.extend(check_text(page, text));
+        }
+    }
+    for (line, target) in entries.unwrap_or_default() {
+        if !files.contains(&format!("{SRC}{target}")) {
+            problems.push(Problem::new(
+                SUMMARY,
+                Some(line),
+                &format!("the entry `{target}` has no file `{SRC}{target}`; create it or remove the entry"),
+            ));
+        }
+    }
+    problems
+}
+
+/// A page: a Markdown file directly in `book/src/`, other than `SUMMARY.md`.
+fn is_page(path: &str) -> bool {
+    path.strip_prefix(SRC)
+        .is_some_and(|rest| !rest.contains('/') && super::is_markdown(rest) && rest != "SUMMARY.md")
+}
+
+/// The `(line, target)` of each link in `SUMMARY.md` that names a local file: anchors and a
+/// leading `./` are cut; empty (draft) targets, URLs and bare anchors are skipped.
+fn summary_entries(text: &str) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        let mut rest = line;
+        while let Some(at) = rest.find("](") {
+            rest = &rest[at + 2..];
+            let Some(end) = rest.find(')') else { break };
+            let target = rest[..end].trim();
+            rest = &rest[end..];
+            let target = target.split('#').next().unwrap_or("");
+            let target = target.strip_prefix("./").unwrap_or(target);
+            if target.is_empty() || target.contains("://") {
+                continue;
+            }
+            out.push((i + 1, target.to_string()));
+        }
+    }
+    out
+}
+
+/// The problems with one page's text, reported on `path`.
+fn check_text(path: &str, text: &str) -> Vec<Problem> {
+    let scan = scan(text);
+    let mut problems = Vec::new();
+    if scan.words > MAX_WORDS {
+        problems.push(Problem::new(
+            path,
+            None,
+            &format!(
+                "{} words outside code fences, comments, the status line and `{GOVERNING}`; the limit is {MAX_WORDS}, so cut {} words",
+                scan.words,
+                scan.words - MAX_WORDS
+            ),
+        ));
+    }
+    if scan.mermaid == 0 {
+        problems.push(Problem::new(
+            path,
+            None,
+            "no fenced code block with the info string `mermaid`; add the page's diagram",
+        ));
+    }
+    for (line, first) in scan.bad_diagrams {
+        let shown = first.as_deref().unwrap_or("(an empty fence)");
+        problems.push(Problem::new(
+            path,
+            Some(line),
+            &format!(
+                "the `mermaid` fence starts with `{shown}`, not a diagram keyword ({}); the renderer would draw it as text",
+                DIAGRAM_KEYWORDS.join(", ")
+            ),
+        ));
+    }
+    problems
+}
+
+struct Scan {
+    words: usize,
+    /// How many `mermaid` fences the page has.
+    mermaid: usize,
+    /// The 1-based line and first non-blank line of each `mermaid` fence with no keyword.
+    bad_diagrams: Vec<(usize, Option<String>)>,
+}
+
+/// Reads `text` line by line, tracking fenced code blocks, HTML comments, the status line and the
+/// governing-documents section, none of which is counted.
+fn scan(text: &str) -> Scan {
+    let mut scan = Scan {
+        words: 0,
+        mermaid: 0,
+        bad_diagrams: Vec::new(),
+    };
+    let (mut in_comment, mut in_governing) = (false, false);
+    // The open fence: its character, length, and for a `mermaid` one its line and first content.
+    let mut fence: Option<(char, usize)> = None;
+    let mut diagram: Option<(usize, Option<String>)> = None;
+    for (i, line) in text.lines().enumerate() {
+        if let Some((ch, len)) = fence {
+            let t = line.trim();
+            if t.len() >= len && t.chars().all(|c| c == ch) {
+                fence = None;
+                if let Some((at, first)) = diagram.take()
+                    && !first
+                        .as_deref()
+                        .and_then(|f| f.split_whitespace().next())
+                        .is_some_and(|w| DIAGRAM_KEYWORDS.contains(&w))
+                {
+                    scan.bad_diagrams.push((at, first));
+                }
+            } else if let Some((_, first)) = diagram.as_mut()
+                && first.is_none()
+                && !t.is_empty()
+            {
+                *first = Some(t.to_string());
+            }
+            continue;
+        }
+        let mut rest = line;
+        let mut visible = String::new();
+        loop {
+            if in_comment {
+                let Some(i) = rest.find("-->") else { break };
+                rest = &rest[i + 3..];
+                in_comment = false;
+            } else if let Some(i) = rest.find("<!--") {
+                visible.push_str(&rest[..i]);
+                visible.push(' ');
+                rest = &rest[i + 4..];
+                in_comment = true;
+            } else {
+                visible.push_str(rest);
+                break;
+            }
+        }
+        let t = visible.trim_start_matches(' ');
+        let indented_code = visible.len() - t.len() > 3;
+        if !indented_code && let Some(ch) = t.chars().next().filter(|c| matches!(c, '`' | '~')) {
+            let len = t.chars().take_while(|&c| c == ch).count();
+            if len >= 3 {
+                if t[len..].split_whitespace().next() == Some("mermaid") {
+                    scan.mermaid += 1;
+                    diagram = Some((i + 1, None));
+                }
+                fence = Some((ch, len));
+                continue;
+            }
+        }
+        if !indented_code && t.starts_with('#') {
+            let level = t.chars().take_while(|&c| c == '#').count();
+            if level <= 6 && t[level..].starts_with(' ') {
+                in_governing = t.trim_end() == GOVERNING;
+                if in_governing {
+                    continue;
+                }
+            }
+        }
+        if in_governing || (!indented_code && t.trim_end().starts_with("Status: Living (")) {
+            continue;
+        }
+        scan.words += visible.split_whitespace().count();
+    }
+    scan
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::check_docs::{REQUIRED_READMES, fixture};
+
+    const SUMMARY_OK: &str = "# Summary\n\n- [Index](index.md)\n";
+    /// A passing page; its counted words are the title, the description heading and its text.
+    const GOOD: &str = "# Page\n\nStatus: Living (2026-12-24)\n\n## Governing documents\n\n- [ADR 0003](../../docs/adr/0003.md) lists many words that are not counted here\n\n## What it is\n\nText.\n\n```mermaid\nflowchart LR\n  A --> B\n```\n";
+
+    fn run(entries: &[(&str, &str)]) -> Vec<Problem> {
+        let (files, texts) = fixture(entries);
+        check(&files, &texts)
+    }
+
+    fn page(text: &str) -> Vec<Problem> {
+        run(&[(SUMMARY, SUMMARY_OK), ("book/src/index.md", text)])
+    }
+
+    fn messages(problems: &[Problem]) -> String {
+        problems
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    /// `GOOD` with `body` added before its diagram.
+    fn plus(body: &str) -> String {
+        GOOD.replace("Text.\n", &format!("Text.\n\n{body}\n"))
+    }
+
+    fn words(n: usize) -> String {
+        vec!["w"; n].join(" ")
+    }
+
+    #[test]
+    fn a_good_page_passes() {
+        let p = page(GOOD);
+        assert_eq!(p.len(), 0, "{}", messages(&p));
+    }
+
+    #[test]
+    fn no_book_means_no_problems() {
+        assert_eq!(run(&[("docs/README.md", "# x\n")]).len(), 0);
+    }
+
+    #[test]
+    fn exactly_350_words_pass_and_351_fail() {
+        let base = scan(GOOD).words;
+        let ok = plus(&words(MAX_WORDS - base));
+        assert_eq!(scan(&ok).words, MAX_WORDS);
+        let p = page(&ok);
+        assert_eq!(p.len(), 0, "{}", messages(&p));
+        let over = plus(&words(MAX_WORDS - base + 1));
+        let p = page(&over);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("351 words"), "{}", messages(&p));
+    }
+
+    #[test]
+    fn uncounted_text_is_not_counted_and_link_text_is() {
+        // Fence, comment, status line and the governing section hold 400 words each and add none.
+        let hidden = plus(&format!(
+            "```rust\n{}\n```\n\n<!-- {} -->\n\n<!--\n{}\n-->",
+            words(400),
+            words(400),
+            words(400)
+        ));
+        let hidden = hidden.replace("lists many words that are not counted here", &words(400));
+        assert_eq!(scan(&hidden).words, scan(GOOD).words);
+        // A link in the description counts: its text and its target are one word each here.
+        let linked = plus("[two words](a.md)");
+        assert_eq!(scan(&linked).words, scan(GOOD).words + 2);
+    }
+
+    #[test]
+    fn the_governing_section_ends_at_the_next_heading_of_any_level() {
+        // `## What it is` is four words (the marks count); `### Deeper` is two.
+        let text = GOOD.replace("## What it is", "### Deeper");
+        assert_eq!(scan(&text).words, scan(GOOD).words - 2);
+        let text = plus("## Later\n\nthree counted words");
+        assert_eq!(scan(&text).words, scan(GOOD).words + 5);
+    }
+
+    #[test]
+    fn a_page_without_a_mermaid_fence_fails() {
+        let text = GOOD.replace("```mermaid", "```text");
+        let p = page(&text);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("mermaid"));
+    }
+
+    #[test]
+    fn a_mermaid_fence_inside_a_comment_is_not_a_diagram() {
+        let text = GOOD.replace(
+            "```mermaid\nflowchart LR\n  A --> B\n```",
+            "<!--\n```mermaid\nflowchart LR\n```\n-->",
+        );
+        assert_ne!(text, GOOD);
+        let p = page(&text);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+    }
+
+    #[test]
+    fn an_unknown_first_word_fails_and_every_keyword_passes() {
+        let p = page(&GOOD.replace("flowchart LR", "notadiagram LR"));
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("notadiagram"), "{}", messages(&p));
+        assert!(p[0].line.is_some());
+        for kw in DIAGRAM_KEYWORDS {
+            let p = page(&GOOD.replace("flowchart LR", kw));
+            assert_eq!(p.len(), 0, "{kw}: {}", messages(&p));
+        }
+    }
+
+    #[test]
+    fn the_keyword_is_a_whole_word_on_the_first_non_blank_line() {
+        // A prefix is not the keyword; a keyword on a later line does not count.
+        for first in ["flowcharts LR", "graphite", "C4"] {
+            let p = page(&GOOD.replace("flowchart LR", first));
+            assert_eq!(p.len(), 1, "{first}: {}", messages(&p));
+        }
+        let later = GOOD.replace("flowchart LR\n", "notadiagram\nflowchart LR\n");
+        assert_eq!(page(&later).len(), 1);
+        let blank_first = GOOD.replace("```mermaid\nflowchart LR", "```mermaid\n\n  flowchart LR");
+        assert_eq!(page(&blank_first).len(), 0);
+        let empty = GOOD.replace("flowchart LR\n  A --> B\n", "");
+        let p = page(&empty);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+    }
+
+    #[test]
+    fn each_fence_is_checked() {
+        let text = format!("{GOOD}\n```mermaid\nnotadiagram\n```\n");
+        let p = page(&text);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+    }
+
+    #[test]
+    fn a_page_missing_from_the_summary_fails() {
+        let p = run(&[
+            (SUMMARY, SUMMARY_OK),
+            ("book/src/index.md", GOOD),
+            ("book/src/boot.md", GOOD),
+        ]);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(
+            messages(&p).contains("book/src/boot.md"),
+            "{}",
+            messages(&p)
+        );
+        // No SUMMARY.md at all lists nothing.
+        let p = run(&[("book/src/index.md", GOOD)]);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+    }
+
+    #[test]
+    fn a_summary_entry_without_a_file_fails() {
+        let summary = format!(
+            "{SUMMARY_OK}- [Boot](boot.md#top)\n- [Site](https://x.org/a.md)\n- [Draft]()\n"
+        );
+        let p = run(&[(SUMMARY, &summary), ("book/src/index.md", GOOD)]);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("SUMMARY.md:4:"), "{}", messages(&p));
+        assert!(messages(&p).contains("boot.md"), "{}", messages(&p));
+    }
+
+    #[test]
+    fn only_direct_markdown_children_are_pages() {
+        let p = run(&[
+            (SUMMARY, SUMMARY_OK),
+            ("book/src/index.md", GOOD),
+            ("book/src/sub/x.md", "no diagram at all"),
+            ("book/src/fig.svg", "<svg/>"),
+            ("book/README.md", "# x\n"),
+        ]);
+        assert_eq!(p.len(), 0, "{}", messages(&p));
+    }
+
+    #[test]
+    fn a_crlf_copy_of_a_passing_page_passes() {
+        let crlf = GOOD.replace('\n', "\r\n");
+        let p = run(&[
+            (SUMMARY, &SUMMARY_OK.replace('\n', "\r\n")),
+            ("book/src/index.md", &crlf),
+        ]);
+        assert_eq!(p.len(), 0, "{}", messages(&p));
+        assert_eq!(scan(&crlf).words, scan(GOOD).words);
+    }
+
+    #[test]
+    fn a_missing_book_readme_fails_through_the_readme_check() {
+        assert!(REQUIRED_READMES.contains(&"book"));
+        let files: BTreeSet<String> = BTreeSet::new();
+        let p = crate::check_docs::check(&files, &|_| Err("none".to_string()));
+        assert!(messages(&p).contains("book/README.md"), "{}", messages(&p));
+    }
+}
