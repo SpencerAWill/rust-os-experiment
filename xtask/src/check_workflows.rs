@@ -321,7 +321,7 @@ fn read_needs(lines: &[&str], index: &mut usize, value: &str) -> Needs {
             let item = strip_comment(next);
             if item.trim().is_empty() {
                 *index += 1;
-            } else if indent(item) > 4
+            } else if indent(item) >= 4
                 && let Some(name) = item.trim().strip_prefix("- ")
             {
                 names.push(unquote(name).to_string());
@@ -926,6 +926,31 @@ mod tests {
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].1.contains("name"), "{}", found[0].1);
         assert_eq!(found[0].0, 17);
+    }
+
+    #[test]
+    fn an_always_on_a_deeper_step_line_is_not_the_job_level_one() {
+        let text = ci_good().replace(
+            "    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - if:",
+            "    runs-on: ubuntu-latest\n    steps:\n      - name: s\n        if: always()\n      - if:",
+        );
+        let found = agg_ci(&text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("always()"), "{}", found[0].1);
+    }
+
+    #[test]
+    fn keys_of_a_job_after_ci_pass_are_not_its_own() {
+        let text = "name: CI\non:\n  push:\npermissions:\n  contents: read\njobs:\n  fmt:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo fmt\n  ci-pass:\n    needs: [fmt, later]\n    runs-on: ubuntu-latest\n    steps:\n      - run: exit 1\n  later:\n    name: Later\n    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n";
+        let found = agg_ci(text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("always()"), "{}", found[0].1);
+    }
+
+    #[test]
+    fn a_block_list_with_dashes_at_the_key_indent_is_read() {
+        let text = ci_good().replace("[fmt, test]", "\n    - fmt\n    - test");
+        assert_eq!(agg_ci(&text), Vec::new());
     }
 
     #[test]
