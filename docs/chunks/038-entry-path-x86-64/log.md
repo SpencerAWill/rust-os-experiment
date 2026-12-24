@@ -18,6 +18,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T21:35Z decision 038 step1: cargo xtask test takes no -p; ran cargo nextest run -p kernel for the kernel crate. canonical48 written as top 17 bits all equal (clippy denies the i64 cast form).
 - 2026-12-24T21:35Z surprise 038 step1: SEL_TSS is now 0x28 but crates/hw/src/x86_64.rs still has a 5-slot GDT with the TSS at slot 3 (step 3 rebuilds it); hw builds but would fault at ltr until step 3.
 - 2026-12-24T21:35Z done 038 step1: trap.rs user descriptors, SEL_USER_*, GDT_SLOTS, VECTOR_SYSCALL, STAR, FMASK, return_flags, canonical48 plus tests; FMASK RF->VM mutation failed fmask_bits, reverted; ci --quick passes.
+- 2026-12-24T21:39Z decision step2: CheckSlow stage is entered only when !F::STOP_AFTER_DONE (x86_64); aarch64/riscv64 treat CALL_CHECK_SLOW as unknown (invalid arg, resume) as before. Added CallFrame::flags_ok (default true) for the x86 rflags check; X86_TEST_FLAGS=0xcc3 in call.rs. Slow check expects same expected_pc as the first (program loops over the same SYSCALL address).
 
 ## Metrics
 

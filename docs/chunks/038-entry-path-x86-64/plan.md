@@ -20,7 +20,7 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 
 ### Step 2: X86Frame as a call frame, ResumeFull, the x86_64 test sequence (R1, R2, R4, R5, R8, R11)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/call.rs`, `crates/kernel/src/trap.rs`
 - **Test first:** host tests on `X86Frame`: a `VECTOR_SYSCALL` frame dispatches (args from `rdi rsi rdx r10 r8 r9`, number `rax`, results in `rax` and `rdx`, no other field changed, `rip` untouched); vector 14 and a syscall vector with `cs` RPL 0 give `Report`; unknown number gives invalid argument and resumes; `CALL_CHECK` then `CALL_CHECK_SLOW` then `CALL_DONE` returns `Resume`, `ResumeFull`, `Resume` and the hooks are recorded in order (`call_made`, `call_result`, `return_to_domain`); a non-canonical `rip` gives `ResumeFull`; wrong order stops with `entry: FAIL order`; each of `rbx rbp r12 r13 r14 r15` altered gives `entry: FAIL regs <name>`; wrong `rip` gives `pc`; wrong `rflags` gives a new `flags` failure; `CALL_DONE` with mask 0 prints `entry: guest verdict pass` and `entry: user fault next` and resumes on x86_64 but stops on both other frames (existing tests keep passing); guard sequence call, call, fault prints the full report (R11); `on_trap` maps `Resume` to 1 and `ResumeFull` to 2.
 - **Change:** `impl CallFrame for X86Frame`; `CallFrame::needs_full_return(&self, number) -> bool` (default false), `STOP_AFTER_DONE` const, `Outcome::ResumeFull`, `Stage::CheckSlow`, `CALL_CHECK_SLOW = 0x7e57_0003`, `Resume` value 2 (`repr(u64)`), the x86_64 `entry: user fault next` line constant; `handle` picks the outcome before `set_results`. Existing aarch64 and riscv64 behaviour unchanged.
@@ -92,4 +92,4 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 
 ## 5. Deviations
 
-None yet.
+- Step 2: added `CallFrame::flags_ok` (default true) for the new `flags` check, and `Stage::CheckSlow` is used only when `!STOP_AFTER_DONE`. The slow check expects the same `expected_pc` as the first, so step 3's program must make both calls from one `SYSCALL` address (a loop).

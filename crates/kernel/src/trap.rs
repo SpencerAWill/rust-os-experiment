@@ -322,7 +322,7 @@ pub fn report_nested(w: &mut dyn Write) -> fmt::Result {
 }
 
 /// What a handler tells the stub: park, or restore the frame and return to the interrupted
-/// code. `#[repr(u64)]` so the stub can compare the return register; it parks on anything but 1.
+/// code. `#[repr(u64)]` so the stub can compare the return register; it parks on anything but 1 (and, on `x86_64`, 2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u64)]
 pub enum Resume {
@@ -330,6 +330,9 @@ pub enum Resume {
     Park = 0,
     /// Restore the frame and return to user mode.
     Resume = 1,
+    /// Restore the frame and return to user mode by the full path (`x86_64` `IRETQ`); the other
+    /// architectures' stubs park on it and their handlers never return it.
+    ResumeFull = 2,
 }
 
 /// The trap decision (spec 036 §4.1, R10): dispatches `frame` and goes through the guard only
@@ -346,8 +349,10 @@ pub fn on_trap<F: crate::call::CallFrame, H: crate::hook::Hooks>(
 ) -> Resume {
     use crate::call::Outcome;
     let outcome = crate::call::handle(frame, hooks, check, out);
-    if outcome == Outcome::Resume {
-        return Resume::Resume;
+    match outcome {
+        Outcome::Resume => return Resume::Resume,
+        Outcome::ResumeFull => return Resume::ResumeFull,
+        Outcome::Report | Outcome::Stop => {}
     }
     // A failed write is ignored: there is nowhere else to report.
     match guard.enter() {
@@ -1014,6 +1019,70 @@ mod tests {
                 Resume::Park
             );
             assert!(out.starts_with("trap: aarch64 data abort current"), "{out}");
+            assert!(out.ends_with("trap: stopped\n"));
+            assert!(!out.contains("nested"));
+        }
+
+        fn x86_call(number: u64) -> X86Frame {
+            let mut f = X86Frame {
+                vector: VECTOR_SYSCALL,
+                cs: u64::from(SEL_USER_CODE),
+                rax: number,
+                rip: 0x1000,
+                rflags: crate::call::X86_TEST_FLAGS,
+                rdi: ARG_BASE,
+                rsi: ARG_BASE + 1,
+                rdx: ARG_BASE + 2,
+                r10: ARG_BASE + 3,
+                r8: ARG_BASE + 4,
+                r9: ARG_BASE + 5,
+                ..X86Frame::default()
+            };
+            f.rbx = SENTINEL_BASE + 3;
+            f.rbp = SENTINEL_BASE + 5;
+            f.r12 = SENTINEL_BASE + 12;
+            f.r13 = SENTINEL_BASE + 13;
+            f.r14 = SENTINEL_BASE + 14;
+            f.r15 = SENTINEL_BASE + 15;
+            f
+        }
+
+        #[test]
+        fn x86_on_trap_maps_resume_and_full() {
+            let guard = Guard::new();
+            let mut check = EntryCheck::new(0x1000);
+            let mut out = String::new();
+            let mut f = x86_call(CALL_CHECK);
+            let r = on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out);
+            assert_eq!(r, Resume::Resume);
+            assert_eq!(r as u64, 1);
+            let mut f = x86_call(crate::call::CALL_CHECK_SLOW);
+            let r = on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out);
+            assert_eq!(r, Resume::ResumeFull);
+            assert_eq!(r as u64, 2);
+        }
+
+        #[test]
+        fn x86_call_call_fault_reports_the_fault_in_full() {
+            let guard = Guard::new();
+            let mut check = EntryCheck::new(0x1000);
+            let mut out = String::new();
+            let mut f = x86_call(CALL_CHECK);
+            on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out);
+            let mut f = x86_call(0x99);
+            on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out);
+            out.clear();
+            let mut f = X86Frame {
+                vector: 14,
+                cr2: 0x4000,
+                cs: 0x23,
+                ..X86Frame::default()
+            };
+            assert_eq!(
+                on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out),
+                Resume::Park
+            );
+            assert!(out.starts_with("trap: x86_64 page fault"), "{out}");
             assert!(out.ends_with("trap: stopped\n"));
             assert!(!out.contains("nested"));
         }
