@@ -47,6 +47,8 @@ cargo install --locked --version 0.5.4 mdbook
 cargo install --locked --version 0.1.3 mdbook-mermaid-mmdr
 ```
 
+Their licences: mdBook is MPL-2.0 and `mdbook-mermaid-mmdr` is MIT OR Apache-2.0. Neither is linked into the workspace, so `cargo deny` does not see them; they are build tools only, and nothing of them ships in the kernel.
+
 `mdbook-mermaid-mmdr` draws each diagram to SVG at build time, so the book needs no JavaScript or network. It does not fail on a broken diagram (measured: a blank or unknown diagram still exits 0), so `xtask book` checks the built HTML: no `mermaid-error` block, as many rendered diagrams as fences, each at least 20 by 20 pixels with text. A diagram that draws but is wrong is found in review.
 
 The rejected alternative is `mdbook-mermaid`, which draws in the browser, so a broken diagram would not show until someone opened the page.

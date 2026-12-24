@@ -140,7 +140,7 @@ Style, from reading other Rust books (structure only; nothing copied): define a 
 
 ### Step 17: look at the built book (R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md`.
 - **Change:** render the built pages to images where the sandbox allows, or read the HTML and SVG sizes if not, and log what was seen and what was fixed. If the pages cannot be viewed here, say so and ask the maintainer to open `target/book/index.html`.
 - **Commit:** `docs(chunk): log the book look check (#208)`
@@ -176,3 +176,8 @@ Style, from reading other Rust books (structure only; nothing copied): define a 
 
 - Step 2 and 3: `cargo install --list` exits 101 in the sandbox (it opens `.crates.toml` for writing), so the version source became `.crates.toml` read directly (spec §4.3 and R10 amended, approved by the maintainer). Steps 2 and 3 were built first with `cargo install --list` and fixed in one `fix:` commit.
 - Step 5: the first real C4 build failed `check_built_page` (C4 SVGs have `width="100%"` and a `viewbox`, not numeric sizes); fixed test first with a fixture of the real output (a `fix(xtask)` commit).
+- Step 14 to 16: the edge-label and subgraph diagrams they built were replaced when the author's rewrite adopted the no-edge-labels, no-subgraphs policy (spec §4.2, amended).
+- Pages: the maintainer found the first pages poor, and an independent author agent rewrote the book as eight pages (commit `0a34037`). The first five-page rewrite is inside the mis-grouped commit `55c1ca2`, which was not rewritten.
+- Page cap: 800 words became 1000 words, and the optional headings and the optional diagram came in with step 18 (spec §4.2, amended and approved).
+- Step 5 fixture: `error.html` was hand-made and unlike real output; review-code found it, and it is now wrapped as the preprocessor does.
+- Links: relative links to files outside `book/src/` break in the built book, so the pages use absolute GitHub blob URLs (`book/README.md`, "Links"). `check-docs` does not check them.
