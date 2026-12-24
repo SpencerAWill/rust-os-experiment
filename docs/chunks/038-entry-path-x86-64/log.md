@@ -52,6 +52,12 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T22:55Z done R13: hw_test_user ORs 14 regs into rax first, sets mask bit 16 (GUEST_MASK_ENTRY_REGS); failure text names it. Mutation: deleting one xor in enter_user fails the live --entry run (guest mask=0x10000) for esi, edi, r8d, r9d, r10d, r11d; for eax ebx ecx edx ebp r12d-r15d the run still passes because kmain leaves them 0 there. Unmutated run exit 0.
 - 2026-12-24T22:56Z done R4 evidence: hw_canon48 macro shared by the SYSCALL stub and hw_is_canonical48; hw::x86_64::canonical48_selftest compares 6 probes with kernel::trap::canonical48, run in enter_user_x86 before entering ring 3. Mutation sar rax,47 -> sar 48: live --entry exits 1 with 'entry: FAIL canonical48 differs between the stub and the core at 0x800000000000'; reverted, unmutated exit 0. Also stale sysretq comment fixed, STOP_AFTER_DONE/prior_return docs extended.
 - 2026-12-24T22:57Z done Round 2 verification: ci --quick exit 0; live runs exit 0 for x86_64 --entry/--fault/--panic/--paging/default, aarch64 --entry, riscv64 --entry; aarch64 debug kernel-image llvm-objdump grep count 0.
+- 2026-12-24T22:59Z done final code commit e260b72 (specs-11): full cargo xtask ci exit 0; live runs all exit 0 (x86_64 --entry/--fault/--panic/--paging/default, aarch64 and riscv64 --entry/--fault/--panic/default); aarch64 --entry objdump atomics grep count 0. R4 non-canonical branch: evidence is hand mutations (sar 47->48 fails --entry via the on-target canonical48 self-test) and the one-off TCG harness; TCG does not model Intel's SYSRET #GP
+- 2026-12-24T23:01Z done review review-code 0/1/3: round 3 on e260b72: macro expansion unchanged (objdump), guest OR harmless, self-test not vacuous; should-fix: hw_is_canonical48 extern lacks cfg(test-entry) so plain builds warn dead code (CI clippy only --all-features); nits: ja branch outside the macro (jg mutation survives), hard-coded shl 16 vs GUEST_MASK_ENTRY_REGS, 128-col comment; spec R4 row lacks selftest
+- 2026-12-24T23:01Z lesson? code compiled only under a feature (a test-only extern or helper) needs the same cfg as its only user; CI clippy runs only --all-features, so dead code in the plain build passes CI and warns in every image build
+- 2026-12-24T23:03Z decision r3: hw_canon48 is now a Rust macro_rules canon48! (asm .macro does not carry across global_asm blocks, tested: 'invalid instruction mnemonic'); includes the ja; hw_is_canonical48 + extern gated on test-entry; guest shl uses GUEST_MASK_ENTRY_REGS.trailing_zeros() const
+- 2026-12-24T23:03Z done r3 mutation: ja->jg in canon48! made --entry fail: 'entry: FAIL canonical48 differs between the stub and the core at 0xffff7fffffffffff'; reverted. ci --quick 0; live x86_64 entry/fault/panic/paging/default, aarch64 and riscv64 --entry exit 0, no warnings; aarch64 atomics grep 0
+- 2026-12-24T23:04Z done final code commit 27ec331 (specs-11): full cargo xtask ci exit 0; all live runs exit 0 (x86_64 --entry/--fault/--panic/--paging/default, aarch64 and riscv64 --entry/--fault/--panic/default); builder's aarch64 objdump atomics grep count 0 on this code; jg mutation fails --entry via the self-test
 
 ## Metrics
 
@@ -59,7 +65,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 2
+code = 3
 security = 2
 docs = 2
 spec = 2
@@ -69,8 +75,8 @@ trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 3
-nit = 3
+should_fix = 4
+nit = 6
 
 [findings.security]
 blocker = 0

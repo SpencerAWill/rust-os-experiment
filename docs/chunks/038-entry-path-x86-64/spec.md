@@ -135,7 +135,7 @@ The test program is in `.user_text`, a section of `x86_64.ld` that is page-align
 |---|---|
 | R1, R2, R6 | host tests of `handle` on `X86Frame`; the live `--entry` lines |
 | R3 | the stub read in review; the live run (a wrong stack faults); host test of the `FMASK` constant |
-| R4 | host tests of the canonical rule and `return_flags`; the live second check call (the `IRETQ` path) |
+| R4 | host tests of the canonical rule and `return_flags`; the live second check call (the `IRETQ` path); the on-target `canonical48_selftest` (the stub's `canon48!` test against `kernel::trap::canonical48` on six edge values; hand mutation `sar 47` to `sar 48` fails `--entry`) |
 | R5, R11 | host tests (non-`SYSCALL` vector, unknown number, call, call, fault guard sequence) |
 | R7 | the live run's page-fault report; `ActiveTables::map` tests per permission bit (a user write or execute mapping of any other image frame, a write mapping of `.user_text`, an executable mapping of the data frame: refused) and boot checks for each |
 | R8 | host test with the recording hooks on `X86Frame` |
