@@ -18,6 +18,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T16:04Z done plan written: 11 steps; lessons ci-2 docs-2 docs-9 specs-6 specs-10 specs-11 tooling-18 tooling-20 xtask-1 xtask-2 xtask-6 followed
 - 2026-12-24T16:06Z surprise mdbook 0.5.4 and mdbook-mermaid-mmdr 0.1.3 installed by the maintainer; mmdr has no --version (clap with only 'supports' and 'help'), so spec 4.3 / R10's per-tool --version check cannot hold for it; 'cargo install --list' printed no mdbook line inside the sandbox (not yet checked outside)
 - 2026-12-24T16:06Z decision spec amended (maintainer chose the recommendation): versions of both tools read from 'cargo install --list'; pins mdbook 0.5.4, mdbook-mermaid-mmdr 0.1.3; plan steps 1 to 3 updated
+- 2026-12-24T16:07Z surprise step 1 (a043d14, mdbook 0.5.4, mmdr 0.1.3): valid flowchart, flowchart with subgraph, C4Context and C4Container all build and render SVG with text (exit 0); but broken fences ('flowchart TD / A[Core --> B', 'sequenceDiagram / A->>', 'notadiagram', empty) also exit 0 and emit a blank or placeholder SVG, so R1 (a broken diagram fails the build) does not hold; spec 10 says stop and ask. Network-blocked run (e) and fontconfig not yet done.
+- 2026-12-24T16:12Z decision spec amended (maintainer chose option 1): xtask book checks the built HTML (mermaid-error, block count, SVG size and text) and check-docs requires a known diagram keyword; plan steps 1, 2, 4, 11 updated
 
 ## Metrics
 

@@ -1,6 +1,6 @@
 # 035: mdBook project wiki with subsystem overview pages
 
-- **Status:** Accepted (2026-12-24). Amended (2026-12-24): §4.3, R10 and its §8 row, §6 testing (approved by the maintainer)
+- **Status:** Accepted (2026-12-24). Amended (2026-12-24): §4.3, R10 and its §8 row, §6 testing (approved by the maintainer). Amended (2026-12-24, approved by the maintainer): §4.3, §4.4, R1, R3, §6 testing, §7, §8 R1 row, §10 (the preprocessor does not fail on a broken diagram)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the milestone goal in [roadmap](../../roadmap.md)) · **Depends on:** #207 (merged, chunk 034) · **Decides:** no ADR
 - **Issue:** #208, the chunk issue
 - **Estimated size:** about 750 changed lines, excluding tests, lockfiles and generated files (about 450 of them book pages and documentation edits, 300 `xtask` code)
@@ -56,11 +56,11 @@ Each page opens with a status line (`Living (date)`), then a "Governing document
 
 ### 4.3 Build and tools
 
-`cargo xtask book` runs `mdbook build book`; the `mdbook-mermaid-mmdr` preprocessor replaces each `mermaid` fence with SVG at build time and exits non-zero on a diagram it cannot render. `mdbook` and the preprocessor are not workspace dependencies, so `cargo deny` does not see them; they are installed by `cargo install --locked --version <pin>` and the pins live in one constant in `xtask`. The command uses `require_tool` like `deny` and `nextest` do, then checks each tool's installed version against its pin (`require_tool` accepts any version). `mdbook` is `mdbook --version`; `mdbook-mermaid-mmdr` has no `--version` (found in plan step 1), so both are read from `cargo install --list`, whose lines read `<crate> v<version>:`; a mismatch fails `xtask book` and so `xtask ci`, with the `cargo install --locked --version` line as its message, and `doctor` shows it as a failure. The version check is a pure function of that line's text, tested with outputs where the pin appears as a prefix of another version (`0.5.1` against `0.5.10`) (xtask-6). *(main session's call)* `Command::Book` is added to the non-quick steps of `ci_steps` after `Doc`.
+`cargo xtask book` runs `mdbook build book`; the `mdbook-mermaid-mmdr` preprocessor replaces each `mermaid` fence with SVG at build time. It does not fail the build: measured in plan step 1 (mdbook 0.5.4, mmdr 0.1.3), a broken fence exits 0, and its source writes `<pre class="mermaid-error">` on a renderer error and exits 0 too. So `xtask book` checks the built HTML itself after `mdbook build`, in a pure function `check_built_page(source, html) -> Vec<String>` of one page: no `class="mermaid-error"`; as many `mermaid-mmdr-svg` blocks as the source has `mermaid` fences; each block holds an `<svg` whose `width` and `height` are both at least 20 and at least one `<text`. Any problem fails `xtask book`, so `xtask ci`. The check cannot tell a wrong diagram from a right one: a fence the renderer draws (`sequenceDiagram` with a dangling arrow) passes, and review-docs reads the diagrams. *(main session's call)* The thresholds come from the measured blank SVG (8 by 8). `mdbook` and the preprocessor are not workspace dependencies, so `cargo deny` does not see them; they are installed by `cargo install --locked --version <pin>` and the pins live in one constant in `xtask`. The command uses `require_tool` like `deny` and `nextest` do, then checks each tool's installed version against its pin (`require_tool` accepts any version). `mdbook` is `mdbook --version`; `mdbook-mermaid-mmdr` has no `--version` (found in plan step 1), so both are read from `cargo install --list`, whose lines read `<crate> v<version>:`; a mismatch fails `xtask book` and so `xtask ci`, with the `cargo install --locked --version` line as its message, and `doctor` shows it as a failure. The version check is a pure function of that line's text, tested with outputs where the pin appears as a prefix of another version (`0.5.1` against `0.5.10`) (xtask-6). *(main session's call)* `Command::Book` is added to the non-quick steps of `ci_steps` after `Doc`.
 
 ### 4.4 `check-docs`
 
-A new module `check_docs/book.rs`: for every `book/src/*.md` except `SUMMARY.md`, the word cap and the `mermaid` fence of §4.2; every such page is listed in `SUMMARY.md` and every entry of `SUMMARY.md` exists. `book/` is added to `REQUIRED_READMES`. The relative-link check already covers every tracked Markdown file, so it covers the pages.
+A new module `check_docs/book.rs`: for every `book/src/*.md` except `SUMMARY.md`, the word cap and the `mermaid` fence of §4.2; the first non-blank line of each `mermaid` fence starts with a diagram keyword of one list in `check_docs/book.rs` (`flowchart`, `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `C4Context`, `C4Container`, `C4Component`), because the renderer draws an unknown word (`notadiagram`) instead of rejecting it; every such page is listed in `SUMMARY.md` and every entry of `SUMMARY.md` exists. `book/` is added to `REQUIRED_READMES`. The relative-link check already covers every tracked Markdown file, so it covers the pages.
 
 ### 4.5 CI
 
@@ -74,9 +74,9 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 
 ## 5. Requirements
 
-- **035-R1** `cargo xtask book` MUST build the book to `target/book/` and MUST exit non-zero when a `mermaid` fence cannot be rendered.
+- **035-R1** `cargo xtask book` MUST build the book to `target/book/` and MUST exit non-zero when the built HTML shows a `mermaid` fence rendered as an error, as a blank or under-sized SVG, or not at all (§4.3).
 - **035-R2** `cargo xtask ci` (without `--quick`) MUST run the book build, and the `book` CI job MUST run it.
-- **035-R3** `check-docs` MUST fail on a page over 350 words, a page without a `mermaid` fence, a page missing from `SUMMARY.md`, a `SUMMARY.md` entry without a file, and a missing `book/README.md`.
+- **035-R3** `check-docs` MUST fail on a page over 350 words, a page without a `mermaid` fence, a `mermaid` fence that does not start with a known diagram keyword, a page missing from `SUMMARY.md`, a `SUMMARY.md` entry without a file, and a missing `book/README.md`.
 - **035-R4** `check-docs` MUST fail on a broken relative link in a page.
 - **035-R5** The five pages of §4.2 MUST exist, each with its governing-documents list naming the ADRs of the table.
 - **035-R6** `index.md` MUST contain a C4 context diagram and a container diagram.
@@ -94,7 +94,7 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 - **Interfaces and ABI:** none. `xtask book` and the new `check-docs` rules are the interfaces.
 - **Goals and scenarios (ADR 0003):** no effect: documentation only.
 - **Hardware and specification assumptions:** none. Page claims are checked against the ADRs and the code at write time; a claim not backed by either is not written.
-- **Testing level:** host unit tests for `book.rs` (each failure in R3 and a passing set); `cargo xtask book` run on this machine with a deliberately broken diagram to show the failure of R1.
+- **Testing level:** host unit tests for `book.rs` (each failure in R3 and a passing set); host unit tests of `check_built_page` (an error block, a missing block, an 8 by 8 SVG, a drawn SVG; each from real preprocessor output saved as a fixture); `cargo xtask book` run on this machine with a blank fence and an unknown-keyword fence to show the failure of R1 and R3.
 - **Performance:** n/a. The book build adds seconds, not measured.
 - **Documentation:** this chunk is documentation; the book README states the renderer choice.
 - **Policy changes:** `ci_steps` gains `Book`; `check-docs` gains the book rules and `book` in `REQUIRED_READMES`; `check-workflows` unchanged (no new action). Both are named here so the stop-and-ask rule is met.
@@ -102,6 +102,8 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 ## 7. Alternatives considered
 
 - **`mdbook-mermaid` (client side):** mature and simple, but diagrams draw in the browser, so a broken diagram would not fail the build, which the issue's verification requires. Rejected by the maintainer.
+- **Trust the preprocessor to fail:** measured not to (§4.3). Rejected.
+- **Mermaid's own parser (`mmdc` or the npm `mermaid` package) as a lint:** the only true syntax check, but it adds Node and, for `mmdc`, a headless browser to the tools. Kept as the fallback if the checks of §4.3 prove too weak.
 - **`book/` as `docs/wiki/`:** reuses the existing checks but mixes the current-state view with the decision record. Rejected.
 - **An ADR for the tooling:** cheap to reverse (`book/` and one command), so none.
 - **A banner in every old file:** 200+ files for the same effect as a banner in the two READMEs. Rejected.
@@ -111,9 +113,9 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 
 | Requirement | Verified by |
 |---|---|
-| R1 | `cargo xtask book` output on this machine; the same run with a broken fence fails (shown in the log) |
+| R1 | `cargo xtask book` output on this machine; the same run with a blank fence fails (shown in the log); unit tests of `check_built_page` on saved preprocessor output |
 | R2 | `ci_steps` unit test; the `book` job green in the pull request |
-| R3, R4 | unit tests in `check_docs/book.rs` and `links.rs` |
+| R3, R4 | unit tests in `check_docs/book.rs` (including the keyword rule) and `links.rs` |
 | R5, R6 | `cargo xtask check-docs`; review-spec reads the pages against the ADRs |
 | R7, R8 | `cargo xtask check-docs` links; review-docs reads the three places of R7 and the notices of R8 |
 | R9 | `cargo doc` without warnings (`cargo xtask doc`); review-docs |
@@ -128,7 +130,7 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 
 ## 10. Open questions
 
-None. Risk, not a question: plan step 1 installs the two tools and runs the book once. The install writes `~/.cargo`, which the sandbox keeps unwritable (lesson tooling-18), so the maintainer runs `! cargo install --locked --version <pin> mdbook mdbook-mermaid-mmdr` first; a failed install is then reported, not worked around. If the preprocessor renders a broken diagram without failing, or rejects the C4 diagrams of §4.2 and cannot draw the flowchart form either, the chunk stops and asks (a different renderer is a change to §4.3 and R1).
+None. Risk, not a question: plan step 1 installs the two tools and runs the book once. The install writes `~/.cargo`, which the sandbox keeps unwritable (lesson tooling-18), so the maintainer runs `! cargo install --locked --version <pin> mdbook mdbook-mermaid-mmdr` first; a failed install is then reported, not worked around. If the preprocessor rejects the C4 diagrams of §4.2 and cannot draw the flowchart form either, the chunk stops and asks. The other risk came true in plan step 1: the preprocessor renders a broken diagram without failing; §4.3 is amended to check the built HTML (maintainer's choice, option 1).
 
 ## 11. Prior art and sources
 

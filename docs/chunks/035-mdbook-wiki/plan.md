@@ -13,19 +13,19 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 1: prove the renderer (R1, R6, R10)
 
-- [ ] **Who:** main session (the maintainer ran the install at the plan pause: mdbook 0.5.4, mdbook-mermaid-mmdr 0.1.3; those are the pins). Done in this step: build errors and `--version` were measured at install; only the five builds remain.
+- [ ] **Who:** main session (the maintainer ran the install at the plan pause: mdbook 0.5.4, mdbook-mermaid-mmdr 0.1.3; those are the pins). Done in this step: build errors and `--version` were measured at install; the builds (a) to (d) are logged (a broken fence exits 0: spec §4.3 amended); (e) the network-blocked build, the fontconfig note and saving the preprocessor output as fixtures for step 2 remain.
 - **Files:** none in the repository; a scratch book in the scratchpad; `log.md`.
 - **Test first:** n/a (a measurement). The step fails if any of the five runs below does not behave as stated.
-- **Change:** in a scratch book, run `mdbook build` five times and log each result with the commit hash and tool versions (specs-4, specs-10): (a) a valid `flowchart`; (b) a flowchart in C4 style; (c) `C4Context` and `C4Container`; (d) a broken fence (must exit non-zero); (e) (a) again with outbound network blocked, to check the spec §6 claim (if the sandbox cannot block it, log how it was observed instead). Log whether `--version` of both tools prints the version, and the install's build errors (fontconfig). If (d) exits zero, or (a) fails, stop and ask (spec §10).
+- **Change:** in a scratch book, run `mdbook build` five times and log each result with the commit hash and tool versions (specs-4, specs-10): (a) a valid `flowchart`; (b) a flowchart in C4 style; (c) `C4Context` and `C4Container`; (d) a broken fence (must exit non-zero); (e) (a) again with outbound network blocked, to check the spec §6 claim (if the sandbox cannot block it, log how it was observed instead). Log whether `--version` of both tools prints the version, and the install's build errors (fontconfig). Save the HTML of one drawn page, one blank-fence page and one unknown-keyword page in the scratchpad for step 2's fixtures. (d) exited zero: the spec is amended, so this is no longer a stop.
 - **Verify:** the five log lines exist (`cargo xtask log show --tag done --tail 8`).
 - **Commit:** `docs(chunk): log the renderer check for the book (#208)`
 
 ### Step 2: `book` command, pins and the ci step (R1, R2, R10)
 
 - [ ] **Who:** builder
-- **Files:** `xtask/src/book.rs` (new), `xtask/src/main.rs`, `xtask/README.md`.
-- **Test first:** in `book.rs`, `installed_version(list: &str, crate_name: &str) -> Option<String>` reads a `cargo install --list` text (lines `mdbook v0.5.4:` followed by indented binary lines) and `version_matches(list, crate_name, pin) -> bool`: `mdbook v0.5.1:` matches pin `0.5.1`; `0.5.10` does not match pin `0.5.1`; `0.5.1` does not match pin `0.5.10`; `mdbook-mermaid-mmdr v0.1.3:` is not read as `mdbook`; empty output does not match (fails first: the functions are `todo!()`). In `main.rs`: parse test `["book"]` gives `Command::Book`, and `ci_steps(false)` expects `Command::Book` right after `Command::Doc` (two places: the test near line 1026 and its quick counterpart stays unchanged).
-- **Change:** `Command::Book`: find the root with `metrics::repository_root` (xtask-1), `require_tool` for `mdbook` only (mmdr has no `--version`; `cargo install --list` covers it), run `cargo install --list` and check both against the pins with `version_matches` (message: the `cargo install --locked --version` line), run `mdbook build book` from the root and print `target/book/index.html`. Pins `0.5.4` and `0.1.3`. `xtask/README.md`: a `book` row and the `src/` list (docs-9).
+- **Files:** `xtask/src/book.rs` (new), `xtask/src/main.rs`, `xtask/README.md`, `xtask/src/book/fixtures/` (the saved HTML, trimmed).
+- **Test first:** in `book.rs`, `installed_version(list: &str, crate_name: &str) -> Option<String>` reads a `cargo install --list` text (lines `mdbook v0.5.4:` followed by indented binary lines) and `version_matches(list, crate_name, pin) -> bool`: `mdbook v0.5.1:` matches pin `0.5.1`; `0.5.10` does not match pin `0.5.1`; `0.5.1` does not match pin `0.5.10`; `mdbook-mermaid-mmdr v0.1.3:` is not read as `mdbook`; empty output does not match (fails first: the functions are `todo!()`). In `main.rs`: parse test `["book"]` gives `Command::Book`, and `ci_steps(false)` expects `Command::Book` right after `Command::Doc` (two places: the test near line 1026 and its quick counterpart stays unchanged). Also `check_built_page(source, html) -> Vec<String>` (spec §4.3): an HTML with `mermaid-error` gives a problem; a source with two fences and HTML with one block gives a problem; an 8 by 8 SVG gives a problem; an SVG without `<text` gives a problem; the drawn fixture gives none (fails first: `todo!()`). Fixtures are real output of the pinned preprocessor (specs-10).
+- **Change:** `Command::Book`: find the root with `metrics::repository_root` (xtask-1), `require_tool` for `mdbook` only (mmdr has no `--version`; `cargo install --list` covers it), run `cargo install --list` and check both against the pins with `version_matches` (message: the `cargo install --locked --version` line), run `mdbook build book` from the root, then for each `book/src/*.md` except `SUMMARY.md` read its built `target/book/<name>.html` and apply `check_built_page`, print every problem and exit non-zero on any, else print `target/book/index.html`. Pins `0.5.4` and `0.1.3`. `xtask/README.md`: a `book` row and the `src/` list (docs-9).
 - **Verify:** `cargo xtask test`; `cargo xtask book` prints the path once `book/` exists (step 4), so here only `cargo xtask clippy`. Expected: green.
 - **Commit:** `feat(xtask): add the book command and its ci step (#208)`
 
@@ -42,7 +42,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 - [ ] **Who:** builder
 - **Files:** `xtask/src/check_docs/book.rs` (new), `xtask/src/check_docs.rs` (module, call, `REQUIRED_READMES` gains `book`, its array length), `xtask/README.md` (`check-docs` row).
-- **Test first:** tests in `book.rs` as for `summary.rs`, one per failure of R3 (351 words; no `mermaid` fence; page missing from `SUMMARY.md`; `SUMMARY.md` entry without a file; missing `book/README.md` through the README check) and a passing page of exactly 350 words (xtask-6: the word count agrees with the page format of spec §4.2; a link in the description counts, the `Governing documents` list does not). A CRLF copy of a passing page also passes (xtask-2).
+- **Test first:** tests in `book.rs` as for `summary.rs`, one per failure of R3 (351 words; no `mermaid` fence; a fence starting `notadiagram`, and one starting `flowchart` that passes; page missing from `SUMMARY.md`; `SUMMARY.md` entry without a file; missing `book/README.md` through the README check) and a passing page of exactly 350 words (xtask-6: the word count agrees with the page format of spec §4.2; a link in the description counts, the `Governing documents` list does not). A CRLF copy of a passing page also passes (xtask-2).
 - **Change:** as spec §4.4, the page format of §4.2.
 - **Verify:** `cargo xtask test`, `cargo xtask check-docs` (still 0 problems: no `book/` yet, so no checks fire; the README check fails until step 5, so run it after step 5). Expected: tests green.
 - **Commit:** `feat(xtask): check-docs checks the book's pages (#208)`
@@ -106,8 +106,8 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 - [ ] **Who:** main session
 - **Files:** `log.md`.
 - **Test first:** n/a (evidence).
-- **Change:** on the final tree, add a broken `mermaid` fence to one page, run `cargo xtask book`, log the non-zero exit and its message, revert the page (`git checkout`), and run `cargo xtask book` again to log the exit 0 (specs-10, specs-11, specs-4: with the commit hash).
-- **Verify:** two log lines; `git status` clean of `book/`.
+- **Change:** on the final tree, run `cargo xtask book` once with an unclosed-bracket (blank) fence added to one page and once with a `notadiagram` fence (the second is stopped by `cargo xtask check-docs`, the first by `cargo xtask book`); log both non-zero exits and their messages, revert the page (`git checkout`), and run `cargo xtask book` again to log the exit 0 (specs-10, specs-11, specs-4: with the commit hash).
+- **Verify:** three log lines; `git status` clean of `book/`.
 - **Commit:** `docs(chunk): log the broken-diagram run (#208)`
 
 ## 3. Final verification
