@@ -249,6 +249,14 @@ const _: () = {
 // the frame's `error_code`, so the core can tell which tail ran (kernel-5).
 core::arch::global_asm!(
     ".section .text.syscall_entry,\"ax\"",
+    // Sets the flags so that `ja` (above) is taken exactly when `\reg` is not 48-bit canonical;
+    // destroys `\reg`. Bits 63:47 of a canonical value are all equal, so the arithmetic shift
+    // gives 0 or -1, and one more makes 1 or 0. The stub and `hw_is_canonical48` share it.
+    ".macro hw_canon48 reg",
+    "sar \\reg, 47",
+    "add \\reg, 1",
+    "cmp \\reg, 1",
+    ".endm",
     ".macro hw_pop_regs",
     "add rsp, 8",
     "pop r15",
@@ -311,13 +319,11 @@ core::arch::global_asm!(
     // Park: the handler did not ask for a return.
     "2: hlt",
     "jmp 2b",
-    // `SYSRETQ` path, if the frame's `rip` is canonical: its bits 63:47 are all equal, so the
-    // arithmetic shift gives 0 or -1, and one more makes 1 or 0. Anything else goes to `IRETQ`.
+    // `SYSRETQ` path, if the frame's `rip` is canonical (`hw_canon48`); anything else goes to
+    // `IRETQ`.
     "10:",
     "mov rax, qword ptr [rsp + {rip_off}]",
-    "sar rax, 47",
-    "add rax, 1",
-    "cmp rax, 1",
+    "hw_canon48 rax",
     "ja 20f",
     "mov qword ptr gs:[{lpath}], {p_sysret}",
     "hw_pop_regs",
@@ -329,8 +335,8 @@ core::arch::global_asm!(
     "swapgs",
     "sysretq",
     // `IRETQ` path: the frame's last five words are the `IRETQ` frame. A #GP from the `iretq`
-    // (or from the `sysretq` above) runs in ring 0 with the user GS base swapped in: M3's
-    // exception stubs must account for that window (this one and the one before `sysretq`).
+    // runs in ring 0 with the user GS base swapped in: M3's exception stubs must account for
+    // that window. The `sysretq` above cannot fault: its `rip` was checked canonical.
     "20:",
     "mov qword ptr gs:[{lpath}], {p_iret}",
     "hw_pop_regs",
@@ -342,6 +348,15 @@ core::arch::global_asm!(
     "mov r11, qword ptr [rsp + 16]",
     "swapgs",
     "iretq",
+    // `hw_is_canonical48(value: u64) -> u64` (SysV): 1 if `hw_canon48` calls `value` canonical,
+    // else 0. Boot-checked against `kernel::trap::canonical48` (`canonical48_selftest`).
+    ".global hw_is_canonical48",
+    "hw_is_canonical48:",
+    "mov rax, rdi",
+    "hw_canon48 rax",
+    "setbe al",
+    "movzx eax, al",
+    "ret",
     handler = sym HANDLER,
     krsp = const offset_of!(CoreRecord, kernel_rsp),
     ursp = const offset_of!(CoreRecord, user_rsp),
@@ -362,6 +377,41 @@ unsafe extern "C" {
     fn hw_trap_stubs();
     /// The `SYSCALL` entry stub, defined by the `global_asm!` above.
     fn hw_syscall_entry();
+    /// The stub's canonical test as a function: 1 if `value` is canonical, else 0.
+    fn hw_is_canonical48(value: u64) -> u64;
+}
+
+/// The values [`canonical48_selftest`] compares: the edges of both halves and the first
+/// non-canonical addresses on each side.
+#[cfg(feature = "test-entry")]
+const CANONICAL_PROBES: [u64; 6] = [
+    0,
+    0x7fff_ffff_ffff,
+    0x8000_0000_0000,
+    0xffff_7fff_ffff_ffff,
+    0xffff_8000_0000_0000,
+    u64::MAX,
+];
+
+/// Runs the `SYSCALL` stub's canonical-address test (the `hw_canon48` macro, the same
+/// instructions the stub runs) on [`CANONICAL_PROBES`] and compares each answer with
+/// [`kernel::trap::canonical48`]. `Err` carries the first value on which they differ.
+///
+/// # Errors
+///
+/// Returns the first probe on which the stub's test and the core's disagree.
+#[cfg(feature = "test-entry")]
+pub fn canonical48_selftest() -> Result<(), u64> {
+    for value in CANONICAL_PROBES {
+        // SAFETY: `hw_is_canonical48` is a leaf function in this module's `global_asm!`: it
+        // reads `rdi`, clobbers `rax` and the flags only, touches no memory and follows the
+        // SysV calling convention that `extern "C"` declares.
+        let asm = unsafe { hw_is_canonical48(value) } == 1;
+        if asm != kernel::trap::canonical48(value) {
+            return Err(value);
+        }
+    }
+    Ok(())
 }
 
 /// Bytes of each trap stack (`rsp0` and the four IST stacks).
@@ -756,7 +806,8 @@ const _: () = {
 // arguments, sets the flags `X86_TEST_FLAGS` (`DF CF ZF SF OF`, `IF` stays 0) with `popfq`, and
 // after it spills every register (stores need no scratch), then compares: a bit of the mask at
 // `[rsp + 8]` is set per register that differs (bits 0 to 15: rbx rbp r12 r13 r14 r15 rsi rdi r8
-// r9 r10 rax rdx r11 rsp rcx). Then it calls `CALL_DONE` with the mask and, once that returns,
+// r9 r10 rax rdx r11 rsp rcx); bit 16 is set if any general register other than `rsp` was not
+// zero at the first instruction (the first thing it does, R13). Then it calls `CALL_DONE` with the mask and, once that returns,
 // loads from the image's first byte, a kernel page, which faults in ring 3. The frame is 256
 // bytes of the program's own stack: `[rsp]` the phase, `[rsp + 8]` the mask, `[rsp + 32 ..]` the
 // spilled registers. It touches nothing but this stack.
@@ -776,9 +827,29 @@ core::arch::global_asm!(
     "1:",
     ".endm",
     "hw_test_user:",
+    // Before anything is loaded: the 14 registers other than `rax` and `rsp` ORed into `rax`;
+    // a non-zero result means `enter_user` left a kernel value, and sets mask bit 16.
+    "or rax, rbx",
+    "or rax, rcx",
+    "or rax, rdx",
+    "or rax, rbp",
+    "or rax, rsi",
+    "or rax, rdi",
+    "or rax, r8",
+    "or rax, r9",
+    "or rax, r10",
+    "or rax, r11",
+    "or rax, r12",
+    "or rax, r13",
+    "or rax, r14",
+    "or rax, r15",
+    "test rax, rax",
+    "setnz al",
+    "movzx eax, al",
+    "shl rax, 16",
     "sub rsp, 256",
     "mov qword ptr [rsp], 0",
-    "mov qword ptr [rsp + 8], 0",
+    "mov qword ptr [rsp + 8], rax",
     "3:",
     "movabs rbx, {sent}+3",
     "movabs rbp, {sent}+5",

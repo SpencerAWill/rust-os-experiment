@@ -2311,6 +2311,10 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let log = entry_log(&format!("entry: FAIL guest mask=0x21\n{ENTRY_OK}"));
         let err = entry_verdict(Ok(Some(0)), &log).unwrap_err();
         assert!(err.contains("entry: FAIL guest mask=0x21"), "{err}");
+        let named = "entry: FAIL guest mask=0x10000 (bit 16: a register was not zero at entry)";
+        let err =
+            entry_verdict(Ok(Some(0)), &entry_log(&format!("{named}\n{ENTRY_OK}"))).unwrap_err();
+        assert!(err.contains(named), "{err}");
         let log = entry_log("entry: FAIL order\nentry: stopped\n");
         let err = entry_verdict(Ok(Some(0)), &log).unwrap_err();
         assert!(err.contains("entry: FAIL order"), "{err}");

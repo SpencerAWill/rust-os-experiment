@@ -19,6 +19,10 @@ pub const CALL_CHECK: u64 = 0x7e57_0001;
 /// The test program's second call: the first argument is the guest's mask of failed comparisons,
 /// 0 for a pass (provisional).
 pub const CALL_DONE: u64 = 0x7e57_0002;
+/// The bit of the [`CALL_DONE`] mask that the `x86_64` test program sets when any of the 15
+/// general registers other than `rsp` was not zero at its first instruction (bits 0 to 15 are the
+/// per-register comparisons). It shows `enter_user` zeroing the registers (spec 038 R13).
+pub const GUEST_MASK_ENTRY_REGS: u64 = 1 << 16;
 /// Register number `n` holds `SENTINEL_BASE + n` at the first call (`x1` is `ra` on riscv64).
 pub const SENTINEL_BASE: u64 = 0x5e57_0000_0000_0000;
 /// Argument register `i` holds `ARG_BASE + i` at the first call.
@@ -68,11 +72,15 @@ pub trait CallFrame: Frame {
     /// Whether a passing [`CALL_DONE`] ends the run (`entry: stopped`). True except on `x86_64`,
     /// whose run ends in the program's deliberate fault. The same constant also gates the
     /// [`CALL_CHECK_SLOW`] stage and the return-path trace checks ([`CallFrame::prior_return`]):
-    /// a frame that does not stop after done has them, one that does has neither.
+    /// a frame that does not stop after done has them, one that does has neither. A frame that
+    /// sets this to `false` must override [`CallFrame::prior_return`] (the default `None` fails
+    /// the return-path checks) and, if its program sets flags, [`CallFrame::flags_ok`].
     const STOP_AFTER_DONE: bool = true;
     /// The trace the entry stub left of how the previous call returned (`x86_64` only: the
     /// frame's `error_code`, [`crate::trap::RETURN_PATH_SYSRET`] or `RETURN_PATH_IRET`, 0 before
-    /// any return); `None` for a frame that has no such trace.
+    /// any return); `None` for a frame that has no such trace. A frame whose
+    /// [`CallFrame::STOP_AFTER_DONE`] is `false` must return `Some` here: the slow-call and
+    /// done checks compare it with the path they expect.
     fn prior_return(&self) -> Option<u64> {
         None
     }
@@ -383,7 +391,16 @@ pub fn handle<F: CallFrame, H: Hooks>(
             fail(out, &CheckFail::Path);
             (invalid, 0, Outcome::Stop)
         } else if mask != 0 {
-            fail(out, &format_args!("guest mask={mask:#x}"));
+            if mask & GUEST_MASK_ENTRY_REGS != 0 {
+                fail(
+                    out,
+                    &format_args!(
+                        "guest mask={mask:#x} (bit 16: a register was not zero at entry)"
+                    ),
+                );
+            } else {
+                fail(out, &format_args!("guest mask={mask:#x}"));
+            }
             (0, 0, Outcome::Stop)
         } else if F::STOP_AFTER_DONE {
             let _ = writeln!(out, "{LINE_VERDICT_PASS}");
@@ -1069,6 +1086,22 @@ mod tests {
             assert!(Aarch64Frame::STOP_AFTER_DONE && Riscv64Frame::STOP_AFTER_DONE);
             assert!(!X86Frame::STOP_AFTER_DONE);
         }
+    }
+
+    #[test]
+    fn x86_done_names_the_entry_registers_bit() {
+        let mut f = x86(CALL_DONE);
+        f.error_code = crate::trap::RETURN_PATH_IRET;
+        f.rdi = GUEST_MASK_ENTRY_REGS | 4;
+        let mut c = done_check();
+        let (o, _, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Stop);
+        assert_eq!(
+            out,
+            std::format!(
+                "entry: FAIL guest mask=0x10004 (bit 16: a register was not zero at entry)\n{LINE_STOPPED}\n"
+            )
+        );
     }
 
     #[test]

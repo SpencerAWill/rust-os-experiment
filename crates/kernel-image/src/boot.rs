@@ -198,6 +198,13 @@ fn enter_user_x86(
             other => entry_fail(console, format_args!("{virt:#x} translates to {other:?}")),
         }
     }
+    // The `SYSCALL` stub's canonical test must agree with the core's (R4).
+    if let Err(value) = arch::canonical48_selftest() {
+        entry_fail(
+            console,
+            format_args!("canonical48 differs between the stub and the core at {value:#x}"),
+        );
+    }
     crate::trap::set_expected_pc(
         arch::USER_CODE_ENTRY + arch::test_user_after_call_offset() as u64,
     );
