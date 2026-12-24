@@ -21,6 +21,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T14:45Z decision summary rule: folder number is 3 or more decimal digits then '-' (plan says 1000 parses); fence/comment scan is line-based, so a fence nested in a list or quote is not recognised
 - 2026-12-24T14:46Z done step 3: glossary (13 terms, definitions checked against ADRs 0003/0007/0009 and workflow.md), README rows; check-docs failed before the file existed, 0 problems after
 - 2026-12-24T14:50Z decision step 4: .claude/skills is not writable in the sandbox; skill edits delivered as skill-edits.patch (built in a scratch repo, git apply --check ok, applied to a full copy: check-docs 0 problems), applied by the maintainer as in chunk 028
+- 2026-12-24T14:51Z done step 4: skill-edits.patch applied by the maintainer; diff is 4 skill files; stage table, pause bullets, AGENTS.md and chunk SKILL.md unchanged; check-docs 0 problems
 
 ## Metrics
 

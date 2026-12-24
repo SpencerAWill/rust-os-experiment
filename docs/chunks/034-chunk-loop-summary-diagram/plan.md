@@ -38,7 +38,7 @@ Template first, so the checker's tests can read it; then the checker (the only c
 
 ### Step 4: loop text (R5, R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/workflow.md` (one new bullet in "The loop", outside the stage table and the pause bullets), `.claude/skills/chunk/stages/1-brainstorm.md`, `stages/2-grill.md`, `stages/7-close-out.md`, `.claude/skills/grill/SKILL.md` (step 5, before the approval request, for a chunk spec only), `docs/chunks/README.md` if step 3 left something
 - **Test first:** `cargo xtask check-docs` passes before and after; the check that can fail is the read in Verify.
 - **Change:** the workflow bullet holds the rule once (summary timing, when to explain, 2 or 3 questions with at least one application question, log as a `decision` line, record only; merge-wait questions asked in the stage 7 step 4 message and committed before the go-ahead; chores and amendments excluded). Each stage file links it and names its step; stage 1 copies the template, stage 7 step 3's close-out commit updates the summary (tooling-20: the action handed to stage 7 has its step there).
