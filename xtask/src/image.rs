@@ -363,6 +363,13 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
         ],
         // `entry: stopped` is the last line of both a pass and an `entry: FAIL` (xtask-14); the
         // two trap lines are those of `Paging`.
+        Mode::Entry if facts.entry_ends_in_fault => vec![
+            // x86_64 (spec 038 section 4.6): the run ends in the ring-3 fault report, so the
+            // pass is the report's last line (0); `entry: stopped` is a failure (1).
+            TRAP_STOPPED.to_string(),
+            format!("{ENTRY_STOPPED}\n"),
+            TRAP_NESTED.to_string(),
+        ],
         Mode::Entry => vec![
             format!("{ENTRY_STOPPED}\n"),
             TRAP_STOPPED.to_string(),
@@ -699,6 +706,102 @@ fn entry_verdict(
     Ok(())
 }
 
+/// The `entry:` lines an `x86_64` `--entry` run prints before the fault report (spec 038 section
+/// 3), whole lines after `entry: user mode pc=0x..`, in order. Copies of `kernel::call`'s
+/// `LINE_*` constants; a test reads that file.
+const ENTRY_X86_LINES: [&str; 4] = [
+    "entry: call 0x7e570001 args ok regs ok pc ok",
+    "entry: call 0x7e570003 args ok regs ok pc ok",
+    "entry: guest verdict pass",
+    "entry: user fault next",
+];
+/// The head of the report line of the ring-3 load (`kernel::trap::report`'s format).
+const ENTRY_X86_REPORT: &str = "trap: x86_64 page fault cause=0x";
+/// The report's `cs` for ring 3, in the report's own `{:#018x}` form (xtask-15).
+const ENTRY_X86_CS: &str = "0x0000000000000023";
+
+/// Judges an `x86_64` `--entry` run (spec 038 section 4.6). `found` indexes [`wait_markers`] for
+/// `Mode::Entry` with `entry_ends_in_fault`. Passes only when the log has the banner,
+/// `cap: all checks passed`, then in order `entry: user mode pc=0x..`, the four of
+/// [`ENTRY_X86_LINES`], the page-fault report whose `addr=` is the image start (the load
+/// address, as `{:#018x}`) and whose `cs` is [`ENTRY_X86_CS`], and `trap: stopped`; and no
+/// `entry: FAIL`, `entry: stopped` or `trap: nested` line.
+fn entry_fault_verdict(
+    found: Result<Option<usize>, String>,
+    facts: &RunFacts,
+    banner: &str,
+    log: &str,
+) -> Result<(), String> {
+    let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    let lines: Vec<&str> = log.lines().collect();
+    if let Some(line) = lines.iter().find(|l| l.starts_with(TRAP_NESTED.trim_end())) {
+        return fail(format!(
+            "a trap while reporting a trap (`{}`)",
+            escape_control(line)
+        ));
+    }
+    if let Some(line) = lines.iter().find(|l| l.starts_with(ENTRY_FAIL)) {
+        return fail(format!("the kernel reported `{}`", escape_control(line)));
+    }
+    if matches!(found, Ok(Some(1 | 2))) {
+        return fail("the run stopped before the ring-3 fault report".to_string());
+    }
+    outcome(found.map(|f| f.is_some()), log)?;
+    if !log.contains(banner) {
+        return fail(format!("the banner marker `{banner}` is missing"));
+    }
+    if !lines.contains(&"cap: all checks passed") {
+        return fail("`cap: all checks passed` is missing".to_string());
+    }
+    let mut previous: Option<(usize, &str)> = None;
+    let wanted = std::iter::once(ENTRY_USER_MODE)
+        .chain(ENTRY_X86_LINES)
+        .chain([ENTRY_X86_REPORT]);
+    for want in wanted {
+        let at = lines.iter().position(|l| match want {
+            ENTRY_USER_MODE => user_mode_line_ok(l),
+            ENTRY_X86_REPORT => l.starts_with(want),
+            _ => *l == want,
+        });
+        let Some(at) = at else {
+            return fail(if want == ENTRY_X86_REPORT {
+                format!("the page-fault report (`{want}..`) is missing")
+            } else {
+                format!("the `{want}` line is missing")
+            });
+        };
+        if let Some((before, name)) = previous
+            && at < before
+        {
+            return fail(format!("`{want}` is out of order (before `{name}`)"));
+        }
+        previous = Some((at, want));
+    }
+    // The report: its head line, the register lines and `trap: stopped`.
+    let (at, _) = previous.unwrap_or((0, ""));
+    let head = lines[at];
+    let Some(stopped) = lines[at..].iter().position(|l| *l == "trap: stopped") else {
+        return fail("the report has no closing `trap: stopped` line".to_string());
+    };
+    let expected_addr = format!("{:#018x}", facts.load_address);
+    let head_addr = head.split(' ').find_map(|f| f.strip_prefix("addr="));
+    if head_addr != Some(expected_addr.as_str()) {
+        return fail(format!(
+            "the report's addr is {head_addr:?}, expected the image start {expected_addr}"
+        ));
+    }
+    let cs = lines[at + 1..at + stopped]
+        .iter()
+        .flat_map(|l| l.split_whitespace())
+        .find_map(|f| f.strip_prefix("cs="));
+    if cs != Some(ENTRY_X86_CS) {
+        return fail(format!(
+            "the report's cs is {cs:?}, expected {ENTRY_X86_CS} (ring 3)"
+        ));
+    }
+    Ok(())
+}
+
 /// Whether `line` is `entry: user mode pc=0x<hex> sp=0x<hex>`.
 fn user_mode_line_ok(line: &str) -> bool {
     line.strip_prefix("entry: user mode pc=")
@@ -778,7 +881,9 @@ pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
     let found = run_one_any(facts.qemu, &args, &wanted, DEADLINE, &log);
     let text = std::fs::read_to_string(&log).unwrap_or_default();
     let banner = marker(&facts, false);
-    if mode == Mode::Entry {
+    if mode == Mode::Entry && facts.entry_ends_in_fault {
+        entry_fault_verdict(found, &facts, &banner, &text)?;
+    } else if mode == Mode::Entry {
         entry_verdict(found, &banner, &text)?;
     } else if mode == Mode::Fault {
         fault_verdict(found, &facts, arch.name(), &banner, &text)?;
@@ -845,14 +950,6 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
     {
         return Err(format!(
             "`--paging` is not available on {}: {why}",
-            arch.name()
-        ));
-    }
-    if mode == Mode::Entry
-        && let Some(why) = arch.run_facts().and_then(|f| f.entry_refusal)
-    {
-        return Err(format!(
-            "`--entry` is not available on {}: {why}",
             arch.name()
         ));
     }
@@ -1735,7 +1832,11 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     /// Feeds `text` to `wait_for_any` with the markers of `mode`; returns the index found and the
     /// log it left.
     fn wait_over(mode: Mode, text: &str) -> (Option<usize>, String) {
-        let facts = Arch::Riscv64.run_facts().unwrap();
+        wait_over_on(Arch::Riscv64, mode, text)
+    }
+
+    fn wait_over_on(arch: Arch, mode: Mode, text: &str) -> (Option<usize>, String) {
+        let facts = arch.run_facts().unwrap();
         let markers = super::wait_markers(&facts, mode);
         let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
         let path = std::env::temp_dir().join(format!(
@@ -2083,12 +2184,24 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     #[test]
-    fn entry_is_refused_on_x86_64_with_the_table_reason() {
-        let err = parse(&["run", "--arch", "x86_64", "--entry"]).unwrap_err();
-        assert!(err.contains("#197 adds the SYSCALL path"), "{err}");
-        assert!(err.contains("x86_64"), "{err}");
-        for arch in [Arch::Riscv64, Arch::Aarch64] {
-            assert_eq!(arch.run_facts().unwrap().entry_refusal, None, "{arch:?}");
+    fn entry_is_accepted_on_all_three_architectures() {
+        for arch in Arch::ALL {
+            assert_eq!(
+                parse(&["run", "--arch", arch.name(), "--entry"]),
+                Ok(Command::Run {
+                    arch,
+                    mode: Mode::Entry
+                }),
+                "{arch:?}"
+            );
+        }
+        // Only x86_64 ends its run in the ring-3 fault report.
+        for arch in Arch::ALL {
+            assert_eq!(
+                arch.run_facts().unwrap().entry_ends_in_fault,
+                arch == Arch::X86_64,
+                "{arch:?}"
+            );
         }
     }
 
@@ -2225,6 +2338,270 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     #[test]
     fn entry_verdict_reports_a_timeout() {
         let err = entry_verdict(Ok(None), &entry_log("")).unwrap_err();
+        assert!(err.contains("did not appear"), "{err}");
+    }
+
+    // `--entry` on x86_64 (spec 038 section 4.6). The good log is built from the strings of
+    // `kernel::call` (the `entry:` lines) and `kernel::trap::report` (the report's format and
+    // the `X86Frame` field order); no real log existed when these tests were written.
+    const X86_FIELDS: [&str; 23] = [
+        "cr2",
+        "r15",
+        "r14",
+        "r13",
+        "r12",
+        "r11",
+        "r10",
+        "r9",
+        "r8",
+        "rdi",
+        "rsi",
+        "rbp",
+        "rbx",
+        "rdx",
+        "rcx",
+        "rax",
+        "vector",
+        "error_code",
+        "rip",
+        "cs",
+        "rflags",
+        "rsp",
+        "ss",
+    ];
+    const X86_ENTRY_HEAD: &str = "entry: user mode pc=0x0000000040100000 sp=0x0000000040105000\n\
+        entry: call 0x7e570001 args ok regs ok pc ok\n\
+        entry: call 0x7e570003 args ok regs ok pc ok\n\
+        entry: guest verdict pass\n\
+        entry: user fault next\n";
+    const IMAGE_START: &str = "0xffffffff80200000";
+
+    /// The report of a ring-3 load from `addr`, in `kernel::trap::report`'s layout.
+    fn x86_report(addr: &str, cs: &str) -> String {
+        use std::fmt::Write as _;
+        let mut out = format!(
+            "trap: x86_64 page fault cause=0x000000000000000e pc=0x00000000401000a8 addr={addr}\n"
+        );
+        for (n, name) in X86_FIELDS.iter().enumerate() {
+            let sep = if n == 0 {
+                "  "
+            } else if n % 4 == 0 {
+                "\n  "
+            } else {
+                " "
+            };
+            let value = if *name == "cs" {
+                cs.to_string()
+            } else {
+                format!("{:#018x}", n as u64)
+            };
+            write!(out, "{sep}{name}={value}").unwrap();
+        }
+        out.push_str("\ntrap: stopped\n");
+        out
+    }
+
+    fn x86_good() -> String {
+        format!(
+            "{X86_ENTRY_HEAD}{}",
+            x86_report(IMAGE_START, "0x0000000000000023")
+        )
+    }
+
+    fn x86_verdict(found: Result<Option<usize>, String>, entry: &str) -> Result<(), String> {
+        let facts = Arch::X86_64.run_facts().unwrap();
+        super::entry_fault_verdict(found, &facts, BANNER, &entry_log(entry))
+    }
+
+    #[test]
+    fn x86_64_entry_wait_ends_on_the_report_the_failure_or_a_nested_trap() {
+        let facts = Arch::X86_64.run_facts().unwrap();
+        assert_eq!(
+            super::wait_markers(&facts, Mode::Entry),
+            ["trap: stopped\n", "entry: stopped\n", "trap: nested\n"]
+        );
+    }
+
+    #[test]
+    fn x86_64_entry_wait_ends_on_each_of_its_three_lines() {
+        for (text, want) in [
+            (format!("{}after\n", x86_good()), 0),
+            ("entry: FAIL order\nentry: stopped\nafter\n".to_string(), 1),
+            ("trap: nested\nafter\n".to_string(), 2),
+        ] {
+            let (found, log) = wait_over_on(Arch::X86_64, Mode::Entry, &text);
+            assert_eq!(found, Some(want), "{text}");
+            assert!(!log.contains("after"), "{log}");
+        }
+    }
+
+    #[test]
+    fn x86_64_entry_report_lines_are_the_kernels() {
+        // The check reads `kernel::trap::report`'s own format (xtask-15).
+        let src = include_str!("../../crates/kernel/src/trap.rs");
+        assert!(src.contains("\"trap: {} {} cause={:#018x} pc={:#018x} addr=\""));
+        assert!(src.contains("\"{sep}{name}={value:#018x}\""));
+        assert!(src.contains("\"trap: stopped\""));
+        assert!(src.contains("rip, cs, rflags, rsp, ss,"));
+        let call = include_str!("../../crates/kernel/src/call.rs");
+        for line in X86_ENTRY_HEAD
+            .lines()
+            .filter(|l| !l.starts_with("entry: user mode"))
+        {
+            assert!(
+                call.contains(&format!("\"{line}\"")),
+                "call.rs lacks `{line}`"
+            );
+        }
+    }
+
+    #[test]
+    fn x86_64_entry_image_start_is_the_load_address() {
+        let facts = Arch::X86_64.run_facts().unwrap();
+        assert_eq!(format!("{:#018x}", facts.load_address), IMAGE_START);
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_passes_a_full_log() {
+        assert_eq!(x86_verdict(Ok(Some(0)), &x86_good()), Ok(()));
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_a_missing_second_call_line() {
+        let log = x86_good().replace("entry: call 0x7e570003 args ok regs ok pc ok\n", "");
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(
+            err.contains("the `entry: call 0x7e570003 args ok regs ok pc ok` line is missing"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_a_missing_first_call_line() {
+        let log = x86_good().replace("entry: call 0x7e570001 args ok regs ok pc ok\n", "");
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("0x7e570001"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_a_missing_user_fault_next() {
+        let log = x86_good().replace("entry: user fault next\n", "");
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("entry: user fault next"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_a_missing_report() {
+        let log = X86_ENTRY_HEAD.to_string();
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("report"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_an_entry_fail_line() {
+        let log = format!("entry: FAIL regs rbx\nentry: stopped\n{}", x86_good());
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("entry: FAIL regs rbx"), "{err}");
+        let err = x86_verdict(Ok(Some(1)), "entry: FAIL order\nentry: stopped\n").unwrap_err();
+        assert!(err.contains("entry: FAIL order"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_cs_zero() {
+        let log = format!("{X86_ENTRY_HEAD}{}", x86_report(IMAGE_START, "0x0"));
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("cs"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_a_kernel_cs() {
+        let log = format!(
+            "{X86_ENTRY_HEAD}{}",
+            x86_report(IMAGE_START, "0x0000000000000008")
+        );
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("cs"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_a_report_without_cs() {
+        let log = x86_good().replace(" cs=0x0000000000000023", "");
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("cs"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_a_wrong_addr() {
+        let log = format!(
+            "{X86_ENTRY_HEAD}{}",
+            x86_report("0x0000000010000000", "0x0000000000000023")
+        );
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("addr"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_addr_none() {
+        let log = format!(
+            "{X86_ENTRY_HEAD}{}",
+            x86_report("none", "0x0000000000000023")
+        );
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("addr"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_another_cause() {
+        let log = x86_good().replace("page fault", "general protection");
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("page fault"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_a_nested_trap() {
+        let err = x86_verdict(Ok(Some(2)), &format!("{X86_ENTRY_HEAD}trap: nested\n")).unwrap_err();
+        assert!(err.contains("trap: nested"), "{err}");
+        // Even if the wait ended on the report's last line.
+        let log = format!("{}trap: nested\n", x86_good());
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("trap: nested"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_lines_out_of_order() {
+        let log = x86_good().replace(
+            "entry: guest verdict pass\nentry: user fault next\n",
+            "entry: user fault next\nentry: guest verdict pass\n",
+        );
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("out of order"), "{err}");
+        let log = x86_good().replace(
+            "entry: call 0x7e570001 args ok regs ok pc ok\nentry: call 0x7e570003 args ok regs ok pc ok\n",
+            "entry: call 0x7e570003 args ok regs ok pc ok\nentry: call 0x7e570001 args ok regs ok pc ok\n",
+        );
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("out of order"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_the_report_before_the_calls() {
+        let log = format!(
+            "{}{X86_ENTRY_HEAD}",
+            x86_report(IMAGE_START, "0x0000000000000023")
+        );
+        let err = x86_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("out of order"), "{err}");
+    }
+
+    #[test]
+    fn x86_64_entry_verdict_rejects_a_missing_banner_cap_line_and_timeout() {
+        let facts = Arch::X86_64.run_facts().unwrap();
+        let v = |log: &str| super::entry_fault_verdict(Ok(Some(0)), &facts, BANNER, log);
+        let err = v(&format!("cap: all checks passed\n{}", x86_good())).unwrap_err();
+        assert!(err.contains("banner"), "{err}");
+        let err = v(&format!("{BANNER}\n{}", x86_good())).unwrap_err();
+        assert!(err.contains("`cap: all checks passed` is missing"), "{err}");
+        let err = x86_verdict(Ok(None), "").unwrap_err();
         assert!(err.contains("did not appear"), "{err}");
     }
 }

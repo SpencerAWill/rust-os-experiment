@@ -47,7 +47,7 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 
 ### Step 5: xtask: run --arch x86_64 --entry (R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/` (the run and architecture-table code that has `entry_refusal`), `xtask/README.md`
 - **Test first:** unit tests of the verdict on a good log (copied from the real output of step 6 if available, else built from `kernel::trap::report`'s and `kernel::call`'s own strings, a Deviation if the latter, specs-10) and on mutated logs: missing second call line, `entry: FAIL`, `cs` 0x0 in the report, wrong `addr=`, `trap: nested`, lines out of order; the x86_64 refusal test is replaced by an acceptance test; each mutation must fail the verdict (xtask-6).
 - **Change:** drop x86_64's `entry_refusal`; the verdict for x86_64 per spec §4.6 (the `cs` text is the report's `{:#018x}` form, xtask-15); stop-waiting lines; README and usage line.
@@ -95,3 +95,4 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 - Step 2: added `CallFrame::flags_ok` (default true) for the new `flags` check, and `Stage::CheckSlow` is used only when `!STOP_AFTER_DONE`. The slow check expects the same `expected_pc` as the first, so step 3's program must make both calls from one `SYSCALL` address (a loop).
 - Step 3: `crates/kernel-image/src/trap.rs` (step 4's file) changed by one signature line (`handle` returns `Resume`, still diverging through `handler`) so the commit passes `ci --quick`. The `llvm-objdump` evidence was taken by the builder on a patched copy, since `xtask build --entry` for x86_64 is refused until step 5; it is repeated on the real image in step 6.
 - Step 4: the map policy is a pure function `kernel::mem::image::image_frame_allowed` (`crates/kernel/src/mem/image.rs`, host tests), as the plan allowed. `boot-paging` now enables `hw/test-entry` so `.user_text` is non-empty for the paging checks (the program is not run). `boot-entry` is unchanged.
+- Step 5: no real x86_64 log existed when the verdict tests were written (the live run fails, see step 6), so the good-log test is built from `kernel::call`'s `LINE_*` strings and `kernel::trap::report`'s format, with source-reading tests tying it to those files (specs-10, xtask-15). `entry_refusal` became `entry_ends_in_fault`.
