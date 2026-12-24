@@ -36,6 +36,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T15:06Z decision stage5 triage: fixed README/CONTRIBUTING lists, spec 4.4 amended + plan Deviation (maintainer chose amend, SKILL.md unchanged), glossary Wait entry, log heading, summary glossary link, summary.rs comment, workflow bullet quoting; skill-edits-2.patch (grill 5.3 amendment, single-quoted comprehension log) is the maintainer to apply; draft-spec G4 left open with a follow-up issue (trial file is under .claude/skills), to agree at the go-ahead; log step-2 test count (15 vs 14) not corrected: log is append-only, cargo xtask test shows 15
 - 2026-12-24T15:06Z lesson? widen tooling-22: free text (maintainer words, questions) in a shell argument to cargo xtask log must be single-quoted or --attach; double quotes run backticks
 - 2026-12-24T15:08Z decision stage5 round1 re-review (docs): fixed patch-2 header apply path and summary wait wording
+- 2026-12-24T15:08Z decision stage5: maintainer applied skill-edits-2.patch (grill 5.3 amendment exemption; single-quoted comprehension log in stage 7 step 4 and grill); check-docs 0 problems
 
 ## Metrics
 
