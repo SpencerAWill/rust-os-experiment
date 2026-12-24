@@ -1,6 +1,6 @@
 # 036: Entry path on aarch64 and riscv64: a user-mode call into the core
 
-- **Status:** Draft (2026-12-24)
+- **Status:** Accepted (2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none (#198, the trap vectors, is merged) · **Decides:** no ADR
 - **Issue:** #196, the chunk issue (the pull request closes it)
 - **Estimated size:** about 850 changed lines, excluding tests, lockfiles and generated files (`kernel` call dispatch and hooks 300; `hw` aarch64 and riscv64 stubs, user entry and test program 350, 175 each; `kernel-image` 80; `xtask` 100; docs 20)

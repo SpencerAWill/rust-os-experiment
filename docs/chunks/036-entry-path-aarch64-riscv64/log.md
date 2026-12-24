@@ -14,6 +14,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T18:28Z decision tier: full, touches unsafe in hw and xtask (conditions fail)
 - 2026-12-24T18:28Z decision mine: hook 5 (asynchronous entry) also defined, not called, like hook 3: no interrupt entry exists; issue's five sites become five defined, three reachable (needs approval)
 - 2026-12-24T18:30Z decision grill, main session's calls: core mismatch stops; guard counts only Report/Stop; Hooks trait + NoHooks (test recorder); unknown number and non-zero SVC immediate return invalid argument and resume with all hooks; guest checks all non-result regs and NZCV; install zeroes sscratch; x86_64 Handler stays -> !; resume only from vector entry 8; boot-entry yields to fault/panic; entry: stopped ends the wait
+- 2026-12-24T18:35Z decision spec approved by the maintainer ("yes"), including the narrowing to five hooks defined and three reachable; comprehension questions asked, no answers given
 
 ## Metrics
 
