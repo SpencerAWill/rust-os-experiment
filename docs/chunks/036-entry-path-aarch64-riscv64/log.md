@@ -1,4 +1,4 @@
-# <NNN> log: <title>
+# 036 log: Entry path on aarch64 and riscv64
 
 - **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
 
@@ -6,6 +6,13 @@
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-24T18:26Z decision check mode: boot-entry feature plus xtask run --entry, default boot unchanged (maintainer)
+- 2026-12-24T18:26Z decision verdict: user program compares results and preserved registers, then a second 'done' call carries pass/fail; core prints its side (maintainer)
+- 2026-12-24T18:26Z decision hooks: five empty fns in a kernel hook module; sites 1,2,4,5 called, 3 defined but uncalled until an event writer exists (maintainer)
+- 2026-12-24T18:26Z decision stubs: handler returns (fault path still parks), stubs gain restore+eret/sret, riscv64 gains sscratch stack swap (maintainer)
+- 2026-12-24T18:28Z done lessons: crates/kernel/src/trap.rs crates/hw/src/{aarch64,riscv64}.rs crates/kernel-image/src/** xtask/src/image.rs docs/chunks/** -> kernel-1, kernel-2, kernel-3, kernel-4, xtask-14, xtask-15, specs-3, specs-10, specs-11
+- 2026-12-24T18:28Z decision tier: full, touches unsafe in hw and xtask (conditions fail)
+- 2026-12-24T18:28Z decision mine: hook 5 (asynchronous entry) also defined, not called, like hook 3: no interrupt entry exists; issue's five sites become five defined, three reachable (needs approval)
 
 ## Metrics
 
