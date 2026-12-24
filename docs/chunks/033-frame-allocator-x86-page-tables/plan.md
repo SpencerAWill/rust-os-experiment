@@ -46,7 +46,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 5: One test per `MapError` (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/mem/paging.rs` (its tests).
 - **Test first:** one test per error (specs-3): `Unreadable`, `WriteExecute`, `Misaligned` (virt, then phys), `NonCanonical`, `UpperHalf` (user only; a supervisor upper-half map succeeds), `AlreadyMapped`, `OutOfFrames` (allocator exhausted mid-walk), `BadTable` (accessor returns `None`); the tables (and allocator) compared before and after for every one except the two walk errors; one test that fails two checks (user, unreadable, upper half) and expects `Unreadable`.
 - **Change:** whatever the tests show missing in `map`'s order.

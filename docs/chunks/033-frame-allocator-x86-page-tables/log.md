@@ -25,6 +25,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T04:20Z done step 3: frame model (16 states, depth 8, 7 faults rejected) and 2 Kani harnesses pass; test, clippy ok
 - 2026-12-24T04:27Z done step 4: paging.rs (Perms, TableMemory, Mapper new/map/translate, full MapError with all checks in spec order); 5 tests; fail-first with translate stubbed to None; test/clippy/build x3 pass
 - 2026-12-24T04:27Z surprise cargo fmt -p kernel also reformatted mem/frame/kani.rs and model.rs (unformatted in HEAD); left in the tree
+- 2026-12-24T04:30Z done step 5: nine MapError tests + first_failing_check_wins in paging.rs; map unchanged; revert-check (swap Unreadable/WriteExecute) fails first_failing_check_wins; 6 other mutations each fail their test
+- 2026-12-24T04:31Z done step5 revert-check: swapping Unreadable and WriteExecute in map fails only first_failing_check_wins (left Err(WriteExecute), right Err(Unreadable)); 6 other mutations each fail their own test; not mutated: refuses_write_execute, refuses_misaligned_virt, bad_table_when_the_accessor_refuses; pairwise order of other checks untested (R4 asks one two-fault test)
 
 ## Metrics
 

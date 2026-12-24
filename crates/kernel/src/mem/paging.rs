@@ -336,6 +336,161 @@ mod tests {
         assert_eq!(m.allocator().allocated(), 5);
     }
 
+    /// The tables and the allocator, copied.
+    fn snapshot(m: &mut Mapper<Mem, N>) -> (Vec<[u64; 512]>, Allocator<N>) {
+        (m.memory().0.clone(), m.allocator().clone())
+    }
+
+    /// Map once to get a populated tree, then check `virt`/`phys`/`p` is refused with `want` and
+    /// that neither the tables nor the allocator changed.
+    fn refused_unchanged(virt: u64, phys: u64, p: Perms, want: MapError) {
+        let mut m = mapper();
+        m.map(0x4000_0000, 0x2000, perms(true, false, false))
+            .unwrap();
+        let before = snapshot(&mut m);
+        assert_eq!(m.map(virt, phys, p), Err(want));
+        assert!(snapshot(&mut m) == before, "a refused map changed state");
+    }
+
+    #[test]
+    fn refuses_unreadable() {
+        let p = Perms {
+            read: false,
+            ..perms(false, false, false)
+        };
+        refused_unchanged(0x5000_0000, 0x3000, p, MapError::Unreadable);
+    }
+
+    #[test]
+    fn refuses_write_execute() {
+        refused_unchanged(
+            0x5000_0000,
+            0x3000,
+            perms(true, true, false),
+            MapError::WriteExecute,
+        );
+    }
+
+    #[test]
+    fn refuses_misaligned_virt() {
+        refused_unchanged(
+            0x5000_0800,
+            0x3000,
+            perms(true, false, false),
+            MapError::Misaligned,
+        );
+    }
+
+    #[test]
+    fn refuses_misaligned_phys() {
+        refused_unchanged(
+            0x5000_0000,
+            0x3010,
+            perms(true, false, false),
+            MapError::Misaligned,
+        );
+    }
+
+    #[test]
+    fn refuses_non_canonical() {
+        for virt in [
+            0x0001_0000_0000_0000,
+            0x8000_0000_0000_0000,
+            0xffff_0000_0000_0000,
+        ] {
+            refused_unchanged(
+                virt,
+                0x3000,
+                perms(true, false, false),
+                MapError::NonCanonical,
+            );
+        }
+    }
+
+    #[test]
+    fn refuses_user_upper_half_only() {
+        let virt = 0xffff_8000_0000_0000;
+        refused_unchanged(virt, 0x3000, perms(true, false, true), MapError::UpperHalf);
+        // The same address as a supervisor page is allowed.
+        let mut m = mapper();
+        m.map(virt, 0x3000, perms(true, false, false)).unwrap();
+        // The last user address of the lower half is allowed too.
+        m.map(UPPER_HALF - FRAME_SIZE, 0x4000, perms(true, false, true))
+            .unwrap();
+    }
+
+    #[test]
+    fn refuses_already_mapped() {
+        refused_unchanged(
+            0x4000_0000,
+            0x3000,
+            perms(true, false, false),
+            MapError::AlreadyMapped,
+        );
+    }
+
+    #[test]
+    fn out_of_frames_mid_walk_keeps_the_new_table() {
+        let mut m = mapper();
+        // Leave exactly one free frame: the walk takes it for level 3, then needs another.
+        for _ in 0..N - 2 {
+            m.allocator_mut().alloc().unwrap();
+        }
+        assert_eq!(m.allocator().allocated(), N - 1);
+        assert_eq!(
+            m.map(0x4000_0000, 0x2000, perms(true, false, false)),
+            Err(MapError::OutOfFrames)
+        );
+        // Stated in the spec (§4.4): the table taken stays allocated, and is linked from the root.
+        assert_eq!(m.allocator().allocated(), N);
+        let root = m.root();
+        let e = m.memory().table(root).unwrap()[index(0x4000_0000, 0)];
+        assert_ne!(e & PRESENT, 0);
+        assert_eq!(m.translate(0x4000_0000), None);
+    }
+
+    #[test]
+    fn bad_table_when_the_accessor_refuses() {
+        let mut m = mapper();
+        // A present root entry pointing outside the memory the accessor can reach.
+        let root = m.root();
+        let outside = BASE + (N as u64 + 4) * FRAME_SIZE;
+        m.memory().table(root).unwrap()[index(0x4000_0000, 0)] = outside | PRESENT;
+        let before = m.allocator().clone();
+        assert_eq!(
+            m.map(0x4000_0000, 0x2000, perms(true, false, false)),
+            Err(MapError::BadTable)
+        );
+        // The walk found no free frame to take, so nothing was allocated.
+        assert_eq!(*m.allocator(), before);
+    }
+
+    #[test]
+    fn first_failing_check_wins() {
+        // Unreadable, user at an upper-half address: two faults at once.
+        let p = Perms {
+            read: false,
+            write: false,
+            execute: false,
+            user: true,
+        };
+        let mut m = mapper();
+        let before = snapshot(&mut m);
+        assert_eq!(
+            m.map(0xffff_8000_0000_0000, 0x3000, p),
+            Err(MapError::Unreadable)
+        );
+        assert_eq!(snapshot(&mut m), before);
+        // Unreadable also beats WriteExecute and Misaligned.
+        let p = Perms {
+            read: false,
+            write: true,
+            execute: true,
+            user: true,
+        };
+        assert_eq!(m.map(0x123, 0x3001, p), Err(MapError::Unreadable));
+    }
+
     #[test]
     fn supervisor_upper_half_maps_and_translates() {
         let mut m = mapper();
