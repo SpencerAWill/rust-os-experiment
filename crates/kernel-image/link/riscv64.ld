@@ -41,6 +41,15 @@ SECTIONS
         __stack_top = .;
     } :image
 
+    /* The frame allocator's arena (chunk 033): 256 frames, 1 MiB, from the `.arena` static in
+     * `entry`. NOLOAD (no file bytes); `. = ...` fails the link if the static grows. */
+    .arena (NOLOAD) : ALIGN(4096) {
+        __arena_start = .;
+        *(.arena)
+        . = __arena_start + 0x100000;
+        __arena_end = .;
+    } :image
+
     __image_end = .;
 
     /DISCARD/ : {

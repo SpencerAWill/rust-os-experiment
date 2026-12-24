@@ -55,7 +55,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 6: The arena, link-script symbols and the Limine request (R8, R9, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/link/{x86_64,aarch64,riscv64}.ld`, `crates/kernel-image/Cargo.toml` (`boot-paging = []`), `crates/kernel-image/src/entry.rs` (the `.arena` static, the request static and `executable_address() -> Option<(u64,u64)>`, `unsafe` with `SAFETY`), `crates/kernel-image/README.md`.
 - **Test first:** a check that fails first: `readelf -S`/`-l` of each built image does not show `.arena` of size 0x100000 (expected: absent), and on x86_64 no `__data_start` symbol (`nm`). Layout per spec §4.1.
 - **Change:** per spec §4.1, §4.2; the request id words and layout as recorded in step 1. Nothing is called yet; the statics are `#[used]`.
@@ -127,3 +127,4 @@ Facts first (step 1), because three of them can change the design. Then the safe
 - Step 1: Limine's `PROTOCOL.md` is no longer in the `limine` repository at v12.11.2; it was read from `Limine-Bootloader/limine-protocol` trunk (no tags), so it is not pinned to base revision 6 by tag. Entry state already has `CR0.WP` and `EFER.NXE` set, so `enable_nx_and_wp` is dropped from steps 7 and 9 (spec §4.2 allowed this). The SDM paging chapter is vol. 3A ch. 5, not ch. 4.
 - Step 3: `cargo kani -p kernel` does not exist; Kani runs as `cargo kani -p kernel`. Plan steps 3 and 11 named the wrong command and are fixed; spec §6 (R3 row) still names it, left for the close-out amendment.
 - Step 4: `map` implements every §4.4 check already (step 5 adds one test per error, not the code); `Mapper` owns the memory and the allocator (spec gives only `new(mem, alloc, root)`), with `root`, `allocator`, `allocator_mut`, `memory` accessors; a PS (large-page) entry is `BadTable`.
+- Step 6: the host has no `readelf`; `llvm-readobj` and `llvm-nm` from the pinned toolchain's `rustlib/<host>/bin` were used for the ELF checks (steps 6 and 11).

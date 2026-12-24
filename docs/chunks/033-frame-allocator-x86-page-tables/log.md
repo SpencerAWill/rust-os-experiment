@@ -27,6 +27,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T04:27Z surprise cargo fmt -p kernel also reformatted mem/frame/kani.rs and model.rs (unformatted in HEAD); left in the tree
 - 2026-12-24T04:30Z done step 5: nine MapError tests + first_failing_check_wins in paging.rs; map unchanged; revert-check (swap Unreadable/WriteExecute) fails first_failing_check_wins; 6 other mutations each fail their test
 - 2026-12-24T04:31Z done step5 revert-check: swapping Unreadable and WriteExecute in map fails only first_failing_check_wins (left Err(WriteExecute), right Err(Unreadable)); 6 other mutations each fail their own test; not mutated: refuses_write_execute, refuses_misaligned_virt, bad_table_when_the_accessor_refuses; pairwise order of other checks untested (R4 asks one two-fault test)
+- 2026-12-24T04:33Z done step 6: .arena (NOBITS, 0x100000, in all 3 ELFs, before: absent), x86_64 __text/__rodata/__data_start symbols, Limine exec-address request + executable_address(), boot-paging feature; run x3, check-unsafe, ci --quick pass
+- 2026-12-24T04:33Z decision step 6: .arena static is plain link_section .arena zero-init; ld NOLOAD makes it SHT_NOBITS, x86 data segment memsz 1101824 vs filesz 2440; __*_start/_end placed inside the output sections (after ALIGN)
 
 ## Metrics
 

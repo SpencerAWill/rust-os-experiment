@@ -222,6 +222,95 @@ pub(crate) fn base_revision_supported() -> bool {
     word == 0
 }
 
+/// The Limine Executable Address request (`PROTOCOL.md`, "Executable Address Feature"): four id
+/// words, the request revision (0), and a response pointer that Limine fills in before entry. It
+/// is written by something other than this program, so it lives in an `UnsafeCell`.
+#[cfg(target_arch = "x86_64")]
+#[repr(C)]
+struct ExecutableAddressRequest {
+    id: [u64; 4],
+    revision: u64,
+    response: core::cell::UnsafeCell<*const ExecutableAddressResponse>,
+}
+
+/// Limine's answer to the Executable Address request.
+#[cfg(target_arch = "x86_64")]
+#[repr(C)]
+struct ExecutableAddressResponse {
+    revision: u64,
+    physical_base: u64,
+    virtual_base: u64,
+}
+
+// SAFETY: the only access after the bootloader's write is one volatile read of `response` in
+// `executable_address`, on the single core; nothing writes it afterwards.
+#[cfg(target_arch = "x86_64")]
+unsafe impl Sync for ExecutableAddressRequest {}
+
+/// The request, kept by the linker script (`KEEP`) and by `#[used]`, in the writable segment.
+#[cfg(target_arch = "x86_64")]
+#[used]
+#[unsafe(link_section = ".limine_requests")]
+static EXECUTABLE_ADDRESS_REQUEST: ExecutableAddressRequest = ExecutableAddressRequest {
+    id: [
+        0xc7b1_dd30_df4c_8b88,
+        0x0a82_e883_a194_f07b,
+        0x71ba_7686_3cc5_5f63,
+        0xb264_4a48_c516_a487,
+    ],
+    revision: 0,
+    response: core::cell::UnsafeCell::new(core::ptr::null()),
+};
+
+/// The image's physical and virtual base, `(physical_base, virtual_base)`, from Limine's
+/// response; `None` if Limine gave no response. Read it before the first table switch (spec 033
+/// section 4.2): the response lives in memory the new tables need not map.
+#[cfg(target_arch = "x86_64")]
+#[allow(
+    dead_code,
+    reason = "first called by the boot-paging sequence (chunk 033 plan step 9)"
+)]
+pub(crate) fn executable_address() -> Option<(u64, u64)> {
+    // SAFETY: `EXECUTABLE_ADDRESS_REQUEST` is a live static, so its `response` field is in
+    // bounds, aligned and initialised; the volatile read is needed because the bootloader wrote
+    // it before entry, which the compiler cannot see.
+    let response = unsafe { EXECUTABLE_ADDRESS_REQUEST.response.get().read_volatile() };
+    if response.is_null() {
+        return None;
+    }
+    // SAFETY: a non-null response is a pointer Limine wrote to a response struct of this
+    // layout that it keeps in memory mapped (in its page tables, which are still the active
+    // ones) for the life of the boot-time mapping; nothing writes it, and the fields are plain
+    // `u64`, so the volatile reads see initialised values.
+    unsafe {
+        Some((
+            (&raw const (*response).physical_base).read_volatile(),
+            (&raw const (*response).virtual_base).read_volatile(),
+        ))
+    }
+}
+
+/// The size of the frame allocator's arena in bytes: 256 frames (spec 033 section 4.2).
+pub(crate) const ARENA_SIZE: usize = 0x10_0000;
+
+/// The arena's memory: page-aligned, zero, never accessed through this static by safe code (the
+/// page tables are written through raw addresses derived from the link symbols), so it is an
+/// `UnsafeCell` and has no safe accessor.
+#[repr(C, align(4096))]
+struct Arena(
+    #[allow(dead_code, reason = "reserves the section's bytes; never read")]
+    core::cell::UnsafeCell<[u8; ARENA_SIZE]>,
+);
+
+// SAFETY: nothing reads or writes the arena through this static; the later users take its
+// address and have a single owner on the single boot core.
+unsafe impl Sync for Arena {}
+
+/// The arena, in the `.arena` section (`NOLOAD`, 1 MiB, from the link script).
+#[used]
+#[unsafe(link_section = ".arena")]
+static ARENA: Arena = Arena(core::cell::UnsafeCell::new([0; ARENA_SIZE]));
+
 /// Installs this architecture's trap entry, with the image's handler.
 pub(crate) fn install_traps() {
     // SAFETY: called once, from `kmain` as its first statement, on the boot core: `rust_entry`
