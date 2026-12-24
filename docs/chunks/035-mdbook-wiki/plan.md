@@ -1,0 +1,133 @@
+# 035 plan: mdBook project wiki
+
+- **Status:** Accepted (2026-12-24)
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+
+## 1. Approach
+
+Prove the renderer first (step 1), then build the tooling test first (steps 2 and 3), then the book, which `check-docs` already guards (steps 4 to 6), then CI, process text and `//!` summaries. The pins are decided in step 1 from the versions installed on this machine, and live in one `pub(crate) const` pair in a new `xtask/src/book.rs`. The `book` command, `ci_steps` entry and doctor check come from that file. Pages are written by the main session from the ADRs and the code, and each claim is checked against them as it is written (specs-6).
+
+`.claude/skills/` and `.claude/hooks/` are write-denied in the sandbox: if step 8 cannot write `7-close-out.md`, report it and give the maintainer the exact diff to apply with `!`; do not route around it.
+
+## 2. Steps
+
+### Step 1: prove the renderer (R1, R6, R10)
+
+- [ ] **Who:** main session (the maintainer first runs `! cargo install --locked mdbook mdbook-mermaid-mmdr`, at the plan pause; the pins are the versions installed).
+- **Files:** none in the repository; a scratch book in the scratchpad; `log.md`.
+- **Test first:** n/a (a measurement). The step fails if any of the five runs below does not behave as stated.
+- **Change:** in a scratch book, run `mdbook build` five times and log each result with the commit hash and tool versions (specs-4, specs-10): (a) a valid `flowchart`; (b) a flowchart in C4 style; (c) `C4Context` and `C4Container`; (d) a broken fence (must exit non-zero); (e) (a) again with outbound network blocked, to check the spec §6 claim (if the sandbox cannot block it, log how it was observed instead). Log whether `--version` of both tools prints the version, and the install's build errors (fontconfig). If (d) exits zero, or (a) fails, stop and ask (spec §10).
+- **Verify:** the five log lines exist (`cargo xtask log show --tag done --tail 8`).
+- **Commit:** `docs(chunk): log the renderer check for the book (#208)`
+
+### Step 2: `book` command, pins and the ci step (R1, R2, R10)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/book.rs` (new), `xtask/src/main.rs`, `xtask/README.md`.
+- **Test first:** in `book.rs`, `version_matches(output: &str, pin: &str) -> bool` tests: output `mdbook v0.5.1` matches pin `0.5.1`; `0.5.10` does not match pin `0.5.1`; `0.5.1` does not match pin `0.5.10`; empty output does not match (fails first: the function is `todo!()`). In `main.rs`: parse test `["book"]` gives `Command::Book`, and `ci_steps(false)` expects `Command::Book` right after `Command::Doc` (two places: the test near line 1026 and its quick counterpart stays unchanged).
+- **Change:** `Command::Book`: find the root with `metrics::repository_root` (xtask-1), `require_tool` each tool, check `--version` output with `version_matches` against the pins (message: the `cargo install --locked --version` line), run `mdbook build book` from the root and print `target/book/index.html`. Pins from step 1. `xtask/README.md`: a `book` row and the `src/` list (docs-9).
+- **Verify:** `cargo xtask test`; `cargo xtask book` prints the path once `book/` exists (step 4), so here only `cargo xtask clippy`. Expected: green.
+- **Commit:** `feat(xtask): add the book command and its ci step (#208)`
+
+### Step 3: `doctor` reports the tools (R10)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/doctor.rs`, `xtask/README.md` (the `doctor` row).
+- **Test first:** a doctor test with a fake runner: missing `mdbook` gives a `Fail` line naming the install command; a wrong version gives `Fail`; the pinned version gives `Ok` (fails first: no such check).
+- **Change:** a check `book-tools` that uses `book::version_matches`; add it to `checks` and to any test that counts or orders the checks.
+- **Verify:** `cargo xtask test`. Expected: green.
+- **Commit:** `feat(xtask): doctor checks the book tools (#208)`
+
+### Step 4: `check-docs` rules for the book (R3, R4)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/check_docs/book.rs` (new), `xtask/src/check_docs.rs` (module, call, `REQUIRED_READMES` gains `book`, its array length), `xtask/README.md` (`check-docs` row).
+- **Test first:** tests in `book.rs` as for `summary.rs`, one per failure of R3 (351 words; no `mermaid` fence; page missing from `SUMMARY.md`; `SUMMARY.md` entry without a file; missing `book/README.md` through the README check) and a passing page of exactly 350 words (xtask-6: the word count agrees with the page format of spec §4.2; a link in the description counts, the `Governing documents` list does not). A CRLF copy of a passing page also passes (xtask-2).
+- **Change:** as spec §4.4, the page format of §4.2.
+- **Verify:** `cargo xtask test`, `cargo xtask check-docs` (still 0 problems: no `book/` yet, so no checks fire; the README check fails until step 5, so run it after step 5). Expected: tests green.
+- **Commit:** `feat(xtask): check-docs checks the book's pages (#208)`
+
+### Step 5: book skeleton and the system page (R5, R6)
+
+- [ ] **Who:** main session
+- **Files:** `book/book.toml`, `book/README.md` (what the book is, tool pins, the page format of spec §4.2, the renderer choice and the rejected alternative), `book/src/SUMMARY.md`, `book/src/index.md`; `book/src/` is listed in `docs/README.md`'s table.
+- **Test first:** `cargo xtask check-docs` fails on `book/` without a README; `cargo xtask book` fails before `book.toml` exists.
+- **Change:** `index.md`: C4 context and container diagrams (form chosen in step 1), the core, guests, the three targets, the workspace crates of ADR 0010. Claims checked against ADRs 0003, 0004, 0007, 0010 and `crates/README.md`.
+- **Verify:** `cargo xtask book` exits 0 and `target/book/index.html` exists; `cargo xtask check-docs` 0 problems.
+- **Commit:** `docs(book): add the book and the system page (#208)`
+
+### Step 6: boot and memory pages (R5)
+
+- [ ] **Who:** main session
+- **Files:** `book/src/boot.md`, `book/src/memory.md`, `book/src/SUMMARY.md`.
+- **Test first:** `check-docs` fails on a page missing from `SUMMARY.md` (add the page first, the entry after).
+- **Change:** boot: firmware to core entry per architecture (ADR 0005, `crates/kernel-image`); memory: frame allocator, page tables, user mappings (chunks 033 and the earlier memory chunk, found with `git log`; ADRs 0006, 0007).
+- **Verify:** `cargo xtask book`; `cargo xtask check-docs`.
+- **Commit:** `docs(book): add the boot and memory pages (#208)`
+
+### Step 7: privilege and exokernel-interface pages (R5)
+
+- [ ] **Who:** main session
+- **Files:** `book/src/privilege.md`, `book/src/exokernel-interface.md`, `book/src/SUMMARY.md`.
+- **Test first:** as step 6.
+- **Change:** privilege: where the core and guests run per architecture (ADR 0004); interface: capability table, system-call entry, error words (ADRs 0007, 0009, 0012, `crates/abi`, `kernel::cap`).
+- **Verify:** `cargo xtask book`; `cargo xtask check-docs`.
+- **Commit:** `docs(book): add the privilege and exokernel interface pages (#208)`
+
+### Step 8: the `book` CI job (R2)
+
+- [ ] **Who:** main session
+- **Files:** `.github/workflows/ci.yml`.
+- **Test first:** `cargo xtask check-workflows` before the edit passes; after, it must still pass (the pins, permissions and `persist-credentials: false` rules are the checks that can fail).
+- **Change:** a `book` job as spec §4.5: same actions and hashes as `doc`, `cargo install --locked --version <pin>` for both tools with `CARGO_NET_RETRY` and a `timeout-minutes` on the step (ci-2), `libfontconfig1-dev` only if step 1 showed it is needed, `cargo xtask book`. No change to `infra/github/index.ts`.
+- **Verify:** `cargo xtask check-workflows`; the job's result is read from the pull request.
+- **Commit:** `ci: add the book job (#208)`
+
+### Step 9: process text and history notices (R7, R8)
+
+- [ ] **Who:** main session
+- **Files:** `docs/workflow.md` (the rule, once), `.claude/skills/chunk/stages/7-close-out.md` step 2, `.github/PULL_REQUEST_TEMPLATE.md` (Walkthrough), `docs/chunks/README.md`, `docs/research/README.md`, `docs/README.md` (a `book/` row and the notice), root `README.md` (link).
+- **Test first:** `cargo xtask check-docs` before and after; the root README link and each notice are grepped after staging (specs-8).
+- **Change:** as spec §4.6. The stage 7 edit changes a skill, so its trial is replayed at stage 5 (`cargo xtask trials`).
+- **Verify:** `cargo xtask check-docs` 0 problems; `grep -rn "book/" README.md docs/README.md docs/workflow.md .github/PULL_REQUEST_TEMPLATE.md .claude/skills/chunk/stages/7-close-out.md`.
+- **Commit:** `docs: add the book to the workflow and mark old folders as history (#208)`
+
+### Step 10: `//!` summaries (R9)
+
+- [ ] **Who:** builder
+- **Files:** `crates/kernel/src/mem/mod.rs`, `crates/kernel/src/cap/mod.rs`, `crates/kernel/src/trap.rs`, `crates/abi/src/lib.rs`, `crates/hw/src/lib.rs`.
+- **Test first:** `grep -c "book" <each file>` is 0 before the change.
+- **Change:** at most five lines each: role, invariant, the book page by name in text (no doc link). Comments only; no code.
+- **Verify:** `cargo xtask doc` and `cargo xtask check-unsafe` pass; the grep is now 1 or more in each file.
+- **Commit:** `docs(crates): summarise each subsystem module and name its book page (#208)`
+
+### Step 11: evidence for R1 (R1)
+
+- [ ] **Who:** main session
+- **Files:** `log.md`.
+- **Test first:** n/a (evidence).
+- **Change:** on the final tree, add a broken `mermaid` fence to one page, run `cargo xtask book`, log the non-zero exit and its message, revert the page (`git checkout`), and run `cargo xtask book` again to log the exit 0 (specs-10, specs-11, specs-4: with the commit hash).
+- **Verify:** two log lines; `git status` clean of `book/`.
+- **Commit:** `docs(chunk): log the broken-diagram run (#208)`
+
+## 3. Final verification
+
+`cargo xtask ci`, and the spec's Done-when list with the evidence in §8. The R2 job result is read from the pull request once CI has run.
+
+## 4. Lessons
+
+- ci-2: followed (step 8: step timeout and `CARGO_NET_RETRY`).
+- docs-2: followed (the page format is in `book/README.md` only; the PR template and stage 7 link to it).
+- docs-9: followed (steps 2, 3, 4 update the `xtask/README.md` rows).
+- specs-6: followed (pages are checked against ADRs and code as written; step 1 measures the renderer).
+- specs-10: followed (steps 1 and 11 capture real output).
+- specs-11: followed (steps 1 and 11 are their own steps).
+- tooling-18: followed (the maintainer runs the install with `!`).
+- tooling-20: followed (step 9 edits stage 7 step 2, which names the page update).
+- xtask-1: followed (step 2 finds the root with `repository_root`).
+- xtask-2: followed (step 4's CRLF test).
+- xtask-6: followed (steps 2 and 4: the prefix case and the 350-word boundary).
+
+## 5. Deviations
+
+None yet.
