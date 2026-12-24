@@ -103,7 +103,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 - [ ] **Who:** main session
 - **Files:** `log.md` (via `cargo xtask log`).
 - **Test first:** n/a, this step runs the checks.
-- **Change:** log, with the commit hash each ran on (specs-4): `cargo xtask run --arch x86_64 --paging` output; `readelf -l` of the x86_64 ELF showing no `W X` segment (R6); `run`, `run --panic`, `run --fault` on all three architectures unchanged (R8); `.arena` size in the aarch64 and riscv64 ELFs and no MMU enable (R9); a patched-fixture run where the read-back value is wrong fails (R11, specs-10); `cargo xtask kani`.
+- **Change:** log, with the commit hash each ran on (specs-4): `cargo xtask run --arch x86_64 --paging` output; `readelf -l` of the x86_64 ELF showing no `W X` segment (R6); `run`, `run --panic`, `run --fault` on all three architectures unchanged (R8); `.arena` size in the aarch64 and riscv64 ELFs and no MMU enable (R9); a patched-fixture run where the read-back value is wrong fails (R11, specs-10); `cargo kani -p kernel`.
 - **Verify:** every item above logged with its exit status.
 - **Commit:** `docs(chunk-033): record the verification runs (#199)`
 
@@ -125,4 +125,4 @@ Facts first (step 1), because three of them can change the design. Then the safe
 ## 5. Deviations
 
 - Step 1: Limine's `PROTOCOL.md` is no longer in the `limine` repository at v12.11.2; it was read from `Limine-Bootloader/limine-protocol` trunk (no tags), so it is not pinned to base revision 6 by tag. Entry state already has `CR0.WP` and `EFER.NXE` set, so `enable_nx_and_wp` is dropped from steps 7 and 9 (spec §4.2 allowed this). The SDM paging chapter is vol. 3A ch. 5, not ch. 4.
-- Step 3: `cargo xtask kani` does not exist; Kani runs as `cargo kani -p kernel`. Plan steps 3 and 11 and spec §6 (R3 row) name the wrong command; the spec line is left for the close-out amendment.
+- Step 3: `cargo kani -p kernel` does not exist; Kani runs as `cargo kani -p kernel`. Plan steps 3 and 11 named the wrong command and are fixed; spec §6 (R3 row) still names it, left for the close-out amendment.
