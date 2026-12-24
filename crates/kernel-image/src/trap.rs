@@ -82,6 +82,6 @@ pub(crate) extern "C" fn handle(frame: &mut kernel::trap::Aarch64Frame) -> kerne
 
 /// The handler `hw::install` takes: the monomorphic wrapper for this architecture's frame.
 #[cfg(target_arch = "x86_64")]
-pub(crate) extern "C" fn handle(frame: &mut kernel::trap::X86Frame) -> ! {
+pub(crate) extern "C" fn handle(frame: &mut kernel::trap::X86Frame) -> kernel::trap::Resume {
     handler(frame)
 }
