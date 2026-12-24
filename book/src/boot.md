@@ -37,7 +37,7 @@ sequenceDiagram
 
 1. **The loader** copies the image to its link address and jumps to `_start`. OpenSBI passes the hart id and device-tree address in registers.
 2. **The stub** sets `sp`, clears `.bss` and jumps to `rust_entry`. The aarch64 stub first parks the processor unless it is at EL1. The x86_64 stub moves from Limine's stack to the image's own and calls `rust_entry(0, 0)`: hart 0, no device tree.
-3. **`kmain` installs the trap vectors first.** Until it does, a fault on x86_64 is a triple fault and the machine resets without a word. Afterwards any fault prints a report ([privilege](privilege.md)).
+3. **`kmain` installs the trap vectors first.** Until it does, no trap handler exists, so a fault produces no report. Afterwards any fault prints a report ([privilege](privilege.md)).
 4. **It prints a banner and runs the capability demo,** then parks. The device-tree address is passed in and not read yet.
 
 The first line you see:
@@ -48,7 +48,7 @@ kernel-image: riscv64 booted, hart 0, image at 0x80200000
 
 ### Tests read the same log
 
-Cargo features add one deliberate behaviour after the demo: `boot-panic` panics, `boot-fault` loads from an unmapped address, and `boot-paging` (x86_64 only) runs the [memory](memory.md) sequence. CI boots each under QEMU and passes if a marker line appears before a timeout.
+Cargo features add one deliberate behaviour after the demo: `boot-panic` panics, `boot-fault` loads from an unmapped address, and `boot-paging` (x86_64 only) runs the [memory](memory.md) sequence. The `xtask` runner boots each under QEMU and passes if a marker line appears in the serial log before a deadline.
 
 ## Terms
 
