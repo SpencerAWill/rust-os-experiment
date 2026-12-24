@@ -22,6 +22,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T23:32Z done step 2: WRITE_ALLOWLIST entry for nightly.yml/report/issues; test red then green; 1108 tests pass, check-workflows ok
 - 2026-12-24T23:33Z decision nightly.yml: drift uses fetch-depth 0; gate has no checkout and compares github.sha; report omits contents: read; kani job runs cargo kani -p kernel (untested locally)
 - 2026-12-24T23:33Z done step 3: nightly.yml (gate, drift, boot-repeat, kani 0.68.0, report); check-workflows ok; ci.yml untouched; untested on a runner until step 4
+- 2026-12-24T23:42Z done step 4a live run on a59593b (push, chunk branch) https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51687121567 : gate, drift, kani, report and all boot-repeat legs success (R3, R4 non-scheduled case: both long jobs ran); logs show repeat riscv64/aarch64/x86_64: 20/20 boots passed (R7; the GITHUB_STEP_SUMMARY page itself not read, the step that appends to it succeeded); artifacts boot-logs-<arch> created 2026-12-24T23:35Z expire 2027-01-07 = 14 days (R9); gate log: last green nightly on main: none; changed=true
 
 ## Metrics
 
