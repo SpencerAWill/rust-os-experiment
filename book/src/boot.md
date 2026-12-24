@@ -48,7 +48,7 @@ kernel-image: riscv64 booted, hart 0, image at 0x80200000
 
 ### Tests read the same log
 
-Cargo features add one deliberate behaviour after the demo: `boot-panic` panics, `boot-fault` loads from an unmapped address, and `boot-paging` (x86_64 only) runs the [memory](memory.md) sequence. The `xtask` runner boots each under QEMU and passes if a marker line appears in the serial log before a deadline.
+Cargo features add one deliberate behaviour after the demo: `boot-panic` panics, `boot-fault` loads from an unmapped address, and `boot-paging` (x86_64 only) runs the [memory](memory.md) sequence; `boot-entry` (aarch64 and riscv64 only) drops to user mode and makes two calls into the core (see [privilege](privilege.md)). The `xtask` runner boots each under QEMU and passes if a marker line appears in the serial log before a deadline.
 
 ## Terms
 

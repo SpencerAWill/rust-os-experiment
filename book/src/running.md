@@ -27,6 +27,7 @@ Commands, from the repository root:
 | `cargo xtask run --arch riscv64` | boots the image under QEMU and writes `target/run/riscv64.log` |
 | `... --fault` | adds a deliberate fault and expects a trap report |
 | `... --paging` | x86_64 only: runs the memory sequence |
+| `... --entry` | aarch64 and riscv64 only: drops to user mode, makes two calls into the core and expects `entry: all checks passed` |
 | `cargo xtask test` | host tests and doctests |
 | `cargo xtask ci` | every check CI gates on |
 | `cargo xtask book` | builds this book into `target/book/` |

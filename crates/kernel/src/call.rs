@@ -1,0 +1,688 @@
+//! User-call dispatch for the entry path (spec 036 §4.1, §4.4): decode a trap as a call from
+//! user mode, run the hooks, check the test program's registers and say whether to resume. Safe
+//! code, host-tested on both frames. The two call numbers are provisional test numbers, not part
+//! of the interface (ADR 0007 F.1 is exercised, not changed).
+
+use core::fmt::{self, Write};
+
+use abi::Error;
+
+use crate::hook::Hooks;
+use crate::trap::{Aarch64Frame, Frame, Riscv64Frame};
+
+/// The test program's first call: the core checks its registers and the program checks the
+/// results (provisional).
+pub const CALL_CHECK: u64 = 0x7e57_0001;
+/// The test program's second call: the first argument is the guest's mask of failed comparisons,
+/// 0 for a pass (provisional).
+pub const CALL_DONE: u64 = 0x7e57_0002;
+/// Register number `n` holds `SENTINEL_BASE + n` at the first call (`x1` is `ra` on riscv64).
+pub const SENTINEL_BASE: u64 = 0x5e57_0000_0000_0000;
+/// Argument register `i` holds `ARG_BASE + i` at the first call.
+pub const ARG_BASE: u64 = 0xa769_0000_0000_0000;
+/// The status the core returns for a good [`CALL_CHECK`].
+pub const CHECK_STATUS: u64 = 0;
+/// The value the core returns for a good [`CALL_CHECK`].
+pub const CHECK_VALUE: u64 = 0x7e57_ca11_0000_0001;
+
+/// The line a good [`CALL_CHECK`] prints (the host tests and `xtask` build their logs from it).
+pub const LINE_CHECK_OK: &str = "entry: call 0x7e570001 args ok regs ok pc ok";
+/// The line a passing [`CALL_DONE`] prints first.
+pub const LINE_VERDICT_PASS: &str = "entry: guest verdict pass";
+/// The line printed after a passing verdict.
+pub const LINE_ALL_PASSED: &str = "entry: all checks passed";
+/// The last line of a run, pass or fail; `xtask` stops waiting at it.
+pub const LINE_STOPPED: &str = "entry: stopped";
+
+/// Writes `entry: user mode pc=0x.. sp=0x..` and a newline.
+///
+/// # Errors
+///
+/// Returns `Err` if the writer does.
+pub fn write_user_mode(w: &mut dyn Write, pc: u64, sp: u64) -> fmt::Result {
+    writeln!(w, "entry: user mode pc={pc:#x} sp={sp:#x}")
+}
+
+/// Writes `entry: FAIL <what>` and `entry: stopped`; a failed write is ignored (there is nowhere
+/// else to report).
+fn fail(w: &mut dyn Write, what: &dyn fmt::Display) {
+    let _ = writeln!(w, "entry: FAIL {what}");
+    let _ = writeln!(w, "{LINE_STOPPED}");
+}
+
+/// What a frame offers the dispatch.
+pub trait CallFrame: Frame {
+    /// `None` if the trap is not a call from user mode; `Some(true)` for a call to dispatch;
+    /// `Some(false)` for an unrecognised call (an `SVC` with a non-zero immediate).
+    fn user_call(&self) -> Option<bool>;
+    /// The call number (`x8`, `a7`).
+    fn call_number(&self) -> u64;
+    /// The six arguments (`x0`..`x5`, `a0`..`a5`).
+    fn args(&self) -> [u64; 6];
+    /// Sets the status and value (`x0`,`x1`; `a0`,`a1`).
+    fn set_results(&mut self, status: u64, value: u64);
+    /// Moves the saved program counter past the call: riscv64 adds 4, aarch64 nothing.
+    fn skip_call(&mut self);
+    /// The name of the first general register (other than the arguments, the number register and
+    /// `sp`) that differs from `SENTINEL_BASE + its register number`.
+    fn sentinel_mismatch(&self) -> Option<&'static str>;
+}
+
+macro_rules! first_mismatch {
+    ($f:expr, $($name:ident = $n:expr),+ $(,)?) => {
+        $(if $f.$name != SENTINEL_BASE + $n { return Some(stringify!($name)); })+
+    };
+}
+
+impl CallFrame for Aarch64Frame {
+    fn user_call(&self) -> Option<bool> {
+        // ESR_EL1.EC 0x15 is SVC from AArch64; vector entry 8 is synchronous from a lower EL.
+        if (self.esr >> 26) & 0x3f != 0x15 || self.source != 8 {
+            return None;
+        }
+        Some(self.esr.trailing_zeros() >= 16)
+    }
+    fn call_number(&self) -> u64 {
+        self.x8
+    }
+    fn args(&self) -> [u64; 6] {
+        [self.x0, self.x1, self.x2, self.x3, self.x4, self.x5]
+    }
+    fn set_results(&mut self, status: u64, value: u64) {
+        self.x0 = status;
+        self.x1 = value;
+    }
+    fn skip_call(&mut self) {
+        // `ELR_EL1` already holds the instruction after the `SVC`.
+    }
+    fn sentinel_mismatch(&self) -> Option<&'static str> {
+        first_mismatch!(
+            self,
+            x6 = 6,
+            x7 = 7,
+            x9 = 9,
+            x10 = 10,
+            x11 = 11,
+            x12 = 12,
+            x13 = 13,
+            x14 = 14,
+            x15 = 15,
+            x16 = 16,
+            x17 = 17,
+            x18 = 18,
+            x19 = 19,
+            x20 = 20,
+            x21 = 21,
+            x22 = 22,
+            x23 = 23,
+            x24 = 24,
+            x25 = 25,
+            x26 = 26,
+            x27 = 27,
+            x28 = 28,
+            x29 = 29,
+            x30 = 30,
+        );
+        None
+    }
+}
+
+impl CallFrame for Riscv64Frame {
+    fn user_call(&self) -> Option<bool> {
+        // `scause` 8 is an environment call from U-mode (the interrupt bit makes it another cause).
+        (self.scause == 8).then_some(true)
+    }
+    fn call_number(&self) -> u64 {
+        self.a7
+    }
+    fn args(&self) -> [u64; 6] {
+        [self.a0, self.a1, self.a2, self.a3, self.a4, self.a5]
+    }
+    fn set_results(&mut self, status: u64, value: u64) {
+        self.a0 = status;
+        self.a1 = value;
+    }
+    fn skip_call(&mut self) {
+        // `ECALL` is 4 bytes and `sepc` is the `ECALL` itself.
+        self.sepc = self.sepc.wrapping_add(4);
+    }
+    fn sentinel_mismatch(&self) -> Option<&'static str> {
+        first_mismatch!(
+            self,
+            ra = 1,
+            gp = 3,
+            tp = 4,
+            t0 = 5,
+            t1 = 6,
+            t2 = 7,
+            s0 = 8,
+            s1 = 9,
+            a6 = 16,
+            s2 = 18,
+            s3 = 19,
+            s4 = 20,
+            s5 = 21,
+            s6 = 22,
+            s7 = 23,
+            s8 = 24,
+            s9 = 25,
+            s10 = 26,
+            s11 = 27,
+            t3 = 28,
+            t4 = 29,
+            t5 = 30,
+            t6 = 31,
+        );
+        None
+    }
+}
+
+/// What to do with a trap.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    /// A recognised call: restore the frame and return to user mode.
+    Resume,
+    /// Not a call: report the trap and park.
+    Report,
+    /// The test run is over (the lines are written): park without a fault report.
+    Stop,
+}
+
+/// Where the test run is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    /// [`CALL_CHECK`] is expected next.
+    Check,
+    /// [`CALL_CHECK`] passed; [`CALL_DONE`] is expected next.
+    Done,
+}
+
+/// The test state of spec §4.4: plain data, read and written with loads and stores only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EntryCheck {
+    /// The address of the instruction after the first call, as the program's label gives it.
+    pub expected_pc: u64,
+    /// The next call expected.
+    pub stage: Stage,
+}
+
+impl EntryCheck {
+    /// A check that expects [`CALL_CHECK`] first and the saved pc to be `expected_pc` after it.
+    #[must_use]
+    pub const fn new(expected_pc: u64) -> Self {
+        Self {
+            expected_pc,
+            stage: Stage::Check,
+        }
+    }
+}
+
+/// Dispatches one trap. See the module documentation and spec 036 §4.1.
+pub fn handle<F: CallFrame, H: Hooks>(
+    frame: &mut F,
+    hooks: &mut H,
+    check: &mut EntryCheck,
+    out: &mut dyn Write,
+) -> Outcome {
+    let Some(known) = frame.user_call() else {
+        return Outcome::Report;
+    };
+    let number = frame.call_number();
+    let args = frame.args();
+    hooks.call_made(number, &args);
+    frame.skip_call();
+
+    let invalid = Error::InvalidArgument as u64;
+    let (status, value, outcome) = if !known {
+        (invalid, 0, Outcome::Resume)
+    } else if number == CALL_CHECK && check.stage == Stage::Check {
+        match check_call(frame, &args, check) {
+            Ok(()) => {
+                let _ = writeln!(out, "{LINE_CHECK_OK}");
+                check.stage = Stage::Done;
+                (CHECK_STATUS, CHECK_VALUE, Outcome::Resume)
+            }
+            Err(what) => {
+                fail(out, &what);
+                (invalid, 0, Outcome::Stop)
+            }
+        }
+    } else if number == CALL_DONE && check.stage == Stage::Done {
+        let mask = args[0];
+        if mask == 0 {
+            let _ = writeln!(out, "{LINE_VERDICT_PASS}");
+            let _ = writeln!(out, "{LINE_ALL_PASSED}");
+            let _ = writeln!(out, "{LINE_STOPPED}");
+        } else {
+            fail(out, &format_args!("guest mask={mask:#x}"));
+        }
+        (0, 0, Outcome::Stop)
+    } else if number == CALL_CHECK || number == CALL_DONE {
+        fail(out, &"order");
+        (invalid, 0, Outcome::Stop)
+    } else {
+        (invalid, 0, Outcome::Resume)
+    };
+
+    frame.set_results(status, value);
+    hooks.call_result(number, status, value);
+    if outcome == Outcome::Resume {
+        hooks.return_to_domain();
+    }
+    outcome
+}
+
+/// The core's side of [`CALL_CHECK`]: arguments, saved registers, program counter. `Err` names
+/// the first mismatch.
+///
+/// # Errors
+///
+/// Returns the first mismatch.
+fn check_call<F: CallFrame>(
+    frame: &F,
+    args: &[u64; 6],
+    check: &EntryCheck,
+) -> Result<(), CheckFail> {
+    if args.iter().zip(0_u64..).any(|(&a, i)| a != ARG_BASE + i) {
+        return Err(CheckFail::Args);
+    }
+    if let Some(name) = frame.sentinel_mismatch() {
+        return Err(CheckFail::Reg(name));
+    }
+    if frame.pc() != check.expected_pc {
+        return Err(CheckFail::Pc);
+    }
+    Ok(())
+}
+
+/// A core-side mismatch, printed after `entry: FAIL `.
+enum CheckFail {
+    Args,
+    Reg(&'static str),
+    Pc,
+}
+
+impl fmt::Display for CheckFail {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Args => f.write_str("args"),
+            Self::Reg(name) => write!(f, "regs {name}"),
+            Self::Pc => f.write_str("pc"),
+        }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
+mod tests {
+    use super::*;
+    use crate::trap::{Aarch64Frame, Riscv64Frame};
+    use std::string::String;
+    use std::vec::Vec;
+
+    const PC: u64 = 0x8020_0100;
+
+    #[derive(Default)]
+    struct Recorder(Vec<&'static str>);
+
+    impl Hooks for Recorder {
+        fn call_made(&mut self, _n: u64, _a: &[u64; 6]) {
+            self.0.push("call_made");
+        }
+        fn call_result(&mut self, _n: u64, _s: u64, _v: u64) {
+            self.0.push("call_result");
+        }
+        fn event_written(&mut self) {
+            self.0.push("event_written");
+        }
+        fn return_to_domain(&mut self) {
+            self.0.push("return_to_domain");
+        }
+        fn async_entry(&mut self, _c: u64) {
+            self.0.push("async_entry");
+        }
+    }
+
+    fn riscv(number: u64) -> Riscv64Frame {
+        let mut f = Riscv64Frame {
+            ra: SENTINEL_BASE + 1,
+            gp: SENTINEL_BASE + 3,
+            tp: SENTINEL_BASE + 4,
+            t0: SENTINEL_BASE + 5,
+            t1: SENTINEL_BASE + 6,
+            t2: SENTINEL_BASE + 7,
+            s0: SENTINEL_BASE + 8,
+            s1: SENTINEL_BASE + 9,
+            a0: ARG_BASE,
+            a1: ARG_BASE + 1,
+            a2: ARG_BASE + 2,
+            a3: ARG_BASE + 3,
+            a4: ARG_BASE + 4,
+            a5: ARG_BASE + 5,
+            a6: SENTINEL_BASE + 16,
+            a7: number,
+            s2: SENTINEL_BASE + 18,
+            s3: SENTINEL_BASE + 19,
+            s4: SENTINEL_BASE + 20,
+            s5: SENTINEL_BASE + 21,
+            s6: SENTINEL_BASE + 22,
+            s7: SENTINEL_BASE + 23,
+            s8: SENTINEL_BASE + 24,
+            s9: SENTINEL_BASE + 25,
+            s10: SENTINEL_BASE + 26,
+            s11: SENTINEL_BASE + 27,
+            t3: SENTINEL_BASE + 28,
+            t4: SENTINEL_BASE + 29,
+            t5: SENTINEL_BASE + 30,
+            t6: SENTINEL_BASE + 31,
+            sepc: PC - 4,
+            scause: 8,
+            ..Riscv64Frame::default()
+        };
+        f.sp = 0x1234;
+        f
+    }
+
+    fn arm(number: u64) -> Aarch64Frame {
+        let mut f = Aarch64Frame {
+            elr: PC,
+            esr: 0x15 << 26,
+            source: 8,
+            sp: 0x1234,
+            ..Aarch64Frame::default()
+        };
+        f.x0 = ARG_BASE;
+        f.x1 = ARG_BASE + 1;
+        f.x2 = ARG_BASE + 2;
+        f.x3 = ARG_BASE + 3;
+        f.x4 = ARG_BASE + 4;
+        f.x5 = ARG_BASE + 5;
+        f.x6 = SENTINEL_BASE + 6;
+        f.x7 = SENTINEL_BASE + 7;
+        f.x8 = number;
+        f.x9 = SENTINEL_BASE + 9;
+        f.x10 = SENTINEL_BASE + 10;
+        f.x11 = SENTINEL_BASE + 11;
+        f.x12 = SENTINEL_BASE + 12;
+        f.x13 = SENTINEL_BASE + 13;
+        f.x14 = SENTINEL_BASE + 14;
+        f.x15 = SENTINEL_BASE + 15;
+        f.x16 = SENTINEL_BASE + 16;
+        f.x17 = SENTINEL_BASE + 17;
+        f.x18 = SENTINEL_BASE + 18;
+        f.x19 = SENTINEL_BASE + 19;
+        f.x20 = SENTINEL_BASE + 20;
+        f.x21 = SENTINEL_BASE + 21;
+        f.x22 = SENTINEL_BASE + 22;
+        f.x23 = SENTINEL_BASE + 23;
+        f.x24 = SENTINEL_BASE + 24;
+        f.x25 = SENTINEL_BASE + 25;
+        f.x26 = SENTINEL_BASE + 26;
+        f.x27 = SENTINEL_BASE + 27;
+        f.x28 = SENTINEL_BASE + 28;
+        f.x29 = SENTINEL_BASE + 29;
+        f.x30 = SENTINEL_BASE + 30;
+        f
+    }
+
+    fn run<F: CallFrame>(
+        frame: &mut F,
+        check: &mut EntryCheck,
+    ) -> (Outcome, Vec<&'static str>, String) {
+        let mut hooks = Recorder::default();
+        let mut out = String::new();
+        let o = handle(frame, &mut hooks, check, &mut out);
+        (o, hooks.0, out)
+    }
+
+    const GOOD_HOOKS: [&str; 3] = ["call_made", "call_result", "return_to_domain"];
+    const STOP_HOOKS: [&str; 2] = ["call_made", "call_result"];
+
+    // Decoding.
+
+    #[test]
+    fn riscv_decodes_ecall_from_u_mode_as_a_call() {
+        assert_eq!(riscv(1).user_call(), Some(true));
+    }
+
+    #[test]
+    fn riscv_scause_9_and_2_are_not_user_calls() {
+        let mut f = riscv(1);
+        f.scause = 9;
+        assert_eq!(f.user_call(), None);
+        f.scause = 2;
+        assert_eq!(f.user_call(), None);
+        f.scause = (1 << 63) | 8;
+        assert_eq!(f.user_call(), None);
+    }
+
+    #[test]
+    fn riscv_accessors_and_skip() {
+        let mut f = riscv(0x77);
+        assert_eq!(f.call_number(), 0x77);
+        assert_eq!(f.args(), core::array::from_fn(|i| ARG_BASE + i as u64));
+        f.set_results(5, 6);
+        assert_eq!((f.a0, f.a1), (5, 6));
+        f.skip_call();
+        assert_eq!(f.sepc, PC);
+    }
+
+    #[test]
+    fn aarch64_svc_zero_from_source_8_is_a_call() {
+        assert_eq!(arm(1).user_call(), Some(true));
+    }
+
+    #[test]
+    fn aarch64_svc_with_immediate_one_is_unrecognised() {
+        let mut f = arm(1);
+        f.esr |= 1;
+        assert_eq!(f.user_call(), Some(false));
+    }
+
+    #[test]
+    fn aarch64_svc_from_source_4_is_not_a_user_call() {
+        let mut f = arm(1);
+        f.source = 4;
+        assert_eq!(f.user_call(), None);
+    }
+
+    #[test]
+    fn aarch64_data_abort_is_not_a_user_call() {
+        let mut f = arm(1);
+        f.esr = 0x25 << 26;
+        assert_eq!(f.user_call(), None);
+    }
+
+    #[test]
+    fn aarch64_accessors_and_skip() {
+        let mut f = arm(0x77);
+        assert_eq!(f.call_number(), 0x77);
+        assert_eq!(f.args(), core::array::from_fn(|i| ARG_BASE + i as u64));
+        f.set_results(5, 6);
+        assert_eq!((f.x0, f.x1), (5, 6));
+        f.skip_call();
+        assert_eq!(f.elr, PC);
+    }
+
+    // Dispatch.
+
+    #[test]
+    fn handle_changes_only_the_results_and_pc_on_riscv() {
+        let mut f = riscv(0x77);
+        let mut expected = f;
+        expected.a0 = Error::InvalidArgument as u64;
+        expected.a1 = 0;
+        expected.sepc = PC;
+        let (o, _, _) = run(&mut f, &mut EntryCheck::new(PC));
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(f, expected);
+    }
+
+    #[test]
+    fn handle_changes_only_the_results_and_pc_on_aarch64() {
+        let mut f = arm(0x77);
+        let mut expected = f;
+        expected.x0 = Error::InvalidArgument as u64;
+        expected.x1 = 0;
+        let (o, _, _) = run(&mut f, &mut EntryCheck::new(PC));
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(f, expected);
+    }
+
+    #[test]
+    fn check_good_riscv_resumes_and_skips_the_call() {
+        let mut f = riscv(CALL_CHECK);
+        let mut c = EntryCheck::new(PC);
+        let (o, hooks, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(hooks, GOOD_HOOKS);
+        assert_eq!(out, std::format!("{LINE_CHECK_OK}\n"));
+        assert_eq!((f.a0, f.a1), (CHECK_STATUS, CHECK_VALUE));
+        assert_eq!(f.sepc, PC);
+    }
+
+    #[test]
+    fn check_good_aarch64_resumes_without_moving_elr() {
+        let mut f = arm(CALL_CHECK);
+        let mut c = EntryCheck::new(PC);
+        let (o, hooks, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(hooks, GOOD_HOOKS);
+        assert_eq!(out, std::format!("{LINE_CHECK_OK}\n"));
+        assert_eq!((f.x0, f.x1), (CHECK_STATUS, CHECK_VALUE));
+        assert_eq!(f.elr, PC);
+    }
+
+    fn assert_fail<F: CallFrame>(mut f: F, what: &str) {
+        let mut c = EntryCheck::new(PC);
+        let (o, hooks, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Stop);
+        assert_eq!(hooks, STOP_HOOKS);
+        assert_eq!(out, std::format!("entry: FAIL {what}\n{LINE_STOPPED}\n"));
+    }
+
+    #[test]
+    fn check_with_a_wrong_argument_stops() {
+        let mut f = riscv(CALL_CHECK);
+        f.a3 ^= 1;
+        assert_fail(f, "args");
+        let mut f = arm(CALL_CHECK);
+        f.x4 ^= 1;
+        assert_fail(f, "args");
+    }
+
+    #[test]
+    fn check_with_a_wrong_saved_register_stops() {
+        let mut f = riscv(CALL_CHECK);
+        f.s5 ^= 1;
+        assert_fail(f, "regs s5");
+        let mut f = arm(CALL_CHECK);
+        f.x20 ^= 1;
+        assert_fail(f, "regs x20");
+    }
+
+    #[test]
+    fn check_with_a_wrong_pc_stops() {
+        let mut f = riscv(CALL_CHECK);
+        f.sepc += 4;
+        assert_fail(f, "pc");
+        let mut f = arm(CALL_CHECK);
+        f.elr += 4;
+        assert_fail(f, "pc");
+    }
+
+    fn done_check() -> EntryCheck {
+        let mut c = EntryCheck::new(PC);
+        c.stage = Stage::Done;
+        c
+    }
+
+    #[test]
+    fn done_with_mask_zero_passes_and_stops() {
+        let mut f = riscv(CALL_DONE);
+        f.a0 = 0;
+        let mut c = done_check();
+        let (o, hooks, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Stop);
+        assert_eq!(hooks, STOP_HOOKS);
+        assert_eq!(
+            out,
+            std::format!("{LINE_VERDICT_PASS}\n{LINE_ALL_PASSED}\n{LINE_STOPPED}\n")
+        );
+    }
+
+    #[test]
+    fn done_with_a_non_zero_mask_fails_and_stops() {
+        let mut f = arm(CALL_DONE);
+        f.x0 = 0x21;
+        let mut c = done_check();
+        let (o, hooks, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Stop);
+        assert_eq!(hooks, STOP_HOOKS);
+        assert_eq!(
+            out,
+            std::format!("entry: FAIL guest mask=0x21\n{LINE_STOPPED}\n")
+        );
+    }
+
+    #[test]
+    fn done_before_a_good_check_fails() {
+        let mut f = arm(CALL_DONE);
+        f.x0 = 0;
+        let mut c = EntryCheck::new(PC);
+        let (o, _, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Stop);
+        assert_eq!(out, std::format!("entry: FAIL order\n{LINE_STOPPED}\n"));
+    }
+
+    #[test]
+    fn unknown_number_returns_invalid_argument_and_resumes() {
+        let mut f = riscv(0x1234);
+        let mut c = EntryCheck::new(PC);
+        let (o, hooks, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(hooks, GOOD_HOOKS);
+        assert_eq!(out, "");
+        assert_eq!((f.a0, f.a1), (abi::Error::InvalidArgument as u64, 0));
+    }
+
+    #[test]
+    fn non_zero_immediate_returns_invalid_argument_and_resumes() {
+        let mut f = arm(CALL_CHECK);
+        f.esr |= 7;
+        let mut c = EntryCheck::new(PC);
+        let (o, hooks, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(hooks, GOOD_HOOKS);
+        assert_eq!(out, "");
+        assert_eq!((f.x0, f.x1), (abi::Error::InvalidArgument as u64, 0));
+    }
+
+    #[test]
+    fn a_non_call_is_reported_with_no_hooks() {
+        let mut f = riscv(CALL_CHECK);
+        f.scause = 13;
+        let mut c = EntryCheck::new(PC);
+        let (o, hooks, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Report);
+        assert_eq!(hooks, Vec::<&str>::new());
+        assert_eq!(out, "");
+    }
+
+    #[test]
+    fn the_user_mode_line_uses_the_shared_format() {
+        let mut out = String::new();
+        write_user_mode(&mut out, 0x1000, 0x2000).unwrap();
+        assert_eq!(out, "entry: user mode pc=0x1000 sp=0x2000\n");
+    }
+
+    #[test]
+    fn the_line_constants_match_the_call_numbers() {
+        assert_eq!(
+            LINE_CHECK_OK,
+            "entry: call 0x7e570001 args ok regs ok pc ok"
+        );
+        assert_eq!(CALL_CHECK, 0x7e57_0001);
+        assert_eq!(CALL_DONE, 0x7e57_0002);
+    }
+}

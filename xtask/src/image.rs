@@ -1,4 +1,4 @@
-//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging]`: build the kernel
+//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging|--entry]`: build the kernel
 //! image and boot it under QEMU.
 
 use std::ffi::OsString;
@@ -27,6 +27,9 @@ pub(crate) enum Mode {
     /// The image builds page tables, switches to them and maps a user page (`boot-paging`,
     /// `x86_64` only; spec 033 section 4.7).
     Paging,
+    /// The image enters user mode, makes two calls and judges the answers (`boot-entry`,
+    /// `aarch64` and `riscv64`; spec 036 R8).
+    Entry,
 }
 
 /// Fails for an architecture with no row in the table: `Ok` exactly when the table has run facts for `arch`.
@@ -70,6 +73,7 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
         Mode::Panic => args.extend(["--features", "boot-panic"].map(OsString::from)),
         Mode::Fault => args.extend(["--features", "boot-fault"].map(OsString::from)),
         Mode::Paging => args.extend(["--features", "boot-paging"].map(OsString::from)),
+        Mode::Entry => args.extend(["--features", "boot-entry"].map(OsString::from)),
     }
     let mut link = OsString::from("link-arg=-T");
     link.push(script_path(root, arch));
@@ -357,6 +361,13 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
             TRAP_STOPPED.to_string(),
             TRAP_NESTED.to_string(),
         ],
+        // `entry: stopped` is the last line of both a pass and an `entry: FAIL` (xtask-14); the
+        // two trap lines are those of `Paging`.
+        Mode::Entry => vec![
+            format!("{ENTRY_STOPPED}\n"),
+            TRAP_STOPPED.to_string(),
+            TRAP_NESTED.to_string(),
+        ],
         Mode::Fault => vec![
             "trap: stopped".to_string(),
             "cap: FAIL".to_string(),
@@ -398,6 +409,28 @@ const PAGING_FAIL: &str = "mm: FAIL";
 const PAGING_STOPPED: &str = "mm: stopped\n";
 /// The value the kernel writes to the user page and reads back.
 const PAGING_VALUE: u64 = 0xa5a5_a5a5_a5a5_a5a5;
+
+/// The lines of an `--entry` run (spec 036 section 4.5), copies of the `LINE_*` constants and
+/// formats of `kernel::call` (`crates/kernel/src/call.rs`); a test reads that file.
+///
+/// ```text
+/// entry: user mode pc=0x<hex> sp=0x<hex>
+/// entry: call 0x7e570001 args ok regs ok pc ok
+/// entry: guest verdict pass
+/// entry: all checks passed
+/// entry: stopped
+/// ```
+const ENTRY_USER_MODE: &str = "entry: user mode pc=0x";
+/// Whole lines, in order, after the user-mode line.
+const ENTRY_LINES: [&str; 3] = [
+    "entry: call 0x7e570001 args ok regs ok pc ok",
+    "entry: guest verdict pass",
+    "entry: all checks passed",
+];
+/// The last line of a run, pass or fail; the wait ends on it.
+const ENTRY_STOPPED: &str = "entry: stopped";
+/// A failure line (`entry: FAIL <what>`); any log line starting with it fails the run.
+const ENTRY_FAIL: &str = "entry: FAIL";
 
 /// Judges a finished wait. `found` is the index into [`wait_markers`] that appeared first.
 /// Without `panic`, the banner marker must also be in `log`.
@@ -608,6 +641,73 @@ fn paging_verdict(
     Ok(())
 }
 
+/// Judges an `--entry` run (spec 036 R8). `found` indexes [`wait_markers`] for `Mode::Entry`.
+/// Passes only when the log has the banner, `cap: all checks passed`, then in this order the
+/// lines `entry: user mode pc=0x..`, the three of [`ENTRY_LINES`] and `entry: stopped`, and no
+/// `entry: FAIL` line, `trap:` report or `trap: nested`.
+fn entry_verdict(
+    found: Result<Option<usize>, String>,
+    banner: &str,
+    log: &str,
+) -> Result<(), String> {
+    let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    if let Some(line) = log.lines().find(|l| l.starts_with("trap: ")) {
+        // The first `trap:` line: a report's head or `trap: nested`.
+        return fail(format!(
+            "an unexpected exception (`{}`)",
+            escape_control(line)
+        ));
+    }
+    if let Some(line) = log.lines().find(|l| l.starts_with(ENTRY_FAIL)) {
+        return fail(format!("the kernel reported `{}`", escape_control(line)));
+    }
+    if matches!(found, Ok(Some(1 | 2))) {
+        return fail("an unexpected exception (`trap: `)".to_string());
+    }
+    outcome(found.map(|f| f.is_some()), log)?;
+    if !log.contains(banner) {
+        return fail(format!("the banner marker `{banner}` is missing"));
+    }
+    let lines: Vec<&str> = log.lines().collect();
+    if !lines.contains(&"cap: all checks passed") {
+        return fail("`cap: all checks passed` is missing".to_string());
+    }
+    // Each wanted line's position in the log (its first one), so a missing line and a line out
+    // of order are told apart.
+    let wanted = std::iter::once(ENTRY_USER_MODE)
+        .chain(ENTRY_LINES)
+        .chain([ENTRY_STOPPED]);
+    let mut previous: Option<(usize, &str)> = None;
+    for want in wanted {
+        let at = lines.iter().position(|l| {
+            if want == ENTRY_USER_MODE {
+                user_mode_line_ok(l)
+            } else {
+                *l == want
+            }
+        });
+        let Some(at) = at else {
+            return fail(format!("the `{want}` line is missing"));
+        };
+        if let Some((before, name)) = previous
+            && at < before
+        {
+            return fail(format!("`{want}` is out of order (before `{name}`)"));
+        }
+        previous = Some((at, want));
+    }
+    Ok(())
+}
+
+/// Whether `line` is `entry: user mode pc=0x<hex> sp=0x<hex>`.
+fn user_mode_line_ok(line: &str) -> bool {
+    line.strip_prefix("entry: user mode pc=")
+        .and_then(|r| r.split_once(" sp="))
+        .is_some_and(|(pc, sp)| {
+            hex_prefix(pc).is_some() && hex_prefix(sp).is_some() && !sp.contains(' ')
+        })
+}
+
 /// The read-back text of a whole `mm: user page 0x<v> -> 0x<p> read back 0x<n>` line.
 fn user_page_value(line: &str) -> Option<&str> {
     let rest = line.strip_prefix(PAGING_USER)?;
@@ -641,7 +741,7 @@ fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
     }
 }
 
-/// `cargo xtask run --arch <arch> [--panic|--fault|--paging]`.
+/// `cargo xtask run --arch <arch> [--panic|--fault|--paging|--entry]`.
 pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
     // Looked up once, before any build: a missing entry, Limine binary or firmware fails here.
     let facts = facts(arch)?;
@@ -678,7 +778,9 @@ pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
     let found = run_one_any(facts.qemu, &args, &wanted, DEADLINE, &log);
     let text = std::fs::read_to_string(&log).unwrap_or_default();
     let banner = marker(&facts, false);
-    if mode == Mode::Fault {
+    if mode == Mode::Entry {
+        entry_verdict(found, &banner, &text)?;
+    } else if mode == Mode::Fault {
         fault_verdict(found, &facts, arch.name(), &banner, &text)?;
     } else if mode == Mode::Paging {
         paging_verdict(found, &banner, &text)?;
@@ -692,8 +794,8 @@ pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
 }
 
 /// Parses what follows `build` or `run`: `--arch <a>` once, and for `run` one of `--panic` and
-/// `--fault` and `--paging`, at most once; `--paging` only on an architecture whose table has no
-/// refusal.
+/// `--fault`, `--paging` and `--entry`, at most once; `--paging` and `--entry` only on an
+/// architecture whose table has no refusal.
 pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), String> {
     let allow_mode = command == "run";
     let mut arch = None;
@@ -712,10 +814,11 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
                     None => return Err("`--arch` needs x86_64, aarch64 or riscv64".to_string()),
                 });
             }
-            "--panic" | "--fault" | "--paging" if allow_mode => {
+            "--panic" | "--fault" | "--paging" | "--entry" if allow_mode => {
                 let this = match arg {
                     "--panic" => Mode::Panic,
                     "--fault" => Mode::Fault,
+                    "--entry" => Mode::Entry,
                     _ => Mode::Paging,
                 };
                 if mode == this {
@@ -723,7 +826,8 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
                 }
                 if mode != Mode::Normal {
                     return Err(
-                        "`--panic`, `--fault` and `--paging` cannot be combined".to_string()
+                        "`--panic`, `--fault`, `--paging` and `--entry` cannot be combined"
+                            .to_string(),
                     );
                 }
                 mode = this;
@@ -741,6 +845,14 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
     {
         return Err(format!(
             "`--paging` is not available on {}: {why}",
+            arch.name()
+        ));
+    }
+    if mode == Mode::Entry
+        && let Some(why) = arch.run_facts().and_then(|f| f.entry_refusal)
+    {
+        return Err(format!(
+            "`--entry` is not available on {}: {why}",
             arch.name()
         ));
     }
@@ -1929,6 +2041,190 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let err = paging_verdict(Ok(Some(3)), &log).unwrap_err();
         assert!(err.contains("trap"), "{err}");
         let err = paging_verdict(Ok(None), &paging_log("")).unwrap_err();
+        assert!(err.contains("did not appear"), "{err}");
+    }
+
+    // `--entry` (spec 036 R8). The line texts are copies of `kernel::call`'s `LINE_*` constants
+    // and of the two formats it writes (`deny.toml` bans xtask from depending on `kernel`); a
+    // test below reads the file that prints them (lesson xtask-15).
+    const ENTRY_OK: &str = "entry: user mode pc=0x0000000080210000 sp=0x0000000080220000\n\
+        entry: call 0x7e570001 args ok regs ok pc ok\n\
+        entry: guest verdict pass\n\
+        entry: all checks passed\n\
+        entry: stopped\n";
+
+    fn entry_log(entry: &str) -> String {
+        format!("{BANNER}\ncap: all checks passed\n{entry}")
+    }
+
+    fn entry_verdict(found: Result<Option<usize>, String>, log: &str) -> Result<(), String> {
+        super::entry_verdict(found, BANNER, log)
+    }
+
+    #[test]
+    fn entry_flag_parses_for_run_on_the_two_architectures() {
+        for arch in [Arch::Riscv64, Arch::Aarch64] {
+            let want = Ok(Command::Run {
+                arch,
+                mode: Mode::Entry,
+            });
+            assert_eq!(parse(&["run", "--arch", arch.name(), "--entry"]), want);
+            assert_eq!(parse(&["run", "--entry", "--arch", arch.name()]), want);
+        }
+        for bad in [
+            &["build", "--arch", "riscv64", "--entry"][..],
+            &["run", "--arch", "riscv64", "--entry", "--entry"],
+            &["run", "--arch", "riscv64", "--entry", "--panic"],
+            &["run", "--arch", "riscv64", "--fault", "--entry"],
+            &["run", "--arch", "aarch64", "--paging", "--entry"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?} must be refused");
+        }
+    }
+
+    #[test]
+    fn entry_is_refused_on_x86_64_with_the_table_reason() {
+        let err = parse(&["run", "--arch", "x86_64", "--entry"]).unwrap_err();
+        assert!(err.contains("#197 adds the SYSCALL path"), "{err}");
+        assert!(err.contains("x86_64"), "{err}");
+        for arch in [Arch::Riscv64, Arch::Aarch64] {
+            assert_eq!(arch.run_facts().unwrap().entry_refusal, None, "{arch:?}");
+        }
+    }
+
+    #[test]
+    fn build_args_for_entry_add_the_boot_entry_feature() {
+        let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, Mode::Entry, "h");
+        let at = args.iter().position(|a| a == "--features").unwrap();
+        assert_eq!(args[at + 1], "boot-entry");
+    }
+
+    #[test]
+    fn entry_wait_markers_end_on_stopped_or_a_trap_report() {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        assert_eq!(
+            super::wait_markers(&facts, Mode::Entry),
+            ["entry: stopped\n", "trap: stopped\n", "trap: nested\n"]
+        );
+    }
+
+    #[test]
+    fn the_entry_wait_ends_on_each_of_its_three_lines() {
+        for (text, want) in [
+            (format!("{ENTRY_OK}after\n"), 0),
+            (
+                "trap: riscv64 illegal instruction cause=0x2\ntrap: stopped\nafter\n".to_string(),
+                1,
+            ),
+            ("trap: nested\nafter\n".to_string(), 2),
+        ] {
+            let (found, log) = wait_over(Mode::Entry, &text);
+            assert_eq!(found, Some(want), "{text}");
+            assert!(!log.contains("after"), "{log}");
+        }
+    }
+
+    #[test]
+    fn entry_lines_are_the_literals_the_kernel_prints() {
+        let src = include_str!("../../crates/kernel/src/call.rs");
+        for line in ENTRY_OK
+            .lines()
+            .filter(|l| !l.starts_with("entry: user mode"))
+        {
+            assert!(
+                src.contains(&format!("\"{line}\"")),
+                "call.rs lacks `{line}`"
+            );
+        }
+        assert!(src.contains("\"entry: user mode pc={pc:#x} sp={sp:#x}\""));
+        assert!(src.contains("\"entry: FAIL {what}\""));
+    }
+
+    #[test]
+    fn entry_verdict_passes_a_full_log() {
+        assert_eq!(entry_verdict(Ok(Some(0)), &entry_log(ENTRY_OK)), Ok(()));
+    }
+
+    #[test]
+    fn entry_verdict_rejects_each_missing_line() {
+        for (what, line) in [
+            (
+                "user mode",
+                "entry: user mode pc=0x0000000080210000 sp=0x0000000080220000\n",
+            ),
+            ("call", "entry: call 0x7e570001 args ok regs ok pc ok\n"),
+            ("verdict", "entry: guest verdict pass\n"),
+            ("all passed", "entry: all checks passed\n"),
+            ("stopped", "entry: stopped\n"),
+        ] {
+            let err =
+                entry_verdict(Ok(Some(0)), &entry_log(&ENTRY_OK.replace(line, ""))).unwrap_err();
+            assert!(err.contains("is missing"), "{what}: {err}");
+            let key = if what == "user mode" {
+                "entry: user mode pc=0x"
+            } else {
+                line.trim_end()
+            };
+            assert!(
+                err.contains(&format!("the `{key}` line is missing")),
+                "{what}: {err}"
+            );
+        }
+        let log = format!("{BANNER}\n{ENTRY_OK}");
+        let err = entry_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("`cap: all checks passed` is missing"), "{err}");
+        let log = format!("cap: all checks passed\n{ENTRY_OK}");
+        let err = entry_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("banner"), "{err}");
+    }
+
+    #[test]
+    fn entry_verdict_rejects_lines_out_of_order() {
+        let swapped = ENTRY_OK.replace(
+            "entry: guest verdict pass\nentry: all checks passed\n",
+            "entry: all checks passed\nentry: guest verdict pass\n",
+        );
+        let err = entry_verdict(Ok(Some(0)), &entry_log(&swapped)).unwrap_err();
+        assert!(err.contains("out of order"), "{err}");
+        // The user-mode line after the call line.
+        let (first, rest) = ENTRY_OK.split_once('\n').unwrap();
+        let err = entry_verdict(Ok(Some(0)), &entry_log(&format!("{rest}{first}\n"))).unwrap_err();
+        assert!(err.contains("out of order"), "{err}");
+    }
+
+    #[test]
+    fn entry_verdict_rejects_an_entry_fail_line() {
+        // `entry: FAIL` fails the run even when every pass line is there too.
+        let log = entry_log(&format!("entry: FAIL guest mask=0x21\n{ENTRY_OK}"));
+        let err = entry_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("entry: FAIL guest mask=0x21"), "{err}");
+        let log = entry_log("entry: FAIL order\nentry: stopped\n");
+        let err = entry_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.contains("entry: FAIL order"), "{err}");
+    }
+
+    #[test]
+    fn entry_verdict_rejects_a_trap_report_and_a_nested_trap() {
+        let report = "trap: riscv64 illegal instruction cause=0x0000000000000002\ntrap: stopped\n";
+        let err = entry_verdict(Ok(Some(1)), &entry_log(report)).unwrap_err();
+        assert!(err.contains("trap: riscv64 illegal instruction"), "{err}");
+        // A report in a log that also reached `entry: stopped` still fails.
+        let err =
+            entry_verdict(Ok(Some(0)), &entry_log(&format!("{report}{ENTRY_OK}"))).unwrap_err();
+        assert!(err.contains("trap: riscv64 illegal instruction"), "{err}");
+        let err = entry_verdict(Ok(Some(2)), &entry_log("trap: nested\n")).unwrap_err();
+        assert!(err.contains("trap: nested"), "{err}");
+        let err = entry_verdict(
+            Ok(Some(0)),
+            &entry_log(&format!("{ENTRY_OK}trap: nested\n")),
+        )
+        .unwrap_err();
+        assert!(err.contains("trap: nested"), "{err}");
+    }
+
+    #[test]
+    fn entry_verdict_reports_a_timeout() {
+        let err = entry_verdict(Ok(None), &entry_log("")).unwrap_err();
         assert!(err.contains("did not appear"), "{err}");
     }
 }

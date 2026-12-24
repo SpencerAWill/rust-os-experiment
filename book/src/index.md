@@ -38,6 +38,7 @@ cap: all checks passed
 2. The `cap:` lines are the [capability table](exokernel-interface.md) refusing and allowing requests. The full demo has nine steps; three are shown.
 3. A deliberate fault (`--fault`) adds a `trap:` report; see [privilege](privilege.md).
 4. On x86_64, `--paging` adds `mm:` lines from the [memory](memory.md) code.
+5. On aarch64 and riscv64, `--entry` adds `entry:` lines from the first user-mode call; see [privilege](privilege.md).
 
 The code is four crates. An arrow means "depends on", so a crate may use only what is below it:
 
