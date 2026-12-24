@@ -72,6 +72,19 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T17:59Z done review review-docs 0/0/3: round 2: all round 1 findings fixed; 3 nits (spec acceptance box, summary list, workflow step reference) fixed in 45f95ee.
 - 2026-12-24T17:59Z done review trial-replay 0/3/0: round 1 at 4b934e8: new gaps review-replay G16 and G17 and grill draft-spec G5, each should-fix, not yet appended to the trial files (the sandbox denies edits under .claude/skills; for the maintainer).
 - 2026-12-24T17:59Z decision Review triage: all blocker and should-fix findings of review-code, review-security and review-docs fixed. Not fixed: review-spec round 2 should-fix (link policy and fence rules not in the spec; the plan Deviations and book/README.md state them; the maintainer to agree or amend at the merge go-ahead); trial gaps review-replay G16, G17 and grill G5 not yet appended to the trial files (the sandbox denies edits under .claude/skills; for the maintainer); nit: running.md repeats a diagram of index.md.
+- 2026-12-24T18:00Z decision recurred: xtask-6: the fence scanner imitating pulldown-cmark (code list-item bypass; round 2 and 3 should-fix; security round 2 and 3); added 035 to *Recurred:*, sharpened the wording with the imitate-a-parser point, refreshed *Confirmed:*, commented on follow-up #54.
+- 2026-12-24T18:00Z decision recurred: docs-9: stale 'five pages' wording after the book grew to eight pages (review-docs, review-spec should-fix; review-docs round 2 nits); added 035.
+- 2026-12-24T18:00Z decision recurred: specs-6: spec and page claims about existing code or docs that were wrong (the 'one unsafe' overclaim, unmeasured diagram claims, spec 4.1 against 4.2, the page-claim fixes); added 035.
+- 2026-12-24T18:00Z decision recurred: specs-10: the hand-made error.html fixture was passed off as real preprocessor output (review-code should-fix, round 1 nit 5); added 035.
+- 2026-12-24T18:00Z decision recurred: specs-11: R1's failure evidence was taken on a pre-rewrite tree and plan step 17 was left unticked (review-spec); added 035.
+- 2026-12-24T18:00Z decision recurred: tooling-20: docs/workflow.md pointed at the wrong stage 7 step (review-code should-fix 3, review-docs round 2 nit); added 035 and a *Not enforced:* reason because it now has two entries.
+- 2026-12-24T18:00Z decision none: review-code should-fix 2 (relative links out of book/src break in the built book): the rule is now in book/README.md 'Links'; a check for it is a new xtask check and a stop-and-ask, left to the maintainer.
+- 2026-12-24T18:00Z decision none: review-spec should-fix R5 ADR lists missed on two pages: a check reading the spec table against Governing documents would be a new xtask check (stop-and-ask); the reviewer says it is only worth it if it recurs.
+- 2026-12-24T18:00Z decision none: review-spec round 1 should-fix incomplete plan Deviations, round 2 should-fix link policy not in the spec: specs-7 covers these and its Enforced by review-spec caught them (the enforcement worked).
+- 2026-12-24T18:00Z decision none: review-security round 1 nit MPL-2.0 licence unnamed: cargo-install build tools get no cargo deny check; the licences are now named in book/README.md. No lesson: it applies to the next added build tool only.
+- 2026-12-24T18:00Z decision dropped: lesson? 'clippy -D warnings rejects assert!(!x.is_empty()) and contains("8") in test code': clippy prints the lint and its fix when CI fails, so it costs one run, not a miss.
+- 2026-12-24T18:00Z decision lesson? line 'a hand-written scanner imitating a CommonMark parser must be tested against that parser' went to xtask-6 (edited, recurred), not a new lesson.
+- 2026-12-24T18:01Z decision none: the three trial gaps (review-replay G16 and G17, grill G5) are the trial-replay findings; they are traced by recording them as gaps, which the sandbox blocks for me; for the maintainer.
 
 ## Metrics
 
