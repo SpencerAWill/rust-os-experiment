@@ -37,6 +37,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T22:33Z done review review-code 0/2/2: round 1: should-fix: SYSRETQ stub trusts handler for canonical rip (kernel-4); live check cannot tell IRETQ from SYSRETQ path, je->jne mutation survives (kernel-5); nits: hw_test_user vs user_text_start not checked, xtask Some(1|2) branch untested (xtask-6)
 - 2026-12-24T22:33Z decision 038 review round 1 triage: spec-touching findings (spec §6 NMI/MC/#DB IDT claim and IST follow-up; enter_user GPR clearing, spec silent) go to the maintainer; asm canonical check, IRETQ trace, docs staleness, re-run of live runs on final commit are fixed by default
 - 2026-12-24T22:42Z decision 038 spec amended on maintainer's answers (review round 1): vectors 1, 2, 18 get own IST stacks in this chunk (R12, spec §6 corrected: IDT has all 32 vectors); enter_user zeroes the 15 GPRs (R13); stub checks canonical rip itself (R4)
+- 2026-12-24T22:42Z decision 038 spec §6 source check: SYSRET #GP(0) on non-canonical RCX checked against reference/text/intel-sdm.txt, SYSRET—Return From Fast System Call (Vol. 2B 4-709), operation pseudocode 'IF (RCX is not canonical) THEN #GP(0)'; the AMD APM STAR layout was not re-read here, unverified beyond the host-tested arithmetic
 
 ## Metrics
 

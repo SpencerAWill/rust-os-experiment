@@ -16,7 +16,7 @@ The order of the next steps, each depending on the one before:
 
 ```mermaid
 flowchart TD
-  A[Traps and tables, built] --> B[User-mode call into the core: built on aarch64 and riscv64, planned on x86_64]
+  A[Traps and tables, built] --> B[User-mode call into the core: built on all three architectures]
   B --> C[Domains and loading a guest]
   C --> D[Two guests, one message]
   D --> E[Interposition]
