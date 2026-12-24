@@ -506,8 +506,9 @@ pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
     // is the linker script's kernel stack top (`la` takes its address); the stub's invariant is
     // `sscratch` = that top while in U-mode. `sstatus` bits 8 (`SPP`) and 5 (`SPIE`) are cleared
     // so `sret` enters U-mode with interrupts off. The block ends in `sret` and never falls
-    // through (the loop after it is for the type); `sp` is overwritten last because nothing after it uses the kernel stack. It is not
-    // `nomem`: the CSR writes change what the following trap does with memory.
+    // through (the loop after it is for the type); `sp` is overwritten last because nothing
+    // after it uses the kernel stack. It is not `nomem`: the CSR writes change what the
+    // following trap does with memory.
     unsafe {
         core::arch::asm!(
             "csrw sepc, {pc}",

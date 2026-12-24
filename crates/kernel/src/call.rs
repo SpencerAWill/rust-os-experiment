@@ -343,8 +343,6 @@ mod tests {
         }
     }
 
-    const R_ARGS: [usize; 6] = [10, 11, 12, 13, 14, 15];
-
     fn riscv(number: u64) -> Riscv64Frame {
         let mut f = Riscv64Frame {
             ra: SENTINEL_BASE + 1,
@@ -382,7 +380,6 @@ mod tests {
             ..Riscv64Frame::default()
         };
         f.sp = 0x1234;
-        let _ = R_ARGS;
         f
     }
 

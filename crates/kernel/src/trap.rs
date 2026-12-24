@@ -333,9 +333,10 @@ pub enum Resume {
 }
 
 /// The trap decision (spec 036 §4.1, R10): dispatches `frame` and goes through the guard only
-/// for a trap that ends the run, so a resumed call does not use up the guard. [`crate::call::Outcome::Report`]
-/// writes the fault report (or `trap: nested`, or nothing); [`crate::call::Outcome::Stop`] has written its own
-/// lines, so only a nested or later entry writes the nested line or nothing. Both park.
+/// for a trap that ends the run, so a resumed call does not use up the guard.
+/// [`crate::call::Outcome::Report`] writes the fault report (or `trap: nested`, or nothing);
+/// [`crate::call::Outcome::Stop`] has written its own lines, so only a nested or later entry
+/// writes the nested line or nothing. Both park.
 pub fn on_trap<F: crate::call::CallFrame, H: crate::hook::Hooks>(
     frame: &mut F,
     guard: &Guard,
