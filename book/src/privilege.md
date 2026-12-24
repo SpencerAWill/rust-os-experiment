@@ -45,7 +45,7 @@ trap: riscv64 load access fault cause=0x0000000000000005 pc=0x0000000080200ccc a
 trap: stopped
 ```
 
-The cause name differs per architecture: `load access fault` on riscv64, `data abort current` on aarch64, `page fault` on x86_64. CI checks for the right one. The planned user-mode call into the core is in [Planned work](planned.md).
+The cause name differs per architecture: `load access fault` on riscv64, `data abort current` on aarch64, `page fault` on x86_64. CI checks for the right one. The x86_64 user-mode call into the core is in [Planned work](planned.md); the aarch64 and riscv64 one is built, below.
 
 ### The first user call
 
