@@ -27,7 +27,6 @@ flowchart TD
 | User-mode call into the core, all architectures | [#183](https://github.com/SpencerAWill/rust-os-experiment/issues/183) | open |
 | x86_64 `SYSCALL` entry | [#197](https://github.com/SpencerAWill/rust-os-experiment/issues/197) | open |
 | aarch64 and riscv64 entry | [#196](https://github.com/SpencerAWill/rust-os-experiment/issues/196) | open |
-| Refuse user mappings of image frames | [#211](https://github.com/SpencerAWill/rust-os-experiment/issues/211) | open |
 | ADR 0007's open items given to chunks | [#95](https://github.com/SpencerAWill/rust-os-experiment/issues/95) | open |
 | Measure the cost of crossings | [#94](https://github.com/SpencerAWill/rust-os-experiment/issues/94) | open |
 | A virtual-machine guest kind | [#90](https://github.com/SpencerAWill/rust-os-experiment/issues/90) | open |

@@ -34,20 +34,32 @@ sequenceDiagram
 1. `Mapper::new` takes a frame for the top-level table and zeroes it.
 2. The image maps its own code, data and arena with their real permissions, then loads the new tables into `CR3`. The `CR3` load is `unsafe`. It first checks that every image page translates to where it runs.
 3. `map(virt, phys, perms)` checks the request in a fixed order: readable, not both writable and executable, aligned, in range, canonical, not in the upper half for a user page, not already mapped. Only then does it walk the four levels, allocating missing tables.
-4. The test maps a user page, writes a pattern and reads it back. It then tries the upper half, the table frames themselves and user mappings of kernel image frames (a text frame, a data frame and the last frame before the arena). All are refused.
+4. The test maps a user page, writes a pattern and reads it back. It then tries the upper half, the table frames themselves, and mappings of kernel image frames (a text frame, a data frame and the last frame before the arena). A user mapping, a writable mapping and an executable mapping of an image frame are all refused, so the image has no writable or executable alias. A read-only supervisor mapping of an image frame is allowed. The test data frame, the one frame the user page maps, is allowed non-executable and refused when the mapping is executable.
 
 Real output:
 
 ```text
-mm: arena phys=0x0000000009a44000 frames=255
-mm: tables switched cr3=0x0000000009a44000
-mm: user page 0x0000000040000000 -> 0x0000000009b43000 read back 0xa5a5a5a5a5a5a5a5
+mm: arena phys=0x0000000009a3b000 frames=255
+mm: tables switched cr3=0x0000000009a3b000
+mm: user page 0x0000000040000000 -> 0x0000000009b3a000 read back 0xa5a5a5a5a5a5a5a5
 mm: refused 0xffff800000000000 UpperHalf
-mm: refused 0x0000000009a44000 TableFrame
-mm: refused 0x0000000009a4b000 TableFrame
-mm: refused 0x0000000009a23000 ImageFrame
-mm: refused 0x0000000009a37000 ImageFrame
-mm: refused 0x0000000009a43000 ImageFrame
+mm: refused 0x0000000009a3b000 TableFrame
+mm: refused 0x0000000009a42000 TableFrame
+mm: refused 0x0000000009a19000 ImageFrame user=true w=true x=false
+mm: refused 0x0000000009a19000 ImageFrame user=false w=true x=false
+mm: refused 0x0000000009a19000 ImageFrame user=false w=false x=true
+mm: refused 0x0000000009a19000 ImageFrame user=false w=true x=true
+mm: refused 0x0000000009a2e000 ImageFrame user=true w=true x=false
+mm: refused 0x0000000009a2e000 ImageFrame user=false w=true x=false
+mm: refused 0x0000000009a2e000 ImageFrame user=false w=false x=true
+mm: refused 0x0000000009a2e000 ImageFrame user=false w=true x=true
+mm: refused 0x0000000009a3a000 ImageFrame user=true w=true x=false
+mm: refused 0x0000000009a3a000 ImageFrame user=false w=true x=false
+mm: refused 0x0000000009a3a000 ImageFrame user=false w=false x=true
+mm: refused 0x0000000009a3a000 ImageFrame user=false w=true x=true
+mm: allowed 0x0000000009a19000 read-only supervisor
+mm: refused 0x0000000009b3a000 ImageFrame user=false w=false x=true
+mm: refused 0x0000000009b3a000 ImageFrame user=true w=false x=true
 mm: all checks passed
 ```
 
