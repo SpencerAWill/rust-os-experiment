@@ -1,6 +1,6 @@
 # 037: One required check that aggregates ci.yml
 
-- **Status:** Accepted (2026-12-24)
+- **Status:** Implemented (PR #223, 2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #202, the chunk issue (the pull request closes it)
 - **Estimated size:** about 170 changed lines, excluding tests, lockfiles and generated files (`ci.yml` 25; `check_workflows.rs` 100; `infra/github/index.ts` 5; docs 40)
@@ -114,12 +114,12 @@ Until stage 2, `book` is not yet blocking (it is a `needs` entry of `ci-pass`, w
 
 ## 9. Done when
 
-- [ ] `ci-pass` exists in `ci.yml` and is red on the temporary failing-job commit
-- [ ] `ci-pass` is red on the temporary cancelled-job run, and green on the final head
-- [ ] `check-workflows` fails when a job is missing from `needs`, with a test per case
-- [ ] `requiredChecks` is `ci-pass` and `commits` in `index.ts`
-- [ ] Post-merge, the maintainer's: after `pulumi up` the required checks on `main` are exactly `ci-pass` and `commits` (not a gate on the merge; §8)
-- [ ] `cargo xtask ci` passes and the docs match
+- [x] `ci-pass` exists in `ci.yml` and is red on the temporary failing-job commit (head fca88b3, run 51655894664, `log.md`)
+- [ ] `ci-pass` is red on the temporary cancelled-job run, and green on the final head (cancelled run 51656449257 ended `failure`, `log.md`; green on cfbc857, run 51657112646; pending: the `ci-pass` run on the pushed final head, which includes the later `xtask` commits, is read from the pull request's checks and logged before the go-ahead)
+- [x] `check-workflows` fails when a job is missing from `needs`, with a test per case (46 `check_workflows` tests pass at aef45d0)
+- [x] `requiredChecks` is `ci-pass` and `commits` in `index.ts` (the maintainer's `pulumi preview` from the branch shows the ruleset `rules` change only)
+- [ ] Post-merge, the maintainer's: after `pulumi up` the required checks on `main` are exactly `ci-pass` and `commits` (not a gate on the merge; §8) — pending, the maintainer's, after the merge
+- [x] `cargo xtask ci` passes and the docs match (full run exit 0 at aef45d0; `check-docs` 0 problems)
 
 ## 10. Open questions
 

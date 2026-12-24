@@ -1,6 +1,6 @@
 # 037 plan: One required check that aggregates ci.yml
 
-- **Status:** Accepted (2026-12-24)
+- **Status:** Historical: executed in PR #223 (2026-12-24); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
@@ -64,4 +64,4 @@ The rule lives in a new function `aggregate_findings(file: &str, text: &str) -> 
 
 ## 5. Deviations
 
-None yet.
+None. Review added tests for both depth guards of the reader and made a `needs` block list read at one indent only; both stay inside spec §4.2.

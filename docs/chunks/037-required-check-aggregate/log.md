@@ -1,6 +1,6 @@
 # 037 log: One required check that aggregates ci.yml
 
-- **Status:** Living (2026-12-24)
+- **Status:** Historical: PR #223 (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -106,4 +106,52 @@ ids = ["specs-11", "xtask-6", "specs-6"]
 [simplify]
 files = 1
 lines = 39
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 88
+output = 24522
+cache_read = 1746356
+cache_create = 209672
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 356
+output = 64894
+cache_read = 14972658
+cache_create = 269341
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 62
+output = 22517
+cache_read = 1123865
+cache_create = 98345
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 14
+output = 3150
+cache_read = 137516
+cache_create = 37967
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 52
+output = 17108
+cache_read = 516161
+cache_create = 89210
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 10
+output = 3122
+cache_read = 100945
+cache_create = 32860
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 12
+output = 7292
+cache_read = 116333
+cache_create = 36025
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 54
+output = 20263
+cache_read = 500859
+cache_create = 161690
 ```
