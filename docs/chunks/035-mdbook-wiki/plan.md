@@ -145,6 +145,15 @@ Style, from reading other Rust books (structure only; nothing copied): define a 
 - **Change:** render the built pages to images where the sandbox allows, or read the HTML and SVG sizes if not, and log what was seen and what was fixed. If the pages cannot be viewed here, say so and ask the maintainer to open `target/book/index.html`.
 - **Commit:** `docs(chunk): log the book look check (#208)`
 
+### Step 18: relax the page rules to the amended spec (R3, R11)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/check_docs/book.rs`, `xtask/README.md` (the `check-docs` row), `book/README.md` only if it disagrees (it was written to the amended rules by the book's author: check it states the 1000-word cap, the optional headings and the diagram policy once).
+- **Test first:** `MAX_WORDS` 1000 (exactly 1000 pass, 1001 fail); a page without a `mermaid` fence passes; a page without `## Terms` and without `## Where it is in the code` passes; a page with them in the wrong order fails; a page missing `## What this is`, `## The idea`, `## How it works` or `## Governing documents` fails and names it; `stateDiagram-v2` is no longer a known keyword. They fail first.
+- **Change:** as spec §4.2 and §4.4.
+- **Verify:** `cargo xtask test`; `cargo xtask check-docs` 0 problems on the eight pages.
+- **Commit:** `feat(xtask): check-docs allows optional headings and a 1000-word cap (#208)`
+
 ## 3. Final verification
 
 `cargo xtask ci`, and the spec's Done-when list with the evidence in §8. The R2 job result is read from the pull request once CI has run.
