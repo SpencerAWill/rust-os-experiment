@@ -34,6 +34,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T16:29Z done step 5: book/ skeleton and index.md (C4 context and container) build; cargo xtask book exit 0 and target/book/index.html exists; check-docs 0 problems
 - 2026-12-24T16:29Z done step 6: boot.md and memory.md written; claims checked against crates/kernel-image entry.rs and boot.rs, crates/kernel/src/mem, chunk 033 summary; cargo xtask book exit 0, check-docs 0 problems
 - 2026-12-24T16:30Z done step 7: privilege.md and exokernel-interface.md written; claims checked against ADR 0004, abi error words, kernel::cap MAX_DEPTH 8, hw trap-vector installs; cargo xtask book exit 0, check-docs 0 problems
+- 2026-12-24T16:30Z done step 8: book job added to ci.yml (pinned actions, cargo install --locked per tool with CARGO_NET_RETRY and step timeouts; no libfontconfig1-dev, not reproduced locally; CI decides); check-workflows ok
 
 ## Metrics
 

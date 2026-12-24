@@ -76,7 +76,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 8: the `book` CI job (R2)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/ci.yml`.
 - **Test first:** `cargo xtask check-workflows` before the edit passes; after, it must still pass (the pins, permissions and `persist-credentials: false` rules are the checks that can fail).
 - **Change:** a `book` job as spec §4.5: same actions and hashes as `doc`, `cargo install --locked --version <pin>` for both tools with `CARGO_NET_RETRY` and a `timeout-minutes` on the step (ci-2), `libfontconfig1-dev` only if step 1 showed it is needed, `cargo xtask book`. No change to `infra/github/index.ts`.

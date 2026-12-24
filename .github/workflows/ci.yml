@@ -65,6 +65,27 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo xtask doc
 
+  # The book under `book/`. The two tools are pinned in `xtask/src/book.rs`; `cargo xtask book`
+  # refuses other versions. The install steps have their own timeout and retries (ci-2).
+  book:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo install --locked --version 0.5.4 mdbook
+        env:
+          CARGO_NET_RETRY: 5
+        timeout-minutes: 10
+      - run: cargo install --locked --version 0.1.3 mdbook-mermaid-mmdr
+        env:
+          CARGO_NET_RETRY: 5
+        timeout-minutes: 15
+      - run: cargo xtask book
+
   check-workflows:
     runs-on: ubuntu-latest
     steps:
