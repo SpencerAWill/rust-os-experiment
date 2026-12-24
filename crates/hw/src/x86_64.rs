@@ -233,6 +233,18 @@ const _: () = {
     assert!(return_flags(0xCC3) == (0xCC3 & FLAGS_KEEP) | 2);
 };
 
+/// The assembly text that jumps to `target` (a local label) exactly when `reg` is not 48-bit
+/// canonical; it destroys `reg` and the flags. Bits 63:47 of a canonical value are all equal, so
+/// the arithmetic shift gives 0 or -1, and one more makes 1 or 0. The `SYSCALL` stub and
+/// `hw_is_canonical48` share it, branch included.
+macro_rules! canon48 {
+    ($reg:literal, $target:literal) => {
+        concat!(
+            "sar ", $reg, ", 47\n", "add ", $reg, ", 1\n", "cmp ", $reg, ", 1\n", "ja ", $target,
+        )
+    };
+}
+
 // The `SYSCALL` entry (spec 038 §4.2, R1 to R3). `SYSCALL` leaves the guest's `rsp` in place, the
 // return address in `rcx` and the flags in `r11`, and enters with `IF`, `DF`, `TF`, `NT`, `AC`
 // and `RF` cleared by `FMASK`. `swapgs` is the first instruction (no memory access before the
@@ -249,14 +261,6 @@ const _: () = {
 // the frame's `error_code`, so the core can tell which tail ran (kernel-5).
 core::arch::global_asm!(
     ".section .text.syscall_entry,\"ax\"",
-    // Sets the flags so that `ja` (above) is taken exactly when `\reg` is not 48-bit canonical;
-    // destroys `\reg`. Bits 63:47 of a canonical value are all equal, so the arithmetic shift
-    // gives 0 or -1, and one more makes 1 or 0. The stub and `hw_is_canonical48` share it.
-    ".macro hw_canon48 reg",
-    "sar \\reg, 47",
-    "add \\reg, 1",
-    "cmp \\reg, 1",
-    ".endm",
     ".macro hw_pop_regs",
     "add rsp, 8",
     "pop r15",
@@ -319,12 +323,11 @@ core::arch::global_asm!(
     // Park: the handler did not ask for a return.
     "2: hlt",
     "jmp 2b",
-    // `SYSRETQ` path, if the frame's `rip` is canonical (`hw_canon48`); anything else goes to
+    // `SYSRETQ` path, if the frame's `rip` is canonical (`canon48!`); anything else goes to
     // `IRETQ`.
     "10:",
     "mov rax, qword ptr [rsp + {rip_off}]",
-    "hw_canon48 rax",
-    "ja 20f",
+    canon48!("rax", "20f"),
     "mov qword ptr gs:[{lpath}], {p_sysret}",
     "hw_pop_regs",
     "mov rcx, qword ptr [rsp]",
@@ -348,15 +351,6 @@ core::arch::global_asm!(
     "mov r11, qword ptr [rsp + 16]",
     "swapgs",
     "iretq",
-    // `hw_is_canonical48(value: u64) -> u64` (SysV): 1 if `hw_canon48` calls `value` canonical,
-    // else 0. Boot-checked against `kernel::trap::canonical48` (`canonical48_selftest`).
-    ".global hw_is_canonical48",
-    "hw_is_canonical48:",
-    "mov rax, rdi",
-    "hw_canon48 rax",
-    "setbe al",
-    "movzx eax, al",
-    "ret",
     handler = sym HANDLER,
     krsp = const offset_of!(CoreRecord, kernel_rsp),
     ursp = const offset_of!(CoreRecord, user_rsp),
@@ -372,11 +366,29 @@ core::arch::global_asm!(
     keep = const FLAGS_KEEP_IMM,
 );
 
+// `hw_is_canonical48(value: u64) -> u64` (SysV): 1 if `canon48!` calls `value` canonical,
+// else 0. Boot-checked against `kernel::trap::canonical48` (`canonical48_selftest`).
+#[cfg(feature = "test-entry")]
+core::arch::global_asm!(
+    ".section .text.syscall_entry,\"ax\"",
+    ".global hw_is_canonical48",
+    "hw_is_canonical48:",
+    "xor eax, eax",
+    canon48!("rdi", "1f"),
+    "inc eax",
+    "1:",
+    "ret",
+);
+
 unsafe extern "C" {
     /// The 32 stubs, 16 bytes each, defined by the `global_asm!` above.
     fn hw_trap_stubs();
     /// The `SYSCALL` entry stub, defined by the `global_asm!` above.
     fn hw_syscall_entry();
+}
+
+#[cfg(feature = "test-entry")]
+unsafe extern "C" {
     /// The stub's canonical test as a function: 1 if `value` is canonical, else 0.
     fn hw_is_canonical48(value: u64) -> u64;
 }
@@ -393,7 +405,7 @@ const CANONICAL_PROBES: [u64; 6] = [
     u64::MAX,
 ];
 
-/// Runs the `SYSCALL` stub's canonical-address test (the `hw_canon48` macro, the same
+/// Runs the `SYSCALL` stub's canonical-address test (the `canon48!` macro, the same
 /// instructions the stub runs) on [`CANONICAL_PROBES`] and compares each answer with
 /// [`kernel::trap::canonical48`]. `Err` carries the first value on which they differ.
 ///
@@ -807,10 +819,10 @@ const _: () = {
 // after it spills every register (stores need no scratch), then compares: a bit of the mask at
 // `[rsp + 8]` is set per register that differs (bits 0 to 15: rbx rbp r12 r13 r14 r15 rsi rdi r8
 // r9 r10 rax rdx r11 rsp rcx); bit 16 is set if any general register other than `rsp` was not
-// zero at the first instruction (the first thing it does, R13). Then it calls `CALL_DONE` with the mask and, once that returns,
-// loads from the image's first byte, a kernel page, which faults in ring 3. The frame is 256
-// bytes of the program's own stack: `[rsp]` the phase, `[rsp + 8]` the mask, `[rsp + 32 ..]` the
-// spilled registers. It touches nothing but this stack.
+// zero at the first instruction (the first thing it does, R13). Then it calls `CALL_DONE` with
+// the mask and, once that returns, loads from the image's first byte, a kernel page, which
+// faults in ring 3. The frame is 256 bytes of the program's own stack: `[rsp]` the phase,
+// `[rsp + 8]` the mask, `[rsp + 32 ..]` the spilled registers. It touches nothing but this stack.
 #[cfg(feature = "test-entry")]
 core::arch::global_asm!(
     ".section .user_text,\"ax\"",
@@ -846,7 +858,7 @@ core::arch::global_asm!(
     "test rax, rax",
     "setnz al",
     "movzx eax, al",
-    "shl rax, 16",
+    "shl rax, {mask_shift}",
     "sub rsp, 256",
     "mov qword ptr [rsp], 0",
     "mov qword ptr [rsp + 8], rax",
@@ -932,6 +944,7 @@ core::arch::global_asm!(
     value = const as_i64(kernel::call::CHECK_VALUE),
     flags = const kernel::call::X86_TEST_FLAGS,
     top = const USER_STACK_TOP,
+    mask_shift = const kernel::call::GUEST_MASK_ENTRY_REGS.trailing_zeros(),
 );
 
 /// A constant's bit pattern as the signed immediate the assembler's `movabs` takes.
