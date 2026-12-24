@@ -40,11 +40,11 @@ book/src/SUMMARY.md  the page list
 book/src/*.md        index.md, boot.md, memory.md, privilege.md, exokernel-interface.md
 ```
 
-`index.md` is the system overview with the C4 context and container diagrams. Each other page has one diagram of its subsystem. Output is `target/book/`, already untracked.
+`index.md` is the system overview with the C4 context and container diagrams, drawn as Mermaid `flowchart`s in the C4 style (system boundary, people and external systems, containers with their technology) unless plan step 1 shows the renderer draws `C4Context` and `C4Container` correctly, in which case those. *(main session's call)* Each other page has one diagram of its subsystem. Output is `target/book/`, already untracked.
 
 ### 4.2 Pages
 
-Each page opens with a status line (`Living (date)`), then a "Governing documents" list (ADRs and the chunks that built the subsystem), then the description. A page is at most **350 words** outside code fences, HTML comments and its governing-documents list, and has at least one fence with the info string `mermaid`. The pages and what each covers:
+Each page opens with a status line (`Living (date)`), then a "Governing documents" list (ADRs and the chunks that built the subsystem), then the description. A page has this shape, and `book/README.md` states it once (docs-2): a level-1 title; a status line `Status: Living (<date>)`; a `## Governing documents` section (a bullet list of links, up to the next heading); the description. A page is at most **350 words** outside code fences, HTML comments, the status line and the `Governing documents` section (a word is a run of non-whitespace characters; headings and link text count, so a link written in the description counts), and has at least one fence with the info string `mermaid`. *(main session's call)* The pages and what each covers:
 
 | Page | Covers | Governing ADRs |
 |---|---|---|
@@ -56,7 +56,7 @@ Each page opens with a status line (`Living (date)`), then a "Governing document
 
 ### 4.3 Build and tools
 
-`cargo xtask book` runs `mdbook build book`; the `mdbook-mermaid-mmdr` preprocessor replaces each `mermaid` fence with SVG at build time and exits non-zero on a diagram it cannot render. `mdbook` and the preprocessor are not workspace dependencies, so `cargo deny` does not see them; they are installed by `cargo install --locked --version <pin>` and the pins live in one constant in `xtask`. The command uses `require_tool` like `deny` and `nextest` do. `Command::Book` is added to the non-quick steps of `ci_steps` after `Doc`.
+`cargo xtask book` runs `mdbook build book`; the `mdbook-mermaid-mmdr` preprocessor replaces each `mermaid` fence with SVG at build time and exits non-zero on a diagram it cannot render. `mdbook` and the preprocessor are not workspace dependencies, so `cargo deny` does not see them; they are installed by `cargo install --locked --version <pin>` and the pins live in one constant in `xtask`. The command uses `require_tool` like `deny` and `nextest` do, then checks that each tool's `--version` output contains the pinned version (`require_tool` accepts any version); a mismatch fails `xtask book` and so `xtask ci`, with the `cargo install --locked --version` line as its message, and `doctor` shows it as a failure. The version check is a pure function of the output text, tested with outputs where the pin appears as a prefix of another version (`0.5.1` against `0.5.10`) (xtask-6). *(main session's call)* `Command::Book` is added to the non-quick steps of `ci_steps` after `Doc`.
 
 ### 4.4 `check-docs`
 
@@ -64,11 +64,11 @@ A new module `check_docs/book.rs`: for every `book/src/*.md` except `SUMMARY.md`
 
 ### 4.5 CI
 
-A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two tools with `cargo install --locked --version` (cached by `rust-cache`), then `cargo xtask book`. No new action, so `check-workflows` is unchanged; the job needs `libfontconfig1-dev` if the renderer's build requires it (decided in step 1 of the plan from the actual build error). The job has read-only permissions like its siblings, and the install step has its own `timeout-minutes` (lesson ci-2).
+A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two tools with `cargo install --locked --version` (cached by `rust-cache`), then `cargo xtask book`. No new action, so `check-workflows` is unchanged; the job needs `libfontconfig1-dev` if the renderer's build requires it (decided in step 1 of the plan from the actual build error). The job has read-only permissions like its siblings, and the install step has its own `timeout-minutes` and `CARGO_NET_RETRY` (lesson ci-2). The `book` job is **not** added to `requiredChecks` in `infra/github/index.ts` (the maintainer's decision: it needs a rollout, and #202's aggregate check will cover ci.yml), so a red `book` job does not block a merge; `cargo xtask ci` is still the gate the loop runs before review.
 
 ### 4.6 Documentation changes
 
-- `docs/workflow.md` and `.claude/skills/chunk/stages/7-close-out.md`: close-out includes updating the book page of any subsystem the chunk changed (a pull request that changes one of the five subsystems and no page says why in its Walkthrough).
+- Close-out includes updating the book page of any subsystem the chunk changed. This is written guidance, not checked by code (there is no path-to-page map): one rule in `docs/workflow.md` (the one copy), a matching step in `.claude/skills/chunk/stages/7-close-out.md` step 2, and a line in the Walkthrough section of `.github/PULL_REQUEST_TEMPLATE.md` ("book page updated, or why not"). *(main session's call)*
 - `docs/chunks/README.md`, `docs/research/README.md` and `docs/README.md`: a notice that chunk and research folders are history, not required reading, and that the book is where to start. The root `README.md` links to the book.
 - Module `//!` summaries in `kernel::mem`, `kernel::cap`, `kernel::trap`, and the `abi` and `hw` crate roots: each states in at most five lines the module's role and its invariant, and names the book page. A doc link is not used (the book is not rustdoc); the page is named in text.
 
@@ -80,15 +80,15 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 - **035-R4** `check-docs` MUST fail on a broken relative link in a page.
 - **035-R5** The five pages of §4.2 MUST exist, each with its governing-documents list naming the ADRs of the table.
 - **035-R6** `index.md` MUST contain a C4 context diagram and a container diagram.
-- **035-R7** Stage 7 and `docs/workflow.md` MUST require the page update of §4.6.
+- **035-R7** `docs/workflow.md`, stage 7 step 2 and the pull request template MUST carry the page-update rule of §4.6.
 - **035-R8** The two READMEs and `docs/README.md` MUST carry the history notice; the root README MUST link to the book.
 - **035-R9** The module and crate `//!` summaries of §4.6 MUST exist and name their page.
-- **035-R10** `mdbook` and `mdbook-mermaid-mmdr` MUST be pinned in one place in `xtask`, and `doctor` MUST report them.
+- **035-R10** `mdbook` and `mdbook-mermaid-mmdr` MUST be pinned in one place in `xtask`; `xtask book` and `doctor` MUST fail on a missing tool or a version other than the pin.
 
 ## 6. Cross-cutting concerns
 
 - **`unsafe`:** none; `//!` comments only in the crates.
-- **Privilege and trust boundaries:** the preprocessor runs build-time code from crates.io on the contributor's machine and in CI. Pinned versions, `--locked`, no network at build, read-only CI token. The pages are `main`-reviewed text; a diagram is data to the renderer.
+- **Privilege and trust boundaries:** the preprocessor runs build-time code from crates.io on the contributor's machine and in CI. Pinned versions, `--locked`, read-only CI token. That the build makes no network request is a claim checked in plan step 1 (run once with the network blocked); it is not asserted until then. The pages are `main`-reviewed text; a diagram is data to the renderer.
 - **Architecture portability:** n/a, host tooling. The pages describe all three architectures.
 - **Concurrency and memory ordering:** n/a.
 - **Interfaces and ABI:** none. `xtask book` and the new `check-docs` rules are the interfaces.
@@ -115,9 +115,9 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 | R2 | `ci_steps` unit test; the `book` job green in the pull request |
 | R3, R4 | unit tests in `check_docs/book.rs` and `links.rs` |
 | R5, R6 | `cargo xtask check-docs`; review-spec reads the pages against the ADRs |
-| R7, R8 | `cargo xtask check-docs` links; review-docs |
+| R7, R8 | `cargo xtask check-docs` links; review-docs reads the three places of R7 and the notices of R8 |
 | R9 | `cargo doc` without warnings (`cargo xtask doc`); review-docs |
-| R10 | unit test of the pin table; `cargo xtask doctor` output |
+| R10 | unit tests of the version check (prefix case); `cargo xtask doctor` output |
 
 ## 9. Done when
 
@@ -128,7 +128,7 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 
 ## 10. Open questions
 
-None. Risk, not a question: if `mdbook-mermaid-mmdr` renders a broken diagram without failing, or cannot be installed in the sandbox, plan step 1 finds it before anything else is built, and the chunk stops and asks (a different renderer is a change to §4.3 and R1).
+None. Risk, not a question: plan step 1 installs the two tools and runs the book once. The install writes `~/.cargo`, which the sandbox keeps unwritable (lesson tooling-18), so the maintainer runs `! cargo install --locked --version <pin> mdbook mdbook-mermaid-mmdr` first; a failed install is then reported, not worked around. If the preprocessor renders a broken diagram without failing, or rejects the C4 diagrams of §4.2 and cannot draw the flowchart form either, the chunk stops and asks (a different renderer is a change to §4.3 and R1).
 
 ## 11. Prior art and sources
 

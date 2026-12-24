@@ -29,4 +29,4 @@ flowchart LR
 
 ## What the maintainer needs to decide or understand
 
-Decided: build-time `mdbook-mermaid-mmdr` (a broken diagram fails the build), `book/` at the root, tools installed by pinned `cargo install` outside the workspace, no ADR, history marked in READMEs only. The risk is that the renderer may not fail on a broken diagram or install in the sandbox; plan step 1 checks that first, and the chunk stops and asks if it does not hold.
+Decided: build-time `mdbook-mermaid-mmdr` (a broken diagram fails the build), `book/` at the root, tools installed by pinned `cargo install` outside the workspace, no ADR, history marked in READMEs only, the `book` CI job not a required check yet. The risk is that the renderer may not fail on a broken diagram or install in the sandbox; plan step 1 checks that first, and the chunk stops and asks if it does not hold.
