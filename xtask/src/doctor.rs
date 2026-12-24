@@ -506,31 +506,16 @@ fn check_book_tools(listing: &Result<String, String>) -> Vec<Line> {
         .iter()
         .map(|&(name, pin)| {
             let install = format!("cargo install --locked --version {pin} {name}");
-            match listing {
-                Err(e) => Line::new(
+            let (status, detail) = match listing.as_ref().map(|t| installed_version(t, name)) {
+                Err(e) => (Status::Fail, format!("{e}; run `{install}`")),
+                Ok(Some(v)) if v == pin => (Status::Ok, format!("{v} (pinned)")),
+                Ok(Some(v)) => (
                     Status::Fail,
-                    "book-tools",
-                    name,
-                    format!("{e}; run `{install}`"),
+                    format!("installed {v}, pinned {pin}; run `{install}`"),
                 ),
-                Ok(text) => match installed_version(text, name) {
-                    Some(v) if v == pin => {
-                        Line::new(Status::Ok, "book-tools", name, format!("{v} (pinned)"))
-                    }
-                    Some(v) => Line::new(
-                        Status::Fail,
-                        "book-tools",
-                        name,
-                        format!("installed {v}, pinned {pin}; run `{install}`"),
-                    ),
-                    None => Line::new(
-                        Status::Fail,
-                        "book-tools",
-                        name,
-                        format!("not installed; run `{install}`"),
-                    ),
-                },
-            }
+                Ok(None) => (Status::Fail, format!("not installed; run `{install}`")),
+            };
+            Line::new(status, "book-tools", name, detail)
         })
         .collect()
 }
