@@ -1,6 +1,6 @@
 # 036 log: Entry path on aarch64 and riscv64
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -35,6 +35,14 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T18:56Z decision aarch64 enter_user does msr spsel,#1 first so mov sp writes SP_EL1; SPSR_EL1 = 0x3c0 (EL0t, DAIF masked)
 - 2026-12-24T18:56Z decision aarch64 program builds 64-bit constants from movz/movk; compare mask bit n = xn, bit 31 = sp, bit 32 = NZCV
 - 2026-12-24T18:57Z done step 6: docs (xtask, hw, kernel READMEs, book privilege page, ci.yml --entry step on non-x86_64); check-docs, book, typos, check-workflows pass
+- 2026-12-24T19:06Z done review review-code 0/1/7: round 1: enter_user wrapper takes arbitrary pc/sp (should-fix); noreturn asm, chk value bits, trap.rs doc, README caps, Stage deviation, dead hook test, log hashes
+- 2026-12-24T19:06Z done review review-security 0/1/1: round 1: resume stubs trust frame privilege state (spsr/sstatus.SPP) (should-fix); enter_user leaves kernel values in GPRs
+- 2026-12-24T19:06Z done review review-docs 0/4/5: round 1: boot-entry/--entry missing from kernel-image README, privilege.md, running.md, boot.md; xtask README, CHANGELOG, log status, spec repeats, size estimate
+- 2026-12-24T19:06Z done review review-spec 0/2/2: round 1: full ci not logged; Stage/sentinel_mismatch/pc not a recorded deviation; log hashes missing
+- 2026-12-24T19:06Z done review review-conditional 0/2/7: interfaces and ABI, architecture portability, concurrency: enter_user wrapper; riscv64 sie not written, SPIE comment wrong; sentinel_mismatch, Resume naming, u16 compare, R2 frame test, stub gating, sscratch windows
+- 2026-12-24T19:06Z decision review round 1 triage: fix all should-fix (enter_user no-arg wrapper; riscv64 sie=0 and SPIE comment; stubs force user mode on resume; docs boot-entry mentions; full ci). Nits fixed: chk value_lo, u16 compare, R2 whole-frame test, dead recorder test, trap.rs doc, README caps, sscratch-window comment. Not fixed: noreturn on enter_user asm (tmp output blocked it; log 18:52), Resume rename, sentinel_mismatch placement, GPR zeroing (document instead), CHANGELOG (close-out). Stage/sentinel_mismatch/pc recorded as plan Deviation, asked at merge go-ahead. Step hashes: step 4 = 1c1ad58, step 5 = b264d8d
+- 2026-12-24T19:10Z decision round 1 fixes: trailing_zeros() >= 16 used because clippy denies esr & 0xffff == 0; riscv64 resume always clears SPP and sets sscratch; step 4 commit 1c1ad58 and step 5 commit b264d8d are the commits of the objdump/R9 checks (re-run at 0561393 by review-code: 0)
+- 2026-12-24T19:10Z lesson? riscv64 U-mode is gated only by sie, not sstatus.SIE/SPIE; a trap stub derives return privilege from forced values, not frame fields (kernel-4 candidate); when a chunk adds a boot-* feature or run flag, grep book/src and the kernel-image README for sibling flags
 
 ## Metrics
 
@@ -42,38 +50,38 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 1
+security = 1
+docs = 1
+spec = 1
+conditional = 1
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 7
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 1
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 5
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 2
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 7
 
 [findings.sources]
 blocker = 0
@@ -87,7 +95,7 @@ nit = 0
 
 [lesson_covered]
 count = 0
-ids = []
+ids = ["kernel-4", "kernel-3"]
 
 [simplify]
 files = 0

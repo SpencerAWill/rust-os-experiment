@@ -83,4 +83,8 @@ Choices the spec leaves open (builder follows them): `Resume` is `#[repr(u64)] e
 
 ## 5. Deviations
 
-None.
+Found in review round 1 (spec M3 chunk 036 is silent on them; all are test-only behaviour of the entry check):
+
+- `EntryCheck` has a `Stage`, so a repeated or early `CALL_CHECK` or `CALL_DONE` prints `entry: FAIL order` and stops, where spec §4.1 says only that other numbers return invalid argument.
+- `CallFrame` gains `sentinel_mismatch` and `pc`, and `EntryCheck` holds `expected_pc` and `stage`, beyond the spec's list.
+- The maintainer is asked to agree at the merge go-ahead; no spec amendment unless they want one.
