@@ -49,7 +49,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 5: book skeleton and the system page (R5, R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `book/book.toml`, `book/README.md` (what the book is, tool pins, the page format of spec §4.2, the renderer choice and the rejected alternative), `book/src/SUMMARY.md`, `book/src/index.md`; `book/src/` is listed in `docs/README.md`'s table.
 - **Test first:** `cargo xtask check-docs` fails on `book/` without a README; `cargo xtask book` fails before `book.toml` exists.
 - **Change:** `index.md`: C4 context and container diagrams (form chosen in step 1), the core, guests, the three targets, the workspace crates of ADR 0010. Claims checked against ADRs 0003, 0004, 0007, 0010 and `crates/README.md`.
@@ -131,3 +131,4 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 ## 5. Deviations
 
 - Step 2 and 3: `cargo install --list` exits 101 in the sandbox (it opens `.crates.toml` for writing), so the version source became `.crates.toml` read directly (spec §4.3 and R10 amended, approved by the maintainer). Steps 2 and 3 were built first with `cargo install --list` and fixed in one `fix:` commit.
+- Step 5: the first real C4 build failed `check_built_page` (C4 SVGs have `width="100%"` and a `viewbox`, not numeric sizes); fixed test first with a fixture of the real output (a `fix(xtask)` commit).

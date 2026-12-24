@@ -1,0 +1,10 @@
+[book]
+title = "rust-os-experiment: how the system works now"
+src = "src"
+language = "en"
+
+[build]
+build-dir = "../target/book"
+
+[preprocessor.mermaid-mmdr]
+command = "mdbook-mermaid-mmdr"

@@ -30,6 +30,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T16:21Z decision 035 step 3 rework: versions read from CARGO_HOME/.crates.toml (book::read_crates_toml), since cargo install --list exits 101 in the sandbox; installed_version parses the toml entry lines; check_book_tools takes the file read as a Result
 - 2026-12-24T16:25Z done step 4: check_docs/book.rs (word cap 350, mermaid fence, keyword list, SUMMARY.md both ways), REQUIRED_READMES gains book (16); tests green, check-docs shows only missing book/README.md
 - 2026-12-24T16:25Z surprise word count per spec counts heading marks (## is a word, as in summary.rs); the Governing documents heading line itself is excluded with its section
+- 2026-12-24T16:28Z done book check: size() reads width/height else viewbox/viewBox last two numbers; c4.html fixture + 4 tests (c4 passes, 100%/8x8 fails, no size fails, viewBox camel)
+- 2026-12-24T16:29Z done step 5: book/ skeleton and index.md (C4 context and container) build; cargo xtask book exit 0 and target/book/index.html exists; check-docs 0 problems
 
 ## Metrics
 
