@@ -11,7 +11,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 1: Read the facts the design relies on (spec §4.2, §10)
 
-- [ ] **Who:** main session (dispatching a `web-fetch` agent for pages; read-only)
+- [x] **Who:** main session (dispatching a `web-fetch` agent for pages; read-only)
 - **Files:** `log.md` only.
 - **Test first:** the check that can fail is each answer: a fact that contradicts the spec goes to the maintainer before step 2.
 - **Change:** from Limine's `PROTOCOL.md` (publisher's repository, the revision matching base revision 6): the Executable Address request's id words, revision, response layout (`physical_base`, `virtual_base`); the machine state at entry (`CR0.WP`, `EFER.NXE`, `CR4.SMAP`, paging mode, whether the image's segments sit at one physical offset). From the Intel SDM (`reference/text/intel-sdm.txt`) vol. 3 ch. 4: the 4-level entry bits used (P, R/W, U/S, NX, address mask). Also read `xtask/src/targets.rs` for the QEMU CPU. Log one `done` line per fact with its source and section, "unverified" where only a secondary source was reachable. Also read `kmain`'s path for any address Limine maps that the core touches after the switch (the console is I/O ports; the response is read before).
@@ -124,4 +124,4 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ## 5. Deviations
 
-None.
+- Step 1: Limine's `PROTOCOL.md` is no longer in the `limine` repository at v12.11.2; it was read from `Limine-Bootloader/limine-protocol` trunk (no tags), so it is not pinned to base revision 6 by tag. Entry state already has `CR0.WP` and `EFER.NXE` set, so `enable_nx_and_wp` is dropped from steps 7 and 9 (spec §4.2 allowed this). The SDM paging chapter is vol. 3A ch. 5, not ch. 4.
