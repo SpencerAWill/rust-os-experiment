@@ -91,7 +91,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 10: CI step and documentation (R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/ci.yml` (one step in `boot (x86_64)`, pinned and permission rules unchanged), `docs/roadmap.md` if it names the chunk, READMEs not yet updated.
 - **Test first:** `cargo xtask check-workflows` and `check-docs` before the edit pass; the check that fails is a grep for `--paging` in `ci.yml` (absent).
 - **Change:** the step; the README rows.
