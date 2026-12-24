@@ -1,5 +1,5 @@
 Second patch (stage 5 review fixes), the maintainer's to apply after the first, as the first was.
-Apply from the repository root:  git apply /skill-edits-2.patch
+Apply from the repository root:  git apply docs/chunks/034-chunk-loop-summary-diagram/skill-edits-2.patch
 Then run: cargo xtask check-docs
 It edits: .claude/skills/chunk/stages/7-close-out.md (step 4: single-quote the logged text) and
 .claude/skills/grill/SKILL.md (step 5.3: not for an amendment; single-quote the logged text).
