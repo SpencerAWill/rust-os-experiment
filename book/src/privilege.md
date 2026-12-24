@@ -4,7 +4,7 @@ Status: Living (2026-12-24)
 
 ## What this is
 
-Which code runs with which authority, and what happens when something goes wrong. The core runs in kernel mode and installs a trap handler that reports faults. Guests in user mode are designed ([ADR 0004](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0004-privilege-model.md)); on aarch64 and riscv64 a test program already enters user mode once and calls into the core, and nothing else does yet.
+Which code runs with which authority, and what happens when something goes wrong. The core runs in kernel mode and installs a trap handler that reports faults. Guests in user mode are designed ([ADR 0004](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0004-privilege-model.md)); on every architecture a test program already enters user mode once and calls into the core, and nothing else does yet.
 
 ## The idea
 
@@ -32,7 +32,7 @@ flowchart TD
   D --> E[Serial line, then park]
 ```
 
-1. **Setup, in `kmain`.** `install` points the processor at the stub: `stvec` on riscv64, `VBAR_EL1` on aarch64, an IDT with a GDT and TSS on x86_64. The x86_64 double-fault gate has its own stack, so a stack fault can still be reported.
+1. **Setup, in `kmain`.** `install` points the processor at the stub: `stvec` on riscv64, `VBAR_EL1` on aarch64, an IDT with a GDT and TSS on x86_64. The x86_64 double-fault, debug, NMI and machine-check gates each have their own stack, so a stack fault can still be reported and none of them pushes on a stack a guest chose.
 2. **The stub** pushes every register into a `#[repr(C)]` frame laid out per architecture and calls the handler.
 3. **The handler** reads the frame through a `Frame` trait: cause, program counter, fault address. It prints one line, the registers four to a line, then `trap: stopped`.
 4. **It parks.** There is nothing to return to. A guard counts traps, so a fault inside the handler prints `trap: nested` once and then stays silent.
@@ -45,11 +45,13 @@ trap: riscv64 load access fault cause=0x0000000000000005 pc=0x0000000080200ccc a
 trap: stopped
 ```
 
-The cause name differs per architecture: `load access fault` on riscv64, `data abort current` on aarch64, `page fault` on x86_64. CI checks for the right one. The x86_64 user-mode call into the core is in [Planned work](planned.md); the aarch64 and riscv64 one is built, below.
+The cause name differs per architecture: `load access fault` on riscv64, `data abort current` on aarch64, `page fault` on x86_64. CI checks for the right one. The user-mode call into the core is below.
 
 ### The first user call
 
-On aarch64 and riscv64 the `--entry` run drops to user mode and runs a small test program. The program fills its registers with known values and makes a call (`SVC` or `ECALL`). The trap handler decodes it as a call, checks that the arguments, the saved registers and the return address survived, sets the results and returns to user mode. The program checks its own registers and results, makes a second call that reports a pass, and the core prints `entry: all checks passed`. The call goes through five hook functions that do nothing yet ([ADR 0009](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0009-interposition-placement-and-first-feature.md)). x86_64 follows in a later chunk.
+On aarch64 and riscv64 the `--entry` run drops to user mode and runs a small test program. The program fills its registers with known values and makes a call (`SVC` or `ECALL`). The trap handler decodes it as a call, checks that the arguments, the saved registers and the return address survived, sets the results and returns to user mode. The program checks its own registers and results, makes a second call that reports a pass, and the core prints `entry: all checks passed`. The call goes through five hook functions that do nothing yet ([ADR 0009](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0009-interposition-placement-and-first-feature.md)).
+
+On x86_64 the call is `SYSCALL`. The stub swaps in the kernel's per-core record with `swapgs`, switches to the kernel stack and saves the registers. The first call returns by `SYSRET`. The second is sent back by `IRETQ`, the slower path that also restores `cs`, `ss` and the flags, as the core does for a return address `SYSRET` cannot take. Both leave interrupts off. The program then reports a pass and reads a kernel address, so the run ends in the ordinary ring-3 page-fault report, which `xtask` checks (`cs` is the user code selector). The program is a page of its own, mapped user, read and execute only.
 
 ## Terms
 

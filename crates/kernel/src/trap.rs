@@ -41,7 +41,9 @@ macro_rules! frame {
 
 frame! {
     /// The `x86_64` frame, lowest address first: the stub's `cr2` slot, the 15 general registers
-    /// in reverse push order, the vector and error code, then what the CPU pushed.
+    /// in reverse push order, the vector and error code, then what the CPU pushed. In a `SYSCALL`
+    /// frame `error_code` is the stub's trace of the previous return (`RETURN_PATH_SYSRET` or
+    /// `RETURN_PATH_IRET`, 0 before any).
     X86Frame {
         cr2, r15, r14, r13, r12, r11, r10, r9, r8, rdi, rsi, rbp, rbx, rdx, rcx, rax,
         vector, error_code, rip, cs, rflags, rsp, ss,
@@ -322,7 +324,8 @@ pub fn report_nested(w: &mut dyn Write) -> fmt::Result {
 }
 
 /// What a handler tells the stub: park, or restore the frame and return to the interrupted
-/// code. `#[repr(u64)]` so the stub can compare the return register; it parks on anything but 1.
+/// code. `#[repr(u64)]` so the stub can compare the return register; it parks on anything but 1
+/// (and, on `x86_64`, 2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u64)]
 pub enum Resume {
@@ -330,6 +333,9 @@ pub enum Resume {
     Park = 0,
     /// Restore the frame and return to user mode.
     Resume = 1,
+    /// Restore the frame and return to user mode by the full path (`x86_64` `IRETQ`); the other
+    /// architectures' stubs park on it and their handlers never return it.
+    ResumeFull = 2,
 }
 
 /// The trap decision (spec 036 §4.1, R10): dispatches `frame` and goes through the guard only
@@ -346,8 +352,10 @@ pub fn on_trap<F: crate::call::CallFrame, H: crate::hook::Hooks>(
 ) -> Resume {
     use crate::call::Outcome;
     let outcome = crate::call::handle(frame, hooks, check, out);
-    if outcome == Outcome::Resume {
-        return Resume::Resume;
+    match outcome {
+        Outcome::Resume => return Resume::Resume,
+        Outcome::ResumeFull => return Resume::ResumeFull,
+        Outcome::Report | Outcome::Stop => {}
     }
     // A failed write is ignored: there is nowhere else to report.
     match guard.enter() {
@@ -372,16 +380,57 @@ pub const GDT_NULL: u64 = 0;
 pub const SEL_KERNEL_CODE: u16 = 0x08;
 /// Selector of the kernel data segment (GDT slot 2, RPL 0).
 pub const SEL_KERNEL_DATA: u16 = 0x10;
-/// Selector of the TSS (GDT slots 3 and 4, RPL 0).
-pub const SEL_TSS: u16 = 0x18;
+/// Selector of the user data segment (GDT slot 3, RPL 3): `STAR[63:48]` + 8, the `SS` of `SYSRET`.
+pub const SEL_USER_DATA: u16 = 0x1b;
+/// Selector of the user 64-bit code segment (GDT slot 4, RPL 3): `STAR[63:48]` + 16, the `CS`
+/// of `SYSRET`.
+pub const SEL_USER_CODE: u16 = 0x23;
+/// Selector of the TSS (GDT slots 5 and 6, RPL 0).
+pub const SEL_TSS: u16 = 0x28;
+/// Number of 8-byte GDT slots: null, kernel code and data, user data and code, the TSS (two).
+pub const GDT_SLOTS: usize = 7;
+/// The vector number of a `SYSCALL` entry in an `X86Frame`: above every IDT vector (0 to 255).
+pub const VECTOR_SYSCALL: u64 = 256;
+/// `IA32_STAR`: `SYSCALL` kernel `CS` 0x08 in bits 47:32, `SYSRET` base 0x10 in bits 63:48.
+pub const STAR: u64 = 0x0010_0008_0000_0000;
+/// `IA32_FMASK`: the `rflags` bits cleared on `SYSCALL` entry: `IF`, `DF`, `TF`, `NT`, `AC`,
+/// `RF` (kernel-6).
+pub const FMASK: u64 = (1 << 9) | (1 << 10) | (1 << 8) | (1 << 14) | (1 << 18) | (1 << 16);
+/// The `rflags` bits a return to the guest clears: `IF`, `IOPL` (bits 12 and 13), `NT`, `RF`, `VM`.
+pub const RETURN_CLEAR: u64 = (1 << 9) | (3 << 12) | (1 << 14) | (1 << 16) | (1 << 17);
 /// Size in bytes of the 64-bit TSS.
 pub const TSS_SIZE: usize = 104;
 /// The same size as the I/O bitmap base (no bitmap).
 const TSS_IOMAP_BASE: u16 = 104;
 /// Number of IDT gates: vectors 0 to 31.
 pub const IDT_GATES: usize = 32;
-/// The vector of the double fault, the only one on `ist1`.
+/// The vector of the debug exception (#DB), on `ist2`.
+pub const VECTOR_DEBUG: u8 = 1;
+/// The vector of the non-maskable interrupt (NMI), on `ist3`.
+pub const VECTOR_NMI: u8 = 2;
+/// The vector of the double fault, on `ist1`.
 pub const VECTOR_DOUBLE_FAULT: u8 = 8;
+/// The vector of the machine check (#MC), on `ist4`.
+pub const VECTOR_MACHINE_CHECK: u8 = 18;
+/// What the `SYSCALL` stub leaves in a frame's `error_code` when the previous return went by
+/// `SYSRETQ` (0 before any return).
+pub const RETURN_PATH_SYSRET: u64 = 1;
+/// The same when the previous return went by `IRETQ`.
+pub const RETURN_PATH_IRET: u64 = 2;
+
+/// The IST index (1 to 4) of `vector`, or 0 for none: #DF, #DB, NMI and #MC each have their own
+/// stack, so one of them arriving in the `SYSCALL` stub's window (ring 0 with a guest `rsp`)
+/// never pushes its frame where the guest chose (spec 038 R12).
+#[must_use]
+pub const fn ist_index(vector: u8) -> u8 {
+    match vector {
+        VECTOR_DOUBLE_FAULT => 1,
+        VECTOR_DEBUG => 2,
+        VECTOR_NMI => 3,
+        VECTOR_MACHINE_CHECK => 4,
+        _ => 0,
+    }
+}
 
 /// The 64-bit kernel code descriptor: present, DPL 0, code, execute/read, `L` set, limit ignored.
 #[must_use]
@@ -393,6 +442,32 @@ pub const fn gdt_kernel_code() -> u64 {
 #[must_use]
 pub const fn gdt_kernel_data() -> u64 {
     0x00CF_9200_0000_FFFF
+}
+
+/// The 64-bit user code descriptor: the kernel's with DPL 3.
+#[must_use]
+pub const fn gdt_user_code() -> u64 {
+    gdt_kernel_code() | (3 << 45)
+}
+
+/// The user data descriptor: the kernel's with DPL 3.
+#[must_use]
+pub const fn gdt_user_data() -> u64 {
+    gdt_kernel_data() | (3 << 45)
+}
+
+/// The `rflags` a return to the guest loads: `IF`, `IOPL`, `NT`, `RF` and `VM` cleared, bit 1
+/// set (spec 038 §4.4, kernel-6). Used by the `SYSRET` and `IRETQ` paths alike.
+#[must_use]
+pub const fn return_flags(rflags: u64) -> u64 {
+    (rflags & !RETURN_CLEAR) | 2
+}
+
+/// Whether `addr` is canonical in 48 bits: sign-extending bit 47 gives `addr` back.
+#[must_use]
+pub const fn canonical48(addr: u64) -> bool {
+    let top = addr >> 47; // bits 63:47, 17 bits
+    top == 0 || top == 0x1_FFFF
 }
 
 /// The 16-byte descriptor of an available 64-bit TSS at `base` with `limit`, as `[low, high]`.
@@ -407,13 +482,17 @@ pub const fn gdt_tss(base: u64, limit: u32) -> [u64; 2] {
     [low, base >> 32]
 }
 
-/// The bytes of a 64-bit TSS with `rsp0` and `ist1` set, everything else zero and the I/O
-/// bitmap base at the TSS size (no bitmap).
+/// The bytes of a 64-bit TSS with `rsp0` and `ist1` to `ist4` (the tops of the four IST stacks,
+/// at offsets 36, 44, 52 and 60) set, everything else zero and the I/O bitmap base at the TSS
+/// size (no bitmap).
 #[must_use]
-pub fn tss_bytes(rsp0: u64, ist1: u64) -> [u8; TSS_SIZE] {
+pub fn tss_bytes(rsp0: u64, ist: [u64; 4]) -> [u8; TSS_SIZE] {
     let mut b = [0_u8; TSS_SIZE];
     b[4..12].copy_from_slice(&rsp0.to_le_bytes());
-    b[36..44].copy_from_slice(&ist1.to_le_bytes());
+    for (i, top) in ist.iter().enumerate() {
+        let at = 36 + 8 * i;
+        b[at..at + 8].copy_from_slice(&top.to_le_bytes());
+    }
     b[102..104].copy_from_slice(&TSS_IOMAP_BASE.to_le_bytes());
     b
 }
@@ -430,13 +509,13 @@ pub const fn idt_gate(handler: u64, ist: u8) -> [u64; 2] {
     [low, handler >> 32]
 }
 
-/// The 32 gates for vectors 0 to 31; `handler(v)` gives the stub address of vector `v`. Only
-/// vector 8 uses `ist1`.
+/// The 32 gates for vectors 0 to 31; `handler(v)` gives the stub address of vector `v`. Vectors
+/// 8, 1, 2 and 18 use `ist1` to `ist4` ([`ist_index`]); the others use none.
 #[must_use]
 pub fn idt_entries(handler: impl Fn(u8) -> u64) -> [[u64; 2]; IDT_GATES] {
     let mut idt = [[0_u64; 2]; IDT_GATES];
     for (v, gate) in (0_u8..).zip(idt.iter_mut()) {
-        *gate = idt_gate(handler(v), u8::from(v == VECTOR_DOUBLE_FAULT));
+        *gate = idt_gate(handler(v), ist_index(v));
     }
     idt
 }
@@ -754,9 +833,105 @@ mod tests {
         assert_eq!(gdt_kernel_code(), 0x00AF_9A00_0000_FFFF);
         assert_eq!(gdt_kernel_data(), 0x00CF_9200_0000_FFFF);
         assert_eq!(
-            (SEL_KERNEL_CODE, SEL_KERNEL_DATA, SEL_TSS),
-            (0x08, 0x10, 0x18)
+            (
+                SEL_KERNEL_CODE,
+                SEL_KERNEL_DATA,
+                SEL_USER_DATA,
+                SEL_USER_CODE,
+                SEL_TSS
+            ),
+            (0x08, 0x10, 0x1b, 0x23, 0x28)
         );
+        // 7 slots: null, kernel code, kernel data, user data, user code, TSS (two slots).
+        assert_eq!(GDT_SLOTS, 7);
+        assert_eq!(usize::from(SEL_TSS) / 8, 5);
+        assert_eq!(usize::from(SEL_TSS) / 8 + 2, GDT_SLOTS);
+    }
+
+    #[test]
+    fn user_descriptors() {
+        const DPL3: u64 = 3 << 45;
+        assert_eq!(gdt_user_data(), gdt_kernel_data() | DPL3);
+        assert_eq!(gdt_user_code(), gdt_kernel_code() | DPL3);
+        assert_ne!(gdt_user_code(), gdt_kernel_code());
+        let code = gdt_user_code();
+        assert_eq!((code >> 45) & 3, 3); // DPL
+        assert_eq!((code >> 47) & 1, 1); // present
+        assert_eq!((code >> 43) & 1, 1); // executable
+        assert_eq!((code >> 53) & 1, 1); // L
+        assert_eq!((code >> 54) & 1, 0); // D clear with L
+        let data = gdt_user_data();
+        assert_eq!((data >> 45) & 3, 3);
+        assert_eq!((data >> 43) & 1, 0); // not executable
+        assert_eq!((data >> 41) & 1, 1); // writable
+    }
+
+    #[test]
+    fn star_selector_arithmetic() {
+        assert_eq!(STAR, 0x0010_0008_0000_0000);
+        // Derived from STAR itself (kernel-5): SYSRET loads SS from base + 8 and CS from
+        // base + 16, both with RPL 3; SYSCALL loads CS from STAR[47:32].
+        let base = (STAR >> 48) as u16;
+        assert_eq!((base + 8) | 3, SEL_USER_DATA);
+        assert_eq!((base + 16) | 3, SEL_USER_CODE);
+        assert_eq!(((STAR >> 32) & 0xFFFF) as u16, SEL_KERNEL_CODE);
+        assert_eq!(SEL_USER_DATA, 0x1b);
+        assert_eq!(SEL_USER_CODE, 0x23);
+        assert_eq!(SEL_TSS, 0x28);
+    }
+
+    #[test]
+    fn fmask_bits() {
+        let named = [
+            ("IF", 1_u64 << 9),
+            ("DF", 1 << 10),
+            ("TF", 1 << 8),
+            ("NT", 1 << 14),
+            ("AC", 1 << 18),
+            ("RF", 1 << 16),
+        ];
+        let mut expect = 0;
+        for (name, bit) in named {
+            assert_ne!(FMASK & bit, 0, "{name}");
+            expect |= bit;
+        }
+        assert_eq!(FMASK, expect, "exactly those bits");
+    }
+
+    #[test]
+    fn return_flags_clears_and_keeps() {
+        for (name, bit) in [
+            ("IF", 1_u64 << 9),
+            ("IOPL0", 1 << 12),
+            ("IOPL1", 1 << 13),
+            ("NT", 1 << 14),
+            ("RF", 1 << 16),
+            ("VM", 1 << 17),
+        ] {
+            assert_eq!(return_flags(bit | 2), 2, "{name} cleared");
+            assert_eq!(return_flags(bit), 2, "{name} cleared, bit 1 set");
+        }
+        let kept = 1 | (1 << 6) | (1 << 7) | (1 << 10) | (1 << 11); // CF ZF SF DF OF
+        assert_eq!(return_flags(kept), kept | 2);
+        assert_eq!(return_flags(0), 2);
+        assert_eq!(return_flags(u64::MAX) & 2, 2);
+    }
+
+    #[test]
+    fn canonical48_edges() {
+        assert!(canonical48(0));
+        assert!(canonical48(0x7fff_ffff_ffff));
+        assert!(canonical48(0xffff_8000_0000_0000));
+        assert!(canonical48(u64::MAX));
+        assert!(!canonical48(0x8000_0000_0000));
+        assert!(!canonical48(0x0001_0000_0000_0000));
+        assert!(!canonical48(0xffff_7fff_ffff_ffff));
+    }
+
+    #[test]
+    fn syscall_vector_is_outside_the_idt() {
+        assert_eq!(VECTOR_SYSCALL, 256);
+        assert!(VECTOR_SYSCALL >= IDT_GATES as u64);
     }
 
     #[test]
@@ -773,13 +948,24 @@ mod tests {
 
     #[test]
     fn tss_layout() {
-        let b = tss_bytes(0x1111_2222_3333_4444, 0x5555_6666_7777_8888);
+        let b = tss_bytes(
+            0x1111_2222_3333_4444,
+            [
+                0x5555_6666_7777_8888,
+                0x0101_0202_0303_0404,
+                0x0505_0606_0707_0808,
+                0x0909_0A0A_0B0B_0C0C,
+            ],
+        );
         assert_eq!(b.len(), 104);
         assert_eq!(b[4..12], 0x1111_2222_3333_4444_u64.to_le_bytes()); // rsp0
         assert_eq!(b[36..44], 0x5555_6666_7777_8888_u64.to_le_bytes()); // ist1
+        assert_eq!(b[44..52], 0x0101_0202_0303_0404_u64.to_le_bytes()); // ist2
+        assert_eq!(b[52..60], 0x0505_0606_0707_0808_u64.to_le_bytes()); // ist3
+        assert_eq!(b[60..68], 0x0909_0A0A_0B0B_0C0C_u64.to_le_bytes()); // ist4
         assert_eq!(b[102..104], 104_u16.to_le_bytes()); // no I/O bitmap
         let nonzero = b.iter().filter(|x| **x != 0).count();
-        assert_eq!(nonzero, 8 + 8 + 1); // rsp0, ist1 and the iomap base's 0x68
+        assert_eq!(nonzero, 8 * 5 + 1); // rsp0, ist1 to ist4 and the iomap base's 0x68
     }
 
     #[test]
@@ -795,16 +981,36 @@ mod tests {
         assert_eq!((idt_gate(h, 1)[0] >> 32) & 0x7, 1);
     }
 
+    /// The IST index of each vector: 1 for #DF, 2 for #DB, 3 for NMI, 4 for #MC, 0 otherwise
+    /// (spec 038 R12).
+    fn expected_ist(v: usize) -> u64 {
+        match v {
+            8 => 1,
+            1 => 2,
+            2 => 3,
+            18 => 4,
+            _ => 0,
+        }
+    }
+
     #[test]
-    fn ist1_on_vector_8_only() {
+    fn each_ist_vector_has_its_own_stack_index() {
         let idt = idt_entries(|v| 0x1000 + u64::from(v));
         assert_eq!(idt.len(), 32);
         for (v, g) in idt.iter().enumerate() {
             let ist = (g[0] >> 32) & 0x7;
-            assert_eq!(ist, u64::from(v == 8), "vector {v}");
+            assert_eq!(ist, expected_ist(v), "vector {v}");
             let h = 0x1000 + v as u64;
             assert_eq!(g[0] & 0xFFFF, h & 0xFFFF);
         }
+        // Four distinct non-zero indexes, each on exactly one vector.
+        let mut used: std::vec::Vec<u64> = idt
+            .iter()
+            .map(|g| (g[0] >> 32) & 0x7)
+            .filter(|i| *i != 0)
+            .collect();
+        used.sort_unstable();
+        assert_eq!(used, [1, 2, 3, 4]);
     }
 
     // The trap decision (spec 036 R10, lesson kernel-3).
@@ -876,6 +1082,71 @@ mod tests {
                 Resume::Park
             );
             assert!(out.starts_with("trap: aarch64 data abort current"), "{out}");
+            assert!(out.ends_with("trap: stopped\n"));
+            assert!(!out.contains("nested"));
+        }
+
+        fn x86_call(number: u64) -> X86Frame {
+            let mut f = X86Frame {
+                vector: VECTOR_SYSCALL,
+                cs: u64::from(SEL_USER_CODE),
+                rax: number,
+                rip: 0x1000,
+                rflags: crate::call::X86_TEST_FLAGS,
+                rdi: ARG_BASE,
+                rsi: ARG_BASE + 1,
+                rdx: ARG_BASE + 2,
+                r10: ARG_BASE + 3,
+                r8: ARG_BASE + 4,
+                r9: ARG_BASE + 5,
+                ..X86Frame::default()
+            };
+            f.rbx = SENTINEL_BASE + 3;
+            f.rbp = SENTINEL_BASE + 5;
+            f.r12 = SENTINEL_BASE + 12;
+            f.r13 = SENTINEL_BASE + 13;
+            f.r14 = SENTINEL_BASE + 14;
+            f.r15 = SENTINEL_BASE + 15;
+            f
+        }
+
+        #[test]
+        fn x86_on_trap_maps_resume_and_full() {
+            let guard = Guard::new();
+            let mut check = EntryCheck::new(0x1000);
+            let mut out = String::new();
+            let mut f = x86_call(CALL_CHECK);
+            let r = on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out);
+            assert_eq!(r, Resume::Resume);
+            assert_eq!(r as u64, 1);
+            let mut f = x86_call(crate::call::CALL_CHECK_SLOW);
+            f.error_code = RETURN_PATH_SYSRET; // the stub's trace of the first return
+            let r = on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out);
+            assert_eq!(r, Resume::ResumeFull);
+            assert_eq!(r as u64, 2);
+        }
+
+        #[test]
+        fn x86_call_call_fault_reports_the_fault_in_full() {
+            let guard = Guard::new();
+            let mut check = EntryCheck::new(0x1000);
+            let mut out = String::new();
+            let mut f = x86_call(CALL_CHECK);
+            on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out);
+            let mut f = x86_call(0x99);
+            on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out);
+            out.clear();
+            let mut f = X86Frame {
+                vector: 14,
+                cr2: 0x4000,
+                cs: 0x23,
+                ..X86Frame::default()
+            };
+            assert_eq!(
+                on_trap(&mut f, &guard, &mut NoHooks, &mut check, &mut out),
+                Resume::Park
+            );
+            assert!(out.starts_with("trap: x86_64 page fault"), "{out}");
             assert!(out.ends_with("trap: stopped\n"));
             assert!(!out.contains("nested"));
         }

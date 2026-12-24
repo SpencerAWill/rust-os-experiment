@@ -22,7 +22,10 @@ boot-panic = []
 boot-fault = ["hw/test-fault"]
 # On x86_64, builds page tables from the link symbols, switches to them and maps a user page
 # (spec 033); run with `cargo xtask run --arch x86_64 --paging`. A no-op on aarch64 and riscv64.
-boot-paging = []
+# `hw/test-entry` puts the test program in `.user_text`, so the section has a frame whose mapping
+# rules the paging checks exercise (spec 038 section 4.6); the program is not run.
+boot-paging = ["hw/test-entry"]
 # On aarch64 and riscv64, enters user mode, makes two calls and checks the answers (spec 036);
-# run with `cargo xtask run --arch <arch> --entry`. A no-op on x86_64 (#197).
+# run with `cargo xtask run --arch <arch> --entry`. On x86_64 (#197) the program is mapped at
+# `USER_CODE_ENTRY` with its stack, and the same checks run through ring 3.
 boot-entry = ["hw/test-entry"]

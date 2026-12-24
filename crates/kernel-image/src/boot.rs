@@ -34,7 +34,16 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     // The capability table demo; a failed write is ignored for the same reason.
     let _ = kernel::cap::boot_demo(&mut console);
     #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
-    paging(&mut console);
+    let active = paging(&mut console);
+    #[cfg(all(
+        feature = "boot-paging",
+        target_arch = "x86_64",
+        not(all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        ))
+    ))]
+    let _ = active;
     // `boot-fault` wins over `boot-panic`: the fault is the test (spec 032 §4.6).
     #[cfg(feature = "boot-fault")]
     {
@@ -56,14 +65,20 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
         not(any(feature = "boot-panic", feature = "boot-fault"))
     ))]
     enter_user(&mut console);
-    #[cfg(not(any(
-        feature = "boot-panic",
-        feature = "boot-fault",
-        all(
-            feature = "boot-entry",
-            any(target_arch = "riscv64", target_arch = "aarch64")
-        )
-    )))]
+    // On x86_64 the user program needs the image tables: the ones `paging` left live, or new ones.
+    #[cfg(all(
+        feature = "boot-entry",
+        target_arch = "x86_64",
+        not(any(feature = "boot-panic", feature = "boot-fault"))
+    ))]
+    {
+        #[cfg(feature = "boot-paging")]
+        let tables = active;
+        #[cfg(not(feature = "boot-paging"))]
+        let tables = entry_tables(&mut console);
+        enter_user_x86(&mut console, tables)
+    }
+    #[cfg(not(any(feature = "boot-panic", feature = "boot-fault", feature = "boot-entry")))]
     crate::entry::park()
 }
 
@@ -83,6 +98,118 @@ fn enter_user(console: &mut impl core::fmt::Write) -> ! {
     crate::trap::set_expected_pc(arch::test_user_after_call() as u64);
     // A failed write is ignored: there is nowhere else to report.
     let _ = kernel::call::write_user_mode(console, pc as u64, sp as u64);
+    crate::entry::enter_user()
+}
+
+/// Prints `entry: FAIL <what>` and `entry: stopped` (what `xtask run --entry` waits for), and
+/// parks.
+#[cfg(all(
+    feature = "boot-entry",
+    target_arch = "x86_64",
+    not(any(feature = "boot-panic", feature = "boot-fault"))
+))]
+fn entry_fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> ! {
+    // A failed write is ignored: there is nowhere else to report.
+    let _ = writeln!(console, "entry: FAIL {what}");
+    let _ = writeln!(console, "{}", kernel::call::LINE_STOPPED);
+    crate::entry::park()
+}
+
+/// Builds the image tables and switches to them, silently (`--entry` without `--paging`).
+#[cfg(all(
+    feature = "boot-entry",
+    not(feature = "boot-paging"),
+    target_arch = "x86_64",
+    not(any(feature = "boot-panic", feature = "boot-fault"))
+))]
+fn entry_tables(console: &mut impl core::fmt::Write) -> crate::entry::ActiveTables {
+    let tables = match crate::entry::image_tables() {
+        Ok(t) => t,
+        Err(e) => entry_fail(console, format_args!("{e}")),
+    };
+    match crate::entry::switch_tables(tables) {
+        Some(active) => active,
+        None => entry_fail(console, format_args!("the tables do not map the image")),
+    }
+}
+
+/// Maps the user program (`.user_text`, user read-execute) at `USER_CODE_ENTRY` and the stack
+/// (the data frame, user read-write, never execute) at `USER_STACK` in the live tables (spec 038
+/// section 4.6), prints `entry: user mode`, records the expected pc and enters ring 3; never
+/// returns.
+#[cfg(all(
+    feature = "boot-entry",
+    target_arch = "x86_64",
+    not(any(feature = "boot-panic", feature = "boot-fault"))
+))]
+fn enter_user_x86(
+    console: &mut impl core::fmt::Write,
+    mut tables: crate::entry::ActiveTables,
+) -> ! {
+    use hw::x86_64 as arch;
+    use kernel::mem::paging::Perms;
+    let (text_phys, text_end) = crate::entry::user_text_phys();
+    if text_end <= text_phys {
+        entry_fail(console, format_args!("no .user_text section"));
+    }
+    // The program the stub enters is `hw_test_user`, which must be the section's first byte (it
+    // is mapped at `USER_CODE_ENTRY`) and fit its one page.
+    if arch::user_text_start() != arch::test_user_entry_address() {
+        entry_fail(
+            console,
+            format_args!(
+                "hw_test_user {:#x} is not the start of .user_text {:#x}",
+                arch::test_user_entry_address(),
+                arch::user_text_start()
+            ),
+        );
+    }
+    if arch::test_user_len() as u64 > kernel::mem::frame::FRAME_SIZE {
+        entry_fail(
+            console,
+            format_args!(
+                "the test program is {} bytes, over one page",
+                arch::test_user_len()
+            ),
+        );
+    }
+    let code = Perms {
+        read: true,
+        write: false,
+        execute: true,
+        user: true,
+    };
+    let stack = Perms {
+        read: true,
+        write: true,
+        execute: false,
+        user: true,
+    };
+    for (virt, phys, perms) in [
+        (arch::USER_CODE_ENTRY, text_phys, code),
+        (arch::USER_STACK, crate::entry::data_frame_phys(), stack),
+    ] {
+        if let Err(e) = tables.map(virt, phys, perms) {
+            entry_fail(console, format_args!("map {virt:#x}: {e}"));
+        }
+        arch::invlpg(virt);
+        match tables.translate(virt) {
+            Some((frame, p)) if frame == phys && p == perms => {}
+            other => entry_fail(console, format_args!("{virt:#x} translates to {other:?}")),
+        }
+    }
+    // The `SYSCALL` stub's canonical test must agree with the core's (R4).
+    if let Err(value) = arch::canonical48_selftest() {
+        entry_fail(
+            console,
+            format_args!("canonical48 differs between the stub and the core at {value:#x}"),
+        );
+    }
+    crate::trap::set_expected_pc(
+        arch::USER_CODE_ENTRY + arch::test_user_after_call_offset() as u64,
+    );
+    // A failed write is ignored: there is nowhere else to report.
+    let _ = kernel::call::write_user_mode(console, arch::USER_CODE_ENTRY, arch::USER_STACK_TOP);
     crate::entry::enter_user()
 }
 
@@ -123,7 +250,8 @@ fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> 
 }
 
 /// The `ImageFrame` checks of [`paging`]: user, writable and executable mappings of image frames
-/// are refused, a read-only supervisor mapping is allowed.
+/// are refused, a read-only supervisor mapping is allowed, and `.user_text` is allowed as user
+/// read-execute only.
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 fn image_frame_checks(
     console: &mut impl core::fmt::Write,
@@ -226,6 +354,64 @@ fn image_frame_checks(
             ),
         }
     }
+    user_text_checks(console, mapper);
+}
+
+/// The `.user_text` checks of [`image_frame_checks`], one per permission bit (spec 038 §4.6).
+#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+fn user_text_checks(console: &mut impl core::fmt::Write, mapper: &mut crate::entry::ActiveTables) {
+    use crate::entry::ActiveMapError;
+    use kernel::mem::paging::Perms;
+    // The `.user_text` frame (spec 038 section 4.6): allowed only as user read-execute, never
+    // writable (no frame has a writable alias), never executable for the supervisor, never
+    // user-readable without execute. One check per permission bit.
+    let (user_text, _) = crate::entry::user_text_phys();
+    for (user, write, execute) in [
+        (true, true, false),
+        (true, true, true),
+        (false, true, false),
+        (false, false, true),
+        (true, false, false),
+    ] {
+        let perms = Perms {
+            read: true,
+            write,
+            execute,
+            user,
+        };
+        match mapper.map(crate::entry::TEST_PAGE + 0x6000, user_text, perms) {
+            Err(ActiveMapError::ImageFrame) => {
+                let _ = writeln!(
+                    console,
+                    "mm: refused {user_text:#018x} ImageFrame user={user} w={write} x={execute}"
+                );
+            }
+            other => fail(
+                console,
+                format_args!("user-text map user={user} w={write} x={execute} gave {other:?}"),
+            ),
+        }
+    }
+    let user_rx = Perms {
+        read: true,
+        write: false,
+        execute: true,
+        user: true,
+    };
+    if let Err(e) = mapper.map(crate::entry::TEST_PAGE + 0x6000, user_text, user_rx) {
+        fail(
+            console,
+            format_args!("user read-execute user-text map: {e:?}"),
+        );
+    }
+    match mapper.translate(crate::entry::TEST_PAGE + 0x6000) {
+        Some((f, p)) if f == user_text && p == user_rx => {}
+        other => fail(
+            console,
+            format_args!("user-text alias translates to {other:?}"),
+        ),
+    }
+    let _ = writeln!(console, "mm: allowed {user_text:#018x} user read-execute");
 }
 
 /// The `boot-paging` sequence (spec 033 section 4.5 to 4.6): builds tables for the image,
@@ -233,7 +419,7 @@ fn image_frame_checks(
 /// the `TableFrame` refusals (mapping a live table frame is refused) and the `ImageFrame`
 /// refusals (a user, writable or executable mapping of an image frame is refused).
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
-fn paging(console: &mut impl core::fmt::Write) {
+fn paging(console: &mut impl core::fmt::Write) -> crate::entry::ActiveTables {
     use crate::entry::ActiveMapError;
     use kernel::mem::paging::{MapError, Perms};
     let tables = match crate::entry::image_tables() {
@@ -299,4 +485,5 @@ fn paging(console: &mut impl core::fmt::Write) {
     }
     image_frame_checks(console, &mut mapper, frame);
     let _ = writeln!(console, "mm: all checks passed");
+    mapper
 }

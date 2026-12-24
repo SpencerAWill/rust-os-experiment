@@ -44,9 +44,9 @@ pub(crate) struct RunFacts {
     /// Why `--paging` is refused here, or `None` if the architecture builds page tables (spec 033
     /// section 4.7).
     pub(crate) paging_refusal: Option<&'static str>,
-    /// Why `--entry` is refused here, or `None` if the architecture has a user entry path (spec
-    /// 036 R8).
-    pub(crate) entry_refusal: Option<&'static str>,
+    /// Whether an `--entry` run ends in the ring-3 fault report and not in `entry: stopped`
+    /// (spec 038 section 4.6: `x86_64` only; the others stop after the guest's verdict).
+    pub(crate) entry_ends_in_fault: bool,
 }
 
 /// A CPU architecture the kernel image is built for.
@@ -99,7 +99,7 @@ impl Arch {
                 fault_cause: "load access fault",
                 fault_addr: true,
                 paging_refusal: Some("the MMU stays off on riscv64 (`satp` is Bare)"),
-                entry_refusal: None,
+                entry_ends_in_fault: false,
             }),
             Arch::Aarch64 => Some(RunFacts {
                 qemu: "qemu-system-aarch64",
@@ -116,7 +116,7 @@ impl Arch {
                 fault_cause: "data abort current",
                 fault_addr: true,
                 paging_refusal: Some("the MMU stays off on aarch64 (`SCTLR_EL1.M` is 0)"),
-                entry_refusal: None,
+                entry_ends_in_fault: false,
             }),
             Arch::X86_64 => Some(RunFacts {
                 qemu: "qemu-system-x86_64",
@@ -126,7 +126,7 @@ impl Arch {
                 fault_cause: "page fault",
                 fault_addr: true,
                 paging_refusal: None,
-                entry_refusal: Some("#197 adds the SYSCALL path"),
+                entry_ends_in_fault: true,
             }),
         }
     }

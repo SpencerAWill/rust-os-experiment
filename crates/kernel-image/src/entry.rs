@@ -106,7 +106,16 @@ _start:
 "#
 );
 
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 unsafe extern "C" {
@@ -269,7 +278,16 @@ static EXECUTABLE_ADDRESS_REQUEST: ExecutableAddressRequest = ExecutableAddressR
 /// response; `None` if Limine gave no response, or once `switch_tables` has loaded new tables
 /// (spec 033 section 4.2): the response lives in memory the new tables need not map, so it is
 /// never dereferenced after the switch.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 pub(crate) fn executable_address() -> Option<(u64, u64)> {
     if ACTIVE_ROOT.load(Ordering::Relaxed) != 0 {
         return None;
@@ -299,7 +317,16 @@ pub(crate) const ARENA_SIZE: usize = 0x10_0000;
 /// The byte offset of the arena's last frame, the one data frame. It is outside the range
 /// `arena_tables` hands to the page-table memory, so it can never be a table frame; the frame
 /// allocator covers only the frames before it.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 pub(crate) const DATA_FRAME_OFFSET: usize = ARENA_SIZE - 4096;
 
 /// The arena's memory: page-aligned, zero. Its table frames (all but the last) are reached only
@@ -321,7 +348,16 @@ unsafe impl Sync for Arena {}
 #[unsafe(link_section = ".arena")]
 static ARENA: Arena = Arena(core::cell::UnsafeCell::new([0; ARENA_SIZE]));
 
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 unsafe extern "C" {
     /// Link symbols of the `boot-paging` ranges (`x86_64.ld`); only their addresses are used.
     safe static __text_start: u8;
@@ -331,12 +367,24 @@ unsafe extern "C" {
     safe static __data_start: u8;
     safe static __image_end: u8;
     safe static __arena_start: u8;
+    /// The first and one past the last byte of `.user_text` (page-aligned).
+    safe static __user_text_start: u8;
+    safe static __user_text_end: u8;
 }
 
 /// The image's ranges, as run-time (virtual) addresses from the link symbols: each is
 /// `[start, end)`; the range starts and `__image_end` are 4 KiB aligned, the other ends need not
 /// be.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 pub(crate) struct ImageLayout {
     pub(crate) text: (u64, u64),
     pub(crate) rodata: (u64, u64),
@@ -347,7 +395,16 @@ pub(crate) struct ImageLayout {
 }
 
 /// The image's ranges (`x86_64.ld`).
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 pub(crate) fn image_layout() -> ImageLayout {
     let a = |s: &u8| core::ptr::from_ref(s).addr() as u64;
     ImageLayout {
@@ -359,43 +416,157 @@ pub(crate) fn image_layout() -> ImageLayout {
 }
 
 /// Set when `arena_tables` has handed out the table memory; it does so once.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 static TABLES_TAKEN: AtomicBool = AtomicBool::new(false);
 /// The arena's physical address, recorded by `arena_tables` (0 before).
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 static ARENA_PHYS: AtomicU64 = AtomicU64::new(0);
 /// The image's physical range `[start, end)` (`__text_start` to `__image_end` through Limine's
 /// base pair), recorded by `arena_tables` (both 0 before, an empty range).
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 static IMAGE_PHYS_START: AtomicU64 = AtomicU64::new(0);
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 static IMAGE_PHYS_END: AtomicU64 = AtomicU64::new(0);
+/// The physical range `[start, end)` of `.user_text`, recorded by `arena_tables` (both 0 before).
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
+static USER_TEXT_PHYS_START: AtomicU64 = AtomicU64::new(0);
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
+static USER_TEXT_PHYS_END: AtomicU64 = AtomicU64::new(0);
+
+/// The physical address of the arena's data frame (the user stack page of `--entry`); 0 plus the
+/// offset before `arena_tables` ran.
+#[cfg(all(
+    target_arch = "x86_64",
+    feature = "boot-entry",
+    not(any(feature = "boot-panic", feature = "boot-fault"))
+))]
+pub(crate) fn data_frame_phys() -> u64 {
+    ARENA_PHYS
+        .load(Ordering::Relaxed)
+        .wrapping_add(DATA_FRAME_OFFSET as u64)
+}
+
+/// The physical range of the `.user_text` section, `[start, end)` (empty before `arena_tables`).
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
+pub(crate) fn user_text_phys() -> (u64, u64) {
+    (
+        USER_TEXT_PHYS_START.load(Ordering::Relaxed),
+        USER_TEXT_PHYS_END.load(Ordering::Relaxed),
+    )
+}
+
 /// The root of the tables `switch_tables` loaded (0 before).
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 static ACTIVE_ROOT: AtomicU64 = AtomicU64::new(0);
 
 /// Table memory over the arena's table frames (every frame but the data frame at
 /// [`DATA_FRAME_OFFSET`]), with the arena's physical address, which it computes itself from
 /// Limine's executable address and the link layout (`arena_start`). It hands them out once: the
 /// second call, or a call with no Limine response (or after the switch), returns `None`.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 fn arena_tables() -> Option<(hw::x86_64::ArenaTables, u64)> {
     let (physical_base, virtual_base) = executable_address()?;
-    let arena_phys = image_layout()
-        .arena_start
-        .wrapping_sub(virtual_base)
-        .wrapping_add(physical_base);
+    let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
+    let arena_phys = to_phys(image_layout().arena_start);
     if TABLES_TAKEN.swap(true, Ordering::Relaxed) {
         return None;
     }
     ARENA_PHYS.store(arena_phys, Ordering::Relaxed);
-    let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
     IMAGE_PHYS_START.store(
         to_phys(core::ptr::from_ref(&__text_start).addr() as u64),
         Ordering::Relaxed,
     );
     IMAGE_PHYS_END.store(
         to_phys(core::ptr::from_ref(&__image_end).addr() as u64),
+        Ordering::Relaxed,
+    );
+    USER_TEXT_PHYS_START.store(
+        to_phys(core::ptr::from_ref(&__user_text_start).addr() as u64),
+        Ordering::Relaxed,
+    );
+    USER_TEXT_PHYS_END.store(
+        to_phys(core::ptr::from_ref(&__user_text_end).addr() as u64),
         Ordering::Relaxed,
     );
     // SAFETY: `ARENA` is the `.arena` static: `ARENA_SIZE` bytes of writable image memory at
@@ -442,15 +613,42 @@ pub(crate) fn write_data_word(value: u64) {
 pub(crate) const TEST_PAGE: u64 = 0x0000_0000_4000_0000;
 
 /// The number of frames the allocator covers: the arena's table frames (all but the data frame).
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 pub(crate) const FRAMES: usize = DATA_FRAME_OFFSET / 4096;
 
 /// The mapper type of the image's tables.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 type ImageMapper = kernel::mem::paging::Mapper<hw::x86_64::ArenaTables, FRAMES>;
 
 /// Why [`image_tables`] could not build the tables.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 #[derive(Debug)]
 pub(crate) enum BuildError {
     /// Limine gave no executable address.
@@ -465,7 +663,16 @@ pub(crate) enum BuildError {
     Map(u64, kernel::mem::paging::MapError),
 }
 
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 impl core::fmt::Display for BuildError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
@@ -481,15 +688,35 @@ impl core::fmt::Display for BuildError {
 /// Page tables built for the image, not yet loaded. The mapper stays inside: its table memory
 /// and allocator are never reachable from safe code, and its root is a frame it took itself, so
 /// what [`switch_tables`] checks is what the MMU will walk.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 pub(crate) struct ImageTables {
     mapper: ImageMapper,
+    #[cfg(feature = "boot-paging")]
     arena_phys: u64,
 }
 
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 impl ImageTables {
     /// The arena's physical address.
+    #[cfg(feature = "boot-paging")]
     pub(crate) fn arena_phys(&self) -> u64 {
         self.arena_phys
     }
@@ -502,7 +729,16 @@ impl ImageTables {
 /// # Errors
 ///
 /// A [`BuildError`] naming what failed.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 pub(crate) fn image_tables() -> Result<ImageTables, BuildError> {
     use kernel::mem::{
         frame::{Allocator, FRAME_SIZE},
@@ -534,11 +770,24 @@ pub(crate) fn image_tables() -> Result<ImageTables, BuildError> {
             v += FRAME_SIZE;
         }
     }
-    Ok(ImageTables { mapper, arena_phys })
+    Ok(ImageTables {
+        mapper,
+        #[cfg(feature = "boot-paging")]
+        arena_phys,
+    })
 }
 
 /// Why [`ActiveTables::map`] refused.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum ActiveMapError {
     /// `phys` is one of the live table frames (the arena's table range).
@@ -551,7 +800,16 @@ pub(crate) enum ActiveMapError {
     Map(kernel::mem::paging::MapError),
 }
 
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 impl core::fmt::Display for ActiveMapError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
@@ -567,13 +825,32 @@ impl core::fmt::Display for ActiveMapError {
 /// frame, so safe code cannot rewrite or free the live tables behind the MMU's back. The mapper
 /// came from [`image_tables`], whose root the mapper allocated itself, and the switch checked
 /// that every image page translates through allocated table frames.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 pub(crate) struct ActiveTables {
     mapper: ImageMapper,
 }
 
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 impl ActiveTables {
+    #[cfg(feature = "boot-paging")]
     /// The root table's physical address (the value in `CR3`).
     pub(crate) fn root(&self) -> u64 {
         self.mapper.root()
@@ -584,8 +861,9 @@ impl ActiveTables {
     /// cannot expose a live table (the data frame after them stays allowed). Also refuses a user
     /// mapping, a writable one and an executable one (`perms.user`, `perms.write` or
     /// `perms.execute`) of any frame in the image's physical range, so the image has no writable
-    /// or executable alias; the test data frame is exempt except for an executable mapping, and
-    /// read-only supervisor mappings of image frames stay allowed.
+    /// or executable alias (`kernel::mem::image::image_frame_allowed`): the test data frame is
+    /// exempt except for an executable mapping, a `.user_text` frame is allowed only as user
+    /// read-execute, and read-only supervisor mappings of image frames stay allowed.
     ///
     /// # Errors
     ///
@@ -600,24 +878,19 @@ impl ActiveTables {
         if kernel::mem::frame::arena_contains(ARENA_PHYS.load(Ordering::Relaxed), FRAMES, phys) {
             return Err(ActiveMapError::TableFrame);
         }
-        if perms.user || perms.write || perms.execute {
-            let data_frame = ARENA_PHYS
-                .load(Ordering::Relaxed)
-                .wrapping_add(DATA_FRAME_OFFSET as u64);
-            let in_image = kernel::mem::frame::range_contains(
+        let data_frame = ARENA_PHYS
+            .load(Ordering::Relaxed)
+            .wrapping_add(DATA_FRAME_OFFSET as u64);
+        let ranges = kernel::mem::image::ImageRanges {
+            image: (
                 IMAGE_PHYS_START.load(Ordering::Relaxed),
                 IMAGE_PHYS_END.load(Ordering::Relaxed),
-                phys,
-            );
-            // Any byte of the data frame is allowed unless the mapping is executable; every
-            // other image byte is refused.
-            let Some(data_end) = data_frame.checked_add(kernel::mem::frame::FRAME_SIZE) else {
-                return Err(ActiveMapError::ImageFrame);
-            };
-            let in_data = kernel::mem::frame::range_contains(data_frame, data_end, phys);
-            if in_image && (!in_data || perms.execute) {
-                return Err(ActiveMapError::ImageFrame);
-            }
+            ),
+            data_frame,
+            user_text: user_text_phys(),
+        };
+        if !kernel::mem::image::image_frame_allowed(&ranges, phys, perms) {
+            return Err(ActiveMapError::ImageFrame);
         }
         self.mapper
             .map(virt, phys, perms)
@@ -629,6 +902,7 @@ impl ActiveTables {
         self.mapper.translate(virt)
     }
 
+    #[cfg(feature = "boot-paging")]
     /// Takes one more frame from the allocator (allocation only; frames cannot be freed).
     ///
     /// # Errors
@@ -638,6 +912,7 @@ impl ActiveTables {
         self.mapper.alloc_frame()
     }
 
+    #[cfg(feature = "boot-paging")]
     /// Reads the first word of the test page at [`TEST_PAGE`]. `None` unless the page is mapped
     /// readable to the arena's data frame.
     pub(crate) fn read_test_page(&mut self) -> Option<u64> {
@@ -670,7 +945,16 @@ impl ActiveTables {
 /// not user-accessible, through table frames the allocator holds allocated, and the running
 /// stack must lie inside it. The Limine pair is trusted (spec 033 section 6); this proves the
 /// tables match it, which catches mapping errors in this image, not a wrong pair.
-#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[cfg(all(
+    target_arch = "x86_64",
+    any(
+        feature = "boot-paging",
+        all(
+            feature = "boot-entry",
+            not(any(feature = "boot-panic", feature = "boot-fault"))
+        )
+    )
+))]
 pub(crate) fn switch_tables(tables: ImageTables) -> Option<ActiveTables> {
     let ImageTables { mut mapper, .. } = tables;
     let (physical_base, virtual_base) = executable_address()?;
@@ -719,14 +1003,19 @@ pub(crate) fn switch_tables(tables: ImageTables) -> Option<ActiveTables> {
 /// Enters `hw`'s own user-mode test program on its own stack; never returns.
 #[cfg(all(
     feature = "boot-entry",
-    any(target_arch = "riscv64", target_arch = "aarch64"),
+    any(
+        target_arch = "riscv64",
+        target_arch = "aarch64",
+        target_arch = "x86_64"
+    ),
     not(any(feature = "boot-panic", feature = "boot-fault"))
 ))]
 pub(crate) fn enter_user() -> ! {
     // SAFETY: called once from `kmain` after `install_traps`, at the privilege level the
     // stub's hand-off gives (S-mode on riscv64, EL1 on aarch64). The entry and the stack top
     // passed are the ones `hw` exports for its own test program and its own 4 KiB stack (read
-    // here, not taken from the caller).
+    // here, not taken from the caller). On x86_64 `enter_user` takes no arguments and runs after
+    // `kmain` mapped `USER_CODE_ENTRY` and `USER_STACK` (ring 0 from Limine's entry state).
     unsafe {
         #[cfg(target_arch = "riscv64")]
         hw::riscv64::enter_user(
@@ -738,6 +1027,8 @@ pub(crate) fn enter_user() -> ! {
             hw::aarch64::test_user_entry(),
             hw::aarch64::test_user_stack_top(),
         );
+        #[cfg(target_arch = "x86_64")]
+        hw::x86_64::enter_user();
     }
 }
 
