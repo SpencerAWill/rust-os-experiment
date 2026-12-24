@@ -15,6 +15,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T19:38Z decision R4 evidence: pre-merge index.ts plus maintainer's read-only pulumi preview from the branch; post-merge pulumi up and rulesets check noted by the maintainer in a comment on the merged PR; chunk done at merge, PR closes #202 (maintainer chose A)
 - 2026-12-24T19:38Z decision comprehension (spec approval): maintainer approved without answering the three questions
 - 2026-12-24T19:38Z decision spec 037 approved by the maintainer (2026-12-24)
+- 2026-12-24T19:39Z done plan 037 written: 4 steps (ci-pass job, needs rule, Pulumi and docs, live checks on the chunk's own draft PR); lessons followed: xtask-1, xtask-2, xtask-6, specs-1, specs-3, specs-6, specs-11, docs-9
 
 ## Metrics
 
