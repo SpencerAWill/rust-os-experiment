@@ -42,6 +42,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T04:46Z done step11 (HEAD 278e007): patched fixture: runner expecting 0xa5a5a5a5a5a5a5a4 against the real image fails, exit 1; restored runner passes, exit 0 (R11, specs-10)
 - 2026-12-24T04:46Z done step11 (HEAD 278e007): cargo kani -p kernel exit 0: 3 successfully verified harnesses, 0 failures (R3)
 - 2026-12-24T04:47Z decision rewrote the unpushed chunk commits to reword one invalid commit type (style -> test); the step 11 lines naming HEAD 278e007 ran on the identical tree now at 2c90bd7 (tree diff to the old head is empty)
+- 2026-12-24T05:20Z decision Simplify pass: writeln! and FRAME_SIZE reuse in boot.rs/hw; --paging QEMU boot passes after it
+- 2026-12-24T05:26Z decision review triage: fixing phys range (PhysOutOfRange, maintainer chose), translate non-canonical, safe-fn soundness in entry.rs, ArenaTables contract, fail marker, stale docs; not fixing intermediate U bits (spec says permissive, amended), Mapper::new root alloc (spec API), ARENA_SIZE literal (clippy cast)
 
 ## Metrics
 

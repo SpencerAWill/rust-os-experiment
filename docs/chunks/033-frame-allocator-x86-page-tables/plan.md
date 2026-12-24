@@ -125,8 +125,11 @@ Facts first (step 1), because three of them can change the design. Then the safe
 ## 5. Deviations
 
 - Step 1: Limine's `PROTOCOL.md` is no longer in the `limine` repository at v12.11.2; it was read from `Limine-Bootloader/limine-protocol` trunk (no tags), so it is not pinned to base revision 6 by tag. Entry state already has `CR0.WP` and `EFER.NXE` set, so `enable_nx_and_wp` is dropped from steps 7 and 9 (spec §4.2 allowed this). The SDM paging chapter is vol. 3A ch. 5, not ch. 4.
-- Step 3: `cargo kani -p kernel` does not exist; Kani runs as `cargo kani -p kernel`. Plan steps 3 and 11 named the wrong command and are fixed; spec §6 (R3 row) still names it, left for the close-out amendment.
+- Step 3: `cargo xtask kani` does not exist; Kani runs as `cargo kani -p kernel`. Plan steps 3 and 11 named the wrong command and are fixed, and spec §8 (R3 row) and §11 (SDM chapter) were amended in stage 5.
 - Step 4: `map` implements every §4.4 check already (step 5 adds one test per error, not the code); `Mapper` owns the memory and the allocator (spec gives only `new(mem, alloc, root)`), with `root`, `allocator`, `allocator_mut`, `memory` accessors; a PS (large-page) entry is `BadTable`.
+- Step 2: `Allocator::new` returns `Err(NewError)` (not `BadBase`) and also refuses a base whose arena end overflows `u64`.
+- Step 8: `trap: nested` is a wait marker of `--paging` too (the Normal mode has it); not in spec §4.7.
+- Step 11: `cargo kani -p kernel` reports 3 harnesses (the kernel crate's earlier harness plus this chunk's two).
 - Step 6: the host has no `readelf`; `llvm-readobj` and `llvm-nm` from the pinned toolchain's `rustlib/<host>/bin` were used for the ELF checks (steps 6 and 11).
-- Step 7: `ArenaTables::new(virt_base, phys_base, len)` is unsafe and takes the arena's physical base from the caller (step 9 computes it from the Limine response), so `hw` never reads the response; `arena_offset` has no host test (the x86_64 module builds only for `target_os = "none"`); step 9's boot run is its test.
+- Step 7: `ArenaTables::new(virt_base, phys_base, len)` is unsafe and takes the arena's physical base from the caller (step 9 computes it from the Limine response), so `hw` never reads the response; `arena_offset` has no host test (the x86_64 module builds only for `target_os = "none"`); the `--paging` boot run is its test.
 - Step 9: on aarch64 and riscv64 `boot-paging` is a silent no-op, not a `compile_error!` (CI lints `--all-features` on all three targets; the runner already refuses `--paging` there). `--panic` on x86_64 was not run in this step; step 11 covers R8.
