@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use crate::check_docs::book::mermaid_fences;
 use crate::cmd::{require_tool, run as run_cmd};
 use crate::metrics;
 
@@ -41,10 +42,7 @@ pub(crate) fn check_built_page(source: &str, html: &str) -> Vec<String> {
     if html.contains("class=\"mermaid-error\"") {
         problems.push("a diagram was rendered as a mermaid-error".to_string());
     }
-    let fences = source
-        .lines()
-        .filter(|l| l.trim_start().starts_with("```mermaid"))
-        .count();
+    let fences = mermaid_fences(source);
     let blocks: Vec<&str> = html.split(BLOCK).skip(1).collect();
     if blocks.len() != fences {
         problems.push(format!(
@@ -345,6 +343,20 @@ mod tests {
             check_built_page("# A\n\ntext\n", "<main></main>"),
             Vec::<String>::new()
         );
+    }
+
+    #[test]
+    fn a_tilde_fence_counts() {
+        let source = ONE_FENCE.replace("```", "~~~");
+        assert_eq!(check_built_page(&source, DRAWN), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_fence_with_a_title_or_inside_another_fence_does_not_count() {
+        let titled = ONE_FENCE.replace("```mermaid", "```mermaid title");
+        assert_ne!(check_built_page(&titled, DRAWN), Vec::<String>::new());
+        let nested = format!("````markdown\n{ONE_FENCE}````\n");
+        assert_ne!(check_built_page(&nested, DRAWN), Vec::<String>::new());
     }
 
     #[test]

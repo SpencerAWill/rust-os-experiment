@@ -206,6 +206,44 @@ fn shape_problems(path: &str, scan: &Scan) -> Vec<Problem> {
     out
 }
 
+/// The opening of a fenced code block on `line`: its character, its length, and whether the info
+/// string is exactly `mermaid` (what the preprocessor renders). Any indent counts, so a fence in a
+/// list item is seen; a false positive in indented code only fails closed.
+fn fence_open(line: &str) -> Option<(char, usize, bool)> {
+    let t = line.trim_start();
+    let ch = t.chars().next().filter(|c| matches!(c, '`' | '~'))?;
+    let len = t.chars().take_while(|&c| c == ch).count();
+    (len >= 3).then(|| (ch, len, t[len..].trim() == "mermaid"))
+}
+
+/// Whether `line` closes a fence of `ch` and `len` or more.
+fn fence_closes(line: &str, ch: char, len: usize) -> bool {
+    let t = line.trim();
+    t.len() >= len && t.chars().all(|c| c == ch)
+}
+
+/// The number of `mermaid` fences in `text`, as the preprocessor would render them; shared with
+/// `cargo xtask book`.
+pub(crate) fn mermaid_fences(text: &str) -> usize {
+    let (mut open, mut count) = (None, 0);
+    for line in text.lines() {
+        match open {
+            Some((ch, len)) => {
+                if fence_closes(line, ch, len) {
+                    open = None;
+                }
+            }
+            None => {
+                if let Some((ch, len, mermaid)) = fence_open(line) {
+                    open = Some((ch, len));
+                    count += usize::from(mermaid);
+                }
+            }
+        }
+    }
+    count
+}
+
 struct Scan {
     /// The 1-based line and trimmed text of the first two non-blank lines outside comments.
     first_lines: Vec<(usize, String)>,
@@ -232,7 +270,7 @@ fn scan(text: &str) -> Scan {
     for (i, line) in text.lines().enumerate() {
         if let Some((ch, len)) = fence {
             let t = line.trim();
-            if t.len() >= len && t.chars().all(|c| c == ch) {
+            if fence_closes(line, ch, len) {
                 fence = None;
                 if let Some((at, first)) = diagram.take()
                     && !first
@@ -267,18 +305,15 @@ fn scan(text: &str) -> Scan {
                 break;
             }
         }
+        if let Some((ch, len, mermaid)) = fence_open(&visible) {
+            if mermaid {
+                diagram = Some((i + 1, None));
+            }
+            fence = Some((ch, len));
+            continue;
+        }
         let t = visible.trim_start_matches(' ');
         let indented_code = visible.len() - t.len() > 3;
-        if !indented_code && let Some(ch) = t.chars().next().filter(|c| matches!(c, '`' | '~')) {
-            let len = t.chars().take_while(|&c| c == ch).count();
-            if len >= 3 {
-                if t[len..].split_whitespace().next() == Some("mermaid") {
-                    diagram = Some((i + 1, None));
-                }
-                fence = Some((ch, len));
-                continue;
-            }
-        }
         if scan.first_lines.len() < 2 && !t.trim().is_empty() {
             scan.first_lines.push((i + 1, t.trim_end().to_string()));
         }
@@ -520,6 +555,46 @@ mod tests {
             "<!--\n```mermaid\nnotadiagram\n```\n-->",
         );
         assert_eq!(page(&bad).len(), 0);
+    }
+
+    const IN_LIST: &str =
+        "1.  A step in a list.\n\n    ```mermaid\n    flowchart LR\n      A --> B\n    ```\n";
+
+    #[test]
+    fn a_mermaid_fence_in_a_list_item_is_checked() {
+        for (kw, bad) in [
+            ("notadiagram", true),
+            ("stateDiagram-v2", true),
+            ("flowchart TD", false),
+        ] {
+            let text = GOOD.replace(
+                "```mermaid\nflowchart LR\n  A --> B\n```\n",
+                &IN_LIST.replace("flowchart LR", kw),
+            );
+            assert_ne!(text, GOOD);
+            let p = page(&text);
+            assert_eq!(p.len(), usize::from(bad), "{kw}: {}", messages(&p));
+        }
+    }
+
+    #[test]
+    fn a_list_item_fence_closes_correctly() {
+        let text = GOOD.replace("```mermaid\nflowchart LR\n  A --> B\n```\n", IN_LIST);
+        let s = scan(&text);
+        assert_eq!(s.bad_diagrams, Vec::new());
+        // The heading after the fence is seen again.
+        assert!(s.headings.iter().any(|(_, h)| h == "## Terms"));
+    }
+
+    #[test]
+    fn the_shared_counter_matches_the_preprocessor() {
+        assert_eq!(mermaid_fences("~~~mermaid\nflowchart TD\n~~~\n"), 1);
+        assert_eq!(mermaid_fences("```mermaid title\nflowchart TD\n```\n"), 0);
+        assert_eq!(
+            mermaid_fences("````markdown\n```mermaid\nA\n```\n````\n"),
+            0
+        );
+        assert_eq!(mermaid_fences(IN_LIST), 1);
     }
 
     #[test]

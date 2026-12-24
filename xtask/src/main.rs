@@ -215,7 +215,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic|--fault|--paging])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic|--fault|--paging])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -669,6 +669,8 @@ mod tests {
     #[test]
     fn doctor_takes_no_flags() {
         assert_eq!(parse(&["book"]), Ok(Command::Book));
+        let help = parse(&[]).unwrap_err();
+        assert!(help.contains("doc, book, deny"), "{help}");
         assert!(parse(&["book", "--open"]).is_err());
         assert_eq!(parse(&["doctor"]), Ok(Command::Doctor));
         assert!(parse(&["doctor", "--x"]).is_err());

@@ -49,6 +49,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T17:08Z done step 17: no renderer to view images in the sandbox; built HTML checked (all diagrams drawn, widths 354 to 861 px, css linked). Maintainer to open target/book/index.html
 - 2026-12-24T17:25Z decision book rewritten by an independent author agent: 8 pages (crates, running, planned added), plain mmdr diagrams checked by a geometry script, css rewritten; draft spec amendment in the scratchpad book-amendment.md awaits the maintainer; unverified claims listed by the author (triple fault on x86_64, CI marker behaviour, mm: lines)
 - 2026-12-24T17:36Z done step 18: check-docs book rules relaxed (1000 words, optional Terms/Where headings, no diagram required, stateDiagram-v2 dropped); book/README.md and xtask/README.md aligned; 5 tests failed first, then pass; check-docs 0 problems
+- 2026-12-24T17:40Z decision review round 1 docs fixes: review-docs (0/5/7) and review-spec findings fixed by the main session: stale five-pages text, R5 ADR lists, unsafe overclaim, unmeasured diagram claims reworded, spec 4.1 aligned to 4.2; not fixed: crates.md/running.md/index.md diagram duplication nit
+- 2026-12-24T17:42Z decision review-code finding 2 (links from pages to ADRs/sources were broken in the built book: mdbook rewrites .md to .html) fixed by absolute GitHub blob/main URLs in all 40 such links; tradeoff: check-docs does not check them, stated in book/README Links; finding 3 fixed in workflow.md (stage 7 step 2); findings 1,4,5,6 (xtask) sent to a builder
+- 2026-12-24T17:44Z done review fix round: shared fence scanner (fence_open/fence_closes/mermaid_fences in check_docs/book.rs) used by scan and check_built_page; list-item fences checked; error.html wrapped in mermaid-mmdr-svg div; book added to missing-command help
 
 ## Metrics
 

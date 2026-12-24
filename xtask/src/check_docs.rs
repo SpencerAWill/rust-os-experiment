@@ -13,7 +13,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-mod book;
+pub(crate) mod book;
 pub(crate) mod frontmatter;
 pub(crate) mod glob;
 mod links;
