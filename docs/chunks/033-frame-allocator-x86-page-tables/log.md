@@ -48,6 +48,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T05:36Z done re-verified at 3ae2b08 (docs-only commits since): aarch64 and riscv64 plain/--panic/--fault boots exit 0; .arena is SHT_NOBITS 1048576 in the x86_64, aarch64 and riscv64imac ELFs; x86_64 segments R+X (0x5), R (0x4), RW (0x6), no W+X; --paging printed frames=255 and passed
 - 2026-12-24T05:40Z decision ActiveTables wrapper (entry.rs) owns the mapper after switch_tables(mapper by value); exposes root/map/translate/alloc_frame/read_test_page only. arena_tables() takes no argument, derives arena_phys from executable_address()+arena_start, returns (tables, phys). executable_address returns None once ACTIVE_ROOT != 0.
 - 2026-12-24T05:40Z lesson? A safe wrapper that hands out &mut to a live-table owner (memory()/allocator_mut()) defeats the unsafe contract of load_cr3: after the switch, move the owner into a narrow type instead of keeping &mut.
+- 2026-12-24T06:26Z decision Pre-switch hole: entry::image_tables builds allocator+mapper (Mapper::new now allocates its own root) and maps the image; boot.rs holds only ImageTables, then ActiveTables. Mapper::memory/allocator_mut are cfg(test); alloc_frame added; Allocator::is_allocated added; translate checks allocated table frames and ANDs W/U, ORs NX over all levels.
+- 2026-12-24T06:26Z lesson? A safe wrapper only closes a hole if the type it wraps is never handed out first: build the inner object inside the unsafe-owning module, and make its constructor allocate its own invariants (root frame) rather than accept them.
+- 2026-12-24T06:30Z decision round 3 fixes (maintainer chose full fix): image_tables() in entry, Mapper::new allocates its root, translate checks allocated frames and ANDs W/U ORs NX; ci, kani (3 harnesses) pass
 
 ## Metrics
 
