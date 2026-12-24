@@ -99,12 +99,16 @@ pub struct Mapper<M: TableMemory, const FRAMES: usize> {
 }
 
 impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
-    /// A mapper whose root table is the frame at `root` (from `alloc`); the root is zeroed.
+    /// A mapper over `mem` whose root table is a frame it takes from `alloc` (the lowest free
+    /// one); the root is zeroed.
     ///
     /// # Errors
     ///
-    /// `BadTable` if `mem` cannot reach `root`.
-    pub fn new(mut mem: M, alloc: Allocator<FRAMES>, root: u64) -> Result<Self, MapError> {
+    /// `OutOfFrames` if `alloc` has no free frame; `BadTable` if `mem` cannot reach the root.
+    pub fn new(mut mem: M, mut alloc: Allocator<FRAMES>) -> Result<Self, MapError> {
+        let root = alloc
+            .alloc()
+            .map_err(|AllocError::Exhausted| MapError::OutOfFrames)?;
         let table = mem.table(root).ok_or(MapError::BadTable)?;
         *table = [0; 512];
         Ok(Self { mem, alloc, root })
@@ -115,18 +119,30 @@ impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
         self.root
     }
 
-    /// The frame allocator.
+    /// The frame allocator, read only.
     pub fn allocator(&self) -> &Allocator<FRAMES> {
         &self.alloc
     }
 
-    /// Take the frame allocator back, with its tables still allocated.
-    pub fn allocator_mut(&mut self) -> &mut Allocator<FRAMES> {
+    /// Takes one more frame from the allocator, for the caller's own use. The mapper keeps the
+    /// allocator, so a table frame cannot be freed behind its back.
+    ///
+    /// # Errors
+    ///
+    /// [`AllocError::Exhausted`] when no frame is free.
+    pub fn alloc_frame(&mut self) -> Result<u64, AllocError> {
+        self.alloc.alloc()
+    }
+
+    /// The allocator, for tests that corrupt the state on purpose.
+    #[cfg(test)]
+    pub(crate) fn allocator_mut(&mut self) -> &mut Allocator<FRAMES> {
         &mut self.alloc
     }
 
-    /// The table memory.
-    pub fn memory(&mut self) -> &mut M {
+    /// The table memory, for tests that corrupt the tables on purpose.
+    #[cfg(test)]
+    pub(crate) fn memory(&mut self) -> &mut M {
         &mut self.mem
     }
 
@@ -217,33 +233,43 @@ impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
         Ok(false)
     }
 
-    /// The frame and permissions `virt` maps to, or `None` if unmapped, non-canonical (or the
-    /// walk cannot be read). The page offset of `virt` is ignored: the result is the page's frame.
+    /// The frame and permissions `virt` maps to, or `None` if unmapped, non-canonical, or the
+    /// walk cannot be read or meets a table frame the allocator does not hold allocated. The
+    /// page offset of `virt` is ignored: the result is the page's frame.
+    ///
+    /// The permissions are the effective ones, as the MMU combines the levels: writable and
+    /// user only if every level says so, executable only if no level sets no-execute.
     pub fn translate(&mut self, virt: u64) -> Option<(u64, Perms)> {
         if !is_canonical(virt) {
             return None;
         }
         let mut table = self.root;
-        for level in 0..3 {
-            let entry = self.mem.table(table)?[index(virt, level)];
-            if entry & PRESENT == 0 || entry & HUGE != 0 {
+        let (mut write, mut user, mut no_execute) = (true, true, false);
+        for level in 0..4 {
+            if !self.alloc.is_allocated(table) {
                 return None;
+            }
+            let entry = self.mem.table(table)?[index(virt, level)];
+            if entry & PRESENT == 0 || (level < 3 && entry & HUGE != 0) {
+                return None;
+            }
+            write &= entry & WRITABLE != 0;
+            user &= entry & USER != 0;
+            no_execute |= entry & NO_EXECUTE != 0;
+            if level == 3 {
+                return Some((
+                    entry & ADDR_MASK,
+                    Perms {
+                        read: true,
+                        write,
+                        execute: !no_execute,
+                        user,
+                    },
+                ));
             }
             table = entry & ADDR_MASK;
         }
-        let entry = self.mem.table(table)?[index(virt, 3)];
-        if entry & PRESENT == 0 {
-            return None;
-        }
-        Some((
-            entry & ADDR_MASK,
-            Perms {
-                read: true,
-                write: entry & WRITABLE != 0,
-                execute: entry & NO_EXECUTE == 0,
-                user: entry & USER != 0,
-            },
-        ))
+        None
     }
 }
 
@@ -269,10 +295,74 @@ mod tests {
     }
 
     fn mapper() -> Mapper<Mem, N> {
-        let mut alloc = Allocator::<N>::new(BASE).unwrap();
-        let root = alloc.alloc().unwrap();
+        let alloc = Allocator::<N>::new(BASE).unwrap();
         // Dirty memory, to show `new` zeroes the root.
-        Mapper::new(Mem(std::vec![[0xdead; 512]; N]), alloc, root).unwrap()
+        Mapper::new(Mem(std::vec![[0xdead; 512]; N]), alloc).unwrap()
+    }
+
+    #[test]
+    fn new_allocates_its_own_root() {
+        let mut m = mapper();
+        assert_eq!(m.root(), BASE);
+        assert_eq!(m.allocator().allocated(), 1);
+        let root = m.root();
+        assert_eq!(*m.memory().table(root).unwrap(), [0; 512]);
+        // An allocator with no free frame gives no mapper.
+        let mut full = Allocator::<N>::new(BASE).unwrap();
+        for _ in 0..N {
+            full.alloc().unwrap();
+        }
+        assert_eq!(
+            Mapper::new(Mem(std::vec![[0; 512]; N]), full).err(),
+            Some(MapError::OutOfFrames)
+        );
+        // Memory that cannot reach the root frame gives none either.
+        let alloc = Allocator::<N>::new(BASE + 0x1000_0000).unwrap();
+        assert_eq!(
+            Mapper::new(Mem(std::vec![[0; 512]; N]), alloc).err(),
+            Some(MapError::BadTable)
+        );
+    }
+
+    /// The root entry for `virt`, replaced by `f`.
+    fn edit_root_entry(m: &mut Mapper<Mem, N>, virt: u64, f: impl FnOnce(u64) -> u64) {
+        let root = m.root();
+        let e = &mut m.memory().table(root).unwrap()[index(virt, 0)];
+        *e = f(*e);
+    }
+
+    #[test]
+    fn translate_applies_the_upper_level_entries() {
+        let virt = 0x4000_0000;
+        // Leaf: user, executable, read-only.
+        let leaf = perms(false, true, true);
+        let mut m = mapper();
+        m.map(virt, 0x2000, leaf).unwrap();
+        assert_eq!(m.translate(virt), Some((0x2000, leaf)));
+        edit_root_entry(&mut m, virt, |e| e | NO_EXECUTE);
+        assert!(!m.translate(virt).unwrap().1.execute);
+        let mut m = mapper();
+        m.map(virt, 0x2000, perms(true, false, true)).unwrap();
+        edit_root_entry(&mut m, virt, |e| e & !WRITABLE);
+        assert!(!m.translate(virt).unwrap().1.write);
+        let mut m = mapper();
+        m.map(virt, 0x2000, perms(true, false, true)).unwrap();
+        edit_root_entry(&mut m, virt, |e| e & !USER);
+        assert!(!m.translate(virt).unwrap().1.user);
+    }
+
+    #[test]
+    fn translate_refuses_a_table_frame_that_is_not_allocated() {
+        let virt = 0x4000_0000;
+        let mut m = mapper();
+        m.map(virt, 0x2000, perms(true, false, false)).unwrap();
+        let root = m.root();
+        let level3 = m.memory().table(root).unwrap()[index(virt, 0)] & ADDR_MASK;
+        m.allocator_mut().free(level3).unwrap();
+        assert_eq!(m.translate(virt), None);
+        // Once the frame is allocated again the same tables translate.
+        assert_eq!(m.alloc_frame(), Ok(level3));
+        assert!(m.translate(virt).is_some());
     }
 
     fn perms(write: bool, execute: bool, user: bool) -> Perms {

@@ -93,54 +93,18 @@ fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> 
 /// switches to them, maps a user test page, reads it back and checks the upper-half refusal.
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 fn paging(console: &mut impl core::fmt::Write) {
-    use kernel::mem::{
-        frame::{Allocator, FRAME_SIZE},
-        paging::{MapError, Mapper, Perms},
+    use kernel::mem::paging::{MapError, Perms};
+    let tables = match crate::entry::image_tables() {
+        Ok(t) => t,
+        Err(e) => fail(console, format_args!("{e}")),
     };
-    // The arena's last frame is the data frame, not the allocator's.
-    const FRAMES: usize = crate::entry::DATA_FRAME_OFFSET / 4096;
-    // Everything Limine provides is read before the switch.
-    let Some((physical_base, virtual_base)) = crate::entry::executable_address() else {
-        fail(console, format_args!("no executable address"))
-    };
-    let layout = crate::entry::image_layout();
-    let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
-    let Some((tables, arena_phys)) = crate::entry::arena_tables() else {
-        fail(console, format_args!("arena tables"))
-    };
-    let _ = writeln!(console, "mm: arena phys={arena_phys:#018x} frames={FRAMES}");
-    let mut alloc = match Allocator::<FRAMES>::new(arena_phys) {
-        Ok(a) => a,
-        Err(e) => fail(console, format_args!("allocator: {e}")),
-    };
-    let root = match alloc.alloc() {
-        Ok(r) => r,
-        Err(e) => fail(console, format_args!("root frame: {e}")),
-    };
-    let mut mapper = match Mapper::new(tables, alloc, root) {
-        Ok(m) => m,
-        Err(e) => fail(console, format_args!("mapper: {e}")),
-    };
-    let supervisor = |write, execute| Perms {
-        read: true,
-        write,
-        execute,
-        user: false,
-    };
-    for ((start, end), perms) in [
-        (layout.text, supervisor(false, true)),
-        (layout.rodata, supervisor(false, false)),
-        (layout.data, supervisor(true, false)),
-    ] {
-        let mut v = start;
-        while v < end {
-            if let Err(e) = mapper.map(v, to_phys(v), perms) {
-                fail(console, format_args!("map {v:#x}: {e}"));
-            }
-            v += FRAME_SIZE;
-        }
-    }
-    let Some(mut mapper) = crate::entry::switch_tables(mapper) else {
+    let arena_phys = tables.arena_phys();
+    let _ = writeln!(
+        console,
+        "mm: arena phys={arena_phys:#018x} frames={}",
+        crate::entry::FRAMES
+    );
+    let Some(mut mapper) = crate::entry::switch_tables(tables) else {
         fail(console, format_args!("the tables do not map the image"))
     };
     let _ = writeln!(console, "mm: tables switched cr3={:#018x}", mapper.root());

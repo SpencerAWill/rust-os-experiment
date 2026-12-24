@@ -254,8 +254,8 @@ mod tests {
 
     #[test]
     fn every_fault_is_listed() {
-        // The match is exhaustive, so a new `Fault` variant fails to compile until it has an
-        // index here; the assertion then fails unless `FAULTS` holds it at that index.
+        // The match is exhaustive, so a new `Fault` variant fails to compile until whoever adds
+        // it edits this match; the length assertion below then reminds them to extend `FAULTS`.
         fn index(fault: Fault) -> Option<usize> {
             match fault {
                 Fault::None => None,
@@ -268,9 +268,9 @@ mod tests {
                 Fault::AllocUnaligned => Some(6),
             }
         }
+        const _: () = assert!(FAULTS.len() == 7);
         for (i, fault) in FAULTS.into_iter().enumerate() {
             assert_eq!(index(fault), Some(i));
-            assert_eq!(FAULTS[index(fault).unwrap()], fault);
             rejected(fault);
         }
     }

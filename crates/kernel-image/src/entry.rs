@@ -389,10 +389,12 @@ pub(crate) fn arena_tables() -> Option<(hw::x86_64::ArenaTables, u64)> {
     // to the arena, `write_data_word`, is to the last frame, outside it, so no table frame is
     // accessed by anything but the returned memory. The `TABLES_TAKEN` flag makes this the
     // only `ArenaTables` for the arena. `arena_phys` is derived here from the link address of
-    // the arena and Limine's physical/virtual base pair, not supplied by the caller; the pair is
-    // unchecked, so `switch_tables` verifies every image page (the arena included) translates to
-    // the address computed from it before loading the tables, and a wrong value only makes table
-    // lookups land on other table frames, never outside the arena.
+    // the arena and Limine's physical/virtual base pair, not supplied by the caller. The pair is
+    // trusted, as spec 033 section 6 says: Limine's response is the only source of where the
+    // image sits. `switch_tables` proves the tables match that pair (every image page, the arena
+    // included, translates to the address computed from it); it catches this image's own mapping
+    // errors, not a wrong pair. A wrong pair would make `phys_base` wrong, so table lookups
+    // land on other frames of the arena, never outside it.
     let tables = unsafe {
         hw::x86_64::ArenaTables::new(&raw const ARENA as usize, arena_phys, DATA_FRAME_OFFSET)
     };
@@ -424,21 +426,110 @@ pub(crate) fn write_data_word(value: u64) {
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
 pub(crate) const TEST_PAGE: u64 = 0x0000_0000_4000_0000;
 
-/// The type of the mapper `boot` builds.
+/// The number of frames the allocator covers: the arena's table frames (all but the data frame).
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
-pub(crate) type ImageMapper<const FRAMES: usize> =
-    kernel::mem::paging::Mapper<hw::x86_64::ArenaTables, FRAMES>;
+pub(crate) const FRAMES: usize = DATA_FRAME_OFFSET / 4096;
 
-/// The page tables `switch_tables` loaded, with the mapper that built them. It exposes only
-/// what the boot path needs; there is no access to the table memory or the allocator, so safe
-/// code cannot rewrite or free the live tables behind the MMU's back.
+/// The mapper type of the image's tables.
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
-pub(crate) struct ActiveTables<const FRAMES: usize> {
-    mapper: ImageMapper<FRAMES>,
+type ImageMapper = kernel::mem::paging::Mapper<hw::x86_64::ArenaTables, FRAMES>;
+
+/// Why [`image_tables`] could not build the tables.
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+#[derive(Debug)]
+pub(crate) enum BuildError {
+    /// Limine gave no executable address, or the arena memory was already taken.
+    NoArena,
+    /// The allocator refused the arena's physical address.
+    Allocator(kernel::mem::frame::NewError),
+    /// The mapper could not be created.
+    Mapper(kernel::mem::paging::MapError),
+    /// Mapping the page at the address failed.
+    Map(u64, kernel::mem::paging::MapError),
 }
 
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
-impl<const FRAMES: usize> ActiveTables<FRAMES> {
+impl core::fmt::Display for BuildError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NoArena => f.write_str("no arena tables"),
+            Self::Allocator(e) => write!(f, "allocator: {e}"),
+            Self::Mapper(e) => write!(f, "mapper: {e}"),
+            Self::Map(v, e) => write!(f, "map {v:#x}: {e}"),
+        }
+    }
+}
+
+/// Page tables built for the image, not yet loaded. The mapper stays inside: its table memory
+/// and allocator are never reachable from safe code, and its root is a frame it took itself, so
+/// what [`switch_tables`] checks is what the MMU will walk.
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+pub(crate) struct ImageTables {
+    mapper: ImageMapper,
+    arena_phys: u64,
+}
+
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+impl ImageTables {
+    /// The arena's physical address.
+    pub(crate) fn arena_phys(&self) -> u64 {
+        self.arena_phys
+    }
+}
+
+/// Builds the allocator and mapper over the arena and maps every page of the image as the link
+/// script lays it out (text read-execute, rodata read-only, data read-write), supervisor only.
+/// Everything Limine provides is read here, before the switch.
+///
+/// # Errors
+///
+/// A [`BuildError`] naming what failed.
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+pub(crate) fn image_tables() -> Result<ImageTables, BuildError> {
+    use kernel::mem::{
+        frame::{Allocator, FRAME_SIZE},
+        paging::{Mapper, Perms},
+    };
+    let (physical_base, virtual_base) = executable_address().ok_or(BuildError::NoArena)?;
+    let layout = image_layout();
+    let to_phys = |v: u64| v.wrapping_sub(virtual_base).wrapping_add(physical_base);
+    let (tables, arena_phys) = arena_tables().ok_or(BuildError::NoArena)?;
+    let alloc = Allocator::<FRAMES>::new(arena_phys).map_err(BuildError::Allocator)?;
+    let mut mapper = Mapper::new(tables, alloc).map_err(BuildError::Mapper)?;
+    let supervisor = |write, execute| Perms {
+        read: true,
+        write,
+        execute,
+        user: false,
+    };
+    for ((start, end), perms) in [
+        (layout.text, supervisor(false, true)),
+        (layout.rodata, supervisor(false, false)),
+        (layout.data, supervisor(true, false)),
+    ] {
+        let mut v = start;
+        while v < end {
+            mapper
+                .map(v, to_phys(v), perms)
+                .map_err(|e| BuildError::Map(v, e))?;
+            v += FRAME_SIZE;
+        }
+    }
+    Ok(ImageTables { mapper, arena_phys })
+}
+
+/// The page tables `switch_tables` loaded, with the mapper that built them. It exposes only
+/// what the boot path needs: no access to the table memory, and the allocator only to take a
+/// frame, so safe code cannot rewrite or free the live tables behind the MMU's back. The mapper
+/// came from [`image_tables`], whose root the mapper allocated itself, and the switch checked
+/// that every image page translates through allocated table frames.
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+pub(crate) struct ActiveTables {
+    mapper: ImageMapper,
+}
+
+#[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
+impl ActiveTables {
     /// The root table's physical address (the value in `CR3`).
     pub(crate) fn root(&self) -> u64 {
         self.mapper.root()
@@ -469,7 +560,7 @@ impl<const FRAMES: usize> ActiveTables<FRAMES> {
     ///
     /// [`AllocError`](kernel::mem::frame::AllocError) when no frame is free.
     pub(crate) fn alloc_frame(&mut self) -> Result<u64, kernel::mem::frame::AllocError> {
-        self.mapper.allocator_mut().alloc()
+        self.mapper.alloc_frame()
     }
 
     /// Reads the first word of the test page at [`TEST_PAGE`]. `None` unless the page is mapped
@@ -494,18 +585,19 @@ impl<const FRAMES: usize> ActiveTables<FRAMES> {
     }
 }
 
-/// Switches to the page tables of `mapper`, if they map the whole image as the link script
-/// lays it out; `None` (nothing loaded, `mapper` dropped) otherwise. On success the mapper moves
+/// Switches to the page tables of `tables`, if they map the whole image as the link script
+/// lays it out; `None` (nothing loaded, `tables` dropped) otherwise. On success the mapper moves
 /// into the returned [`ActiveTables`].
 ///
 /// Every page of `__text_start..__image_end` (code, read-only data, `.data`, `.bss`, the stack,
 /// `GDT`/`IDT`/`TSS` and the trap stacks, the arena) must translate to the physical address
-/// Limine loaded it at, with the permissions of its range and not user-accessible, and the
-/// running stack must lie inside it.
+/// Limine loaded it at, with the permissions of its range (effective, over all four levels) and
+/// not user-accessible, through table frames the allocator holds allocated, and the running
+/// stack must lie inside it. The Limine pair is trusted (spec 033 section 6); this proves the
+/// tables match it, which catches mapping errors in this image, not a wrong pair.
 #[cfg(all(target_arch = "x86_64", feature = "boot-paging"))]
-pub(crate) fn switch_tables<const FRAMES: usize>(
-    mut mapper: ImageMapper<FRAMES>,
-) -> Option<ActiveTables<FRAMES>> {
+pub(crate) fn switch_tables(tables: ImageTables) -> Option<ActiveTables> {
+    let ImageTables { mut mapper, .. } = tables;
     let (physical_base, virtual_base) = executable_address()?;
     let layout = image_layout();
     let local = 0u8;
@@ -530,18 +622,21 @@ pub(crate) fn switch_tables<const FRAMES: usize>(
         }
     }
     // The running code is `text`, checked above.
-    if !(layout.text.0..layout.text.1).contains(&(switch_tables::<FRAMES> as *const () as u64)) {
+    if !(layout.text.0..layout.text.1).contains(&(switch_tables as *const () as u64)) {
         return None;
     }
     let root = mapper.root();
     ACTIVE_ROOT.store(root, Ordering::Relaxed);
-    // SAFETY: `root` is `mapper`'s root, a table frame in the arena built by `Mapper`, whose
-    // tables map every page of the image (text, rodata, data with the stack, the arena and the
-    // trap tables and stacks in `.data`/`.bss`, checked above to translate to where they run
-    // with their permissions), the stack pointer lies in a mapped range, and the running code
-    // is in the mapped text. The only Limine data used later (the response) is read by
-    // `executable_address` just above, which returns `None` from now on. Ring 0 from Limine's
-    // entry state.
+    // SAFETY: `root` is `mapper`'s root, a frame the mapper took from its allocator and zeroed
+    // itself, in the arena; the tables under it were built by `Mapper::map` only (no safe code
+    // holds the table memory or can free a table frame), and every page of the image (text,
+    // rodata, data with the stack, the arena and the trap tables and stacks in `.data`/`.bss`)
+    // was checked above to translate, through allocated table frames, to where it runs with its
+    // permissions. The stack pointer lies in a mapped range and the running code is in the
+    // mapped text. The Limine pair those addresses come from is trusted (spec 033 section 6);
+    // the check proves the tables match it. The only Limine data used later (the response) is
+    // read by `executable_address` just above, which returns `None` from now on. Ring 0 from
+    // Limine's entry state.
     unsafe { hw::x86_64::load_cr3(root) };
     Some(ActiveTables { mapper })
 }

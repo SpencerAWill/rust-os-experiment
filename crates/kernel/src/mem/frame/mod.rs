@@ -122,6 +122,20 @@ impl<const FRAMES: usize> Allocator<FRAMES> {
         Ok(())
     }
 
+    /// Whether `phys` is the address of a frame of this arena that is allocated now.
+    pub fn is_allocated(&self, phys: u64) -> bool {
+        let Some(offset) = phys.checked_sub(self.base) else {
+            return false;
+        };
+        if !offset.is_multiple_of(FRAME_SIZE) {
+            return false;
+        }
+        usize::try_from(offset / FRAME_SIZE)
+            .ok()
+            .and_then(|index| self.used.get(index))
+            .is_some_and(|used| *used)
+    }
+
     /// How many frames are allocated.
     pub fn allocated(&self) -> usize {
         self.used.iter().filter(|used| **used).count()

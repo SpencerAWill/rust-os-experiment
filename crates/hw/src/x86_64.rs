@@ -418,10 +418,10 @@ impl ArenaTables {
     /// # Safety
     ///
     /// `virt_base..virt_base + len` must be mapped, writable memory, and a frame of it that
-    /// `table` is asked for must be a table frame that nothing else but the MMU's accessed and
-    /// dirty updates accesses while the returned
-    /// reference is alive (other frames of the range may be accessed elsewhere); `phys_base`
-    /// must be the physical address that range is mapped from.
+    /// `table` is asked for must be a table frame that nothing accesses but the MMU (its accessed
+    /// and dirty bit updates) while the returned reference is alive (other frames of the range
+    /// may be accessed elsewhere); `phys_base` must be the physical address that range is
+    /// mapped from.
     pub unsafe fn new(virt_base: usize, phys_base: u64, len: usize) -> Option<Self> {
         if !(virt_base as u64).is_multiple_of(TABLE_BYTES) || !phys_base.is_multiple_of(TABLE_BYTES)
         {
@@ -440,10 +440,9 @@ impl kernel::mem::paging::TableMemory for ArenaTables {
         let off = arena_offset(phys, self.phys_base, self.len)?;
         let ptr = (self.virt_base + off) as *mut [u64; 512];
         // SAFETY: `new`'s contract makes the range mapped and writable and the requested table
-        // frame ours alone; the
-        // offset check puts the whole 4 KiB frame inside it, and `virt_base` and the offset are
-        // 4 KiB aligned, so the pointer is aligned for `u64`. `&mut self` keeps the returned
-        // reference unique for its lifetime.
+        // frame ours alone; the offset check puts the whole 4 KiB frame inside it, and
+        // `virt_base` and the offset are 4 KiB aligned, so the pointer is aligned for `u64`.
+        // `&mut self` keeps the returned reference unique for its lifetime.
         Some(unsafe { &mut *ptr })
     }
 }
