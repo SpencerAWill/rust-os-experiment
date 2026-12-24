@@ -32,7 +32,7 @@ flowchart TD
   D --> E[Serial line, then park]
 ```
 
-1. **Setup, in `kmain`.** `install` points the processor at the stub: `stvec` on riscv64, `VBAR_EL1` on aarch64, an IDT with a GDT and TSS on x86_64. The x86_64 double-fault gate has its own stack, so a bad stack cannot cause a triple fault.
+1. **Setup, in `kmain`.** `install` points the processor at the stub: `stvec` on riscv64, `VBAR_EL1` on aarch64, an IDT with a GDT and TSS on x86_64. The x86_64 double-fault gate has its own stack, so a stack fault can still be reported.
 2. **The stub** pushes every register into a `#[repr(C)]` frame laid out per architecture and calls the handler.
 3. **The handler** reads the frame through a `Frame` trait: cause, program counter, fault address. It prints one line, the registers four to a line, then `trap: stopped`.
 4. **It parks.** There is nothing to return to. A guard counts traps, so a fault inside the handler prints `trap: nested` once and then stays silent.

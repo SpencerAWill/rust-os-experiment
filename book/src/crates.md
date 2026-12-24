@@ -12,7 +12,7 @@ Kernel bugs hurt most where code touches hardware. So the workspace puts hardwar
 
 ## How it works
 
-An arrow means "may depend on". Anything else is rejected by `cargo deny`.
+An arrow means "may depend on". `cargo deny` rejects any other dependency on `kernel` or `hw`.
 
 ```mermaid
 flowchart TD
@@ -30,7 +30,7 @@ flowchart TD
 
 Where `unsafe` is allowed it needs a `SAFETY` comment saying why it holds. The `kernel` crate cannot touch a register, so it talks to hardware through traits (`TableMemory`, `Frame`) that `hw` or the image implement. Host tests implement the same traits with plain memory. That is how the mapper's refusals get tested without a processor, and why a Kani proof can check the allocator's invariant.
 
-Guests, when they exist, will depend only on `abi`.
+Guests, when they exist, will depend only on `abi` and a guest runtime.
 
 ## Terms
 

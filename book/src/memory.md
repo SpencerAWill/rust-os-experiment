@@ -32,7 +32,7 @@ sequenceDiagram
 ```
 
 1. `Mapper::new` takes a frame for the top-level table and zeroes it.
-2. The image maps its own code, data and arena with their real permissions, then loads the new tables into `CR3`. This is the one `unsafe` step. It first checks that every image page translates to where it runs.
+2. The image maps its own code, data and arena with their real permissions, then loads the new tables into `CR3`. The `CR3` load is `unsafe`. It first checks that every image page translates to where it runs.
 3. `map(virt, phys, perms)` checks the request in a fixed order: readable, not both writable and executable, aligned, in range, canonical, not in the upper half for a user page, not already mapped. Only then does it walk the four levels, allocating missing tables.
 4. The test maps a user page, writes a pattern and reads it back. It then tries the upper half and the table frames themselves. Both are refused.
 
@@ -55,7 +55,7 @@ The intermediate tables are permissive, and the leaf page carries the real permi
 | Term | Meaning |
 |---|---|
 | Frame | a 4 KiB piece of physical memory |
-| Arena | the 1 MiB the allocator manages |
+| Arena | the 1 MiB region the allocator manages; 255 frames are allocatable |
 | Page table | the structure the processor walks to translate addresses |
 | W^X | no page is both writable and executable |
 | `CR3` | the x86_64 register holding the top table's address |
@@ -72,5 +72,6 @@ The intermediate tables are permissive, and the leaf page carries the real permi
 ## Governing documents
 
 - [ADR 0006: test strategy and unsafe policy](../../docs/adr/0006-test-strategy-and-unsafe-policy.md)
+- [ADR 0007: exokernel interface](../../docs/adr/0007-exokernel-interface.md)
 - [ADR 0010: crate and workspace layout](../../docs/adr/0010-crate-and-workspace-layout.md)
 - [crates/kernel/README.md](../../crates/kernel/README.md)

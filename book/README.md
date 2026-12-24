@@ -30,7 +30,7 @@ The page is at most **1000 words** outside code fences, HTML comments, the statu
 
 ### Diagrams
 
-The renderer draws each diagram at build time and places labels itself, so keep diagrams within what it lays out cleanly (measured on this renderer's SVG output; see the chunk log): `sequenceDiagram` for a request and its answers, and `flowchart` with at most six nodes, short unquoted labels and no subgraphs. Avoid `stateDiagram-v2`: an edge label was drawn outside the canvas. Wide left-to-right flowcharts shrink the text at column width, so prefer `flowchart TD`.
+The renderer draws each diagram at build time and places labels itself, so keep diagrams within what it lays out cleanly (observed by the book's author on this renderer's SVG output with a geometry script that is not kept): `sequenceDiagram` for a request and its answers, and `flowchart` with about six nodes at most (a guess, not measured), short unquoted labels and no subgraphs. Avoid `stateDiagram-v2`: an edge label was drawn outside the canvas. Wide left-to-right flowcharts shrink the text at column width, so prefer `flowchart TD`.
 
 A page says how the system is now and links to the decision records for why. Where a page and an ADR or the code differ, the ADR and the code win.
 

@@ -12,7 +12,7 @@ Work is planned as milestones of small chunks, one pull request each, each with 
 
 ## How the system works now
 
-The [book](book/README.md) has five short pages with diagrams: the system, boot, memory, privilege and the exokernel interface. Build it with `cargo xtask book`.
+The [book](book/README.md) has short pages on the system, boot, memory, privilege, the exokernel interface, the crates, running it and what is planned. Build it with `cargo xtask book`.
 
 ## License
 

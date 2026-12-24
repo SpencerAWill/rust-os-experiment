@@ -16,7 +16,7 @@ The five rights are read, write, execute, derive and address. Only a capability 
 
 ## How it works
 
-The table is a flat array of slots, with no lock and no allocation. The boot demo follows one root capability through nine steps. The root covers `0x1000..0x2000`:
+The table is a flat array of slots, with no lock and no allocation. The boot demo follows one root capability through nine steps (the diagram shows seven; the two `inspect root` steps are left out). The root covers `0x1000..0x2000`:
 
 ```mermaid
 sequenceDiagram
@@ -76,5 +76,6 @@ Each refusal is a numbered word in `abi::Error`, so a guest can match on it. A f
 
 - [ADR 0007: exokernel interface](../../docs/adr/0007-exokernel-interface.md)
 - [ADR 0012: capability table serialisation](../../docs/adr/0012-capability-table-serialisation.md)
+- [ADR 0009: interposition placement and first feature](../../docs/adr/0009-interposition-placement-and-first-feature.md)
 - [ADR 0003: goals and minimum hardware](../../docs/adr/0003-goals-and-minimum-hardware.md)
 - [crates/abi/README.md](../../crates/abi/README.md)
