@@ -322,7 +322,8 @@ mod tests {
 
     #[test]
     fn a_status_that_only_mentions_dropped_is_still_checked() {
-        // A `contains` would skip these; a whole-line `starts_with` is caught by the test above (xtask-6).
+        // A `contains` would skip the first two and a case-insensitive match the third; a whole-line
+        // `starts_with` fails the test above (xtask-6).
         for status in [
             "Draft (Dropped the old design)",
             "Accepted, not Superseded",

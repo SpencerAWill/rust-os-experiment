@@ -43,6 +43,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/chore-lane-m02.md at af8d8e4: G13,G15,G16,G17,G20 still open, rest closed, no new
 - 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/light-tier.md at af8d8e4: all 17 closed, no new
 - 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/triage/trials/inbox.md at af8d8e4: G1-G7 still open, G8 closed, no new
+- 2026-12-24T15:09Z done review review-code 0/0/1: round 2: earlier findings confirmed fixed; spec 4.5 finding already fixed in ddf6299; one comment nit sent to a builder
+- 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/review-replay.md at af8d8e4: G14 still open; G9 and G15 now handled by the skill (left recorded open, outside this chunk); no new
 
 ## Metrics
 
