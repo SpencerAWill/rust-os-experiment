@@ -4,4 +4,5 @@
 //! Safe code, no allocation, no lock. The book page "Memory" (book/src/memory.md) explains it.
 
 pub mod frame;
+pub mod image;
 pub mod paging;

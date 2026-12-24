@@ -38,7 +38,7 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 
 ### Step 4: kernel-image: the map exemption, features, handler, kmain (R5, R7, R11)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/src/entry.rs`, `trap.rs`, `boot.rs`, `crates/kernel-image/Cargo.toml`
 - **Test first:** `ActiveTables::map` tests per permission bit (kernel-7), in the existing test style or, if `map` is not host-testable, by extracting the policy into a pure function in `kernel::mem` with host tests: refused: user mapping of an ordinary image frame; write mapping of `.user_text`; user+write+execute of `.user_text`; executable mapping of the data frame; allowed: user read-execute of `.user_text`, user read-write of the data frame; mutate each condition once and watch a test fail. Add boot checks in `image_frame_checks` (`mm: refused ... ImageFrame`) for the new refusals, so `--paging` fails if a condition is dropped.
 - **Change:** the exemption; `ImageTables`, `switch_tables`, `ActiveTables` compiled for `any(boot-paging, boot-entry)`; `boot-entry` unchanged in Cargo (`["hw/test-entry"]`); the x86_64 handler uses `kernel::trap::on_trap` like the other two (shared `handle_call`, generic over `CallFrame`; `GUARD` and the two statics are no longer cfg-limited); `kmain` for x86_64 `boot-entry`: switch tables, map `USER_CODE` and `USER_STACK` (spec §4.6), print `entry: user mode`, set the expected pc, `enter_user()`; yields to `boot-fault` and `boot-panic`; with `boot-paging` the paging sequence runs first.
@@ -94,3 +94,4 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 
 - Step 2: added `CallFrame::flags_ok` (default true) for the new `flags` check, and `Stage::CheckSlow` is used only when `!STOP_AFTER_DONE`. The slow check expects the same `expected_pc` as the first, so step 3's program must make both calls from one `SYSCALL` address (a loop).
 - Step 3: `crates/kernel-image/src/trap.rs` (step 4's file) changed by one signature line (`handle` returns `Resume`, still diverging through `handler`) so the commit passes `ci --quick`. The `llvm-objdump` evidence was taken by the builder on a patched copy, since `xtask build --entry` for x86_64 is refused until step 5; it is repeated on the real image in step 6.
+- Step 4: the map policy is a pure function `kernel::mem::image::image_frame_allowed` (`crates/kernel/src/mem/image.rs`, host tests), as the plan allowed. `boot-paging` now enables `hw/test-entry` so `.user_text` is non-empty for the paging checks (the program is not run). `boot-entry` is unchanged.
