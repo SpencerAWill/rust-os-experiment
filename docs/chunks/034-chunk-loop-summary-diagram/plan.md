@@ -20,7 +20,7 @@ Template first, so the checker's tests can read it; then the checker (the only c
 
 ### Step 2: the `check-docs` summary rule (R2, R3, R1's test)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_docs/summary.rs` (new), `xtask/src/check_docs.rs` (`mod summary;` and one call in `check`), `xtask/README.md` (the `check-docs` row, docs-9)
 - **Test first:** in `summary.rs`, fixture-tree tests (as `trials.rs` does), each seen failing before the code: missing summary (034), wrong headings (missing, extra, out of order), 301 words fail and 300 pass, words inside a fence and a comment not counted, no mermaid fence (a `rust` fence only), passing case; no problems for chunk 033, a spec whose status value starts `Dropped`, one starting `Superseded`, and `_template`; a test where `- **Status:** Draft (Dropped the old design)` or similar disagrees with a whole-line `starts_with` (xtask-6); the template read with `include_str!` under `docs/chunks/099-x/` reports nothing (R1). A cutoff constant `FIRST_CHUNK: u32 = 34`; the number is read as decimal (`034`, `100` and `1000` all parse).
 - **Change:** as spec §4.3; messages name the path and the fix.
