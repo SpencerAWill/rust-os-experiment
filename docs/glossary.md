@@ -21,4 +21,4 @@ Status: Living (2026-12-24). Terms the project's documents define, one bullet ea
 - **Lesson:** guidance from an earlier chunk, one bullet in `docs/lessons/`, read by path when planning and followed by default. [Lessons](lessons/README.md).
 - **Stage:** one of the seven steps of the loop: brainstorm, grill, plan, work, review, compound, close out. [The loop](workflow.md#the-loop).
 - **Tier:** a build chunk is light (documentation and process changes, with a small diff) or full; the spec header holds which. [Light chunks](workflow.md#light-chunks).
-- **Wait:** one of the four points where the loop stops for the maintainer: spec approval, the pause after the plan, the pause before review, and the merge go-ahead. [The loop](workflow.md#the-loop).
+- **Wait:** one of the four points where the loop stops for the maintainer. [The loop](workflow.md#the-loop).

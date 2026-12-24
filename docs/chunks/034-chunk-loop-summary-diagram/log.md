@@ -1,4 +1,4 @@
-# <NNN> log: <title>
+# 034 log: Chunk summary, glossary and comprehension check
 
 - **Status:** Living (2026-12-24)
 
@@ -23,6 +23,18 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T14:50Z decision step 4: .claude/skills is not writable in the sandbox; skill edits delivered as skill-edits.patch (built in a scratch repo, git apply --check ok, applied to a full copy: check-docs 0 problems), applied by the maintainer as in chunk 028
 - 2026-12-24T14:51Z done step 4: skill-edits.patch applied by the maintainer; diff is 4 skill files; stage table, pause bullets, AGENTS.md and chunk SKILL.md unchanged; check-docs 0 problems
 - 2026-12-24T14:53Z done simplify: summary.rs scan() declares rest/visible after the fence early-continue and computes the indent test once (indented_code); behaviour unchanged, ci --quick exit 0
+- 2026-12-24T15:06Z done review review-code 0/2/5: round 1: grill 5.3 not for amendments; SKILL.md claim gap (maintainer chose spec amendment + Deviation); nits fixed
+- 2026-12-24T15:06Z done review review-security 0/1/0: round 1: double-quoted comprehension log text runs backticks; single-quote it (patch 2, workflow bullet)
+- 2026-12-24T15:06Z done review review-docs 0/1/2: round 1: docs/README.md and CONTRIBUTING.md chunk-folder lists; spec 4.4 SKILL.md; replays pending at review time
+- 2026-12-24T15:06Z done review review-spec 0/0/0: round 1: R1-R8 met; weak evidence for R5/R7 (bare yes) and test-first noted; 4.4 SKILL.md raised, Deviation added
+- 2026-12-24T15:06Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/chore-lane-m02.md at 1f8585f: G13,G15,G16,G17,G20 still open, rest closed, no new
+- 2026-12-24T15:06Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/light-tier.md at 1f8585f: all 17 closed, no new
+- 2026-12-24T15:06Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/next.md at 1f8585f: G1 closed, G2,G3 still open, no new
+- 2026-12-24T15:06Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/review-replay.md at 1f8585f: G14 still open, rest closed, no new
+- 2026-12-24T15:06Z done review trial-replay 0/1/0: .claude/skills/grill/trials/draft-spec.md at 1f8585f: G1-G3 still open; new G4 (grill 5.3 names summary.md that a pre-034 chunk lacks)
+- 2026-12-24T15:06Z done review trial-replay 0/0/0: .claude/skills/triage/trials/inbox.md at 1f8585f: G1-G7 still open, G8 closed, no new
+- 2026-12-24T15:06Z decision stage5 triage: fixed README/CONTRIBUTING lists, spec 4.4 amended + plan Deviation (maintainer chose amend, SKILL.md unchanged), glossary Wait entry, log heading, summary glossary link, summary.rs comment, workflow bullet quoting; skill-edits-2.patch (grill 5.3 amendment, single-quoted comprehension log) is the maintainer to apply; draft-spec G4 left open with a follow-up issue (trial file is under .claude/skills), to agree at the go-ahead; log step-2 test count (15 vs 14) not corrected: log is append-only, cargo xtask test shows 15
+- 2026-12-24T15:06Z lesson? widen tooling-22: free text (maintainer words, questions) in a shell argument to cargo xtask log must be single-quoted or --attach; double quotes run backticks
 
 ## Metrics
 

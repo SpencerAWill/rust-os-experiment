@@ -47,7 +47,7 @@ The folder `_template` is not numbered, so it is not checked as a chunk; the tem
 ### 4.4 Loop and docs text
 
 - `docs/workflow.md`: a new bullet in the loop section describes the summary and the comprehension check. The stage table, the pause bullets, the `AGENTS.md` wait line and the `SKILL.md` wait list are not edited: the check adds no wait and the waits' wording does not change (docs-1). Condition 4 of the light-tier list (the table and pause bullets) is untouched; the new bullet is outside it.
-- `.claude/skills/chunk/SKILL.md` and `stages/1-brainstorm.md` (draft the summary), `stages/2-grill.md` and `.claude/skills/grill/SKILL.md` step 5, which is where approval is asked (explain and ask first, for a chunk spec only), `stages/7-close-out.md` (update the summary; explain and ask at the go-ahead).
+- `.claude/skills/chunk/stages/1-brainstorm.md` (draft the summary; `.claude/skills/chunk/SKILL.md` is not edited, see the plan's Deviations), `stages/2-grill.md` and `.claude/skills/grill/SKILL.md` step 5, which is where approval is asked (explain and ask first, for a chunk spec only), `stages/7-close-out.md` (update the summary; explain and ask at the go-ahead).
 - `docs/chunks/README.md` and `docs/README.md`: contents.
 - `xtask/README.md`: the `check-docs` row mentions the rule.
 - A skill trial for the changed `chunk` entry points is replayed as stage 5 requires; gaps found are fixed.

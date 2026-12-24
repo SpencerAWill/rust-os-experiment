@@ -4,7 +4,7 @@
 
 ## What we are building
 
-A one-page `summary.md` in every chunk folder from 034 on, a project glossary, and a short comprehension check at the two approval waits. `check-docs` enforces the summary's headings, 300-word cap and a diagram.
+A one-page `summary.md` in every [chunk](../../glossary.md) folder from 034 on, a project glossary, and a short comprehension check at the two approval [waits](../../glossary.md). `check-docs` enforces the summary's headings, 300-word cap and a diagram.
 
 ## Why
 
