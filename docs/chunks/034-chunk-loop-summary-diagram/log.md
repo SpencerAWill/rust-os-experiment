@@ -45,6 +45,14 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/triage/trials/inbox.md at af8d8e4: G1-G7 still open, G8 closed, no new
 - 2026-12-24T15:09Z done review review-code 0/0/1: round 2: earlier findings confirmed fixed; spec 4.5 finding already fixed in ddf6299; one comment nit sent to a builder
 - 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/review-replay.md at af8d8e4: G14 still open; G9 and G15 now handled by the skill (left recorded open, outside this chunk); no new
+- 2026-12-24T15:12Z decision lesson outcome: tooling-22 edited (free text to cargo xtask log: single-quote or --attach); tooling-31 added (run a deliverable's command from its stated directory before review)
+- 2026-12-24T15:12Z decision trace: grill 5.3 applying to amendments (code should-fix): none: the skill step was new in this chunk and the review fixed it
+- 2026-12-24T15:12Z decision trace: SKILL.md claim gap (code should-fix): none: maintainer chose to amend the spec and accept the gap; plan Deviations records it
+- 2026-12-24T15:12Z decision trace: double-quoted comprehension log in stage 7 step 4 and grill 5.3 (security should-fix): edited tooling-22
+- 2026-12-24T15:12Z decision trace: spec 4.5 double-quoted example (security and code should-fix, round 2): recurred: docs-9 (spec line for a changed command not updated); *Recurred:* 034 added, Not enforced kept
+- 2026-12-24T15:12Z decision trace: README and CONTRIBUTING chunk-folder lists stale (docs should-fix): recurred: docs-1; *Recurred:* 034 added, Not enforced kept, comment on #23
+- 2026-12-24T15:12Z decision trace: skill-edits-2.patch apply path (docs should-fix): added tooling-31
+- 2026-12-24T15:12Z decision trace: draft-spec G4 (trial-replay should-fix): none: recorded as an open gap with an Inbox follow-up issue, named in the merge go-ahead message
 
 ## Metrics
 
