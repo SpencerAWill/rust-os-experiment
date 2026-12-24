@@ -63,6 +63,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T17:56Z done review review-code 0/2/2: round 3 on 075326a: fence_closes strips markers so a marker line inside a fence closes it; blockquoted diagram content lines fail the keyword check; marker-close untested; mid-line <!-- and tab-after-marker differ from pulldown-cmark. Fixed by removing strip_markers (next commit); the nits are documented fail-closed divergences.
 - 2026-12-24T17:56Z done review review-security 0/2/1: round 3 on 075326a: same fence_closes regression and blockquote keyword finding as review-code, plus an untested marker close; no security, licence or provenance issue. Fixed with review-code's.
 - 2026-12-24T17:56Z lesson? A hand-written scanner imitating a CommonMark parser must be tested against that parser (pulldown-cmark as a dev-dependency, same Options, a table of cases); hand-picked expectations missed a divergence in each of three rounds. Follow-up issue: needs a new dev-dependency, so the maintainer decides.
+- 2026-12-24T17:58Z done review review-code 0/0/1: final on 08ab4e5: removal complete, regression test not vacuous (fails against 075326a), documented divergences true; nit: the tab bullet is redundant; fixed.
+- 2026-12-24T17:58Z done review review-security 0/0/1: final on 08ab4e5: no security, licence or provenance issue; nit: the doc comment said every divergence fails closed, but two can cancel out; reworded.
 
 ## Metrics
 
