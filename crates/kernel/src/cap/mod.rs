@@ -1,5 +1,7 @@
 //! The capability table: memory-range capabilities in a flat table of slots, named by
 //! generation-checked references ([`abi::CapRef`]). Safe code, no allocation, no lock.
+//! Invariant: a range is carved, never copied, and a stale reference fails its generation check.
+//! The book page "Exokernel interface" (book/src/exokernel-interface.md) explains the model.
 
 mod demo;
 #[cfg(test)]

@@ -1,5 +1,7 @@
 //! Hardware access: one module per architecture, each the only place `unsafe` may appear,
-//! and a safe host module for tests.
+//! and a safe host module for tests. Invariant: `unsafe` stays in those modules, with `SAFETY` comments.
+//! Role: the core's only path to privileged instructions. See the book page "Privilege"
+//! (book/src/privilege.md).
 #![no_std]
 #![deny(unsafe_code)]
 #![deny(unsafe_op_in_unsafe_fn)]

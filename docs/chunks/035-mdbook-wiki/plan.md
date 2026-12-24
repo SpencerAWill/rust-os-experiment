@@ -94,7 +94,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 10: `//!` summaries (R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/mem/mod.rs`, `crates/kernel/src/cap/mod.rs`, `crates/kernel/src/trap.rs`, `crates/abi/src/lib.rs`, `crates/hw/src/lib.rs`.
 - **Test first:** `grep -c "book" <each file>` is 0 before the change.
 - **Change:** at most five lines each: role, invariant, the book page by name in text (no doc link). Comments only; no code.
