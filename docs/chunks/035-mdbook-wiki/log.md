@@ -44,6 +44,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T17:02Z done simplify: collapsed the four-arm Line construction in doctor::check_book_tools into one (status, detail) match
 - 2026-12-24T17:02Z decision review paused before reviewers: maintainer found the book pages poor (hard to understand, look bad); chose audience 'learn the design' and to amend spec 4.2 and rewrite pages before review. Simplify pass committed (one change, doctor.rs)
 - 2026-12-24T17:05Z decision spec amended for the page rewrite (maintainer approved: new page shape, 800-word cap, theme CSS, R11); plan steps 12 to 17 added. Read other Rust books (rustc-dev-guide, embedded book, Tock) for structure lessons: define terms at first use with the reason, walk stage by stage, map stages to code, no TODO links, additional-css over replacing theme files
+- 2026-12-24T17:07Z done step 12: check_docs/book.rs checks title, status line and the six ## headings in order (MAX_WORDS 800); tests failed first (6 of 20), READMEs updated; quick ci green; check-docs fails only on old book pages as expected
 
 ## Metrics
 

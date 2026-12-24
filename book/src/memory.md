@@ -19,7 +19,7 @@ The allocator hands out frames from one fixed arena inside the kernel image and 
 With the `boot-paging` feature the core builds tables for itself and switches to them:
 
 ```mermaid
-flowchart LR
+flowchart TD
   L[Limine's tables] --> I[build tables for the image]
   I --> S[write CR3]
   S --> A[ActiveTables]
