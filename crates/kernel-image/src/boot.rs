@@ -122,10 +122,81 @@ fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> 
     crate::entry::park()
 }
 
+/// The `ImageFrame` checks of [`paging`]: user, writable and executable mappings of image frames
+/// are refused, a read-only supervisor mapping is allowed.
+#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+fn image_frame_checks(
+    console: &mut impl core::fmt::Write,
+    mapper: &mut crate::entry::ActiveTables,
+) {
+    use crate::entry::ActiveMapError;
+    use kernel::mem::paging::Perms;
+    // A user mapping of an image frame (text, a data-section frame, then the last image frame
+    // below the arena) is refused. The
+    // physical addresses come from the live tables, not from the check itself.
+    let layout = crate::entry::image_layout();
+    let user_rw = Perms {
+        read: true,
+        write: true,
+        execute: false,
+        user: true,
+    };
+    for virt in [layout.text.0, layout.data.0, layout.arena_start - 0x1000] {
+        let Some((image_frame, _)) = mapper.translate(virt) else {
+            fail(console, format_args!("image page {virt:#x} is not mapped"))
+        };
+        match mapper.map(crate::entry::TEST_PAGE + 0x2000, image_frame, user_rw) {
+            Err(ActiveMapError::ImageFrame) => {
+                let _ = writeln!(console, "mm: refused {image_frame:#018x} ImageFrame");
+            }
+            other => fail(console, format_args!("image-frame map gave {other:?}")),
+        }
+        // A supervisor mapping that is writable or executable is refused too (no writable or
+        // executable alias of the image); a read-only supervisor mapping stays allowed.
+        for (write, execute) in [(true, false), (false, true), (true, true)] {
+            let perms = Perms {
+                read: true,
+                write,
+                execute,
+                user: false,
+            };
+            match mapper.map(crate::entry::TEST_PAGE + 0x3000, image_frame, perms) {
+                Err(ActiveMapError::ImageFrame) => {
+                    let _ = writeln!(console, "mm: refused {image_frame:#018x} ImageFrame");
+                }
+                other => fail(
+                    console,
+                    format_args!("supervisor w={write} x={execute} gave {other:?}"),
+                ),
+            }
+        }
+    }
+    // A read-only supervisor mapping of an image frame is allowed.
+    let Some((text_frame, _)) = mapper.translate(layout.text.0) else {
+        fail(console, format_args!("text page is not mapped"))
+    };
+    let supervisor_ro = Perms {
+        read: true,
+        write: false,
+        execute: false,
+        user: false,
+    };
+    if let Err(e) = mapper.map(crate::entry::TEST_PAGE + 0x4000, text_frame, supervisor_ro) {
+        fail(
+            console,
+            format_args!("read-only supervisor image map: {e:?}"),
+        );
+    }
+    let _ = writeln!(
+        console,
+        "mm: allowed {text_frame:#018x} read-only supervisor"
+    );
+}
+
 /// The `boot-paging` sequence (spec 033 section 4.5 to 4.6): builds tables for the image,
 /// switches to them, maps a user test page, reads it back and checks the upper-half refusal and
 /// the `TableFrame` refusals (mapping a live table frame is refused) and the `ImageFrame`
-/// refusals (a user mapping of an image frame is refused).
+/// refusals (a user, writable or executable mapping of an image frame is refused).
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 fn paging(console: &mut impl core::fmt::Write) {
     use crate::entry::ActiveMapError;
@@ -191,20 +262,6 @@ fn paging(console: &mut impl core::fmt::Write) {
             other => fail(console, format_args!("table-frame map gave {other:?}")),
         }
     }
-    // A user mapping of an image frame (text, a data-section frame, then the last image frame
-    // below the arena) is refused. The
-    // physical addresses come from the live tables, not from the check itself.
-    let layout = crate::entry::image_layout();
-    for virt in [layout.text.0, layout.data.0, layout.arena_start - 0x1000] {
-        let Some((image_frame, _)) = mapper.translate(virt) else {
-            fail(console, format_args!("image page {virt:#x} is not mapped"))
-        };
-        match mapper.map(crate::entry::TEST_PAGE + 0x2000, image_frame, user_rw) {
-            Err(ActiveMapError::ImageFrame) => {
-                let _ = writeln!(console, "mm: refused {image_frame:#018x} ImageFrame");
-            }
-            other => fail(console, format_args!("image-frame map gave {other:?}")),
-        }
-    }
+    image_frame_checks(console, &mut mapper);
     let _ = writeln!(console, "mm: all checks passed");
 }

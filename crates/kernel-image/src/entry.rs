@@ -543,8 +543,9 @@ pub(crate) fn image_tables() -> Result<ImageTables, BuildError> {
 pub(crate) enum ActiveMapError {
     /// `phys` is one of the live table frames (the arena's table range).
     TableFrame,
-    /// A user mapping of a frame of the kernel image (text, data, stacks, descriptor tables),
-    /// other than the test data frame.
+    /// A user, writable or executable mapping of a frame of the kernel image (text, data,
+    /// stacks, descriptor tables), other than the test data frame. Read-only supervisor
+    /// mappings are allowed.
     ImageFrame,
     /// `Mapper::map` refused.
     Map(kernel::mem::paging::MapError),
@@ -581,7 +582,10 @@ impl ActiveTables {
     /// Maps `virt` to `phys` in the live tables; the caller flushes the entry with `invlpg`.
     /// Refuses any `phys` in the arena's table frames, whatever the permissions, so a mapping
     /// cannot expose a live table (the data frame after them stays allowed). Also refuses a user
-    /// mapping (`perms.user`) of any frame in the image's physical range, except the data frame.
+    /// mapping, a writable one and an executable one (`perms.user`, `perms.write` or
+    /// `perms.execute`) of any frame in the image's physical range, except the data frame, so the
+    /// image has no writable or executable alias; read-only supervisor mappings of image frames
+    /// stay allowed.
     ///
     /// # Errors
     ///
@@ -596,7 +600,7 @@ impl ActiveTables {
         if kernel::mem::frame::arena_contains(ARENA_PHYS.load(Ordering::Relaxed), FRAMES, phys) {
             return Err(ActiveMapError::TableFrame);
         }
-        if perms.user {
+        if perms.user || perms.write || perms.execute {
             let data_frame = ARENA_PHYS
                 .load(Ordering::Relaxed)
                 .wrapping_add(DATA_FRAME_OFFSET as u64);
