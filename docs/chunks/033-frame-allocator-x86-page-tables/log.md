@@ -52,6 +52,15 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T06:26Z lesson? A safe wrapper only closes a hole if the type it wraps is never handed out first: build the inner object inside the unsafe-owning module, and make its constructor allocate its own invariants (root frame) rather than accept them.
 - 2026-12-24T06:30Z decision round 3 fixes (maintainer chose full fix): image_tables() in entry, Mapper::new allocates its root, translate checks allocated frames and ANDs W/U ORs NX; ci, kani (3 harnesses) pass
 - 2026-12-24T06:43Z decision round 4 fixes: ActiveTables::map refuses the arena table frames, NoExecutableAddress, Fault/FAULTS from one macro, HUGE and is_allocated tests; ci, kani, 4 x86_64 boots pass
+- 2026-12-24T06:51Z done review review-security 1/2/1: round 3 (41b4dde..): safe boot.rs held a raw Mapper (blocker, fixed by image_tables); SAFETY wording overstated (should-fix)
+- 2026-12-24T06:51Z done review review-code 0/1/5: round 3: every_fault_is_listed not exhaustive; wording nits
+- 2026-12-24T06:51Z done review review-security 0/2/1: round 3b (916c6c8): ActiveTables::map could map live table frames; spec 4.5 stale; arena_tables visibility
+- 2026-12-24T06:51Z done review review-code 0/3/3: round 3b: FAULTS assert vacuous; NoExecutableAddress regression; spec 4.5 stale; HUGE and is_allocated untested
+- 2026-12-24T06:51Z done review review-security 0/1/1: round 4 (e3f1a0a): clean; spec 3/4.6 lacked TableFrame lines (fixed); user mapping of kernel image frames is a #197 follow-up
+- 2026-12-24T06:51Z done review review-code 0/1/4: round 4: NX translate test could not fail (fixed with mutation check); comments and docs nits
+- 2026-12-24T06:51Z decision review counts for rounds 1 and 2 (review-code, review-security, review-docs, review-spec, review-conditional) were not written down when they came in; the lines above are rounds 3 to 4 only. Findings traced: kernel-2, kernel-3, specs-7, xtask-6 covered
+- 2026-12-24T06:52Z decision lessons: both lesson? lines (safe wrapper over CPU-state write) -> added kernel-4; reviewer lesson? on vacuous count assertion -> added kernel-5 (xtask-6 is scoped to xtask/src, so a kernel bullet)
+- 2026-12-24T06:52Z decision trace: blocker safe boot.rs held a raw Mapper -> kernel-4 added; should-fix unchecked arena_tables arg, memory()/allocator_mut() reachable, table-frame map, wrapper checks -> kernel-4; should-fix every_fault_is_listed / FAULTS assert / NX test cannot fail -> kernel-5 (xtask-6 covers xtask only; recurrence not claimed); should-fix spec 4.5 / 3 / 4.6 stale after a fix -> none: specs-7 is enforced by review-spec and the reviewers caught it; should-fix NoExecutableAddress regression, translate non-canonical, PhysOutOfRange -> none: spec-silent edge cases, fixed with tests; kernel-2 and kernel-3 followed
 
 ## Metrics
 
