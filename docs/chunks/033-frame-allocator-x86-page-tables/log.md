@@ -29,6 +29,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T04:31Z done step5 revert-check: swapping Unreadable and WriteExecute in map fails only first_failing_check_wins (left Err(WriteExecute), right Err(Unreadable)); 6 other mutations each fail their own test; not mutated: refuses_write_execute, refuses_misaligned_virt, bad_table_when_the_accessor_refuses; pairwise order of other checks untested (R4 asks one two-fault test)
 - 2026-12-24T04:33Z done step 6: .arena (NOBITS, 0x100000, in all 3 ELFs, before: absent), x86_64 __text/__rodata/__data_start symbols, Limine exec-address request + executable_address(), boot-paging feature; run x3, check-unsafe, ci --quick pass
 - 2026-12-24T04:33Z decision step 6: .arena static is plain link_section .arena zero-init; ld NOLOAD makes it SHT_NOBITS, x86 data segment memsz 1101824 vs filesz 2440; __*_start/_end placed inside the output sections (after ALIGN)
+- 2026-12-24T04:34Z done step 7: hw::x86_64 load_cr3, invlpg, ArenaTables (new unsafe(virt_base, phys_base, len) -> Option); no enable_nx_and_wp; build x3, clippy, check-unsafe, test pass; arithmetic not host-testable (target_os none)
 
 ## Metrics
 

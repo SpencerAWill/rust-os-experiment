@@ -64,7 +64,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 7: `hw::x86_64` paging primitives (R6, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/x86_64.rs`, `crates/hw/README.md`.
 - **Test first:** none on the host (`hw`'s x86_64 module builds only for `target_os = "none"`); step 9's boot run is its test, and the commit body says so.
 - **Change:** `load_cr3(phys)` (unsafe; not `nomem`, kernel-2; contract per spec §6), `invlpg(addr)`, `enable_nx_and_wp()` only if step 1 shows it needed, and `ArenaTables` implementing `TableMemory` over `.arena` (phys to image address by the §4.2 offset; refuses addresses outside the arena). Each `unsafe` has a `SAFETY` comment.
@@ -128,3 +128,4 @@ Facts first (step 1), because three of them can change the design. Then the safe
 - Step 3: `cargo kani -p kernel` does not exist; Kani runs as `cargo kani -p kernel`. Plan steps 3 and 11 named the wrong command and are fixed; spec §6 (R3 row) still names it, left for the close-out amendment.
 - Step 4: `map` implements every §4.4 check already (step 5 adds one test per error, not the code); `Mapper` owns the memory and the allocator (spec gives only `new(mem, alloc, root)`), with `root`, `allocator`, `allocator_mut`, `memory` accessors; a PS (large-page) entry is `BadTable`.
 - Step 6: the host has no `readelf`; `llvm-readobj` and `llvm-nm` from the pinned toolchain's `rustlib/<host>/bin` were used for the ELF checks (steps 6 and 11).
+- Step 7: `ArenaTables::new(virt_base, phys_base, len)` is unsafe and takes the arena's physical base from the caller (step 9 computes it from the Limine response), so `hw` never reads the response; `arena_offset` has no host test (the x86_64 module builds only for `target_os = "none"`); step 9's boot run is its test.
