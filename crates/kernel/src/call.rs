@@ -80,7 +80,7 @@ impl CallFrame for Aarch64Frame {
         if (self.esr >> 26) & 0x3f != 0x15 || self.source != 8 {
             return None;
         }
-        Some(u16::try_from(self.esr & 0xffff) == Ok(0))
+        Some(self.esr.trailing_zeros() >= 16)
     }
     fn call_number(&self) -> u64 {
         self.x8
@@ -505,6 +505,29 @@ mod tests {
     }
 
     // Dispatch.
+
+    #[test]
+    fn handle_changes_only_the_results_and_pc_on_riscv() {
+        let mut f = riscv(0x77);
+        let mut expected = f;
+        expected.a0 = Error::InvalidArgument as u64;
+        expected.a1 = 0;
+        expected.sepc = PC;
+        let (o, _, _) = run(&mut f, &mut EntryCheck::new(PC));
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(f, expected);
+    }
+
+    #[test]
+    fn handle_changes_only_the_results_and_pc_on_aarch64() {
+        let mut f = arm(0x77);
+        let mut expected = f;
+        expected.x0 = Error::InvalidArgument as u64;
+        expected.x1 = 0;
+        let (o, _, _) = run(&mut f, &mut EntryCheck::new(PC));
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(f, expected);
+    }
 
     #[test]
     fn check_good_riscv_resumes_and_skips_the_call() {

@@ -84,8 +84,11 @@ const FRAME_BYTES: usize = size_of::<Riscv64Frame>().next_multiple_of(16);
 // `sscratch` held 0, so the trap came from S-mode and the swap is undone. The stub then saves
 // x1 to x31 and the status registers into a `Riscv64Frame` (offsets from `offset_of!`) on the
 // stack and calls the installed handler with a pointer to the frame. If the handler returns
-// `Resume` (1) it restores every register and the status registers from the frame and `sret`s;
-// any other value parks.
+// `Resume` (1) it restores every register and the status registers from the frame (with `SPP`
+// cleared, so it always returns to U-mode) and `sret`s; any other value parks. `sscratch` is not
+// 0 in S-mode for two short windows: between the first `csrrw` and the `csrrw` with zero on
+// entry, and between the `csrw sscratch` and the `sret` on restore. Harmless with PMP open and
+// no MMU (nothing can trap there); relevant once paging is on.
 core::arch::global_asm!(
     ".section .text.trap_entry,\"ax\"",
     ".balign 4",
@@ -159,13 +162,13 @@ core::arch::global_asm!(
     "ld t0, {o_sepc}(sp)",
     "csrw sepc, t0",
     "ld t0, {o_sstatus}(sp)",
+    // Always return to U-mode: clear `SPP` (bit 8, -257 is its complement) whatever the frame
+    // says, so an edited frame cannot return to S-mode.
+    "andi t0, t0, -257",
     "csrw sstatus, t0",
-    // Returning to U-mode (`SPP` 0): the kernel stack top is where this frame ends.
-    "andi t0, t0, 0x100",
-    "bnez t0, 4f",
+    // The kernel stack top is where this frame ends.
     "addi t0, sp, {frame_bytes}",
     "csrw sscratch, t0",
-    "4:",
     "ld x1, {o_ra}(sp)",
     "ld x3, {o_gp}(sp)",
     "ld x4, {o_tp}(sp)",
@@ -494,18 +497,23 @@ pub fn test_user_stack_top() -> usize {
 
 /// Enters U-mode at `pc` with the user stack pointer `sp` (spec 036 §4.3): sets `sepc`, stores
 /// the kernel stack top in `sscratch` (the stub's U-mode invariant), clears `sstatus.SPP` and
-/// `SPIE` (user mode, interrupts stay off) and executes `sret`. `satp` stays Bare.
+/// `SPIE` (user mode) and zeroes `sie`, so no S-level interrupt is enabled while the program
+/// runs (in U-mode `sie` alone gates them, privileged ISA 3.1.6.1), then executes `sret`. `satp`
+/// stays Bare.
 ///
 /// # Safety
 ///
 /// Call it in S-mode with `install` done. `pc` must be the entry of code that is safe to run in
 /// U-mode on physical addresses, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
+/// General registers are not cleared: kernel values are visible to the user program (it shares
+/// kernel memory; a stated non-goal of spec 036).
 #[cfg(feature = "test-entry")]
 pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
     // SAFETY: `sepc`, `sscratch` and `sstatus` are supervisor CSRs the kernel owns. `__stack_top`
     // is the linker script's kernel stack top (`la` takes its address); the stub's invariant is
-    // `sscratch` = that top while in U-mode. `sstatus` bits 8 (`SPP`) and 5 (`SPIE`) are cleared
-    // so `sret` enters U-mode with interrupts off. The block ends in `sret` and never falls
+    // `sscratch` = that top while in U-mode. `sstatus` bit 8 (`SPP`) is cleared so `sret` enters
+    // U-mode, bit 5 (`SPIE`) so `sstatus.SIE` is 0 afterwards, and `sie` is zeroed so no
+    // S-level interrupt source is enabled (in U-mode only `sie` masks them). The block ends in `sret` and never falls
     // through (the loop after it is for the type); `sp` is overwritten last because nothing
     // after it uses the kernel stack. It is not `nomem`: the CSR writes change what the
     // following trap does with memory.
@@ -516,6 +524,7 @@ pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
             "csrw sscratch, {tmp}",
             "li {tmp}, 0x120",
             "csrc sstatus, {tmp}",
+            "csrw sie, zero",
             "mv sp, {usp}",
             "sret",
             pc = in(reg) pc,

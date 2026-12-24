@@ -673,22 +673,28 @@ pub(crate) fn switch_tables(tables: ImageTables) -> Option<ActiveTables> {
     Some(ActiveTables { mapper })
 }
 
-/// Enters the user-mode test program at `pc` with the user stack `sp`; never returns.
+/// Enters `hw`'s own user-mode test program on its own stack; never returns.
 #[cfg(all(
     feature = "boot-entry",
     any(target_arch = "riscv64", target_arch = "aarch64"),
     not(any(feature = "boot-panic", feature = "boot-fault"))
 ))]
-pub(crate) fn enter_user(pc: usize, sp: usize) -> ! {
+pub(crate) fn enter_user() -> ! {
     // SAFETY: called once from `kmain` after `install_traps`, at the privilege level the
-    // stub's hand-off gives (S-mode on riscv64, EL1 on aarch64). `pc` and `sp` come from
-    // `hw`: the entry of its own test program and the 16-byte-aligned top of its own 4 KiB
-    // stack.
+    // stub's hand-off gives (S-mode on riscv64, EL1 on aarch64). The entry and the stack top
+    // passed are the ones `hw` exports for its own test program and its own 4 KiB stack (read
+    // here, not taken from the caller).
     unsafe {
         #[cfg(target_arch = "riscv64")]
-        hw::riscv64::enter_user(pc, sp);
+        hw::riscv64::enter_user(
+            hw::riscv64::test_user_entry(),
+            hw::riscv64::test_user_stack_top(),
+        );
         #[cfg(target_arch = "aarch64")]
-        hw::aarch64::enter_user(pc, sp);
+        hw::aarch64::enter_user(
+            hw::aarch64::test_user_entry(),
+            hw::aarch64::test_user_stack_top(),
+        );
     }
 }
 

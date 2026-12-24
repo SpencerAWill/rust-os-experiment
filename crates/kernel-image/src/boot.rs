@@ -83,7 +83,7 @@ fn enter_user(console: &mut impl core::fmt::Write) -> ! {
     crate::trap::set_expected_pc(arch::test_user_after_call() as u64);
     // A failed write is ignored: there is nowhere else to report.
     let _ = kernel::call::write_user_mode(console, pc as u64, sp as u64);
-    crate::entry::enter_user(pc, sp)
+    crate::entry::enter_user()
 }
 
 /// The address of this architecture's faulting instruction.

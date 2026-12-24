@@ -43,47 +43,6 @@ impl Hooks for NoHooks {
 #[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
 mod tests {
     use super::*;
-    use std::vec::Vec;
-
-    struct Recorder(Vec<&'static str>);
-
-    impl Hooks for Recorder {
-        fn call_made(&mut self, _number: u64, _args: &[u64; 6]) {
-            self.0.push("call_made");
-        }
-        fn call_result(&mut self, _number: u64, _status: u64, _value: u64) {
-            self.0.push("call_result");
-        }
-        fn event_written(&mut self) {
-            self.0.push("event_written");
-        }
-        fn return_to_domain(&mut self) {
-            self.0.push("return_to_domain");
-        }
-        fn async_entry(&mut self, _cause: u64) {
-            self.0.push("async_entry");
-        }
-    }
-
-    #[test]
-    fn recorder_sees_each_method_by_name() {
-        let mut r = Recorder(Vec::new());
-        r.call_made(1, &[0; 6]);
-        r.call_result(1, 0, 0);
-        r.event_written();
-        r.return_to_domain();
-        r.async_entry(0);
-        assert_eq!(
-            r.0,
-            [
-                "call_made",
-                "call_result",
-                "event_written",
-                "return_to_domain",
-                "async_entry"
-            ]
-        );
-    }
 
     #[test]
     fn no_hooks_implements_all_five_and_is_zero_sized() {

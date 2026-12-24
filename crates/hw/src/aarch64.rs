@@ -155,6 +155,8 @@ core::arch::global_asm!(
     "ldr x1, [sp, #{o_elr}]",
     "msr elr_el1, x1",
     "ldr x1, [sp, #{o_spsr}]",
+    // Always return to EL0t: clear M[4:0] whatever the frame says.
+    "and x1, x1, #0xffffffffffffffe0",
     "msr spsr_el1, x1",
     "ldr x1, [sp, #{o_sp}]",
     "msr sp_el0, x1",
@@ -419,7 +421,7 @@ core::arch::global_asm!(
     "lsl x0, x0, #32",
     "orr x2, x2, x0",
     "chk 0, 0, 0, 0, 0, {status}",
-    "chk 8, 1, {value_hi}, {value_mid}, 0, {value_low}",
+    "chk 8, 1, {value_hi}, {value_mid}, {value_lo}, {value_low}",
     "chk 16, 2, {arg_hi}, 0, 0, 2",
     "chk 24, 3, {arg_hi}, 0, 0, 3",
     "chk 32, 4, {arg_hi}, 0, 0, 4",
@@ -472,6 +474,7 @@ core::arch::global_asm!(
     status = const piece(kernel::call::CHECK_STATUS, 0),
     value_hi = const piece(kernel::call::CHECK_VALUE, 48),
     value_mid = const piece(kernel::call::CHECK_VALUE, 32),
+    value_lo = const piece(kernel::call::CHECK_VALUE, 16),
     value_low = const piece(kernel::call::CHECK_VALUE, 0),
 );
 
@@ -511,6 +514,8 @@ pub fn test_user_stack_top() -> usize {
 ///
 /// Call it once at EL1 with `install` done. `pc` must be the entry of code that is safe to run
 /// at EL0 on physical addresses, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
+/// General registers are not cleared: kernel values are visible to the user program (it shares
+/// kernel memory; a stated non-goal of spec 036).
 #[cfg(feature = "test-entry")]
 pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
     // SAFETY: `SP_EL0`, `ELR_EL1`, `SPSR_EL1` and `SPSel` are EL1 registers the kernel owns.

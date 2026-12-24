@@ -1,4 +1,6 @@
-//! The trap handler: reports over the UART, then parks (spec 032 §4.5). It does not allocate.
+//! The trap handler: reports over the UART, then parks (spec 032 §4.5). On riscv64 and aarch64
+//! it dispatches through `kernel::trap::on_trap`: a user call is answered and the stub resumes
+//! the program, any other trap is reported and the stub parks (spec 036). It does not allocate.
 
 use kernel::trap::Guard;
 #[cfg(target_arch = "x86_64")]
