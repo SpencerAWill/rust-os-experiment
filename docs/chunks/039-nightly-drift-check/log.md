@@ -1,11 +1,17 @@
 # <NNN> log: <title>
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-24T23:19Z decision failure report: one tracking issue, issues:write on one job (WRITE_ALLOWLIST entry), closed on next green run (maintainer, brainstorm)
+- 2026-12-24T23:19Z decision long checks: Kani (cargo kani -p kernel) only; mutation/fuzzing stay out (maintainer)
+- 2026-12-24T23:19Z decision repeat-boot: 20x normal boot per arch via new xtask run --repeat N with per-arch counts in the run summary; other modes once (maintainer)
+- 2026-12-24T23:19Z decision drift: cargo xtask ci + cargo deny fresh advisories + cargo check on latest stable, nightly; boot-repeat and Kani skipped when main HEAD equals the last green nightly's SHA (maintainer)
+- 2026-12-24T23:19Z done lessons: .github/workflows/*, xtask/src/check_workflows.rs, xtask/src/image.rs, CONTRIBUTING.md, docs/maintainers.md, docs/chunks/** -> ci-1, ci-2, ci-3, xtask-14, xtask-15, specs-1, specs-8, specs-11, docs-9, docs-10
+- 2026-12-24T23:20Z decision tier: full, condition 1-4 fail: edits CI workflows, xtask and CONTRIBUTING What CI enforces
 
 ## Metrics
 

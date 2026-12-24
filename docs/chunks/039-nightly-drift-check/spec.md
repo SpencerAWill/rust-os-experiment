@@ -1,77 +1,107 @@
-# <NNN>: <title>
+# 039: Nightly drift check and long-running checks
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+- **Status:** Draft (2026-12-24). Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
+- **Kind:** build · **Tier:** full · **Milestone:** M3 · **Depends on:** none · **Decides:** no ADR
+- **Issue:** #201, the chunk issue (required; the pull request closes it)
+- **Estimated size:** about 330 changed lines, excluding tests, lockfiles and generated files (workflow about 170, `xtask` about 80, documents about 80)
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+CI runs only on pushes, so a moved runner image, a new advisory, a boot race or a check too slow for every pull request reaches `main` unseen. This chunk adds `.github/workflows/nightly.yml` (scheduled and manual): a drift job, a repeat-boot job on all three architectures, a Kani job, and one reporting job that opens, updates or closes a single tracking issue. It also adds a "CI tiers" section to CONTRIBUTING. At the end, a manual run shows per-architecture boot counts in its summary, and a deliberately broken run opens the issue that a later green run closes.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals: detect environment drift, boot flakiness and Kani failures without blocking any pull request; report failures in one place; write down which check belongs in which tier.
 
-## 3. Guide-level explanation (optional for a small chunk)
+Non-goals (from the issue): publishing releases or a rolling tag; building the release tier (the tiers section only names it); larger, paid or self-hosted runners; mutation testing and fuzzing on hosted runners (they stay out until they have a memory cap, [CONTRIBUTING](../../../CONTRIBUTING.md) "Long jobs"); making the nightly a required check; moving any check between tiers. Also out: repeating the `--panic`, `--fault`, `--paging` and `--entry` boots (a decision, §7).
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+## 3. Guide-level explanation
+
+A contributor sees nothing new on a pull request. The maintainer sees, each morning, either nothing or one open issue "Nightly run failing" linking the failed run. In the run's summary a table lists, for each architecture, how many of 20 boots passed. Locally, `cargo xtask run --arch riscv64 --repeat 20` does the same repeat.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 `nightly.yml`
+
+Triggers: `schedule` (one cron line, 03:17 UTC, my call: off the hour, after the Monday CodeQL and Scorecard runs) and `workflow_dispatch` with a boolean input `report` (default false). Top-level `permissions: contents: read`; `concurrency` group `nightly`, `cancel-in-progress: false`. Actions are pinned to the commit hashes `ci.yml` uses. Jobs:
+
+- `gate`: finds the head SHA of the latest successful run of this workflow on `main` (`gh run list --workflow nightly.yml --branch main --status success --limit 1 --json headSha`, read-only `actions: read`) and outputs `changed=true` when it differs from the checked-out SHA, when none exists, or when the event is `workflow_dispatch`.
+- `drift` (always runs): `cargo xtask ci` on the pinned toolchain; `cargo deny` with advisories fetched fresh (no cache of the advisory database); `cargo xtask clippy` under `RUSTUP_TOOLCHAIN=stable` (the latest stable, installed with the components and targets `rust-toolchain.toml` lists), so a new lint or a compile break on the next toolchain shows up before the pin moves.
+- `boot-repeat` (matrix over riscv64, aarch64, x86_64; `needs: gate`; runs when `changed`): the setup steps of `ci.yml`'s `boot` job (apt packages, the OVMF link, `fetch-limine` on x86_64), then `cargo xtask run --arch "$ARCH" --repeat 20`, appending the command's summary line to `$GITHUB_STEP_SUMMARY`. `timeout-minutes` is set on the job and on the apt step.
+- `kani` (`needs: gate`; runs when `changed`): installs a pinned `kani-verifier` (version chosen in the plan, from what installs on a runner; a version that also runs on the maintainer's machine, 0.68.0, is preferred), `cargo kani setup`, then `cargo kani -p kernel`. Install steps have their own `timeout-minutes` and `CARGO_NET_RETRY` ([ci-2](../../lessons/ci.md)).
+- `report` (`needs` all of the above; `if: always()`; runs when the event is `schedule` or `inputs.report` is true): the only job with `issues: write`. If any needed job's result is `failure` or `cancelled`, it opens the issue titled "Nightly run failing" or, if one is open, adds a comment with the run link; otherwise it closes the open issue with a comment. It passes the run id and SHA through `env:` ([ci-3](../../lessons/ci.md)); no value an outside contributor writes reaches a `run:` line.
+- Every job that boots uploads `target/run/` (boot logs, and the kernel image where `run` writes one there) with `retention-days: 14`, `if: always()`.
+
+### 4.2 `run --repeat N`
+
+`cargo xtask run --arch <a> --repeat <N>` builds once, then boots and judges the Normal mode `N` times, continuing after a failed boot. `N` is 1 to 100; anything else, or `--repeat` with `--panic`, `--fault`, `--paging` or `--entry`, is a usage error. Each boot starts from a removed log. The log of each failed boot is kept as `target/run/<arch>-fail-<i>.log` (`i` from 1). The last line printed is `repeat <arch>: <passed>/<N> boots passed`; the exit status is nonzero if any boot failed. A boot's pass or fail is the same judgment as without `--repeat` (the architecture table, [xtask-15](../../lessons/xtask.md)).
+
+### 4.3 Policy edits
+
+`WRITE_ALLOWLIST` in `xtask/src/check_workflows.rs` gains `("nightly.yml", "report", "issues")` with a reason comment. CONTRIBUTING's "What CI enforces" gains the "CI tiers" section: the pull request tier (`ci.yml`; required, deterministic, a few minutes, no external state), the nightly tier (`nightly.yml`; never required), the release tier (`release.yml`, planned, not built; full matrix, artifacts, provenance); the placement rule (a check is in the pull request tier only if it is deterministic and under a stated time budget, otherwise nightly); each tier's workflow file; every tier calls `cargo xtask <name>`; and a table giving every current `ci.yml` job its tier (all pull request tier; no check moves). `docs/maintainers.md` gains a nightly section: what it does, that it is not required, the tracking issue, and the 60-day rule.
+
+The 60-day rule: GitHub disables scheduled workflows in a repository with no activity for 60 days. The chunk adds no keep-alive (my call: commits to `main` are activity, and a quiet repository has nothing to drift against); `maintainers.md` says to re-enable the workflow in the Actions tab.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **039-R1** `nightly.yml` MUST run on `schedule` and `workflow_dispatch` only, with a read-only top-level token, every action pinned to a commit hash, and `check-workflows` passing.
+- **039-R2** Only the `report` job MAY hold `issues: write`; the grant MUST be in `WRITE_ALLOWLIST` with a reason, and no other write scope MAY appear.
+- **039-R3** The `drift` job MUST run every night, regardless of `gate`.
+- **039-R4** `boot-repeat` and `kani` MUST be skipped when `main`'s head equals the head SHA of the last successful nightly, and MUST run on a manual dispatch.
+- **039-R5** `cargo xtask run --arch <a> --repeat <N>` MUST boot the Normal mode `N` times, keep going after a failure, keep the log of each failed boot, print `repeat <arch>: <passed>/<N> boots passed` last, and exit nonzero if any boot failed.
+- **039-R6** `--repeat` MUST be rejected for `N` outside 1 to 100 and with any mode flag.
+- **039-R7** The run summary of a nightly MUST show passed and total boots for each architecture.
+- **039-R8** The `report` job MUST open or update exactly one open issue titled "Nightly run failing" when a needed job failed, and MUST close it with a comment when all passed.
+- **039-R9** Boot logs MUST be uploaded as workflow artifacts kept 14 days, including when the job fails.
+- **039-R10** The nightly MUST NOT be a required check, and MUST NOT add a job to the `needs` of `ci-pass`.
+- **039-R11** CONTRIBUTING MUST have the "CI tiers" section of §4.3, with every job of `ci.yml` assigned a tier.
+- **039-R12** `maintainers.md` MUST describe the nightly, its non-required status, the tracking issue and the 60-day rule; `xtask/README.md` MUST describe `--repeat`.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none.
+- **Privilege and trust boundaries:** the `report` job's `issues: write` token runs on `schedule` and on a manual dispatch by someone with write access; it runs no pull request code. Values reach `run:` lines only through `env:`.
+- **Architecture portability:** the repeat boot uses the same per-architecture table as `run`; all three architectures run in a matrix. The Kani job is architecture-independent (host).
+- **Concurrency and memory ordering:** n/a, because no kernel code changes. Workflow concurrency: group `nightly`, separate from `ci-<ref>`, so a nightly never cancels or is cancelled by pull request CI.
+- **Interfaces and ABI:** a new flag on `cargo xtask run`; no frozen interface.
+- **Goals and scenarios (ADR 0003):** no effect, because it changes CI only.
+- **Hardware and specification assumptions:** QEMU and OVMF come from the runner's apt packages, as in `ci.yml`; drift in them is what the job is for.
+- **Testing level:** host unit tests for the `--repeat` parsing and the summary line; the workflow by `check-workflows` and live runs (§8).
+- **Performance:** cost only: standard runners are free on a public repository; the 20-boot job is bounded by its `timeout-minutes`.
+- **Documentation:** CONTRIBUTING, `maintainers.md`, `xtask/README.md`; grep the `book/` and `kernel-image` README for the `run` flags ([docs-10](../../lessons/docs.md)).
+- **Policy changes:** CONTRIBUTING "What CI enforces" (new tiers section) and `WRITE_ALLOWLIST` in `check_workflows.rs`; both named here.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- Failed-run notification only (no write scope): rejected, because nothing clears on a green run and it depends on notification settings. Chosen by the maintainer.
+- A shell loop around `cargo xtask run` in the workflow: rejected, because the counts would live in untested YAML.
+- Repeating every boot mode: rejected for cost; the other modes are deterministic checks of one behaviour each, and the plain boot covers the startup race the issue names. A later chunk can add them.
+- Beta instead of stable for the next-toolchain build: rejected, as noisier for little gain while the pin is a stable release.
+- Mutation testing or fuzzing in the nightly: excluded by the issue.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 039-R1, R2, R10 | `cargo xtask check-workflows`; `git diff main...HEAD -- .github/workflows/ci.yml` shows `ci-pass`'s `needs` unchanged |
+| 039-R3, R4 | the `gate` logic is a small script in the workflow, so the plan gives it a host test of the SHA comparison (same SHA, different SHA, no previous run, dispatch); a dispatch run on the chunk branch shows all jobs ran; the first scheduled run after merge shows `drift` ran and, if `main` is unchanged, the others skipped, recorded in `log.md` |
+| 039-R5, R6 | host unit tests in `xtask` for parsing and the summary line; `cargo xtask run --arch riscv64 --repeat 3` run locally, its output in `log.md` |
+| 039-R7, R9 | the dispatch run's summary page and artifact list, recorded in `log.md` with the run URL |
+| 039-R8 | a dispatch with `report: true` on a throwaway branch with a deliberately wrong boot banner expectation opens the issue; a second dispatch with `report: true` on the chunk branch closes it; both run URLs in `log.md` |
+| 039-R11, R12 | `cargo xtask check-docs`; each `ci.yml` job named in the tier table (checked by grep over `ci.yml` job ids) |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] `nightly.yml` runs on its schedule and by `workflow_dispatch`, with pinned actions and read-only tokens except the `report` job
+- [ ] A forced failure on a throwaway branch opens the tracking issue and a later green run closes it
+- [ ] Repeat-boot results show per architecture in the run summary
+- [ ] `cargo xtask check-workflows` and `cargo xtask ci` pass
+- [ ] The nightly's purpose and its non-required status are in CONTRIBUTING and `maintainers.md`
+- [ ] The "CI tiers" section exists, each `ci.yml` job has a tier, and the nightly tier matches `nightly.yml`
+- [ ] After merge, not a gate: the maintainer sees $0 on the Actions billing page after a week of runs (my call: it cannot be checked before merge)
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
-
-## 11. Prior art and sources (optional for a small chunk)
-
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+None.
