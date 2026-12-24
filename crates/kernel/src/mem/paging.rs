@@ -43,6 +43,8 @@ pub trait TableMemory {
 pub enum MapError {
     /// The virtual or physical address is not 4 KiB aligned.
     Misaligned,
+    /// The physical address has a bit set at 52 or above (the entry holds bits 51:12).
+    PhysOutOfRange,
     /// Bits 63..48 of the virtual address are not a copy of bit 47.
     NonCanonical,
     /// A user page at an upper-half address.
@@ -63,6 +65,7 @@ impl fmt::Display for MapError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Misaligned => "address is not 4 KiB aligned",
+            Self::PhysOutOfRange => "physical address has a bit set at 52 or above",
             Self::NonCanonical => "virtual address is not canonical",
             Self::UpperHalf => "a user page cannot be mapped in the upper half",
             Self::AlreadyMapped => "the page is already mapped",
@@ -79,6 +82,12 @@ impl core::error::Error for MapError {}
 /// The index into the table at level `level` (0 is the root, 3 the leaf table).
 fn index(virt: u64, level: usize) -> usize {
     ((virt >> SHIFTS[level]) & 0x1ff) as usize
+}
+
+/// Whether bits 63..48 of `virt` are a copy of bit 47.
+fn is_canonical(virt: u64) -> bool {
+    let top = virt >> 47; // 17 bits: all zero or all one
+    top == 0 || top == 0x1_ffff
 }
 
 /// A page-table builder over `mem`, taking table frames from `alloc`.
@@ -122,7 +131,7 @@ impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
     }
 
     /// Map the 4 KiB page at `virt` to the frame at `phys` with `perms`. Checks run in the order
-    /// `Unreadable`, `WriteExecute`, `Misaligned`, `NonCanonical`, `UpperHalf`, `AlreadyMapped`,
+    /// `Unreadable`, `WriteExecute`, `Misaligned`, `PhysOutOfRange`, `NonCanonical`, `UpperHalf`, `AlreadyMapped`,
     /// then `OutOfFrames` and `BadTable` while walking. Only the last two can leave new tables.
     ///
     /// # Errors
@@ -138,8 +147,10 @@ impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
         if !virt.is_multiple_of(FRAME_SIZE) || !phys.is_multiple_of(FRAME_SIZE) {
             return Err(MapError::Misaligned);
         }
-        let top = virt >> 47; // 17 bits: all zero or all one
-        if top != 0 && top != 0x1_ffff {
+        if phys & !ADDR_MASK & !(FRAME_SIZE - 1) != 0 {
+            return Err(MapError::PhysOutOfRange);
+        }
+        if !is_canonical(virt) {
             return Err(MapError::NonCanonical);
         }
         if perms.user && virt >= UPPER_HALF {
@@ -205,9 +216,12 @@ impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
         Ok(false)
     }
 
-    /// The frame and permissions `virt` maps to, or `None` if unmapped (or the walk cannot be read).
-    /// The page offset of `virt` is ignored: the result is the page's frame.
+    /// The frame and permissions `virt` maps to, or `None` if unmapped, non-canonical (or the
+    /// walk cannot be read). The page offset of `virt` is ignored: the result is the page's frame.
     pub fn translate(&mut self, virt: u64) -> Option<(u64, Perms)> {
+        if !is_canonical(virt) {
+            return None;
+        }
         let mut table = self.root;
         for level in 0..3 {
             let entry = self.mem.table(table)?[index(virt, level)];
@@ -466,29 +480,94 @@ mod tests {
     }
 
     #[test]
-    fn first_failing_check_wins() {
-        // Unreadable, user at an upper-half address: two faults at once.
-        let p = Perms {
-            read: false,
-            write: false,
-            execute: false,
-            user: true,
-        };
-        let mut m = mapper();
-        let before = snapshot(&mut m);
-        assert_eq!(
-            m.map(0xffff_8000_0000_0000, 0x3000, p),
-            Err(MapError::Unreadable)
+    fn refuses_phys_out_of_range() {
+        refused_unchanged(
+            0x5000_0000,
+            (1 << 52) | 0x1000,
+            perms(true, false, false),
+            MapError::PhysOutOfRange,
         );
-        assert_eq!(snapshot(&mut m), before);
-        // Unreadable also beats WriteExecute and Misaligned.
-        let p = Perms {
-            read: false,
-            write: true,
-            execute: true,
-            user: true,
+        refused_unchanged(
+            0x5000_0000,
+            0xffff_ffff_ffff_f000,
+            perms(true, false, false),
+            MapError::PhysOutOfRange,
+        );
+        // The last address below bit 52 is accepted.
+        let mut m = mapper();
+        let top = 0x000f_ffff_ffff_f000;
+        m.map(0x5000_0000, top, perms(true, false, false)).unwrap();
+        assert_eq!(m.translate(0x5000_0000).map(|t| t.0), Some(top));
+    }
+
+    #[test]
+    fn translate_refuses_a_non_canonical_address() {
+        let mut m = mapper();
+        m.map(0x4000_0000, 0x2000, perms(true, false, false))
+            .unwrap();
+        // Bits 63..48 are not a copy of bit 47, so the index bits alias 0x4000_0000.
+        assert_eq!(m.translate(0x0001_0000_4000_0000), None);
+        assert_eq!(m.translate(0xffff_0000_4000_0000), None);
+        assert!(m.translate(0x4000_0000).is_some());
+    }
+
+    #[test]
+    fn each_check_beats_the_next_one() {
+        const UPPER: u64 = 0xffff_8000_0000_0000;
+        let p = |read, write, execute, user| Perms {
+            read,
+            write,
+            execute,
+            user,
         };
-        assert_eq!(m.map(0x123, 0x3001, p), Err(MapError::Unreadable));
+        // One input per adjacent pair in the order Unreadable, WriteExecute, Misaligned,
+        // PhysOutOfRange, NonCanonical, UpperHalf, AlreadyMapped: it fails exactly those two.
+        let cases = [
+            (
+                p(false, true, true, false),
+                0x5000_0000,
+                0x3000,
+                MapError::Unreadable,
+            ),
+            (
+                p(true, true, true, false),
+                0x5000_0800,
+                0x3000,
+                MapError::WriteExecute,
+            ),
+            (
+                p(true, false, false, false),
+                0x5000_0800,
+                1 << 52,
+                MapError::Misaligned,
+            ),
+            (
+                p(true, false, false, false),
+                0x0001_0000_0000_0000,
+                1 << 52,
+                MapError::PhysOutOfRange,
+            ),
+            (
+                p(true, false, false, true),
+                0xffff_0000_0000_0000,
+                0x3000,
+                MapError::NonCanonical,
+            ),
+            (
+                p(true, false, false, true),
+                UPPER,
+                0x3000,
+                MapError::UpperHalf,
+            ),
+        ];
+        for (perms, virt, phys, want) in cases {
+            let mut m = mapper();
+            // `UPPER` is mapped already, so the last case also fails `AlreadyMapped`.
+            m.map(UPPER, 0x2000, p(true, false, false, false)).unwrap();
+            let before = snapshot(&mut m);
+            assert_eq!(m.map(virt, phys, perms), Err(want), "{virt:#x} {phys:#x}");
+            assert!(snapshot(&mut m) == before, "a refused map changed state");
+        }
     }
 
     #[test]

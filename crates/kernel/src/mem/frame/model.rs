@@ -254,7 +254,18 @@ mod tests {
 
     #[test]
     fn every_fault_is_listed() {
-        // The seven tests above cover exactly `FAULTS`.
-        assert_eq!(FAULTS.len(), 7);
+        // A new `Fault` variant fails to compile here until it is listed in `FAULTS` too.
+        for fault in FAULTS {
+            match fault {
+                Fault::None => unreachable!("`None` is the correct allocator, not a fault"),
+                Fault::FreeAcceptsUnaligned
+                | Fault::FreeAcceptsOutOfRange
+                | Fault::DoubleFreeSucceeds
+                | Fault::AllocReturnsAllocated
+                | Fault::AllocSkipsFree
+                | Fault::RefusedFreeMutates
+                | Fault::AllocUnaligned => rejected(fault),
+            }
+        }
     }
 }
