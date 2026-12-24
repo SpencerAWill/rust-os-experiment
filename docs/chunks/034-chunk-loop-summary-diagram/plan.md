@@ -67,3 +67,4 @@ Template first, so the checker's tests can read it; then the checker (the only c
 ## 5. Deviations
 
 - Spec §4.4 listed `.claude/skills/chunk/SKILL.md` among the files edited; it is not edited. The stage files carry the text, and the claim commit still copies only `spec.md` and `log.md`, so the `resume` "One" check stays valid. Cost: from chunk 035 a branch fails `check-docs` from the claim until stage 1 step 6 commits `summary.md`. Chosen by the maintainer in the stage 5 review (spec review and code review both raised it); §4.4 amended to match (specs-7).
+- Spec §4.5 showed the logged comprehension text in double quotes, which run backticks and `$(...)`. Amended to the single-quoted form (security review, round 2), as `docs/workflow.md` and the two skill files now say (specs-7).

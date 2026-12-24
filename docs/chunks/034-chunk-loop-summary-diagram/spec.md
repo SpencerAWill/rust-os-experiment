@@ -54,7 +54,7 @@ The folder `_template` is not numbered, so it is not checked as a chunk; the tem
 
 ### 4.5 The check, in the log
 
-Question and answer text are logged as `cargo xtask log decision "comprehension (spec approval): Q1 ... A1 ..."`, one line of at most 1000 bytes; a longer exchange is attached with `--attach`.
+Question and answer text are logged as `cargo xtask log decision 'comprehension (spec approval): Q1 ... A1 ...'`, single-quoted with each `'` in the text written as `'\''` (the text holds backticks and the maintainer's words, which double quotes would run), one line of at most 1000 bytes; a longer exchange goes in a file passed with `--attach`, beside a short single-quoted text.
 
 ## 5. Requirements
 

@@ -37,6 +37,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T15:06Z lesson? widen tooling-22: free text (maintainer words, questions) in a shell argument to cargo xtask log must be single-quoted or --attach; double quotes run backticks
 - 2026-12-24T15:08Z decision stage5 round1 re-review (docs): fixed patch-2 header apply path and summary wait wording
 - 2026-12-24T15:08Z decision stage5: maintainer applied skill-edits-2.patch (grill 5.3 amendment exemption; single-quoted comprehension log in stage 7 step 4 and grill); check-docs 0 problems
+- 2026-12-24T15:09Z done review review-security 0/1/2: round 2 (e76c91e..af8d8e4): skill fix confirmed; should-fix spec 4.5 double-quoted example fixed with plan Deviation; nits (stage 7 --attach wording, grill step 4 line 45 double quotes) go to a follow-up issue
+- 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/next.md at af8d8e4: G1 closed, G2,G3 still open, no new
+- 2026-12-24T15:09Z done review trial-replay 0/0/0: .claude/skills/grill/trials/draft-spec.md at af8d8e4: G1-G3 and new G4 still open (same gap as round 1, not counted again)
 
 ## Metrics
 
