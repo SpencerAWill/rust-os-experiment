@@ -4,7 +4,7 @@ Status: Accepted (2026-11-17); amended by [M0.2](chunks/002-process-sync/spec.md
 
 ## Repository settings
 
-Declared in [`infra/github`](../infra/github/README.md) (Pulumi): repository settings, the `main` ruleset (pull request required, every `ci.yml` job and the `commits` job of `commits.yml` a required check, no force pushes or deletion, admin bypass only through a pull request), labels, milestones, Actions permissions, Dependabot security updates, private vulnerability reporting. Change them there, not in the GitHub UI. For when to run `pulumi preview` and `pulumi up`, see "Before merging a chunk".
+Declared in [`infra/github`](../infra/github/README.md) (Pulumi): repository settings, the `main` ruleset (pull request required, the `ci-pass` job of `ci.yml`, which aggregates every other job there, and the `commits` job of `commits.yml` the required checks, no force pushes or deletion, admin bypass only through a pull request), labels, milestones, Actions permissions, Dependabot security updates, private vulnerability reporting. Change them there, not in the GitHub UI. For when to run `pulumi preview` and `pulumi up`, see "Before merging a chunk".
 
 - [ ] **Never use a self-hosted runner for pull requests from forks.** A runner executes the pull request's code. If one is ever added (for example for hardware tests), restrict it to scheduled jobs on `main`.
 - [ ] **Add `CODE_OF_CONDUCT.md`** once there is a contact method for conduct reports.

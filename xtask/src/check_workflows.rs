@@ -13,6 +13,9 @@
 //! 5. A top-level `permissions:` block grants no `write` scope, and no block is `write-all`. A
 //!    job may grant a `write` scope only if `(file name, job id, scope)` is in
 //!    [`WRITE_ALLOWLIST`], with a reason.
+//! 6. In `ci.yml` only, the job `ci-pass` has a job-level `if: always()`, no `name:`, and a
+//!    `needs` listing every other job of the file and no name that is no job
+//!    ([`aggregate_findings`]).
 //!
 //! The check reads the text line by line (there is no YAML parser in `xtask`), which is enough
 //! for the plain block-style workflows this repository uses.
@@ -52,6 +55,11 @@ fn strip_comment(line: &str) -> &str {
         previous_is_space = c.is_whitespace();
     }
     line
+}
+
+/// The final path component of `file`, on either separator.
+fn file_name_of(file: &str) -> &str {
+    file.rsplit(['/', '\\']).next().unwrap_or(file)
 }
 
 fn indent(line: &str) -> usize {
@@ -163,7 +171,7 @@ pub(crate) fn scan_workflow(
     allowlist: &[(&str, &str, &str)],
 ) -> Vec<Finding> {
     let lines: Vec<&str> = text.lines().collect();
-    let file_name = file.rsplit(['/', '\\']).next().unwrap_or(file);
+    let file_name = file_name_of(file);
     let mut findings = Vec::new();
     let mut add = |line: usize, message: String| {
         findings.push(Finding {
@@ -290,6 +298,213 @@ fn write_problem(
     }
 }
 
+/// The workflow file whose jobs the aggregate job must cover, and that job's id.
+const AGGREGATE_FILE: &str = "ci.yml";
+const AGGREGATE_JOB: &str = "ci-pass";
+
+/// What was read of the `needs` key of the aggregate job.
+enum Needs {
+    /// No `needs` key.
+    Absent,
+    /// A flow list spread over several lines, or an empty or odd value.
+    Unreadable(usize),
+    /// The names listed, with the line of the key.
+    Names(usize, Vec<String>),
+}
+
+/// Reads the `needs` value starting on line `*index` (a block list consumes the lines after it).
+fn read_needs(lines: &[&str], index: &mut usize, value: &str) -> Needs {
+    let line = *index + 1;
+    if value.is_empty() {
+        let mut names = Vec::new();
+        let mut item_indent = None;
+        let mut ragged = false;
+        while let Some(next) = lines.get(*index + 1) {
+            let item = strip_comment(next);
+            if item.trim().is_empty() {
+                *index += 1;
+            } else if indent(item) >= 4
+                && let Some(name) = item.trim().strip_prefix("- ")
+            {
+                // YAML needs every item of one list at the same indent.
+                if *item_indent.get_or_insert(indent(item)) != indent(item) {
+                    ragged = true;
+                }
+                names.push(unquote(name).to_string());
+                *index += 1;
+            } else {
+                break;
+            }
+        }
+        if names.is_empty() || ragged {
+            Needs::Unreadable(line)
+        } else {
+            Needs::Names(line, names)
+        }
+    } else if let Some(inner) = value.strip_prefix('[') {
+        match inner.strip_suffix(']') {
+            Some(inner) => Needs::Names(
+                line,
+                inner
+                    .split(',')
+                    .map(|n| unquote(n).to_string())
+                    .filter(|n| !n.is_empty())
+                    .collect(),
+            ),
+            None => Needs::Unreadable(line),
+        }
+    } else if value.starts_with('{') {
+        Needs::Unreadable(line)
+    } else {
+        Needs::Names(line, vec![unquote(value).to_string()])
+    }
+}
+
+/// The jobs of a workflow: `(id, index of its line)`, read from `jobs:` at depth 0.
+fn read_jobs(lines: &[&str]) -> Vec<(String, usize)> {
+    let mut jobs = Vec::new();
+    let mut in_jobs = false;
+    for (index, raw) in lines.iter().enumerate() {
+        let code = strip_comment(raw);
+        let trimmed = code.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let depth = indent(code);
+        if depth == 0 {
+            in_jobs = trimmed == "jobs:";
+        } else if in_jobs && depth == 2 {
+            let id = unquote(trimmed.split(':').next().unwrap_or(""));
+            jobs.push((id.to_string(), index));
+        }
+    }
+    jobs
+}
+
+/// Cases 3 and 4 of the aggregate rule: the jobs against what `needs` lists.
+fn needs_findings(
+    file_name: &str,
+    jobs: &[(String, usize)],
+    job_line: usize,
+    needs: &Needs,
+    add: &mut impl FnMut(usize, String),
+) {
+    let others = jobs.iter().filter(|(id, _)| id != AGGREGATE_JOB);
+    match needs {
+        Needs::Absent => {
+            add(
+                job_line,
+                format!("job `{AGGREGATE_JOB}` has no `needs:` key; it must list every other job"),
+            );
+            for (id, at) in others {
+                add(
+                    at + 1,
+                    format!("job `{id}` is not in the `needs` of `{AGGREGATE_JOB}` (it has none)"),
+                );
+            }
+        }
+        Needs::Unreadable(line) => add(
+            *line,
+            format!(
+                "cannot read the `needs` of job `{AGGREGATE_JOB}`; write it as one line `[a, b]`, a block list or a single name"
+            ),
+        ),
+        Needs::Names(line, names) => {
+            for (id, at) in others {
+                if !names.contains(id) {
+                    add(
+                        at + 1,
+                        format!(
+                            "job `{id}` is not in the `needs` of `{AGGREGATE_JOB}`; a failure in it would not fail the required check"
+                        ),
+                    );
+                }
+            }
+            for name in names {
+                if !jobs.iter().any(|(id, _)| id == name) {
+                    add(
+                        *line,
+                        format!(
+                            "`needs` of job `{AGGREGATE_JOB}` names `{name}`, which is no job of `{file_name}`"
+                        ),
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// The aggregate rules (rule 6) for one workflow file: for `ci.yml` only, the job `ci-pass`
+/// exists, has a job-level `if: always()` and no `name:`, and its `needs` is exactly the other
+/// jobs of the file. Reads the text line by line, as the other rules do.
+pub(crate) fn aggregate_findings(file: &str, text: &str) -> Vec<Finding> {
+    let file_name = file_name_of(file);
+    if file_name != AGGREGATE_FILE {
+        return Vec::new();
+    }
+    let lines: Vec<&str> = text.lines().collect();
+    let jobs = read_jobs(&lines);
+    let mut findings = Vec::new();
+    let mut add = |line: usize, message: String| {
+        findings.push(Finding {
+            file: file.to_string(),
+            line,
+            message,
+        });
+    };
+    let Some(&(_, start)) = jobs.iter().find(|(id, _)| id == AGGREGATE_JOB) else {
+        add(
+            1,
+            format!(
+                "`{file_name}` has no job `{AGGREGATE_JOB}`, the one required check that aggregates its jobs"
+            ),
+        );
+        return findings;
+    };
+    let job_line = start + 1;
+    let mut has_always = false;
+    let mut needs = Needs::Absent;
+    let mut index = start + 1;
+    while index < lines.len() {
+        let code = strip_comment(lines[index]);
+        let trimmed = code.trim();
+        if trimmed.is_empty() {
+            index += 1;
+            continue;
+        }
+        let depth = indent(code);
+        if depth <= 2 {
+            break;
+        }
+        if depth == 4 {
+            if let Some(value) = trimmed.strip_prefix("if:") {
+                has_always |= value.trim() == "always()";
+            } else if trimmed.starts_with("name:") {
+                add(
+                    index + 1,
+                    format!(
+                        "job `{AGGREGATE_JOB}` has a `name:` key; the required check is its displayed name, so renaming it leaves the required check never reporting"
+                    ),
+                );
+            } else if let Some(value) = trimmed.strip_prefix("needs:") {
+                needs = read_needs(&lines, &mut index, value.trim());
+            }
+        }
+        index += 1;
+    }
+    if !has_always {
+        add(
+            job_line,
+            format!(
+                "job `{AGGREGATE_JOB}` has no job-level `if: always()`; without it the job is skipped when a needed job fails, and a skipped required check counts as passing"
+            ),
+        );
+    }
+    needs_findings(file_name, &jobs, job_line, &needs, &mut add);
+    findings.sort_by_key(|f| f.line);
+    findings
+}
+
 /// Checks every workflow in `.github/workflows` and prints the findings.
 pub(crate) fn run() -> Result<(), String> {
     run_in(&crate::metrics::repository_root()?)
@@ -313,7 +528,10 @@ fn run_in(root: &Path) -> Result<(), String> {
             .unwrap_or(path)
             .display()
             .to_string();
-        for f in scan_workflow(&shown, &text, WRITE_ALLOWLIST) {
+        let found = scan_workflow(&shown, &text, WRITE_ALLOWLIST)
+            .into_iter()
+            .chain(aggregate_findings(&shown, &text));
+        for f in found {
             failures.push(format!("{}:{}: {}", f.file, f.line, f.message));
         }
     }
@@ -344,11 +562,13 @@ mod tests {
         )
     }
 
+    /// The `(line, message)` pairs of `findings`.
+    fn pairs(findings: Vec<Finding>) -> Vec<(usize, String)> {
+        findings.into_iter().map(|f| (f.line, f.message)).collect()
+    }
+
     fn messages(text: &str) -> Vec<(usize, String)> {
-        scan_workflow("w.yml", text, &[])
-            .into_iter()
-            .map(|f| (f.line, f.message))
-            .collect()
+        pairs(scan_workflow("w.yml", text, &[]))
     }
 
     #[test]
@@ -465,10 +685,7 @@ mod tests {
     const ALLOW: &[(&str, &str, &str)] = &[("w.yml", "build", "security-events")];
 
     fn write_findings(file: &str, text: &str) -> Vec<(usize, String)> {
-        scan_workflow(file, text, ALLOW)
-            .into_iter()
-            .map(|f| (f.line, f.message))
-            .collect()
+        pairs(scan_workflow(file, text, ALLOW))
     }
 
     /// `good()` with `block` inserted as the job `build`'s first key.
@@ -613,6 +830,209 @@ mod tests {
             &[],
         );
         assert_eq!(found[0].file, "ci.yml");
+    }
+
+    /// The passing `ci.yml` shape: two jobs and the aggregate.
+    fn ci_good() -> String {
+        "name: CI\non:\n  push:\npermissions:\n  contents: read\njobs:\n  fmt:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo fmt\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n  # the aggregate\n  ci-pass:\n    needs: [fmt, test]\n    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - if: contains(needs.*.result, 'failure')\n        run: exit 1\n".to_string()
+    }
+
+    fn agg(file: &str, text: &str) -> Vec<(usize, String)> {
+        pairs(aggregate_findings(file, text))
+    }
+
+    fn agg_ci(text: &str) -> Vec<(usize, String)> {
+        agg("ci.yml", text)
+    }
+
+    #[test]
+    fn the_passing_aggregate_shape_reports_nothing() {
+        assert_eq!(agg_ci(&ci_good()), Vec::new());
+    }
+
+    #[test]
+    fn a_missing_ci_pass_job_is_reported() {
+        let text = ci_good()
+            .split("  # the aggregate")
+            .next()
+            .unwrap()
+            .to_string();
+        let found = agg_ci(&text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("ci-pass"), "{}", found[0].1);
+    }
+
+    #[test]
+    fn a_ci_pass_without_a_job_level_always_is_reported() {
+        let text = ci_good().replace("    if: always()\n", "");
+        let found = agg_ci(&text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("always()"), "{}", found[0].1);
+        assert_eq!(found[0].0, 16);
+    }
+
+    fn without_job_level_always(job_if: &str) -> usize {
+        agg_ci(&ci_good().replace("    if: always()\n", job_if)).len()
+    }
+
+    #[test]
+    fn a_quoted_always_does_not_count() {
+        assert_eq!(without_job_level_always("    if: \"always()\"\n"), 1);
+        assert_eq!(without_job_level_always("    if: 'always()'\n"), 1);
+    }
+
+    #[test]
+    fn a_template_always_does_not_count() {
+        assert_eq!(without_job_level_always("    if: ${{ always() }}\n"), 1);
+    }
+
+    #[test]
+    fn a_step_level_always_alone_does_not_count() {
+        let step_only = ci_good().replace("    if: always()\n", "").replace(
+            "      - if: contains(needs.*.result, 'failure')\n",
+            "      - if: always()\n",
+        );
+        let found = agg_ci(&step_only);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("always()"), "{}", found[0].1);
+        assert_eq!(without_job_level_always("    # if: always()\n"), 1);
+    }
+
+    #[test]
+    fn a_job_missing_from_needs_is_reported_by_name() {
+        let text = ci_good().replace("[fmt, test]", "[fmt]");
+        let found = agg_ci(&text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("`test`"), "{}", found[0].1);
+    }
+
+    #[test]
+    fn an_absent_needs_reports_every_job_and_itself() {
+        let text = ci_good().replace("    needs: [fmt, test]\n", "");
+        let found = agg_ci(&text);
+        assert_eq!(found.len(), 3, "{found:?}");
+        assert!(found.iter().any(|(_, m)| m.contains("`fmt`")), "{found:?}");
+        assert!(found.iter().any(|(_, m)| m.contains("`test`")), "{found:?}");
+        assert!(found.iter().any(|(_, m)| m.contains("needs")), "{found:?}");
+    }
+
+    #[test]
+    fn a_needs_name_that_is_no_job_is_reported() {
+        let text = ci_good().replace("[fmt, test]", "[fmt, test, ghost]");
+        let found = agg_ci(&text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("`ghost`"), "{}", found[0].1);
+        assert_eq!(found[0].0, 17);
+    }
+
+    #[test]
+    fn a_name_key_on_ci_pass_is_reported() {
+        let text = ci_good().replace("  ci-pass:\n", "  ci-pass:\n    name: Everything\n");
+        let found = agg_ci(&text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("name"), "{}", found[0].1);
+        assert_eq!(found[0].0, 17);
+    }
+
+    #[test]
+    fn an_always_on_a_deeper_step_line_is_not_the_job_level_one() {
+        let text = ci_good().replace(
+            "    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - if:",
+            "    runs-on: ubuntu-latest\n    steps:\n      - name: s\n        if: always()\n      - if:",
+        );
+        let found = agg_ci(&text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("always()"), "{}", found[0].1);
+    }
+
+    #[test]
+    fn keys_of_a_job_after_ci_pass_are_not_its_own() {
+        let text = "name: CI\non:\n  push:\npermissions:\n  contents: read\njobs:\n  fmt:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo fmt\n  ci-pass:\n    needs: [fmt, later]\n    runs-on: ubuntu-latest\n    steps:\n      - run: exit 1\n  later:\n    name: Later\n    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n";
+        let found = agg_ci(text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("always()"), "{}", found[0].1);
+    }
+
+    #[test]
+    fn a_block_list_with_dashes_at_the_key_indent_is_read() {
+        let text = ci_good().replace("[fmt, test]", "\n    - fmt\n    - test");
+        assert_eq!(agg_ci(&text), Vec::new());
+    }
+
+    #[test]
+    fn needs_is_read_as_a_flow_list_a_block_list_or_a_scalar() {
+        let block = ci_good().replace("[fmt, test]", "\n      - fmt\n      - 'test' # why");
+        assert_eq!(agg_ci(&block), Vec::new(), "block list");
+        let one_job = ci_good().replace(
+            "  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n",
+            "",
+        );
+        let scalar = one_job.replace("[fmt, test]", "fmt");
+        assert_eq!(agg_ci(&scalar), Vec::new(), "scalar");
+        let quoted = one_job.replace("[fmt, test]", "\"fmt\"");
+        assert_eq!(agg_ci(&quoted), Vec::new(), "quoted scalar");
+        let tight = ci_good().replace("[fmt, test]", "[fmt,\"test\"]");
+        assert_eq!(agg_ci(&tight), Vec::new(), "flow list without spaces");
+    }
+
+    #[test]
+    fn a_multi_line_flow_list_is_reported_as_unreadable() {
+        let text = ci_good().replace("[fmt, test]", "[fmt,\n      test]");
+        let found = agg_ci(&text);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("needs"), "{}", found[0].1);
+        assert!(found[0].1.contains("read"), "{}", found[0].1);
+    }
+
+    fn assert_needs_unreadable(text: &str, what: &str) {
+        // Items at indent 2 also end the job's own keys, so other findings may accompany it.
+        let found = agg_ci(text);
+        assert!(
+            found
+                .iter()
+                .any(|(_, m)| m.contains("cannot read the `needs`")),
+            "{what}: {found:?}"
+        );
+    }
+
+    #[test]
+    fn block_items_shallower_than_the_key_are_unreadable() {
+        let text = ci_good().replace("[fmt, test]", "\n  - fmt\n  - test");
+        assert_needs_unreadable(&text, "items at indent 2");
+    }
+
+    #[test]
+    fn block_items_at_a_deeper_indent_than_the_first_are_unreadable() {
+        let text = ci_good().replace("[fmt, test]", "\n    - fmt\n      - test");
+        assert_needs_unreadable(&text, "deeper later item");
+    }
+
+    #[test]
+    fn block_items_at_a_shallower_indent_than_the_first_are_unreadable() {
+        let text = ci_good().replace("[fmt, test]", "\n      - fmt\n    - test");
+        assert_needs_unreadable(&text, "shallower later item");
+    }
+
+    #[test]
+    fn crlf_line_endings_report_nothing() {
+        let text = ci_good().replace('\n', "\r\n");
+        assert_eq!(agg_ci(&text), Vec::new());
+    }
+
+    #[test]
+    fn only_ci_yml_is_checked() {
+        let text = good();
+        assert_eq!(agg("other.yml", &text), Vec::new());
+        assert_eq!(agg(".github/workflows/other.yml", &text), Vec::new());
+        assert_eq!(agg(".github/workflows/ci.yml", &text).len(), 1);
+    }
+
+    #[test]
+    fn job_ids_with_a_comment_or_quotes_are_read() {
+        let text = ci_good()
+            .replace("  fmt:\n", "  'fmt': # first\n")
+            .replace("  test:\n", "  \"test\":\n");
+        assert_eq!(agg_ci(&text), Vec::new());
     }
 
     #[test]

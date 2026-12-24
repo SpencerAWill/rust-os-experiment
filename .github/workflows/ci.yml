@@ -202,3 +202,13 @@ jobs:
           tool: cargo-nextest
       - run: cargo xtask clippy
       - run: cargo xtask test
+
+  # The one required check for this file. always() is what lets it run, and
+  # fail, when a needed job failed; a skipped job would count as passing.
+  ci-pass:
+    needs: [fmt, clippy, test, doc, book, check-workflows, check-docs, typos, deny, boot, macos]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
