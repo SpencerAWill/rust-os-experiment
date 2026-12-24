@@ -27,7 +27,7 @@ A chunk's folder holds `spec.md`, `plan.md`, `log.md` and `summary.md`. The main
 
 ### 4.1 `docs/chunks/_template/summary.md`
 
-Level-1 title `# <NNN>: <title> (summary)`, then these level-2 headings, exactly and in this order: `What we are building`, `Why`, `Diagram`, `What changes for a reader of the code`, `What the maintainer needs to decide or understand`. HTML comments under each say what goes there. A line tells authors to link a term to [the glossary](../../glossary.md) on first use. (Your call: a status line is not required, since the summary is rewritten with the spec and its state is the spec's.)
+Level-1 title `# <NNN>: <title> (summary)`, then these level-2 headings, exactly and in this order: `What we are building`, `Why`, `Diagram`, `What changes for a reader of the code`, `What the maintainer needs to decide or understand`. HTML comments under each say what goes there. A line tells authors to link a term to `docs/glossary.md` on first use. (Your call: a status line is not required, since the summary is rewritten with the spec and its state is the spec's.)
 
 ### 4.2 `docs/glossary.md`
 
