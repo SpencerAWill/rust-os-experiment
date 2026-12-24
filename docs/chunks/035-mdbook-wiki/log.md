@@ -86,6 +86,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T18:00Z decision lesson? line 'a hand-written scanner imitating a CommonMark parser must be tested against that parser' went to xtask-6 (edited, recurred), not a new lesson.
 - 2026-12-24T18:01Z decision none: the three trial gaps (review-replay G16 and G17, grill G5) are the trial-replay findings; they are traced by recording them as gaps, which the sandbox blocks for me; for the maintainer.
 - 2026-12-24T18:02Z decision Trial gaps recorded: grill draft-spec G5 (#217), review-replay G16 (#218) and G17 (#219), all open with Inbox follow-up issues; the maintainer agrees at the merge go-ahead to leave them unfixed (stage 5 step 3). Other still-open gaps were already recorded.
+- 2026-12-24T18:19Z decision comprehension (merge): three questions asked (why the fence count is needed, which way a list-marker fence fails, why links out of book/src are absolute); the maintainer replied "approve" without answers, which gives the go-ahead and agrees to leave the listed unfixed items (spec link-policy amendment, trial gaps #217 #218 #219, duplicated diagram nit, scanner divergences).
 
 ## Metrics
 
