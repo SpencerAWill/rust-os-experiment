@@ -191,6 +191,7 @@ impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
                     frame | PRESENT | WRITABLE | USER;
                 frame
             } else if entry & HUGE != 0 {
+                // Unreachable: `leaf_present` above already refuses a large page. Kept as defence.
                 return Err(MapError::BadTable);
             } else {
                 entry & ADDR_MASK
@@ -344,7 +345,9 @@ mod tests {
         let virt = 0x4000_0000;
         for level in 0..3 {
             let mut m = mapper();
-            m.map(virt, 0x2000, perms(true, false, true)).unwrap();
+            // An executable leaf, so only the upper-level NX bit can make it non-executable.
+            m.map(virt, 0x2000, perms(false, true, true)).unwrap();
+            assert!(m.translate(virt).unwrap().1.execute, "level {level} before");
             edit_entry(&mut m, virt, level, |e| e | NO_EXECUTE);
             assert!(!m.translate(virt).unwrap().1.execute, "level {level} NX");
             let mut m = mapper();

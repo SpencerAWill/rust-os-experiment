@@ -440,7 +440,7 @@ type ImageMapper = kernel::mem::paging::Mapper<hw::x86_64::ArenaTables, FRAMES>;
 pub(crate) enum BuildError {
     /// Limine gave no executable address.
     NoExecutableAddress,
-    /// The arena memory was already taken.
+    /// The arena memory was already taken, or its physical address is not 4 KiB aligned.
     NoArena,
     /// The allocator refused the arena's physical address.
     Allocator(kernel::mem::frame::NewError),

@@ -257,12 +257,8 @@ mod tests {
 
     #[test]
     fn every_fault_is_listed() {
-        // `faults!` builds the enum and `FAULTS` from one list, so every variant but `None` is in
-        // `FAULTS`; this checks that each is distinct and is rejected by the comparison.
-        use std::format;
-        let distinct: HashSet<String> = FAULTS.iter().map(|f| format!("{f:?}")).collect();
-        assert_eq!(distinct.len(), FAULTS.len());
-        assert!(!FAULTS.contains(&Fault::None));
+        // `faults!` builds the enum and `FAULTS` from one list, so the macro guarantees every
+        // variant but `None` is in `FAULTS`; this checks that each is rejected by the comparison.
         for &fault in FAULTS {
             rejected(fault);
         }

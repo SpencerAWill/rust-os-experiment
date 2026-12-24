@@ -90,7 +90,8 @@ fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> 
 }
 
 /// The `boot-paging` sequence (spec 033 section 4.5 to 4.6): builds tables for the image,
-/// switches to them, maps a user test page, reads it back and checks the upper-half refusal.
+/// switches to them, maps a user test page, reads it back and checks the upper-half refusal and
+/// the `TableFrame` refusals (mapping a live table frame is refused).
 #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
 fn paging(console: &mut impl core::fmt::Write) {
     use crate::entry::ActiveMapError;
