@@ -1,6 +1,6 @@
 # 035: mdBook project wiki with subsystem overview pages
 
-- **Status:** Draft (2026-12-24)
+- **Status:** Accepted (2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the milestone goal in [roadmap](../../roadmap.md)) · **Depends on:** #207 (merged, chunk 034) · **Decides:** no ADR
 - **Issue:** #208, the chunk issue
 - **Estimated size:** about 750 changed lines, excluding tests, lockfiles and generated files (about 450 of them book pages and documentation edits, 300 `xtask` code)

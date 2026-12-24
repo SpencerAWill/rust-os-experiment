@@ -14,6 +14,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T15:41Z done lessons: xtask/** .github/workflows/** docs/** book/** crates/*/src/** .claude/skills/chunk/** -> ci-2, docs-2, docs-9, specs-6, specs-10, specs-11, tooling-18, tooling-20, xtask-1, xtask-2, xtask-6
 - 2026-12-24T15:41Z decision tier: full, the diff touches xtask/ and .github/workflows/ (workflow light-chunk condition 1 fails)
 - 2026-12-24T15:42Z decision grill: required check = no, #202 aggregate covers it (maintainer chose the recommendation); main-session calls: C4 as flowcharts unless C4 syntax renders; page format and word-count rules; version check fails xtask book and doctor; page-update rule is guidance in workflow.md, stage 7 step 2 and the PR template; no-network claim checked in plan step 1; maintainer runs the install with !
+- 2026-12-24T16:03Z decision spec approved by the maintainer (2026-12-24); the comprehension questions were not answered in the reply
 
 ## Metrics
 
