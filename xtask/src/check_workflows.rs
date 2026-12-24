@@ -317,6 +317,8 @@ fn read_needs(lines: &[&str], index: &mut usize, value: &str) -> Needs {
     let line = *index + 1;
     if value.is_empty() {
         let mut names = Vec::new();
+        let mut item_indent = None;
+        let mut ragged = false;
         while let Some(next) = lines.get(*index + 1) {
             let item = strip_comment(next);
             if item.trim().is_empty() {
@@ -324,13 +326,17 @@ fn read_needs(lines: &[&str], index: &mut usize, value: &str) -> Needs {
             } else if indent(item) >= 4
                 && let Some(name) = item.trim().strip_prefix("- ")
             {
+                // YAML needs every item of one list at the same indent.
+                if *item_indent.get_or_insert(indent(item)) != indent(item) {
+                    ragged = true;
+                }
                 names.push(unquote(name).to_string());
                 *index += 1;
             } else {
                 break;
             }
         }
-        if names.is_empty() {
+        if names.is_empty() || ragged {
             Needs::Unreadable(line)
         } else {
             Needs::Names(line, names)
@@ -976,6 +982,35 @@ mod tests {
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].1.contains("needs"), "{}", found[0].1);
         assert!(found[0].1.contains("read"), "{}", found[0].1);
+    }
+
+    fn assert_needs_unreadable(text: &str, what: &str) {
+        // Items at indent 2 also end the job's own keys, so other findings may accompany it.
+        let found = agg_ci(text);
+        assert!(
+            found
+                .iter()
+                .any(|(_, m)| m.contains("cannot read the `needs`")),
+            "{what}: {found:?}"
+        );
+    }
+
+    #[test]
+    fn block_items_shallower_than_the_key_are_unreadable() {
+        let text = ci_good().replace("[fmt, test]", "\n  - fmt\n  - test");
+        assert_needs_unreadable(&text, "items at indent 2");
+    }
+
+    #[test]
+    fn block_items_at_a_deeper_indent_than_the_first_are_unreadable() {
+        let text = ci_good().replace("[fmt, test]", "\n    - fmt\n      - test");
+        assert_needs_unreadable(&text, "deeper later item");
+    }
+
+    #[test]
+    fn block_items_at_a_shallower_indent_than_the_first_are_unreadable() {
+        let text = ci_good().replace("[fmt, test]", "\n      - fmt\n    - test");
+        assert_needs_unreadable(&text, "shallower later item");
     }
 
     #[test]
