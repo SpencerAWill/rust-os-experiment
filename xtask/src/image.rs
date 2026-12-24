@@ -117,6 +117,9 @@ pub(crate) fn escape_control(text: &str) -> String {
         .collect()
 }
 
+/// The most boots one `run --repeat` may ask for.
+const MAX_REPEAT: u32 = 100;
+
 /// `cargo xtask build --arch <arch>`.
 pub(crate) fn build(arch: Arch) -> Result<(), String> {
     build_elf(arch, Mode::Normal).map(drop)
@@ -844,8 +847,19 @@ fn outcome(found: Result<bool, String>, log: &str) -> Result<(), String> {
     }
 }
 
-/// `cargo xtask run --arch <arch> [--panic|--fault|--paging|--entry]`.
-pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
+/// Everything `run` works out before booting: looked up and built once, then booted once or `N`
+/// times.
+struct Prepared {
+    facts: RunFacts,
+    args: Vec<String>,
+    log: PathBuf,
+    markers: Vec<String>,
+    banner: String,
+}
+
+/// Looks up the architecture's facts, builds the image, stages the volume and builds the QEMU
+/// arguments. Nothing is booted.
+fn prepare(arch: Arch, mode: Mode) -> Result<Prepared, String> {
     // Looked up once, before any build: a missing entry, Limine binary or firmware fails here.
     let facts = facts(arch)?;
     let root = repository_root()?;
@@ -877,33 +891,116 @@ pub(crate) fn run(arch: Arch, mode: Mode) -> Result<(), String> {
     )?;
     let log = log_path(&root, arch);
     let markers = wait_markers(&facts, mode);
-    let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
-    let found = run_one_any(facts.qemu, &args, &wanted, DEADLINE, &log);
-    let text = std::fs::read_to_string(&log).unwrap_or_default();
     let banner = marker(&facts, false);
+    Ok(Prepared {
+        facts,
+        args,
+        log,
+        markers,
+        banner,
+    })
+}
+
+/// Boots the prepared image once, from a removed log, and judges the log.
+fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> {
+    let Prepared {
+        facts,
+        args,
+        log,
+        markers,
+        banner,
+    } = prepared;
+    // A stale log from an earlier boot must not be read as this boot's.
+    match std::fs::remove_file(log) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("cannot remove {}: {e}", log.display())),
+    }
+    let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
+    let found = run_one_any(facts.qemu, args, &wanted, DEADLINE, log);
+    let text = std::fs::read_to_string(log).unwrap_or_default();
     if mode == Mode::Entry && facts.entry_ends_in_fault {
-        entry_fault_verdict(found, &facts, &banner, &text)?;
+        entry_fault_verdict(found, facts, banner, &text)?;
     } else if mode == Mode::Entry {
-        entry_verdict(found, &banner, &text)?;
+        entry_verdict(found, banner, &text)?;
     } else if mode == Mode::Fault {
-        fault_verdict(found, &facts, arch.name(), &banner, &text)?;
+        fault_verdict(found, facts, arch.name(), banner, &text)?;
     } else if mode == Mode::Paging {
-        paging_verdict(found, &banner, &text)?;
+        paging_verdict(found, banner, &text)?;
     } else {
         let panic = mode == Mode::Panic;
-        verdict(found, panic, &banner, &text)?;
+        verdict(found, panic, banner, &text)?;
         location_outcome(panic, &text)?;
     }
-    println!("{}: marker `{}` seen", arch.name(), markers[0]);
     Ok(())
+}
+
+/// `cargo xtask run --arch <arch> [--panic|--fault|--paging|--entry]`, and with
+/// `--repeat <N>` (Normal mode only) the same image booted `N` times after one build.
+pub(crate) fn run(arch: Arch, mode: Mode, repeat: Option<u32>) -> Result<(), String> {
+    let prepared = prepare(arch, mode)?;
+    if let Some(n) = repeat {
+        return repeat_boots(arch.name(), n, &prepared.log, |_| {
+            boot_once(arch, mode, &prepared)
+        });
+    }
+    boot_once(arch, mode, &prepared)?;
+    println!("{}: marker `{}` seen", arch.name(), prepared.markers[0]);
+    Ok(())
+}
+
+/// Boots `n` times with `boot(i)` (`i` from 1), all of them even after a failure. The log of a
+/// failed boot is kept as `<arch>-fail-<i>.log` beside `log` (stale `<arch>-fail-*.log` files are
+/// removed first). Prints `repeat <arch>: <passed>/<n> boots passed` last, and returns it as the
+/// error when any boot failed.
+fn repeat_boots(
+    arch: &str,
+    n: u32,
+    log: &Path,
+    mut boot: impl FnMut(u32) -> Result<(), String>,
+) -> Result<(), String> {
+    let dir = log.parent().unwrap_or_else(|| Path::new("."));
+    let prefix = format!("{arch}-fail-");
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with(&prefix) && name.ends_with(".log") {
+                std::fs::remove_file(entry.path())
+                    .map_err(|e| format!("cannot remove {}: {e}", entry.path().display()))?;
+            }
+        }
+    }
+    let mut passed = 0;
+    for i in 1..=n {
+        match boot(i) {
+            Ok(()) => passed += 1,
+            Err(e) => {
+                let kept = dir.join(format!("{prefix}{i}.log"));
+                let note = match std::fs::copy(log, &kept) {
+                    Ok(_) => format!("log kept as {}", kept.display()),
+                    Err(c) => format!("no log kept: {c}"),
+                };
+                eprintln!("{arch}: boot {i}/{n} failed ({note}): {e}");
+            }
+        }
+    }
+    let summary = format!("repeat {arch}: {passed}/{n} boots passed");
+    println!("{summary}");
+    if passed == n { Ok(()) } else { Err(summary) }
 }
 
 /// Parses what follows `build` or `run`: `--arch <a>` once, and for `run` one of `--panic` and
 /// `--fault`, `--paging` and `--entry`, at most once; `--paging` and `--entry` only on an
-/// architecture whose table has no refusal.
-pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), String> {
+/// architecture whose table has no refusal. `run` also takes `--repeat <N>` (1 to 100, once, not
+/// with a mode flag): it boots the one built image `N` times.
+pub(crate) fn parse_flags(
+    command: &str,
+    args: &[&str],
+) -> Result<(Arch, Mode, Option<u32>), String> {
     let allow_mode = command == "run";
     let mut arch = None;
+    let mut repeat = None;
     let mut mode = Mode::Normal;
     let mut rest = args.iter();
     while let Some(&arg) = rest.next() {
@@ -918,6 +1015,22 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
                     })?,
                     None => return Err("`--arch` needs x86_64, aarch64 or riscv64".to_string()),
                 });
+            }
+            "--repeat" if allow_mode => {
+                if repeat.is_some() {
+                    return Err("`--repeat` given twice".to_string());
+                }
+                let text = rest
+                    .next()
+                    .ok_or_else(|| "`--repeat` needs a count from 1 to 100".to_string())?;
+                repeat = match text.parse::<u32>() {
+                    Ok(n) if (1..=MAX_REPEAT).contains(&n) => Some(n),
+                    _ => {
+                        return Err(format!(
+                            "`--repeat` needs a count from 1 to {MAX_REPEAT}, got `{text}`"
+                        ));
+                    }
+                };
             }
             "--panic" | "--fault" | "--paging" | "--entry" if allow_mode => {
                 let this = match arg {
@@ -945,6 +1058,12 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
     }
     let arch =
         arch.ok_or_else(|| format!("`{command}` needs `--arch <x86_64|aarch64|riscv64>`"))?;
+    if repeat.is_some() && mode != Mode::Normal {
+        return Err(
+            "`--repeat` cannot be combined with `--panic`, `--fault`, `--paging` or `--entry`"
+                .to_string(),
+        );
+    }
     if mode == Mode::Paging
         && let Some(why) = arch.run_facts().and_then(|f| f.paging_refusal)
     {
@@ -953,7 +1072,7 @@ pub(crate) fn parse_flags(command: &str, args: &[&str]) -> Result<(Arch, Mode), 
             arch.name()
         ));
     }
-    Ok((arch, mode))
+    Ok((arch, mode, repeat))
 }
 
 #[cfg(test)]
@@ -978,7 +1097,8 @@ mod tests {
             parse(&["run", "--arch", "riscv64"]),
             Ok(Command::Run {
                 arch: Arch::Riscv64,
-                mode: Mode::Normal
+                mode: Mode::Normal,
+                repeat: None,
             })
         );
     }
@@ -989,6 +1109,7 @@ mod tests {
         let want = Ok(Command::Run {
             arch: Arch::Riscv64,
             mode: Mode::Panic,
+            repeat: None,
         });
         assert_eq!(parse(&["run", "--arch", "riscv64", "--panic"]), want);
         assert_eq!(parse(&["run", "--panic", "--arch", "riscv64"]), want);
@@ -1005,7 +1126,8 @@ mod tests {
             parse(&["run", "--arch", "aarch64"]),
             Ok(Command::Run {
                 arch: Arch::Aarch64,
-                mode: Mode::Normal
+                mode: Mode::Normal,
+                repeat: None,
             })
         );
     }
@@ -1739,6 +1861,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let want = Ok(Command::Run {
             arch: Arch::Riscv64,
             mode: Mode::Fault,
+            repeat: None,
         });
         assert_eq!(parse(&["run", "--arch", "riscv64", "--fault"]), want);
         assert_eq!(parse(&["run", "--fault", "--arch", "riscv64"]), want);
@@ -2002,6 +2125,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let want = Ok(Command::Run {
             arch: Arch::X86_64,
             mode: Mode::Paging,
+            repeat: None,
         });
         assert_eq!(parse(&["run", "--arch", "x86_64", "--paging"]), want);
         assert_eq!(parse(&["run", "--paging", "--arch", "x86_64"]), want);
@@ -2168,6 +2292,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             let want = Ok(Command::Run {
                 arch,
                 mode: Mode::Entry,
+                repeat: None,
             });
             assert_eq!(parse(&["run", "--arch", arch.name(), "--entry"]), want);
             assert_eq!(parse(&["run", "--entry", "--arch", arch.name()]), want);
@@ -2190,7 +2315,8 @@ pc=0x0000000080201234 addr=0x0000000008000000";
                 parse(&["run", "--arch", arch.name(), "--entry"]),
                 Ok(Command::Run {
                     arch,
-                    mode: Mode::Entry
+                    mode: Mode::Entry,
+                    repeat: None,
                 }),
                 "{arch:?}"
             );
@@ -2640,5 +2766,84 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         assert!(err.contains("`cap: all checks passed` is missing"), "{err}");
         let err = x86_verdict(Ok(None), "").unwrap_err();
         assert!(err.contains("did not appear"), "{err}");
+    }
+
+    fn repeat_of(args: &[&str]) -> Result<Option<u32>, String> {
+        let mut all = vec!["run", "--arch", "riscv64"];
+        all.extend_from_slice(args);
+        match parse(&all) {
+            Ok(Command::Run { repeat, .. }) => Ok(repeat),
+            Ok(other) => panic!("{other:?}"),
+            Err(e) => Err(e),
+        }
+    }
+
+    #[test]
+    fn repeat_accepts_one_to_one_hundred() {
+        // Mutation: the range off by one at either end, or the count dropped.
+        assert_eq!(repeat_of(&["--repeat", "20"]), Ok(Some(20)));
+        assert_eq!(repeat_of(&["--repeat", "1"]), Ok(Some(1)));
+        assert_eq!(repeat_of(&["--repeat", "100"]), Ok(Some(100)));
+        assert_eq!(repeat_of(&[]), Ok(None));
+    }
+
+    #[test]
+    fn repeat_rejects_bad_counts_and_repeats() {
+        for bad in ["0", "101", "x", "-1", "", "2.5"] {
+            let err = repeat_of(&["--repeat", bad]).unwrap_err();
+            assert!(err.contains("--repeat"), "{bad}: {err}");
+        }
+        let err = repeat_of(&["--repeat"]).unwrap_err();
+        assert!(err.contains("needs a count"), "{err}");
+        let err = repeat_of(&["--repeat", "2", "--repeat", "3"]).unwrap_err();
+        assert!(err.contains("twice"), "{err}");
+        let err = parse(&["build", "--arch", "riscv64", "--repeat", "2"]).unwrap_err();
+        assert!(err.contains("unknown flag"), "{err}");
+    }
+
+    #[test]
+    fn repeat_cannot_be_combined_with_a_mode() {
+        for mode in ["--panic", "--fault", "--paging", "--entry"] {
+            for args in [["--repeat", "2", mode], [mode, "--repeat", "2"]] {
+                let mut all = vec!["run", "--arch", "x86_64"];
+                all.extend_from_slice(&args);
+                let err = parse(&all).unwrap_err();
+                assert!(err.contains("--repeat"), "{mode}: {err}");
+            }
+        }
+    }
+
+    #[test]
+    fn repeat_boots_runs_every_boot_and_keeps_the_failed_logs() {
+        let dir = crate::qemu::tests::temp("repeat");
+        let log = dir.join("riscv64.log");
+        // Stale failure logs go; other files stay.
+        std::fs::write(dir.join("riscv64-fail-9.log"), "stale").unwrap();
+        std::fs::write(dir.join("aarch64-fail-1.log"), "other arch").unwrap();
+        let mut seen = Vec::new();
+        let result = super::repeat_boots("riscv64", 6, &log, |i| {
+            seen.push(i);
+            std::fs::write(&log, format!("boot {i}")).unwrap();
+            if i == 2 || i == 5 {
+                Err(format!("boot {i} failed"))
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(seen, [1, 2, 3, 4, 5, 6]);
+        assert_eq!(result, Err("repeat riscv64: 4/6 boots passed".to_string()));
+        let read = |n: &str| std::fs::read_to_string(dir.join(n));
+        assert_eq!(read("riscv64-fail-2.log").unwrap(), "boot 2");
+        assert_eq!(read("riscv64-fail-5.log").unwrap(), "boot 5");
+        assert!(read("riscv64-fail-9.log").is_err());
+        assert!(read("riscv64-fail-1.log").is_err());
+        assert_eq!(read("aarch64-fail-1.log").unwrap(), "other arch");
+    }
+
+    #[test]
+    fn repeat_boots_all_passing_is_ok() {
+        let dir = crate::qemu::tests::temp("repeat-ok");
+        let log = dir.join("riscv64.log");
+        assert_eq!(super::repeat_boots("riscv64", 3, &log, |_| Ok(())), Ok(()));
     }
 }

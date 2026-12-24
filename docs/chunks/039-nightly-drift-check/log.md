@@ -16,6 +16,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T23:24Z decision grill calls (main session): cron 03:17; gate skips only on schedule, no host test, persistent drift failure accepted; drift = ci.yml tool installs + xtask ci (deny already fetches advisories) + cargo check on stable (maintainer's earlier choice, spec had said clippy); issue per ref; fail-<i> = boot number, old fail logs removed; PR-tier budget 15 min
 - 2026-12-24T23:25Z decision spec approved by the maintainer ("yes"); comprehension questions were asked, not answered
 - 2026-12-24T23:26Z done plan written: 6 steps; lessons followed
+- 2026-12-24T23:30Z done step 1: run --repeat N (prepare/boot_once split, repeat_boots, parse rules, docs); local run: repeat riscv64: 3/3 boots passed; 1107 tests pass
+- 2026-12-24T23:30Z decision repeat_boots takes the log path and keeps <arch>-fail-<i>.log beside it; the summary is printed and also returned as the Err (main sees it last on both streams); crates/kernel-image/README.md not edited (lists cargo features, not xtask flags)
+- 2026-12-24T23:30Z surprise builder wrote step 1 code before its tests (test-first not followed; red run not seen); tests checked by me and pass
 
 ## Metrics
 

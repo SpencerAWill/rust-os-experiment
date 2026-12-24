@@ -11,7 +11,7 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ### Step 1: `run --repeat N` (R5, R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs` (`parse_flags`, a `repeat` function; split `run` into build-once and boot-once so the build is not repeated), `xtask/src/main.rs` (the `Command::Run` variant, the usage string, parse tests), `xtask/README.md` (the `run` row), and a grep of `book/src/` and `crates/kernel-image/README.md` for the sibling flags (`--paging`, `--entry`), editing each that lists them ([docs-9, docs-10](../../lessons/docs.md)).
 - **Test first:** parse tests: `--repeat 20` accepted; `0`, `101`, `x`, a missing value and `--repeat` twice rejected; `--repeat` with each of `--panic`, `--fault`, `--paging`, `--entry` rejected. A test of a pure function `repeat_boots(n, boot: impl FnMut(u32) -> Result<(), String>, keep_log: ...)`: with a closure that fails on boots 2 and 5 of 6, all six run, the result lists 4 passed, the summary line is `repeat riscv64: 4/6 boots passed`, and the failed boots' logs are copied to `<arch>-fail-2.log` and `-5.log` (a temp directory), and stale `<arch>-fail-*.log` are removed first. Run before the change: they fail to compile (nothing exists), which is the expected red.
 - **Change:** as spec §4.2. The per-boot judgment is the existing `verdict` path for Normal mode, unchanged ([xtask-14, xtask-15](../../lessons/xtask.md)). The pass count line is printed last, also when boots failed; the exit status is nonzero then.
