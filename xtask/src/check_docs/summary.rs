@@ -127,8 +127,6 @@ fn scan(text: &str) -> Scan {
     };
     let (mut in_comment, mut fence): (bool, Option<(char, usize)>) = (false, None);
     for line in text.lines() {
-        let mut rest = line;
-        let mut visible = String::new();
         if let Some((ch, len)) = fence {
             let t = line.trim();
             if t.len() >= len && t.chars().all(|c| c == ch) {
@@ -136,6 +134,8 @@ fn scan(text: &str) -> Scan {
             }
             continue;
         }
+        let mut rest = line;
+        let mut visible = String::new();
         loop {
             if in_comment {
                 let Some(i) = rest.find("-->") else { break };
@@ -152,9 +152,8 @@ fn scan(text: &str) -> Scan {
             }
         }
         let t = visible.trim_start_matches(' ');
-        if visible.len() - t.len() <= 3
-            && let Some(ch) = t.chars().next().filter(|c| matches!(c, '`' | '~'))
-        {
+        let indented_code = visible.len() - t.len() > 3;
+        if !indented_code && let Some(ch) = t.chars().next().filter(|c| matches!(c, '`' | '~')) {
             let len = t.chars().take_while(|&c| c == ch).count();
             if len >= 3 {
                 let info = t[len..].split_whitespace().next();
@@ -163,9 +162,7 @@ fn scan(text: &str) -> Scan {
                 continue;
             }
         }
-        if visible.len() - t.len() <= 3
-            && let Some(h) = t.strip_prefix("## ")
-        {
+        if !indented_code && let Some(h) = t.strip_prefix("## ") {
             scan.headings.push(h.trim().to_string());
         }
         scan.words += visible.split_whitespace().count();
