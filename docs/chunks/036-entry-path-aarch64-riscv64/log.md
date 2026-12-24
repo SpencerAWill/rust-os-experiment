@@ -1,6 +1,6 @@
 # 036 log: Entry path on aarch64 and riscv64
 
-- **Status:** Living (2026-12-24)
+- **Status:** Historical: PR #222 (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -107,6 +107,54 @@ count = 0
 ids = ["kernel-4", "kernel-3"]
 
 [simplify]
-files = 0
-lines = 0
+files = 3
+lines = 15
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 204
+output = 93357
+cache_read = 5919272
+cache_create = 488940
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 256
+output = 80912
+cache_read = 12502426
+cache_create = 319577
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 80
+output = 35435
+cache_read = 2534410
+cache_create = 183252
+
+[tokens."review-conditional"."claude-opus-5-5"]
+input = 54
+output = 24453
+cache_read = 1411636
+cache_create = 138260
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 26
+output = 6687
+cache_read = 267462
+cache_create = 78821
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 48
+output = 13683
+cache_read = 1029825
+cache_create = 114500
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 30
+output = 8447
+cache_read = 358623
+cache_create = 72920
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 14
+output = 7427
+cache_read = 224314
+cache_create = 64751
 ```

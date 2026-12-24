@@ -1,6 +1,6 @@
 # 036: Entry path on aarch64 and riscv64: a user-mode call into the core
 
-- **Status:** Accepted (2026-12-24)
+- **Status:** Implemented (PR #222, 2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none (#198, the trap vectors, is merged) · **Decides:** no ADR
 - **Issue:** #196, the chunk issue (the pull request closes it)
 - **Estimated size:** about 850 changed lines, excluding tests, lockfiles and generated files (`kernel` call dispatch and hooks 300; `hw` aarch64 and riscv64 stubs, user entry and test program 350, 175 each; `kernel-image` 80; `xtask` 100; docs 20)
@@ -134,9 +134,9 @@ One module `kernel::hook` with a trait `Hooks` of five methods and the productio
 
 ## 9. Done when
 
-- [ ] On aarch64 and riscv64, `cargo xtask run --arch <arch> --entry` passes: a user-mode call reaches the core, returns, and the F.1 register checks pass on both sides.
-- [ ] The hook module exists with its five functions, three called in the path (R7).
-- [ ] `--fault`, `--panic`, the default boot and `cargo xtask ci` pass.
+- [x] On aarch64 and riscv64, `cargo xtask run --arch <arch> --entry` passes (both exit 0 at 7060cc5, logged): a user-mode call reaches the core, returns, and the F.1 register checks pass on both sides.
+- [x] The hook module exists with its five functions, three called in the path (R7).
+- [x] `--fault`, `--panic`, the default boot (all exit 0 on both architectures at 7060cc5) and `cargo xtask ci` (exit 0 at f2385fc; re-run on the final commit before the go-ahead).
 
 ## 10. Open questions
 
