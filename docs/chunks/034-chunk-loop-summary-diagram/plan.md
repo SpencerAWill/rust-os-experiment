@@ -29,7 +29,7 @@ Template first, so the checker's tests can read it; then the checker (the only c
 
 ### Step 3: glossary and README rows (R4)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/glossary.md`, `docs/README.md`, `docs/chunks/README.md`
 - **Test first:** `cargo xtask check-docs` fails once a README links `glossary.md` before it exists; write the README links first and see the failure, then the glossary.
 - **Change:** glossary terms and definitions, each checked against the document it links (specs-6); a contents row in `docs/README.md`; `summary.md` in the `docs/chunks/README.md` contents and template list.

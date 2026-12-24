@@ -19,6 +19,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T14:42Z done step 1: summary template added; 5 headings, 31 words, placeholder mermaid fence
 - 2026-12-24T14:45Z done step 2: check_docs/summary.rs (15 tests), mod + call in check, xtask README row; test, check-docs (0 problems) and ci --quick pass
 - 2026-12-24T14:45Z decision summary rule: folder number is 3 or more decimal digits then '-' (plan says 1000 parses); fence/comment scan is line-based, so a fence nested in a list or quote is not recognised
+- 2026-12-24T14:46Z done step 3: glossary (13 terms, definitions checked against ADRs 0003/0007/0009 and workflow.md), README rows; check-docs failed before the file existed, 0 problems after
 
 ## Metrics
 
