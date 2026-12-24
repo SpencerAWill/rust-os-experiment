@@ -12,7 +12,7 @@ An ordinary kernel decides how you use the machine: it gives you files, sockets 
 
 The fence is a **capability**: an entry in a table the core keeps, naming one resource and the rights its holder has over it. A guest holds capabilities, never raw addresses. Because the core stays small, the part you must trust stays small enough to read.
 
-Two goals shape the code. It is built to teach its author, so each rule is written down with its reason. It also must not rule out hostile guests or real multicore machines later ([ADR 0003](../../docs/adr/0003-goals-and-minimum-hardware.md)).
+Two goals shape the code. It is built to teach its author, so each rule is written down with its reason. It also must not rule out hostile guests or real multicore machines later ([ADR 0003](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0003-goals-and-minimum-hardware.md)).
 
 ## How it works
 
@@ -75,8 +75,8 @@ The split puts the risky code in one place. `abi` and `kernel` forbid `unsafe`, 
 
 ## Governing documents
 
-- [ADR 0003: goals and minimum hardware](../../docs/adr/0003-goals-and-minimum-hardware.md)
-- [ADR 0004: privilege model](../../docs/adr/0004-privilege-model.md)
-- [ADR 0007: exokernel interface](../../docs/adr/0007-exokernel-interface.md)
-- [ADR 0010: crate and workspace layout](../../docs/adr/0010-crate-and-workspace-layout.md)
-- [crates/README.md](../../crates/README.md)
+- [ADR 0003: goals and minimum hardware](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0003-goals-and-minimum-hardware.md)
+- [ADR 0004: privilege model](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0004-privilege-model.md)
+- [ADR 0007: exokernel interface](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0007-exokernel-interface.md)
+- [ADR 0010: crate and workspace layout](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0010-crate-and-workspace-layout.md)
+- [crates/README.md](https://github.com/SpencerAWill/rust-os-experiment/blob/main/crates/README.md)

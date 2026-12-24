@@ -8,7 +8,7 @@ What is designed or scheduled and does not exist yet. Nothing on this page runs.
 
 ## The idea
 
-The design is ahead of the code. ADR 0007 describes an interface that guests will use. Milestone M3 builds the part of it the core needs, M4 runs two guest designs side by side ([ADR 0003](../../docs/adr/0003-goals-and-minimum-hardware.md)), and M5 adds interposition. A reader should know which parts to trust as built, and these are not.
+The design is ahead of the code. ADR 0007 describes an interface that guests will use. Milestone M3 builds the part of it the core needs, M4 runs two guest designs side by side ([ADR 0003](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0003-goals-and-minimum-hardware.md)), and M5 adds interposition. A reader should know which parts to trust as built, and these are not.
 
 ## How it works
 
@@ -32,7 +32,7 @@ flowchart TD
 | Measure the cost of crossings | [#94](https://github.com/SpencerAWill/rust-os-experiment/issues/94) | open |
 | A virtual-machine guest kind | [#90](https://github.com/SpencerAWill/rust-os-experiment/issues/90) | open |
 
-The milestone goals are in [the roadmap](../../docs/roadmap.md).
+The milestone goals are in [the roadmap](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/roadmap.md).
 
 ## Terms
 
@@ -48,7 +48,7 @@ Nowhere yet. The pages [Capabilities](exokernel-interface.md) and [Privilege](pr
 
 ## Governing documents
 
-- [ADR 0007: exokernel interface](../../docs/adr/0007-exokernel-interface.md)
-- [ADR 0009: interposition placement](../../docs/adr/0009-interposition-placement-and-first-feature.md)
-- [ADR 0003: goals and minimum hardware](../../docs/adr/0003-goals-and-minimum-hardware.md)
-- [Roadmap](../../docs/roadmap.md)
+- [ADR 0007: exokernel interface](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0007-exokernel-interface.md)
+- [ADR 0009: interposition placement](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0009-interposition-placement-and-first-feature.md)
+- [ADR 0003: goals and minimum hardware](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0003-goals-and-minimum-hardware.md)
+- [Roadmap](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/roadmap.md)

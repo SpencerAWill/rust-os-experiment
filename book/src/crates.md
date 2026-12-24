@@ -8,11 +8,11 @@ How the code is split into four crates, and where `unsafe` is allowed. The split
 
 ## The idea
 
-Kernel bugs hurt most where code touches hardware. So the workspace puts hardware access in as little code as possible, and puts everything else in crates where the compiler forbids `unsafe`. A rule is checked by `cargo xtask check-unsafe`, so it cannot drift ([ADR 0006](../../docs/adr/0006-test-strategy-and-unsafe-policy.md), [ADR 0010](../../docs/adr/0010-crate-and-workspace-layout.md)).
+Kernel bugs hurt most where code touches hardware. So the workspace puts hardware access in as little code as possible, and puts everything else in crates where the compiler forbids `unsafe`. A rule is checked by `cargo xtask check-unsafe`, so it cannot drift ([ADR 0006](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0006-test-strategy-and-unsafe-policy.md), [ADR 0010](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0010-crate-and-workspace-layout.md)).
 
 ## How it works
 
-An arrow means "may depend on". `cargo deny` rejects any other dependency on `kernel` or `hw`.
+A crate may depend on any crate below it in the chain. `cargo deny` rejects any other dependency on `kernel` or `hw`.
 
 ```mermaid
 flowchart TD
@@ -51,6 +51,6 @@ Guests, when they exist, will depend only on `abi` and a guest runtime.
 
 ## Governing documents
 
-- [ADR 0006: test strategy and unsafe policy](../../docs/adr/0006-test-strategy-and-unsafe-policy.md)
-- [ADR 0010: crate and workspace layout](../../docs/adr/0010-crate-and-workspace-layout.md)
-- [crates/README.md](../../crates/README.md)
+- [ADR 0006: test strategy and unsafe policy](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0006-test-strategy-and-unsafe-policy.md)
+- [ADR 0010: crate and workspace layout](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0010-crate-and-workspace-layout.md)
+- [crates/README.md](https://github.com/SpencerAWill/rust-os-experiment/blob/main/crates/README.md)

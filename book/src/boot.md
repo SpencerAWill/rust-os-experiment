@@ -10,7 +10,7 @@ How the machine gets from power-on to the core's first Rust function, and what t
 
 When the processor hands over control it gives you almost nothing. There is no usable stack, the statics that must start at zero (**`.bss`**) hold garbage, and Rust cannot run safely. So each architecture has a **stub**: a few lines of assembly that does only what Rust cannot do for itself. It sets the stack pointer, clears `.bss` and jumps to `rust_entry`. After that the code is shared.
 
-Someone must also load the image. On riscv64 and aarch64, QEMU loads it directly. On x86_64 QEMU will not load a 64-bit kernel directly, so the **Limine** bootloader does it ([ADR 0005](../../docs/adr/0005-boot-path-and-toolchain.md)). The three arrive in different states:
+Someone must also load the image. On riscv64 and aarch64, QEMU loads it directly. On x86_64 QEMU will not load a 64-bit kernel directly, so the **Limine** bootloader does it ([ADR 0005](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0005-boot-path-and-toolchain.md)). The three arrive in different states:
 
 | | riscv64 | aarch64 | x86_64 |
 |---|---|---|---|
@@ -72,6 +72,6 @@ Cargo features add one deliberate behaviour after the demo: `boot-panic` panics,
 
 ## Governing documents
 
-- [ADR 0005: boot path and toolchain](../../docs/adr/0005-boot-path-and-toolchain.md)
-- [ADR 0010: crate and workspace layout](../../docs/adr/0010-crate-and-workspace-layout.md)
-- [crates/kernel-image/README.md](../../crates/kernel-image/README.md)
+- [ADR 0005: boot path and toolchain](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0005-boot-path-and-toolchain.md)
+- [ADR 0010: crate and workspace layout](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0010-crate-and-workspace-layout.md)
+- [crates/kernel-image/README.md](https://github.com/SpencerAWill/rust-os-experiment/blob/main/crates/kernel-image/README.md)

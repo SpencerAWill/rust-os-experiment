@@ -4,7 +4,7 @@ Status: Living (2026-12-24)
 
 ## What this is
 
-How the core lets a guest name a resource and what it may do with it. Built today: the **capability table** for memory ranges, with its error words. Designed, not built: the system-call entry, events and time ([ADR 0007](../../docs/adr/0007-exokernel-interface.md)).
+How the core lets a guest name a resource and what it may do with it. Built today: the **capability table** for memory ranges, with its error words. Designed, not built: the system-call entry, events and time ([ADR 0007](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0007-exokernel-interface.md)).
 
 ## The idea
 
@@ -49,7 +49,7 @@ cap: inspect child (stale) -> stale reference
 
 `derive` takes an **offset** into the source, never an absolute address. It checks in a fixed order: the reference, the `derive` right, the arguments, the rights subset, the range, the target slot, the depth limit of 8. `delete` returns the range to its parent and bumps the slot's generation.
 
-Each refusal is a numbered word in `abi::Error`, so a guest can match on it. A future lock over all tables is specified in [ADR 0012](../../docs/adr/0012-capability-table-serialisation.md).
+Each refusal is a numbered word in `abi::Error`, so a guest can match on it. A future lock over all tables is specified in [ADR 0012](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0012-capability-table-serialisation.md).
 
 > [!NOTE]
 > Not built: the system-call entry (`SYSCALL`, `SVC`, `ECALL`), the event queue, time grants, and revoking a whole tree. Only the boot demo reaches the table. See [Planned work](planned.md).
@@ -74,8 +74,8 @@ Each refusal is a numbered word in `abi::Error`, so a guest can match on it. A f
 
 ## Governing documents
 
-- [ADR 0007: exokernel interface](../../docs/adr/0007-exokernel-interface.md)
-- [ADR 0012: capability table serialisation](../../docs/adr/0012-capability-table-serialisation.md)
-- [ADR 0009: interposition placement and first feature](../../docs/adr/0009-interposition-placement-and-first-feature.md)
-- [ADR 0003: goals and minimum hardware](../../docs/adr/0003-goals-and-minimum-hardware.md)
-- [crates/abi/README.md](../../crates/abi/README.md)
+- [ADR 0007: exokernel interface](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0007-exokernel-interface.md)
+- [ADR 0012: capability table serialisation](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0012-capability-table-serialisation.md)
+- [ADR 0009: interposition placement and first feature](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0009-interposition-placement-and-first-feature.md)
+- [ADR 0003: goals and minimum hardware](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0003-goals-and-minimum-hardware.md)
+- [crates/abi/README.md](https://github.com/SpencerAWill/rust-os-experiment/blob/main/crates/abi/README.md)

@@ -10,7 +10,7 @@ How the core hands out physical memory and builds page tables. The frame allocat
 
 Memory arrives as raw bytes at physical addresses. A **frame** is a 4 KiB piece of it. Two jobs follow. First, track which frames are in use: the **allocator**. Second, decide which **virtual** addresses a program sees and with what permissions: the **mapper**, which writes the processor's page tables.
 
-The mapper refuses by default. It will not make a page both writable and executable (**W^X**). It will not map a user page in the kernel half of the address space. It checks every request before it changes any table, so a refused request leaves nothing behind ([ADR 0006](../../docs/adr/0006-test-strategy-and-unsafe-policy.md)).
+The mapper refuses by default. It will not make a page both writable and executable (**W^X**). It will not map a user page in the kernel half of the address space. It checks every request before it changes any table, so a refused request leaves nothing behind ([ADR 0006](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0006-test-strategy-and-unsafe-policy.md)).
 
 ## How it works
 
@@ -71,7 +71,7 @@ The intermediate tables are permissive, and the leaf page carries the real permi
 
 ## Governing documents
 
-- [ADR 0006: test strategy and unsafe policy](../../docs/adr/0006-test-strategy-and-unsafe-policy.md)
-- [ADR 0007: exokernel interface](../../docs/adr/0007-exokernel-interface.md)
-- [ADR 0010: crate and workspace layout](../../docs/adr/0010-crate-and-workspace-layout.md)
-- [crates/kernel/README.md](../../crates/kernel/README.md)
+- [ADR 0006: test strategy and unsafe policy](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0006-test-strategy-and-unsafe-policy.md)
+- [ADR 0007: exokernel interface](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0007-exokernel-interface.md)
+- [ADR 0010: crate and workspace layout](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0010-crate-and-workspace-layout.md)
+- [crates/kernel/README.md](https://github.com/SpencerAWill/rust-os-experiment/blob/main/crates/kernel/README.md)

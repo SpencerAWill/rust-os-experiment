@@ -4,7 +4,7 @@ Status: Living (2026-12-24)
 
 ## What this is
 
-Which code runs with which authority, and what happens when something goes wrong. The core runs in kernel mode and installs a trap handler that reports faults. Guests in user mode are designed ([ADR 0004](../../docs/adr/0004-privilege-model.md)) and not yet built: nothing enters user mode today.
+Which code runs with which authority, and what happens when something goes wrong. The core runs in kernel mode and installs a trap handler that reports faults. Guests in user mode are designed ([ADR 0004](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0004-privilege-model.md)) and not yet built: nothing enters user mode today.
 
 ## The idea
 
@@ -67,6 +67,6 @@ The cause name differs per architecture: `load access fault` on riscv64, `data a
 
 ## Governing documents
 
-- [ADR 0004: privilege model](../../docs/adr/0004-privilege-model.md)
-- [ADR 0009: interposition placement](../../docs/adr/0009-interposition-placement-and-first-feature.md)
-- [crates/hw/README.md](../../crates/hw/README.md)
+- [ADR 0004: privilege model](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0004-privilege-model.md)
+- [ADR 0009: interposition placement](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0009-interposition-placement-and-first-feature.md)
+- [crates/hw/README.md](https://github.com/SpencerAWill/rust-os-experiment/blob/main/crates/hw/README.md)

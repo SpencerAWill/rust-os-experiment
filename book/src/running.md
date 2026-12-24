@@ -50,6 +50,6 @@ Commands, from the repository root:
 
 ## Governing documents
 
-- [ADR 0006: test strategy and unsafe policy](../../docs/adr/0006-test-strategy-and-unsafe-policy.md)
-- [ADR 0005: boot path and toolchain](../../docs/adr/0005-boot-path-and-toolchain.md)
-- [xtask/README.md](../../xtask/README.md)
+- [ADR 0006: test strategy and unsafe policy](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0006-test-strategy-and-unsafe-policy.md)
+- [ADR 0005: boot path and toolchain](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0005-boot-path-and-toolchain.md)
+- [xtask/README.md](https://github.com/SpencerAWill/rust-os-experiment/blob/main/xtask/README.md)

@@ -28,6 +28,10 @@ A page is a level-1 title, a status line `Status: Living (<date>)`, then these `
 
 The page is at most **1000 words** outside code fences, HTML comments, the status line and the `Governing documents` section (headings, table cells and link text count). A diagram is optional, where it helps; every `mermaid` fence's first line is a diagram keyword (`flowchart`, `graph`, `sequenceDiagram`, `classDiagram`, `C4Context`, `C4Container`, `C4Component`). `cargo xtask check-docs` enforces the shape, the word cap, each fence's keyword, and the listing in `SUMMARY.md`.
 
+### Links
+
+A link from a page to a file outside `book/src/` (an ADR, a chunk, a source file) is an absolute `https://github.com/.../blob/main/...` URL, because mdBook rewrites a relative `.md` link to `.html`, which does not exist outside the book. `check-docs` does not check these links; a page's links to other pages are relative and are checked.
+
 ### Diagrams
 
 The renderer draws each diagram at build time and places labels itself, so keep diagrams within what it lays out cleanly (observed by the book's author on this renderer's SVG output with a geometry script that is not kept): `sequenceDiagram` for a request and its answers, and `flowchart` with about six nodes at most (a guess, not measured), short unquoted labels and no subgraphs. Avoid `stateDiagram-v2`: an edge label was drawn outside the canvas. Wide left-to-right flowcharts shrink the text at column width, so prefer `flowchart TD`.
