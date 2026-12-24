@@ -1,6 +1,6 @@
 # 035: mdBook project wiki with subsystem overview pages
 
-- **Status:** Accepted (2026-12-24)
+- **Status:** Accepted (2026-12-24). Amended (2026-12-24): §4.3, R10 and its §8 row, §6 testing (approved by the maintainer)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the milestone goal in [roadmap](../../roadmap.md)) · **Depends on:** #207 (merged, chunk 034) · **Decides:** no ADR
 - **Issue:** #208, the chunk issue
 - **Estimated size:** about 750 changed lines, excluding tests, lockfiles and generated files (about 450 of them book pages and documentation edits, 300 `xtask` code)
@@ -56,7 +56,7 @@ Each page opens with a status line (`Living (date)`), then a "Governing document
 
 ### 4.3 Build and tools
 
-`cargo xtask book` runs `mdbook build book`; the `mdbook-mermaid-mmdr` preprocessor replaces each `mermaid` fence with SVG at build time and exits non-zero on a diagram it cannot render. `mdbook` and the preprocessor are not workspace dependencies, so `cargo deny` does not see them; they are installed by `cargo install --locked --version <pin>` and the pins live in one constant in `xtask`. The command uses `require_tool` like `deny` and `nextest` do, then checks that each tool's `--version` output contains the pinned version (`require_tool` accepts any version); a mismatch fails `xtask book` and so `xtask ci`, with the `cargo install --locked --version` line as its message, and `doctor` shows it as a failure. The version check is a pure function of the output text, tested with outputs where the pin appears as a prefix of another version (`0.5.1` against `0.5.10`) (xtask-6). *(main session's call)* `Command::Book` is added to the non-quick steps of `ci_steps` after `Doc`.
+`cargo xtask book` runs `mdbook build book`; the `mdbook-mermaid-mmdr` preprocessor replaces each `mermaid` fence with SVG at build time and exits non-zero on a diagram it cannot render. `mdbook` and the preprocessor are not workspace dependencies, so `cargo deny` does not see them; they are installed by `cargo install --locked --version <pin>` and the pins live in one constant in `xtask`. The command uses `require_tool` like `deny` and `nextest` do, then checks each tool's installed version against its pin (`require_tool` accepts any version). `mdbook` is `mdbook --version`; `mdbook-mermaid-mmdr` has no `--version` (found in plan step 1), so both are read from `cargo install --list`, whose lines read `<crate> v<version>:`; a mismatch fails `xtask book` and so `xtask ci`, with the `cargo install --locked --version` line as its message, and `doctor` shows it as a failure. The version check is a pure function of that line's text, tested with outputs where the pin appears as a prefix of another version (`0.5.1` against `0.5.10`) (xtask-6). *(main session's call)* `Command::Book` is added to the non-quick steps of `ci_steps` after `Doc`.
 
 ### 4.4 `check-docs`
 
@@ -83,7 +83,7 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 - **035-R7** `docs/workflow.md`, stage 7 step 2 and the pull request template MUST carry the page-update rule of §4.6.
 - **035-R8** The two READMEs and `docs/README.md` MUST carry the history notice; the root README MUST link to the book.
 - **035-R9** The module and crate `//!` summaries of §4.6 MUST exist and name their page.
-- **035-R10** `mdbook` and `mdbook-mermaid-mmdr` MUST be pinned in one place in `xtask`; `xtask book` and `doctor` MUST fail on a missing tool or a version other than the pin.
+- **035-R10** `mdbook` and `mdbook-mermaid-mmdr` MUST be pinned in one place in `xtask` (installed: 0.5.4 and 0.1.3); `xtask book` and `doctor` MUST fail on a missing tool or a version other than the pin, reading both versions from `cargo install --list`.
 
 ## 6. Cross-cutting concerns
 

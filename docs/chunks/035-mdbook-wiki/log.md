@@ -16,6 +16,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T15:42Z decision grill: required check = no, #202 aggregate covers it (maintainer chose the recommendation); main-session calls: C4 as flowcharts unless C4 syntax renders; page format and word-count rules; version check fails xtask book and doctor; page-update rule is guidance in workflow.md, stage 7 step 2 and the PR template; no-network claim checked in plan step 1; maintainer runs the install with !
 - 2026-12-24T16:03Z decision spec approved by the maintainer (2026-12-24); the comprehension questions were not answered in the reply
 - 2026-12-24T16:04Z done plan written: 11 steps; lessons ci-2 docs-2 docs-9 specs-6 specs-10 specs-11 tooling-18 tooling-20 xtask-1 xtask-2 xtask-6 followed
+- 2026-12-24T16:06Z surprise mdbook 0.5.4 and mdbook-mermaid-mmdr 0.1.3 installed by the maintainer; mmdr has no --version (clap with only 'supports' and 'help'), so spec 4.3 / R10's per-tool --version check cannot hold for it; 'cargo install --list' printed no mdbook line inside the sandbox (not yet checked outside)
+- 2026-12-24T16:06Z decision spec amended (maintainer chose the recommendation): versions of both tools read from 'cargo install --list'; pins mdbook 0.5.4, mdbook-mermaid-mmdr 0.1.3; plan steps 1 to 3 updated
 
 ## Metrics
 

@@ -13,7 +13,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 1: prove the renderer (R1, R6, R10)
 
-- [ ] **Who:** main session (the maintainer first runs `! cargo install --locked mdbook mdbook-mermaid-mmdr`, at the plan pause; the pins are the versions installed).
+- [ ] **Who:** main session (the maintainer ran the install at the plan pause: mdbook 0.5.4, mdbook-mermaid-mmdr 0.1.3; those are the pins). Done in this step: build errors and `--version` were measured at install; only the five builds remain.
 - **Files:** none in the repository; a scratch book in the scratchpad; `log.md`.
 - **Test first:** n/a (a measurement). The step fails if any of the five runs below does not behave as stated.
 - **Change:** in a scratch book, run `mdbook build` five times and log each result with the commit hash and tool versions (specs-4, specs-10): (a) a valid `flowchart`; (b) a flowchart in C4 style; (c) `C4Context` and `C4Container`; (d) a broken fence (must exit non-zero); (e) (a) again with outbound network blocked, to check the spec §6 claim (if the sandbox cannot block it, log how it was observed instead). Log whether `--version` of both tools prints the version, and the install's build errors (fontconfig). If (d) exits zero, or (a) fails, stop and ask (spec §10).
@@ -24,8 +24,8 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 - [ ] **Who:** builder
 - **Files:** `xtask/src/book.rs` (new), `xtask/src/main.rs`, `xtask/README.md`.
-- **Test first:** in `book.rs`, `version_matches(output: &str, pin: &str) -> bool` tests: output `mdbook v0.5.1` matches pin `0.5.1`; `0.5.10` does not match pin `0.5.1`; `0.5.1` does not match pin `0.5.10`; empty output does not match (fails first: the function is `todo!()`). In `main.rs`: parse test `["book"]` gives `Command::Book`, and `ci_steps(false)` expects `Command::Book` right after `Command::Doc` (two places: the test near line 1026 and its quick counterpart stays unchanged).
-- **Change:** `Command::Book`: find the root with `metrics::repository_root` (xtask-1), `require_tool` each tool, check `--version` output with `version_matches` against the pins (message: the `cargo install --locked --version` line), run `mdbook build book` from the root and print `target/book/index.html`. Pins from step 1. `xtask/README.md`: a `book` row and the `src/` list (docs-9).
+- **Test first:** in `book.rs`, `installed_version(list: &str, crate_name: &str) -> Option<String>` reads a `cargo install --list` text (lines `mdbook v0.5.4:` followed by indented binary lines) and `version_matches(list, crate_name, pin) -> bool`: `mdbook v0.5.1:` matches pin `0.5.1`; `0.5.10` does not match pin `0.5.1`; `0.5.1` does not match pin `0.5.10`; `mdbook-mermaid-mmdr v0.1.3:` is not read as `mdbook`; empty output does not match (fails first: the functions are `todo!()`). In `main.rs`: parse test `["book"]` gives `Command::Book`, and `ci_steps(false)` expects `Command::Book` right after `Command::Doc` (two places: the test near line 1026 and its quick counterpart stays unchanged).
+- **Change:** `Command::Book`: find the root with `metrics::repository_root` (xtask-1), `require_tool` for `mdbook` only (mmdr has no `--version`; `cargo install --list` covers it), run `cargo install --list` and check both against the pins with `version_matches` (message: the `cargo install --locked --version` line), run `mdbook build book` from the root and print `target/book/index.html`. Pins `0.5.4` and `0.1.3`. `xtask/README.md`: a `book` row and the `src/` list (docs-9).
 - **Verify:** `cargo xtask test`; `cargo xtask book` prints the path once `book/` exists (step 4), so here only `cargo xtask clippy`. Expected: green.
 - **Commit:** `feat(xtask): add the book command and its ci step (#208)`
 
@@ -34,7 +34,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 - [ ] **Who:** builder
 - **Files:** `xtask/src/doctor.rs`, `xtask/README.md` (the `doctor` row).
 - **Test first:** a doctor test with a fake runner: missing `mdbook` gives a `Fail` line naming the install command; a wrong version gives `Fail`; the pinned version gives `Ok` (fails first: no such check).
-- **Change:** a check `book-tools` that uses `book::version_matches`; add it to `checks` and to any test that counts or orders the checks.
+- **Change:** a check `book-tools` that runs `cargo install --list` through the runner and uses `book::version_matches`; add it to `checks` and to any test that counts or orders the checks.
 - **Verify:** `cargo xtask test`. Expected: green.
 - **Commit:** `feat(xtask): doctor checks the book tools (#208)`
 
