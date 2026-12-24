@@ -52,6 +52,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T19:13Z done review review-conditional 0/0/2: round 2: sie and wrapper fixes verified; nits: value_lo/value_low names, trailing_zeros form (clippy forces it)
 - 2026-12-24T19:14Z decision stage 6: lessons: kernel-4 edited+recurred 036 (safe wrapper of unsafe entry; asm resume forces privilege); kernel-6 added (riscv64 sie); docs-10 added (grep sibling flags); specs-7 recurred 036 (Stage/sentinel_mismatch not in spec, review-spec caught); specs-11 recurred 036 (boots not rerun after fixes), Not enforced reason added. Dropped: noreturn/li lesson (compiler errors say it), all-features dead-code (clippy says it), 'ci pass is not boot evidence' (covered by specs-11)
 - 2026-12-24T19:14Z decision trace: code should-fix enter_user wrapper -> kernel-4 recurred; security should-fix stub trusts frame -> kernel-4 edited; conditional should-fix sie -> kernel-6 added; docs should-fix x4 -> docs-10 added; spec should-fix ci not logged -> none: full ci was run in the Done-when order after the fixes, logged late; spec should-fix Stage deviation -> recurred specs-7; spec round 2 boots -> recurred specs-11
+- 2026-12-24T19:17Z done final cargo xtask ci exit 0 at 09717ba (close-out commit)
 
 ## Metrics
 
