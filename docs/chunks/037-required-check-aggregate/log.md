@@ -42,6 +42,13 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T20:15Z decision round 2: nits only; fixed via builder (pin needs block item indent, test the >= 4 lower bound); fresh review-security on that commit as the rule for xtask edits after reviews requires
 - 2026-12-24T20:16Z done review review-security 0/0/0: round 3 on aef45d0: no findings
 - 2026-12-24T20:16Z done full cargo xtask ci exit 0 on final code commit aef45d0 (after simplify, fix d943f1a and fix aef45d0); supersedes the 'green on cfbc857' record; the ci-pass run on the pushed final head is logged after the push
+- 2026-12-24T20:17Z decision lesson? one test per mutation target: edited xtask-6 (new clause on one test per input and mutating depth/indent bounds, Why entry, From and Recurred 037); also recurred: xtask-6 (code should-fix: depth guards untested); commented on follow-up #54
+- 2026-12-24T20:17Z decision lesson? builder note on extra findings at indent 2: dropped, too specific to one test
+- 2026-12-24T20:17Z decision lesson? security note on pinning ci-pass's failing step: dropped, no mistake made; the nit is a follow-up issue
+- 2026-12-24T20:17Z decision finding review-code should-fix depth guards untested: recurred: xtask-6
+- 2026-12-24T20:17Z decision finding review-spec should-fix green head stale after simplify: none: stage 5 step 6 re-verify exists and was followed (full ci exit 0 on aef45d0)
+- 2026-12-24T20:17Z decision finding review-spec should-fix end state in PR text: none: stated in the pull request, no file should have prevented it
+- 2026-12-24T20:17Z decision finding trial-replay new gaps memory-pass G5 and milestone-pass G9: none: gaps in skills this chunk does not change; appended as open to their trials with Inbox follow-up issues in stage 7
 
 ## Metrics
 
