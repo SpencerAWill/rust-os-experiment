@@ -131,7 +131,7 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 
 - [ ] Every requirement has the evidence in §8.
 - [ ] `cargo xtask ci` is green, with the book build included.
-- [ ] The five pages read correctly against the ADRs and code (review-spec).
+- [ ] The pages read correctly against the ADRs and code (review-spec).
 - [ ] The maintainer has answered the comprehension check ([workflow](../../workflow.md#the-loop)).
 
 ## 10. Open questions

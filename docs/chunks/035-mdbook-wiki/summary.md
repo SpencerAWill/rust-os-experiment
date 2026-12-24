@@ -2,7 +2,7 @@
 
 ## What we are building
 
-An [mdBook](https://rust-lang.github.io/mdBook/) under `book/` with short pages (eight at first): the whole system, boot path, memory, privilege model and the [exokernel](../../glossary.md#contents) interface. Each page links to the [ADRs](../../glossary.md#contents) and chunks behind it. `cargo xtask book` builds it and `cargo xtask ci` runs that build.
+An [mdBook](https://rust-lang.github.io/mdBook/) under `book/` with eight short pages: the whole system, boot path, memory, privilege model, the [exokernel](../../glossary.md#contents) interface, the crates, running it and planned work. Each page links to the [ADRs](../../glossary.md#contents) and chunks behind it. `cargo xtask book` builds it and `cargo xtask ci` runs that build.
 
 ## Why
 
