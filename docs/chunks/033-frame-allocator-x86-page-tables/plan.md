@@ -73,7 +73,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 8: `cargo xtask run --paging` (R11)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs` (`Mode::Paging`, markers, verdict) and wherever `--fault` is parsed, `xtask/README.md`, the arch table (xtask-15: "MMU off" refusal text per architecture).
 - **Test first:** unit tests beside `--fault`'s (`wait_markers`, verdict, `build_args`): a full good log passes; a log with a different read-back value fails; no `UpperHalf` refusal fails; `mm: FAIL` ends the wait early and fails; `--paging` on aarch64/riscv64 and with `--panic`/`--fault` is an error. Fail first on a missing `Mode::Paging`. The marker matches the whole line end (xtask-14).
 - **Change:** as spec §4.7.

@@ -41,6 +41,9 @@ pub(crate) struct RunFacts {
     pub(crate) fault_cause: &'static str,
     /// Whether that fault reports an address (`addr=0x...`) and not `addr=none`.
     pub(crate) fault_addr: bool,
+    /// Why `--paging` is refused here, or `None` if the architecture builds page tables (spec 033
+    /// section 4.7).
+    pub(crate) paging_refusal: Option<&'static str>,
 }
 
 /// A CPU architecture the kernel image is built for.
@@ -92,6 +95,7 @@ impl Arch {
                 boot: Boot::Kernel,
                 fault_cause: "load access fault",
                 fault_addr: true,
+                paging_refusal: Some("the MMU stays off on riscv64 (`satp` is Bare)"),
             }),
             Arch::Aarch64 => Some(RunFacts {
                 qemu: "qemu-system-aarch64",
@@ -107,6 +111,7 @@ impl Arch {
                 boot: Boot::Kernel,
                 fault_cause: "data abort current",
                 fault_addr: true,
+                paging_refusal: Some("the MMU stays off on aarch64 (`SCTLR_EL1.M` is 0)"),
             }),
             Arch::X86_64 => Some(RunFacts {
                 qemu: "qemu-system-x86_64",
@@ -115,6 +120,7 @@ impl Arch {
                 boot: Boot::LimineUefi,
                 fault_cause: "page fault",
                 fault_addr: true,
+                paging_refusal: None,
             }),
         }
     }

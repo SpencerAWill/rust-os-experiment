@@ -30,6 +30,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T04:33Z done step 6: .arena (NOBITS, 0x100000, in all 3 ELFs, before: absent), x86_64 __text/__rodata/__data_start symbols, Limine exec-address request + executable_address(), boot-paging feature; run x3, check-unsafe, ci --quick pass
 - 2026-12-24T04:33Z decision step 6: .arena static is plain link_section .arena zero-init; ld NOLOAD makes it SHT_NOBITS, x86 data segment memsz 1101824 vs filesz 2440; __*_start/_end placed inside the output sections (after ALIGN)
 - 2026-12-24T04:34Z done step 7: hw::x86_64 load_cr3, invlpg, ArenaTables (new unsafe(virt_base, phys_base, len) -> Option); no enable_nx_and_wp; build x3, clippy, check-unsafe, test pass; arithmetic not host-testable (target_os none)
+- 2026-12-24T04:38Z decision paging runner lines (match spec 033 sec 3, constants PAGING_* in xtask/src/image.rs): 'mm: tables switched cr3=0x<a>', 'mm: user page 0x<v> -> 0x<p> read back 0x<value>', 'mm: refused 0x<v> UpperHalf', 'mm: all checks passed', 'mm: FAIL <what>'; all addresses and the value printed {:#018x} (18 chars); verdict checks them as whole lines in that order after 'cap: all checks passed'; value 0xa5a5a5a5a5a5a5a5
+- 2026-12-24T04:38Z decision paging wait markers: 'mm: all checks passed\n', 'mm: FAIL', 'trap: stopped\n', plus 'trap: nested\n' (not in spec 4.7, added as the Normal mode has it; else a nested trap runs to the deadline). MMU-off refusal text is RunFacts.paging_refusal in targets.rs; --paging is refused in parse_flags for aarch64/riscv64
 
 ## Metrics
 
