@@ -15,6 +15,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T14:34Z decision main session calls: Dropped and Superseded exempt, status read as the value after '- **Status:** '; template has placeholder mermaid fence and passes; wait texts and AGENTS.md unedited, one new workflow bullet; research chunks use same headings
 - 2026-12-24T14:40Z decision comprehension (spec approval): Q1-Q3 asked, not answered; maintainer replied only 'yes'. Trial verdict on the 033 summary (R7): 'yes' to a single combined reply, no reason given; recorded as is, not read further
 - 2026-12-24T14:40Z decision spec 034 approved by the maintainer ('yes'), status Accepted (2026-12-24)
+- 2026-12-24T14:40Z done plan: lessons docs-1 docs-2 docs-4 docs-9 specs-1 specs-6 specs-7 specs-11 tooling-7 tooling-20 xtask-6 followed; xtask-16 xtask-20 none apply
 
 ## Metrics
 
