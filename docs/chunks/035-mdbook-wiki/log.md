@@ -45,6 +45,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T17:02Z decision review paused before reviewers: maintainer found the book pages poor (hard to understand, look bad); chose audience 'learn the design' and to amend spec 4.2 and rewrite pages before review. Simplify pass committed (one change, doctor.rs)
 - 2026-12-24T17:05Z decision spec amended for the page rewrite (maintainer approved: new page shape, 800-word cap, theme CSS, R11); plan steps 12 to 17 added. Read other Rust books (rustc-dev-guide, embedded book, Tock) for structure lessons: define terms at first use with the reason, walk stage by stage, map stages to code, no TODO links, additional-css over replacing theme files
 - 2026-12-24T17:07Z done step 12: check_docs/book.rs checks title, status line and the six ## headings in order (MAX_WORDS 800); tests failed first (6 of 20), READMEs updated; quick ci green; check-docs fails only on old book pages as expected
+- 2026-12-24T17:08Z decision steps 12 to 16 done; commit grouping is off: 55c1ca2 holds the check-docs change and the index, boot, privilege, memory and interface rewrites together (a git add of staged pages preceded the commit); f1893d5 and the next commit hold only follow-ups. Not rewritten, local history
+- 2026-12-24T17:08Z done step 17: no renderer to view images in the sandbox; built HTML checked (all diagrams drawn, widths 354 to 861 px, css linked). Maintainer to open target/book/index.html
 
 ## Metrics
 
