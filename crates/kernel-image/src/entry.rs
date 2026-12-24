@@ -544,8 +544,8 @@ pub(crate) enum ActiveMapError {
     /// `phys` is one of the live table frames (the arena's table range).
     TableFrame,
     /// A user, writable or executable mapping of a frame of the kernel image (text, data,
-    /// stacks, descriptor tables), other than the test data frame. Read-only supervisor
-    /// mappings are allowed.
+    /// stacks, descriptor tables). The test data frame is refused only when the mapping is
+    /// executable. Read-only supervisor mappings are allowed.
     ImageFrame,
     /// `Mapper::map` refused.
     Map(kernel::mem::paging::MapError),
@@ -583,9 +583,9 @@ impl ActiveTables {
     /// Refuses any `phys` in the arena's table frames, whatever the permissions, so a mapping
     /// cannot expose a live table (the data frame after them stays allowed). Also refuses a user
     /// mapping, a writable one and an executable one (`perms.user`, `perms.write` or
-    /// `perms.execute`) of any frame in the image's physical range, except the data frame, so the
-    /// image has no writable or executable alias; read-only supervisor mappings of image frames
-    /// stay allowed.
+    /// `perms.execute`) of any frame in the image's physical range, so the image has no writable
+    /// or executable alias; the test data frame is exempt except for an executable mapping, and
+    /// read-only supervisor mappings of image frames stay allowed.
     ///
     /// # Errors
     ///
@@ -609,12 +609,13 @@ impl ActiveTables {
                 IMAGE_PHYS_END.load(Ordering::Relaxed),
                 phys,
             );
-            // Any byte of the data frame is allowed; every other image byte is refused.
+            // Any byte of the data frame is allowed unless the mapping is executable; every
+            // other image byte is refused.
             let Some(data_end) = data_frame.checked_add(kernel::mem::frame::FRAME_SIZE) else {
                 return Err(ActiveMapError::ImageFrame);
             };
             let in_data = kernel::mem::frame::range_contains(data_frame, data_end, phys);
-            if in_image && !in_data {
+            if in_image && (!in_data || perms.execute) {
                 return Err(ActiveMapError::ImageFrame);
             }
         }

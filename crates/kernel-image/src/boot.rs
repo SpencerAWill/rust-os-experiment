@@ -128,12 +128,13 @@ fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> 
 fn image_frame_checks(
     console: &mut impl core::fmt::Write,
     mapper: &mut crate::entry::ActiveTables,
+    data_frame: u64,
 ) {
     use crate::entry::ActiveMapError;
     use kernel::mem::paging::Perms;
     // A user mapping of an image frame (text, a data-section frame, then the last image frame
-    // below the arena) is refused. The
-    // physical addresses come from the live tables, not from the check itself.
+    // below the arena) is refused. The physical addresses come from the live tables, not from
+    // the check itself.
     let layout = crate::entry::image_layout();
     let user_rw = Perms {
         read: true,
@@ -147,7 +148,10 @@ fn image_frame_checks(
         };
         match mapper.map(crate::entry::TEST_PAGE + 0x2000, image_frame, user_rw) {
             Err(ActiveMapError::ImageFrame) => {
-                let _ = writeln!(console, "mm: refused {image_frame:#018x} ImageFrame");
+                let _ = writeln!(
+                    console,
+                    "mm: refused {image_frame:#018x} ImageFrame user=true w=true x=false"
+                );
             }
             other => fail(console, format_args!("image-frame map gave {other:?}")),
         }
@@ -162,7 +166,10 @@ fn image_frame_checks(
             };
             match mapper.map(crate::entry::TEST_PAGE + 0x3000, image_frame, perms) {
                 Err(ActiveMapError::ImageFrame) => {
-                    let _ = writeln!(console, "mm: refused {image_frame:#018x} ImageFrame");
+                    let _ = writeln!(
+                        console,
+                        "mm: refused {image_frame:#018x} ImageFrame user=false w={write} x={execute}"
+                    );
                 }
                 other => fail(
                     console,
@@ -187,10 +194,38 @@ fn image_frame_checks(
             format_args!("read-only supervisor image map: {e:?}"),
         );
     }
+    match mapper.translate(crate::entry::TEST_PAGE + 0x4000) {
+        Some((f, p)) if f == text_frame && !p.write && !p.execute && !p.user => {}
+        other => fail(
+            console,
+            format_args!("read-only supervisor alias translates to {other:?}"),
+        ),
+    }
     let _ = writeln!(
         console,
         "mm: allowed {text_frame:#018x} read-only supervisor"
     );
+    // The test data frame is allowed non-executable but refused executable, supervisor or user.
+    for user in [false, true] {
+        let perms = Perms {
+            read: true,
+            write: false,
+            execute: true,
+            user,
+        };
+        match mapper.map(crate::entry::TEST_PAGE + 0x5000, data_frame, perms) {
+            Err(ActiveMapError::ImageFrame) => {
+                let _ = writeln!(
+                    console,
+                    "mm: refused {data_frame:#018x} ImageFrame user={user} w=false x=true"
+                );
+            }
+            other => fail(
+                console,
+                format_args!("executable data-frame map (user={user}) gave {other:?}"),
+            ),
+        }
+    }
 }
 
 /// The `boot-paging` sequence (spec 033 section 4.5 to 4.6): builds tables for the image,
@@ -262,6 +297,6 @@ fn paging(console: &mut impl core::fmt::Write) {
             other => fail(console, format_args!("table-frame map gave {other:?}")),
         }
     }
-    image_frame_checks(console, &mut mapper);
+    image_frame_checks(console, &mut mapper, frame);
     let _ = writeln!(console, "mm: all checks passed");
 }
