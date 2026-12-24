@@ -58,7 +58,7 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 
 ### Step 6: boot and memory pages (R5)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `book/src/boot.md`, `book/src/memory.md`, `book/src/SUMMARY.md`.
 - **Test first:** `check-docs` fails on a page missing from `SUMMARY.md` (add the page first, the entry after).
 - **Change:** boot: firmware to core entry per architecture (ADR 0005, `crates/kernel-image`); memory: frame allocator, page tables, user mappings (chunks 033 and the earlier memory chunk, found with `git log`; ADRs 0006, 0007).
