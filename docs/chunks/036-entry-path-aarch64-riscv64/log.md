@@ -43,6 +43,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T19:06Z decision review round 1 triage: fix all should-fix (enter_user no-arg wrapper; riscv64 sie=0 and SPIE comment; stubs force user mode on resume; docs boot-entry mentions; full ci). Nits fixed: chk value_lo, u16 compare, R2 whole-frame test, dead recorder test, trap.rs doc, README caps, sscratch-window comment. Not fixed: noreturn on enter_user asm (tmp output blocked it; log 18:52), Resume rename, sentinel_mismatch placement, GPR zeroing (document instead), CHANGELOG (close-out). Stage/sentinel_mismatch/pc recorded as plan Deviation, asked at merge go-ahead. Step hashes: step 4 = 1c1ad58, step 5 = b264d8d
 - 2026-12-24T19:10Z decision round 1 fixes: trailing_zeros() >= 16 used because clippy denies esr & 0xffff == 0; riscv64 resume always clears SPP and sets sscratch; step 4 commit 1c1ad58 and step 5 commit b264d8d are the commits of the objdump/R9 checks (re-run at 0561393 by review-code: 0)
 - 2026-12-24T19:10Z lesson? riscv64 U-mode is gated only by sie, not sstatus.SIE/SPIE; a trap stub derives return privilege from forced values, not frame fields (kernel-4 candidate); when a chunk adds a boot-* feature or run flag, grep book/src and the kernel-image README for sibling flags
+- 2026-12-24T19:11Z done full cargo xtask ci exit 0 at f2385fc (after review round 1 fixes); deny prints unused-wrapper warnings, not failures
 
 ## Metrics
 
