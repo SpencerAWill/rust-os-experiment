@@ -1,11 +1,16 @@
-# <NNN> log: <title>
+# 037 log: One required check that aggregates ci.yml
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-24T19:33Z decision book job: no exception; the needs rule has no allowlist, so book becomes blocking at rollout (maintainer, option 1)
+- 2026-12-24T19:33Z decision live checks: temporary failing and cancelled commits on this chunk's own PR, reverted; no extra PRs (maintainer)
+- 2026-12-24T19:33Z decision rollout: pulumi preview and up by the maintainer after merge, from main; the 'exactly ci-pass and commits' item is checked post-merge (maintainer)
+- 2026-12-24T19:33Z done lessons: xtask/src/check_workflows.rs .github/workflows/ci.yml infra/github/index.ts CONTRIBUTING.md docs/maintainers.md infra/github/README.md xtask/README.md docs/chunks/** -> xtask-1, xtask-2, xtask-6, specs-1, specs-3, specs-6, specs-11, docs-9
+- 2026-12-24T19:33Z decision tier: full, condition 2 and 4 fail (non-Markdown files; edits What CI enforces in CONTRIBUTING.md)
 
 ## Metrics
 
