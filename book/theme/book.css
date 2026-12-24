@@ -1,0 +1,57 @@
+/* Layout and reading comfort for the book's pages. Added through additional-css, so the default
+   theme files stay as they are and keep receiving mdBook's fixes. */
+
+:root {
+  --content-max-width: 46rem;
+}
+
+.content main {
+  line-height: 1.7;
+}
+
+.content h1 {
+  margin-bottom: 0.2em;
+}
+
+/* The status line right under the title reads as a note, not as body text. */
+.content h1 + p {
+  color: var(--icons);
+  font-size: 0.9em;
+  margin-top: 0;
+}
+
+.content h2 {
+  margin-top: 2em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--table-border-color);
+}
+
+.content table {
+  width: 100%;
+}
+
+.content table td:first-child,
+.content table th:first-child {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.content code {
+  font-size: 0.9em;
+}
+
+/* A drawn diagram: centred on a quiet panel, scaled to the column, never wider than it. */
+.mermaid-mmdr-svg {
+  margin: 1.5em 0;
+  padding: 1em;
+  text-align: center;
+  background: var(--quote-bg);
+  border: 1px solid var(--quote-border);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.mermaid-mmdr-svg svg {
+  max-width: min(100%, 38rem);
+  height: auto;
+}

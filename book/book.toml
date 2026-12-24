@@ -8,3 +8,6 @@ build-dir = "../target/book"
 
 [preprocessor.mermaid-mmdr]
 command = "mdbook-mermaid-mmdr"
+
+[output.html]
+additional-css = ["theme/book.css"]
