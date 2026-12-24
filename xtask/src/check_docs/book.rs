@@ -250,12 +250,13 @@ fn uncomment(line: &str, in_comment: &mut bool) -> String {
 /// The number of `mermaid` fences in `text`, as the preprocessor would render them; shared with
 /// `cargo xtask book`.
 ///
-/// Known divergences from the preprocessor's pulldown-cmark parse; all fail closed (`cargo xtask
-/// book` reports a count mismatch, never a false pass):
-/// - a fence opened on the same line as a list or blockquote marker is not seen;
+/// Known divergences from the preprocessor's pulldown-cmark parse. Each one alone fails closed
+/// (`cargo xtask book` reports a count mismatch); two can cancel out in the count, so this is not
+/// a guarantee:
+/// - a fence opened on the same line as a list or blockquote marker (a space or tab after it) is
+///   not seen;
 /// - `<!--` mid-line starts a comment here, though `CommonMark` hides a fence only after an HTML
-///   block that starts its line;
-/// - a tab after a list marker is not handled.
+///   block that starts its line.
 pub(crate) fn mermaid_fences(text: &str) -> usize {
     let (mut open, mut count, mut in_comment) = (None, 0, false);
     for line in text.lines() {
