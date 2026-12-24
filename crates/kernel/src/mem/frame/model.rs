@@ -190,7 +190,8 @@ fn search(fault: Fault, depth: usize) -> Result<usize, String> {
         for (a, m) in &frontier {
             for op in ops() {
                 let (mut a2, mut m2) = (a.clone(), m.clone());
-                step(&mut a2, &mut m2, fault, op).map_err(|e| std::format!("depth {level}: {e}"))?;
+                step(&mut a2, &mut m2, fault, op)
+                    .map_err(|e| std::format!("depth {level}: {e}"))?;
                 if seen.insert(a2.used) {
                     next.push((a2, m2));
                 }

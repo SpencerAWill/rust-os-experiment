@@ -49,7 +49,9 @@ fn free_of_an_out_of_range_address_never_succeeds() {
         }
     }
     let phys: u64 = kani::any();
-    kani::assume(phys < base || phys - base >= FRAMES * FRAME_SIZE || (phys - base) % FRAME_SIZE != 0);
+    kani::assume(
+        phys < base || phys - base >= FRAMES * FRAME_SIZE || (phys - base) % FRAME_SIZE != 0,
+    );
     let before = a.clone();
     assert!(a.free(phys).is_err());
     assert!(a == before);
