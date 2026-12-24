@@ -82,7 +82,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 9: The `boot-paging` sequence (R6, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/src/boot.rs`, README.
 - **Test first:** the expected log of spec §3 written down; `cargo xtask run --arch x86_64 --paging` fails before this step (no `mm:` lines).
 - **Change:** spec §4.5, §4.6: build tables from the link symbols (`.text` R+X, `.rodata` R, `__data_start`..`__image_end` RW NX), `load_cr3`, map and read back the user page (one shared constant for the value), the refused call, the `mm:` lines, `mm: FAIL <what>` otherwise. Without the feature nothing changes; on aarch64 and riscv64 the feature, if given, is an error at build (`compile_error!`), builder's call.
@@ -129,3 +129,4 @@ Facts first (step 1), because three of them can change the design. Then the safe
 - Step 4: `map` implements every §4.4 check already (step 5 adds one test per error, not the code); `Mapper` owns the memory and the allocator (spec gives only `new(mem, alloc, root)`), with `root`, `allocator`, `allocator_mut`, `memory` accessors; a PS (large-page) entry is `BadTable`.
 - Step 6: the host has no `readelf`; `llvm-readobj` and `llvm-nm` from the pinned toolchain's `rustlib/<host>/bin` were used for the ELF checks (steps 6 and 11).
 - Step 7: `ArenaTables::new(virt_base, phys_base, len)` is unsafe and takes the arena's physical base from the caller (step 9 computes it from the Limine response), so `hw` never reads the response; `arena_offset` has no host test (the x86_64 module builds only for `target_os = "none"`); step 9's boot run is its test.
+- Step 9: on aarch64 and riscv64 `boot-paging` is a silent no-op, not a `compile_error!` (CI lints `--all-features` on all three targets; the runner already refuses `--paging` there). `--panic` on x86_64 was not run in this step; step 11 covers R8.
