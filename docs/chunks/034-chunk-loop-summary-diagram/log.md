@@ -1,6 +1,6 @@
 # 034 log: Chunk summary, glossary and comprehension check
 
-- **Status:** Living (2026-12-24)
+- **Status:** Historical: PR #215 (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -105,10 +105,58 @@ should_fix = 1
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 1
+ids = ["docs-9"]
 
 [simplify]
 files = 2
 lines = 14
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 70
+output = 15815
+cache_read = 1422114
+cache_create = 173637
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 280
+output = 73373
+cache_read = 12283950
+cache_create = 370684
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 74
+output = 24223
+cache_read = 1705124
+cache_create = 133506
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 24
+output = 6049
+cache_read = 281208
+cache_create = 76358
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 46
+output = 10637
+cache_read = 482953
+cache_create = 99828
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 14
+output = 4105
+cache_read = 163853
+cache_create = 39225
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 20
+output = 5890
+cache_read = 224500
+cache_create = 38085
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 144
+output = 57010
+cache_read = 1587011
+cache_create = 477243
 ```

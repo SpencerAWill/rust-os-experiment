@@ -28,4 +28,4 @@ flowchart LR
 
 ## What the maintainer needs to decide or understand
 
-The check is recorded, not gated: no new wait. Chunks 000 to 033 are exempt. Chunk 033 gets a retroactive summary as the trial.
+No new wait. Chunks 000 to 033 are exempt; 033 has a retroactive summary as the trial. Left open: from chunk 035 a branch fails `check-docs` until stage 1 commits `summary.md`, and two skill follow-ups (#213, #214).

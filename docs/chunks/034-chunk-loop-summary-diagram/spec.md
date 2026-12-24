@@ -1,6 +1,6 @@
 # 034: Chunk summary, glossary and comprehension check
 
-- **Status:** Accepted (2026-12-24)
+- **Status:** Implemented (PR #215, 2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the milestone goal in [roadmap](../../roadmap.md)) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #207, the chunk issue
 - **Estimated size:** about 330 changed lines, excluding tests, lockfiles and generated files
@@ -103,10 +103,10 @@ Question and answer text are logged as `cargo xtask log decision 'comprehension 
 
 ## 9. Done when
 
-- [ ] `cargo xtask ci` passes
-- [ ] Template, glossary, check, loop text and READMEs are in place
-- [ ] The 033 summary exists and the log records the trial's verdict
-- [ ] Each trial `cargo xtask trials` names is replayed and its gaps closed
+- [x] `cargo xtask ci` passes (exit 0 locally on db94723; the pull request's CI is pending until it runs)
+- [x] Template, glossary, check, loop text and READMEs are in place (`cargo xtask check-docs`: 0 problems; `check_docs::summary` 15 tests pass)
+- [x] The 033 summary exists and the log records the trial's verdict (the verdict is a bare "yes"; review-spec noted the weak evidence)
+- [ ] Each trial `cargo xtask trials` names is replayed and its gaps closed. Replayed twice (6 trials, no regressions, no reopened gap); not closed: the gaps each trial already recorded as open, and the new draft-spec G4 (follow-up #213, recorded in `skill-edits-3.patch`)
 
 ## 10. Open questions
 
