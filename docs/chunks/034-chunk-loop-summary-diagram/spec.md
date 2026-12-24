@@ -21,7 +21,7 @@ Non-goals:
 
 ## 3. Guide-level explanation
 
-A chunk's folder holds `spec.md`, `plan.md`, `log.md` and `summary.md`. The main session copies `docs/chunks/_template/summary.md` in stage 1, fills it in beside the draft spec, and keeps it in step with the spec through the grill. At the end of the grill, before asking for approval, it explains the change in a few paragraphs, asks 2 or 3 questions (at least one an application question, "what breaks if X?"), and the maintainer answers in the same reply as the approval. At the merge go-ahead it does the same for the code as built. Each exchange is one `decision` line in `log.md`. The close-out commit updates the summary to what was built.
+A chunk's folder holds `spec.md`, `plan.md`, `log.md` and `summary.md`. The main session copies `docs/chunks/_template/summary.md` in stage 1, fills it in beside the draft spec, and keeps it in step with the spec through the grill. At the end of the grill, before asking for approval, it explains the change in a few paragraphs, asks 2 or 3 questions (at least one an application question, "what breaks if X?"), and the maintainer answers in the same reply as the approval. The close-out commit updates the summary to what was built. At the merge wait (stage 7 step 4) the main session explains the change as built and asks 2 or 3 questions in the same message that waits for the go-ahead; the maintainer answers first, the answers are committed to `log.md` and CI runs on that head, and only then is the go-ahead given, so the merge turn needs no new commit. Each exchange is one `decision` line in `log.md`. Covered: every chunk (build or research, full or light). Not covered: chores (no spec, no summary) and spec amendments, which update the summary but get no new questions. *(Scope and go-ahead timing: the maintainer's decisions.)*
 
 ## 4. Reference-level design
 
@@ -35,19 +35,19 @@ One entry per term, alphabetical, each a bullet `**Term:** definition in one or 
 
 ### 4.3 `check-docs` rule
 
-New submodule `xtask/src/check_docs/summary.rs`, called from `check`. For each tracked path `docs/chunks/<NNN>-<slug>/spec.md` whose `<NNN>` (three digits, read as decimal) is at least 34, unless the spec's status line starts `Dropped`:
+New submodule `xtask/src/check_docs/summary.rs`, called from `check`. For each tracked path `docs/chunks/<NNN>-<slug>/spec.md` whose `<NNN>` (three digits, read as decimal) is at least 34, unless the spec's status value (the text after `- **Status:** `) starts `Dropped` or `Superseded` *(main session's call)*:
 
 1. `docs/chunks/<NNN>-<slug>/summary.md` is tracked, else a problem on the spec.
 2. Its level-2 headings are exactly the five of §4.1, in order.
 3. Its word count is at most 300: whitespace-separated tokens of the text outside fenced code blocks and HTML comments, headings included.
 4. It has at least one fenced code block whose info string is `mermaid`.
 
-The folder's `_template` is not numbered, so it is not checked as a chunk. The cutoff is a named constant.
+The folder `_template` is not numbered, so it is not checked as a chunk; the template summary holds a placeholder `mermaid` fence and so passes checks 2 to 4 when copied under a chunk path *(main session's call)*. A research chunk writes the §4.1 headings with the research note as the subject of "What changes for a reader of the code". The cutoff is a named constant.
 
 ### 4.4 Loop and docs text
 
-- `docs/workflow.md`: the loop section describes the summary and the comprehension check; the stage table and pause bullets are unchanged in meaning (they are CI-enforced rule texts, so this chunk names the edit; the check is added to the two waits' text only).
-- `.claude/skills/chunk/SKILL.md` and `stages/1-brainstorm.md` (draft the summary), `stages/2-grill.md` (explain and ask before approval), `stages/7-close-out.md` (update the summary; explain and ask at the go-ahead).
+- `docs/workflow.md`: a new bullet in the loop section describes the summary and the comprehension check. The stage table, the pause bullets, the `AGENTS.md` wait line and the `SKILL.md` wait list are not edited: the check adds no wait and the waits' wording does not change (docs-1). Condition 4 of the light-tier list (the table and pause bullets) is untouched; the new bullet is outside it.
+- `.claude/skills/chunk/SKILL.md` and `stages/1-brainstorm.md` (draft the summary), `stages/2-grill.md` and `.claude/skills/grill/SKILL.md` step 5, which is where approval is asked (explain and ask first, for a chunk spec only), `stages/7-close-out.md` (update the summary; explain and ask at the go-ahead).
 - `docs/chunks/README.md` and `docs/README.md`: contents.
 - `xtask/README.md`: the `check-docs` row mentions the rule.
 - A skill trial for the changed `chunk` entry points is replayed as stage 5 requires; gaps found are fixed.
@@ -58,13 +58,13 @@ Question and answer text are logged as `cargo xtask log decision "comprehension 
 
 ## 5. Requirements
 
-- **034-R1** `docs/chunks/_template/summary.md` MUST have the §4.1 headings, and the template MUST pass the §4.3 checks except the cap-exempt comments.
+- **034-R1** `docs/chunks/_template/summary.md` MUST have the §4.1 headings, a placeholder `mermaid` fence and at most 300 words; the checker run on its text under a chunk path MUST report no problem.
 - **034-R2** `check-docs` MUST fail for a chunk numbered 034 or more, not Dropped, with no `summary.md`; with headings not exactly the five in order; with more than 300 words outside code fences and comments; or with no `mermaid` fence.
-- **034-R3** `check-docs` MUST NOT check chunks 000 to 033, nor a Dropped chunk, nor `_template`.
+- **034-R3** `check-docs` MUST NOT check chunks 000 to 033, nor a chunk whose status value starts `Dropped` or `Superseded`, nor `_template`.
 - **034-R4** `docs/glossary.md` MUST exist with definitions linked to their sources, and `docs/README.md` MUST list it.
-- **034-R5** Stages 1, 2 and 7 MUST tell the main session when to write the summary and when to explain and ask; the questions MUST include at least one application question and MUST be logged with their answers.
+- **034-R5** Stages 1, 2 and 7 MUST tell the main session when to write the summary and when to explain and ask; the questions MUST include at least one application question and MUST be logged with their answers. The merge-wait questions MUST be asked in the stage 7 step 4 message and their answers committed before the go-ahead is requested to be given.
 - **034-R6** The comprehension check MUST NOT add a wait or block approval or the merge.
-- **034-R7** A summary for chunk 033 MUST exist, and this chunk's log MUST record whether the trial helped.
+- **034-R7** A summary for chunk 033 MUST exist, and this chunk's log MUST record the maintainer's verdict on whether it helped, given at this spec's approval.
 - **034-R8** This chunk's own `summary.md` MUST pass the rule.
 
 ## 6. Cross-cutting concerns
@@ -79,7 +79,7 @@ Question and answer text are logged as `cargo xtask log decision "comprehension 
 - **Testing level:** host unit tests, with fixture trees as `check-docs` tests use.
 - **Performance:** negligible.
 - **Documentation:** §4.4.
-- **Policy changes:** `check-docs` gains a rule (xtask-8's closed-set habit does not apply: the rule has a constant cutoff); `docs/workflow.md` loop text gains the summary and comprehension check; no ADR is touched.
+- **Policy changes:** `check-docs` gains a rule (a constant cutoff, so xtask-8's closed-set habit does not apply); `docs/workflow.md` gains one loop bullet; no wait text, `AGENTS.md` line or ADR is touched.
 
 ## 7. Alternatives considered
 
@@ -94,11 +94,11 @@ Question and answer text are logged as `cargo xtask log decision "comprehension 
 |---|---|
 | R1 | A unit test runs the checker on the template's text under a numbered chunk path |
 | R2 | One unit test per failing case (missing file, wrong headings, over cap, no mermaid), each written first and seen failing; plus one passing case (xtask-6) |
-| R3 | Unit tests with chunk 033, a Dropped spec 034 and `_template` and no summary: no problems |
+| R3 | Unit tests with chunk 033, a Dropped spec, a Superseded spec and `_template`, none with a summary: no problems; a test where the status line `- **Status:** Draft` and a naive `starts_with("Dropped")` on the whole line disagree (xtask-6) |
 | R4 | `cargo xtask check-docs` links; `grep -r glossary docs/README.md` after the file is staged (specs-8) |
 | R5 | Read of the edited stage files; a trial replay of `next` and any trial `cargo xtask trials` names |
-| R6 | Read of workflow.md: the table and pause bullets still list four waits |
-| R7 | `docs/chunks/033-frame-allocator-x86-page-tables/summary.md` exists; a `decision` line in this log with the verdict, plan step named (specs-11) |
+| R6 | Read of workflow.md, `AGENTS.md` and SKILL.md: the wait lists are unchanged and still four |
+| R7 | `docs/chunks/033-frame-allocator-x86-page-tables/summary.md` exists (its own plan step, done before the grill ends); the verdict is a `decision` line written at spec approval (specs-11) |
 | R8 | `cargo xtask check-docs` on this branch |
 
 ## 9. Done when

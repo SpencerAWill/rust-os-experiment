@@ -11,6 +11,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T14:31Z decision comprehension questions at spec approval and merge go-ahead: record only, no new wait, no gate; Q&A logged as decision lines (maintainer)
 - 2026-12-24T14:31Z decision check-docs rule: summary exists, five fixed headings in order, <=300 words outside code fences and comments, >=1 mermaid fence; glossary links not checked (maintainer)
 - 2026-12-24T14:31Z decision tier: full, condition 2 fails (xtask/src/check_docs is code) and 4 (workflow.md loop text, check-docs)
+- 2026-12-24T14:34Z decision grill round 1: go-ahead Q&A asked in the stage 7 step 4 message, answers committed before go-ahead; coverage all chunks build/research/light, no chores or amendments; 033 verdict by maintainer at spec approval (maintainer)
+- 2026-12-24T14:34Z decision main session calls: Dropped and Superseded exempt, status read as the value after '- **Status:** '; template has placeholder mermaid fence and passes; wait texts and AGENTS.md unedited, one new workflow bullet; research chunks use same headings
 
 ## Metrics
 
