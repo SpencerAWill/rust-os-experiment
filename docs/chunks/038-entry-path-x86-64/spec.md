@@ -1,6 +1,6 @@
 # 038: Entry path on x86_64: a SYSCALL call into the core
 
-- **Status:** Accepted (2026-12-24). Amended (2026-12-24): §4.1, §4.3, §4.6, §5 (R4, R12, R13), §6, §8 (approved by the maintainer in review round 1)
+- **Status:** Accepted (2026-12-24). Amended (2026-12-24): §4.1, §4.2, §4.3, §4.6, §5 (R4, R12, R13), §6, §8 (approved by the maintainer in review round 1)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none (#198 trap vectors, #199 page tables, #211 and #227 image-frame refusals are merged) · **Decides:** no ADR
 - **Issue:** #197, the chunk issue (the pull request closes it)
 - **Estimated size:** about 850 changed lines, excluding tests, lockfiles and generated files (`hw` x86_64 GDT, `SYSCALL` entry stub, `enter_user`, test program 380; `kernel` frame impl, return-flags rule, `Resume` third value 120; `kernel-image` user pages, handler wiring 220; `xtask` 100; docs 30)
@@ -57,7 +57,7 @@ The GDT gains the user descriptors between the kernel data segment and the TSS (
 
 ### 4.2 The `SYSCALL` entry stub
 
-`hw_syscall_entry`: `swapgs`; save the user `rsp` in the record, load `kernel_rsp`; push a frame in `X86Frame`'s layout: `ss` 0x1b, user `rsp`, `rflags` = `R11`, `cs` 0x23, `rip` = `RCX`, `error_code` 0, `vector` = `VECTOR_SYSCALL` (256, outside the 0 to 255 of real vectors), the 15 general registers as they are (the guest's `RCX` and `R11` are in the frame as the hardware left them, which are the return address and the flags), `cr2` slot 0; then the common tail of #198 (`cld`, align, call the handler through `HANDLER`). The `swapgs` is the stub's first instruction; no memory access happens before the stack switch, and no exception can occur between (the record is in the image's `.bss`, mapped).
+`hw_syscall_entry`: `swapgs`; save the user `rsp` in the record, load `kernel_rsp`; push a frame in `X86Frame`'s layout: `ss` 0x1b, user `rsp`, `rflags` = `R11`, `cs` 0x23, `rip` = `RCX`, `error_code` = how the previous call returned (0 before the first, 1 `SYSRETQ`, 2 `IRETQ`; the stub stores it in the core record, the next entry copies it, and the core checks it for the two check calls; added in review round 1 so the live run can tell the two tails apart), `vector` = `VECTOR_SYSCALL` (256, outside the 0 to 255 of real vectors), the 15 general registers as they are (the guest's `RCX` and `R11` are in the frame as the hardware left them, which are the return address and the flags), `cr2` slot 0; then the common tail of #198 (`cld`, align, call the handler through `HANDLER`). The `swapgs` is the stub's first instruction; no memory access happens before the stack switch, and no exception can occur between (the record is in the image's `.bss`, mapped).
 
 ### 4.3 Return path
 

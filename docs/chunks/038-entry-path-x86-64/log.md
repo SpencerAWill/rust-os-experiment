@@ -42,6 +42,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T22:47Z decision R4 canonical-rip mutation: QEMU TCG does not fault SYSRETQ in ring 0 on a non-canonical rcx (the report is the same ring-3 #GP with and without the check), so the live run cannot tell by the report. A temporary harness (handler sets frame.rip bit 47 on the first call and returns Resume; hw printed CoreRecord.last_path on #GP, since reverted) showed last_path=2 (IRETQ taken) with the 'sar/add/cmp/ja 20f' check and last_path=1 (SYSRETQ taken) with the 'ja 20f' line removed. Real Intel behaviour is not exercised by any local test.
 - 2026-12-24T22:47Z lesson? TCG does not model Intel's ring-0 #GP for SYSRETQ with a non-canonical rcx, so a stub path chosen for it cannot be told apart by the fault report; trace which tail ran in a CoreRecord word (the frame's error_code) and check that in the core.
 - 2026-12-24T22:47Z decision R12/R13/kernel-5 done: IST2-4 stacks (#DB, NMI, #MC), enter_user zeroes 15 GPRs, SYSCALL stub stores last_path (1 SYSRETQ, 2 IRETQ) and the next entry's frame error_code carries it; core checks it at CALL_CHECK_SLOW (want 1) and CALL_DONE (want 2) and prints 'entry: FAIL path'.
+- 2026-12-24T22:49Z decision 038 round 1 fixes committed: stub checks rip canonical itself, last_path trace in CoreRecord (error_code of the next entry; spec §4.2 said 0, a deviation), ist2-4 for #DB/NMI/#MC, GPR zeroing; docs staleness fixed in 2a6b5f6. Round 2: fresh review-code, -security, -conditional (ABI of error_code, IST), -spec, -docs on the fixes
 
 ## Metrics
 
@@ -49,38 +50,38 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
-conditional = 0
+code = 1
+security = 1
+docs = 1
+spec = 1
+conditional = 1
 sources = 0
 trial_replay = 0
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 2
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 1
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 5
+nit = 4
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 2
 
 [findings.conditional]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 4
 
 [findings.sources]
 blocker = 0
@@ -93,10 +94,10 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 7
+ids = ["specs-11", "specs-3", "kernel-4", "kernel-5", "xtask-6", "xtask-15", "specs-4"]
 
 [simplify]
-files = 0
-lines = 0
+files = 4
+lines = 25
 ```
