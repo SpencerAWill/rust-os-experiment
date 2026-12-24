@@ -34,17 +34,21 @@ sequenceDiagram
 1. `Mapper::new` takes a frame for the top-level table and zeroes it.
 2. The image maps its own code, data and arena with their real permissions, then loads the new tables into `CR3`. The `CR3` load is `unsafe`. It first checks that every image page translates to where it runs.
 3. `map(virt, phys, perms)` checks the request in a fixed order: readable, not both writable and executable, aligned, in range, canonical, not in the upper half for a user page, not already mapped. Only then does it walk the four levels, allocating missing tables.
-4. The test maps a user page, writes a pattern and reads it back. It then tries the upper half, the table frames themselves and user mappings of kernel image frames (a text frame and a data frame). All are refused.
+4. The test maps a user page, writes a pattern and reads it back. It then tries the upper half, the table frames themselves and user mappings of kernel image frames (a text frame, a data frame and the last frame before the arena). All are refused.
 
 Real output:
 
 ```text
-mm: arena phys=0x0000000009a49000 frames=255
-mm: user page 0x0000000040000000 -> 0x0000000009b48000 read back 0xa5a5a5a5a5a5a5a5
+mm: arena phys=0x0000000009a44000 frames=255
+mm: tables switched cr3=0x0000000009a44000
+mm: user page 0x0000000040000000 -> 0x0000000009b43000 read back 0xa5a5a5a5a5a5a5a5
 mm: refused 0xffff800000000000 UpperHalf
-mm: refused 0x0000000009a49000 TableFrame
+mm: refused 0x0000000009a44000 TableFrame
+mm: refused 0x0000000009a4b000 TableFrame
 mm: refused 0x0000000009a23000 ImageFrame
 mm: refused 0x0000000009a37000 ImageFrame
+mm: refused 0x0000000009a43000 ImageFrame
+mm: all checks passed
 ```
 
 The intermediate tables are permissive, and the leaf page carries the real permissions. `translate` returns the effective permissions, the AND of all four levels.
