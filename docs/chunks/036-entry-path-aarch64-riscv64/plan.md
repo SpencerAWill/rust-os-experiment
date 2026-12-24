@@ -40,7 +40,7 @@ Choices the spec leaves open (builder follows them): `Resume` is `#[repr(u64)] e
 
 ### Step 4: riscv64 return path, user entry and live check (R1 to R6, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/riscv64.rs`, `crates/kernel-image/src/trap.rs`, `crates/kernel-image/src/boot.rs`, `crates/kernel-image/src/entry.rs` (only the stack-top accessor if needed)
 - **Test first:** the live check is the test: with the stub unchanged, `cargo xtask run --arch riscv64 --entry` fails (step 3 left it failing); after each sub-change record what the run prints. Also run `--fault` first and record the current report as the baseline to compare.
 - **Change:** `Handler` returns `kernel::trap::Resume`; the stub gets the `sscratch` swap prologue and the restore epilogue with `sret` (spec §4.2; every `SAFETY` and asm comment says what it relies on; `install` stores 0 to `sscratch`); `enter_user(pc, sp) -> !` and the `test-entry` program (sentinel loads from `const` operands, `ecall`, comparisons, mask, second `ecall`); `kmain` under `boot-entry` (below `boot-fault` and `boot-panic`) prints `entry: user mode pc=.. sp=..` and enters; `trap::handle` calls `on_trap`. The user stack is a 4 KiB aligned static in the test program's section; the kernel stack top is `__stack_top`. Unverified assumption to record in `log.md`: OpenSBI's PMP leaves U-mode access to all RAM (spec §6); if the first run faults on the first fetch, log it as a `surprise` and stop for the maintainer.

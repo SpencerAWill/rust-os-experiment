@@ -23,6 +23,13 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T18:44Z decision EntryCheck gains a Stage so an out-of-order call prints 'entry: FAIL order' and stops
 - 2026-12-24T18:48Z done step 3: xtask run --entry, entry_verdict, entry_refusal, features test-entry/boot-entry; xtask test 1029 pass, clippy clean; x86_64 --entry refused; riscv64 --entry fails (20 s timeout) as expected before step 4
 - 2026-12-24T18:48Z surprise before kernel support, --entry times out after 20 s rather than failing on the missing 'entry: user mode' line; the verdict's missing-line messages only appear once the wait ends on entry: stopped or a trap line
+- 2026-12-24T18:52Z done step 4: riscv64 --entry prints user mode, call ok, guest verdict pass, all checks passed, entry: stopped (exit 0); --fault (scause 5, trap: stopped), --panic, default boot unchanged and pass; ci --quick passes. Commit: the step 4 commit on this branch
+- 2026-12-24T18:52Z done OpenSBI PMP assumption holds: U-mode fetch and RAM access work on riscv64 QEMU (spec section 6)
+- 2026-12-24T18:52Z decision riscv64 stub picks the sp slot by sstatus.SPP, not by sscratch being nonzero, so a user sp of 0 still works
+- 2026-12-24T18:52Z decision test program spills x1..x31 to its stack and compares from memory, so comparisons need no scratch register
+- 2026-12-24T18:52Z decision boot-entry code is cfg'd out under boot-fault or boot-panic so all-features clippy sees no dead code; entry::enter_user wrapper in entry.rs because boot.rs denies unsafe
+- 2026-12-24T18:52Z lesson? asm! with noreturn cannot have output operands; li of a u64 constant needs i64::from_ne_bytes (clippy cast_possible_wrap)
+- 2026-12-24T18:52Z lesson? with --all-features a feature's helpers count as dead code when a higher-priority feature wins; cfg the helpers like the call site
 
 ## Metrics
 

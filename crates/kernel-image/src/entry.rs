@@ -673,6 +673,19 @@ pub(crate) fn switch_tables(tables: ImageTables) -> Option<ActiveTables> {
     Some(ActiveTables { mapper })
 }
 
+/// Enters the user-mode test program at `pc` with the user stack `sp`; never returns.
+#[cfg(all(
+    feature = "boot-entry",
+    target_arch = "riscv64",
+    not(any(feature = "boot-panic", feature = "boot-fault"))
+))]
+pub(crate) fn enter_user(pc: usize, sp: usize) -> ! {
+    // SAFETY: called once from `kmain` after `install_traps`, in S-mode (OpenSBI's hand-off).
+    // `pc` and `sp` come from `hw::riscv64`: the entry of its own test program and the
+    // 16-byte-aligned top of its own 4 KiB stack.
+    unsafe { hw::riscv64::enter_user(pc, sp) }
+}
+
 /// Installs this architecture's trap entry, with the image's handler.
 pub(crate) fn install_traps() {
     // SAFETY: called once, from `kmain` as its first statement, on the boot core: `rust_entry`
