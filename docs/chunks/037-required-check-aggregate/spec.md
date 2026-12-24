@@ -61,7 +61,7 @@ For the file `ci.yml` only (the constants `AGGREGATE_FILE = "ci.yml"` and `AGGRE
 `requiredChecks` becomes `["ci-pass", "commits"]`, with its comment saying that `ci.yml` jobs are covered by `ci-pass`'s `needs` and `check-workflows`. Two stages, in this order:
 
 1. This pull request merges while the per-job checks are still required in the ruleset. `ci-pass` runs on it and reports.
-2. After the merge the maintainer runs `pulumi preview` (it shows only the required-check change) and `pulumi up` in `infra/github` from `main`. Doing it before the merge, or before `ci-pass` has reported on a merged commit, would make every pull request wait for a check that does not exist.
+2. After the merge the maintainer runs `pulumi up` in `infra/github` from `main` (after a `pulumi preview` that shows only the required-check change; the preview may also be run from the branch before the merge). Doing it before the merge, or before `ci-pass` has reported on a merged commit, would make every pull request wait for a check that does not exist.
 
 Until stage 2, `book` is not yet blocking (it is a `needs` entry of `ci-pass`, which is not yet required).
 
@@ -108,7 +108,7 @@ Until stage 2, `book` is not yet blocking (it is a `needs` entry of `ci-pass`, w
 | 037-R1 | `cargo xtask check-workflows` on the real `ci.yml` passes; `ci-pass` appears in the pull request's checks |
 | 037-R2 | Two temporary commits on this pull request, each reverted before the review stage: one makes the `fmt` job fail, one cancels the whole run while jobs are running (`gh run cancel`: GitHub cancels the run, not one job, so this shows `ci-pass`'s end state under cancellation, whatever it is *(main session's call)*). `ci-pass` MUST end not-successful in both, and green on the final head; the end state seen (`failure` or `cancelled`) is logged. The run URLs and the head each ran on go in `log.md` |
 | 037-R3 | Unit tests: one fixture per case of §4.2 and for an unreadable `needs`, the passing `ci.yml` shape, each readable form of `needs` (flow, block, scalar), and a quoted `always()` and a step-level `if: always()` that a naive search would accept; a CRLF copy |
-| 037-R4 | `pulumi preview` output after the merge shows only the required-check change; `gh api repos/SpencerAWill/rust-os-experiment/rulesets` shows `ci-pass` and `commits` after `pulumi up` (the maintainer's step, recorded in the pull request) |
+| 037-R4 | Before the merge: `requiredChecks` in `index.ts` is exactly the two names, and the maintainer's `pulumi preview` from the branch (read-only) shows only the required-check change. After the merge: `gh api repos/SpencerAWill/rust-os-experiment/rulesets` shows `ci-pass` and `commits` once the maintainer has run `pulumi up`; they note the result in a comment on the merged pull request. The chunk counts as done at the merge; the pull request marks that check as post-merge and the maintainer's |
 | 037-R5 | `cargo xtask check-docs`; `grep -rnE 'boot \(riscv64\)|each architecture one required check|every `ci.yml` job|the job names in' CONTRIBUTING.md docs/maintainers.md infra/github/README.md xtask/README.md` prints no stale line (the four files are the whole set it covers) |
 | 037-R6 | `git diff main...HEAD -- .github` shows the `ci-pass` addition only |
 
@@ -118,7 +118,7 @@ Until stage 2, `book` is not yet blocking (it is a `needs` entry of `ci-pass`, w
 - [ ] `ci-pass` is red on the temporary cancelled-job run, and green on the final head
 - [ ] `check-workflows` fails when a job is missing from `needs`, with a test per case
 - [ ] `requiredChecks` is `ci-pass` and `commits` in `index.ts`
-- [ ] After the merge and the maintainer's `pulumi up`, the required checks on `main` are exactly `ci-pass` and `commits`
+- [ ] Post-merge, the maintainer's: after `pulumi up` the required checks on `main` are exactly `ci-pass` and `commits` (not a gate on the merge; §8)
 - [ ] `cargo xtask ci` passes and the docs match
 
 ## 10. Open questions
