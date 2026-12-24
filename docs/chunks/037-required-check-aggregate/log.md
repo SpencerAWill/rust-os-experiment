@@ -13,6 +13,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T19:33Z decision tier: full, condition 2 and 4 fail (non-Markdown files; edits What CI enforces in CONTRIBUTING.md)
 - 2026-12-24T19:35Z decision grill, main session's calls: needs forms = flow one-line, block, scalar (multi-line flow reported unreadable); always() only as plain job-level key; fifth case: ci-pass must have no name:; cancel check is a whole-run cancel, end state logged; R5 grep strings named; twelve not thirteen names
 - 2026-12-24T19:38Z decision R4 evidence: pre-merge index.ts plus maintainer's read-only pulumi preview from the branch; post-merge pulumi up and rulesets check noted by the maintainer in a comment on the merged PR; chunk done at merge, PR closes #202 (maintainer chose A)
+- 2026-12-24T19:38Z decision comprehension (spec approval): maintainer approved without answering the three questions
+- 2026-12-24T19:38Z decision spec 037 approved by the maintainer (2026-12-24)
 
 ## Metrics
 

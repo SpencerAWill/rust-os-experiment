@@ -1,6 +1,6 @@
 # 037: One required check that aggregates ci.yml
 
-- **Status:** Draft (2026-12-24)
+- **Status:** Accepted (2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #202, the chunk issue (the pull request closes it)
 - **Estimated size:** about 170 changed lines, excluding tests, lockfiles and generated files (`ci.yml` 25; `check_workflows.rs` 100; `infra/github/index.ts` 5; docs 40)
