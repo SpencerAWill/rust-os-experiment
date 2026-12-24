@@ -234,3 +234,9 @@ mod tests {
         assert_ne!(FreeError::NotAllocated.to_string(), "");
     }
 }
+
+#[cfg(test)]
+mod model;
+
+#[cfg(kani)]
+mod kani;

@@ -29,10 +29,10 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 3: Model test and Kani harness for the allocator (R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/mem/frame/model.rs` (test-only), `.../kani.rs` (`cfg(kani)`); `frame.rs` becomes `frame/mod.rs` if needed. Follow `crates/kernel/src/cap/model.rs` and `kani.rs`.
 - **Test first:** the model comparison over all op sequences up to a bound on a small arena (4 frames), and one broken variant per bug class that it must reject (free accepts out of range, double free succeeds, alloc returns an allocated frame, alloc skips a free frame, refused free mutates, alloc returns unaligned), each asserted rejected. Kani: no returned frame outside the arena; `free` of an out-of-range address never succeeds.
-- **Verify:** `cargo xtask test`; `cargo xtask kani` ends successful (read the summary, specs-11: its own run).
+- **Verify:** `cargo xtask test`; `cargo kani -p kernel` ends successful (read the summary, specs-11: its own run).
 - **Commit:** `test(kernel): model and Kani harness for the frame allocator (#199)`
 
 ### Step 4: Page-table entries, `Mapper::map` and `translate` (R5)
@@ -125,3 +125,4 @@ Facts first (step 1), because three of them can change the design. Then the safe
 ## 5. Deviations
 
 - Step 1: Limine's `PROTOCOL.md` is no longer in the `limine` repository at v12.11.2; it was read from `Limine-Bootloader/limine-protocol` trunk (no tags), so it is not pinned to base revision 6 by tag. Entry state already has `CR0.WP` and `EFER.NXE` set, so `enable_nx_and_wp` is dropped from steps 7 and 9 (spec §4.2 allowed this). The SDM paging chapter is vol. 3A ch. 5, not ch. 4.
+- Step 3: `cargo xtask kani` does not exist; Kani runs as `cargo kani -p kernel`. Plan steps 3 and 11 and spec §6 (R3 row) name the wrong command; the spec line is left for the close-out amendment.

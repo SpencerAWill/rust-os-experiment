@@ -21,6 +21,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T04:11Z done step1 fact: kmain touches no Limine-mapped address after the switch except the response, read first (spec 4.2); not re-audited line by line, step 9 must read both values before load_cr3. Nothing contradicts the spec; two corrections: SDM chapter is 5, enable_nx_and_wp dropped
 - 2026-12-24T04:15Z decision step2: Allocator::new also returns BadBase when base + FRAMES*4096 overflows u64 (builder's addition; keeps address arithmetic total); error type for new is NewError
 - 2026-12-24T04:15Z done step2: frame allocator in kernel::mem::frame, 8 new tests, test/clippy/build x3 pass
+- 2026-12-24T04:20Z decision step 3: faults live in model.rs wrappers around the real alloc/free, so production frame code has no test hooks; frame.rs moved to frame/mod.rs. 'cargo xtask kani' does not exist: used 'cargo kani -p kernel' (3 harnesses OK).
+- 2026-12-24T04:20Z done step 3: frame model (16 states, depth 8, 7 faults rejected) and 2 Kani harnesses pass; test, clippy ok
 
 ## Metrics
 
