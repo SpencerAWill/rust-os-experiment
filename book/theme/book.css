@@ -52,6 +52,6 @@
 }
 
 .mermaid-mmdr-svg svg {
-  max-width: min(100%, 38rem);
+  max-width: 100%;
   height: auto;
 }

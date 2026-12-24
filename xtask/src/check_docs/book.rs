@@ -1,6 +1,6 @@
 //! The book's pages (chunk 035 spec §4.2, §4.4): each `book/src/*.md` except `SUMMARY.md` has at
-//! most `MAX_WORDS` words, a `mermaid` fence that starts with a known diagram keyword, and a line
-//! in `SUMMARY.md`; each `SUMMARY.md` entry names a file that exists.
+//! most `MAX_WORDS` words, a title and status line, the six `##` headings of `HEADINGS` in order,
+//! a `mermaid` fence that starts with a known diagram keyword, and a line in `SUMMARY.md`; each `SUMMARY.md` entry names a file that exists.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -8,7 +8,7 @@ use super::Problem;
 
 /// The most words a page has outside code fences, HTML comments, the status line and the
 /// `Governing documents` section; headings and link text count.
-const MAX_WORDS: usize = 350;
+const MAX_WORDS: usize = 800;
 
 /// The diagram keywords a `mermaid` fence may start with. The renderer draws an unknown word
 /// instead of rejecting it, so this list is the only gate (spec §4.4).
@@ -26,6 +26,17 @@ const DIAGRAM_KEYWORDS: [&str; 8] = [
 const SRC: &str = "book/src/";
 const SUMMARY: &str = "book/src/SUMMARY.md";
 const GOVERNING: &str = "## Governing documents";
+
+/// The `##` headings every page has, each once, in this order, after the title and the status
+/// line (spec §4.2). The last is `GOVERNING`.
+const HEADINGS: [&str; 6] = [
+    "## What this is",
+    "## The idea",
+    "## How it works",
+    "## Terms",
+    "## Where it is in the code",
+    GOVERNING,
+];
 
 /// Every problem with the book's pages in the tree `files`, whose Markdown contents are `texts`.
 /// Does nothing when the tree has no `book/src/`.
@@ -105,6 +116,7 @@ fn check_text(path: &str, text: &str) -> Vec<Problem> {
             ),
         ));
     }
+    problems.extend(shape_problems(path, &scan));
     if scan.mermaid == 0 {
         problems.push(Problem::new(
             path,
@@ -126,7 +138,83 @@ fn check_text(path: &str, text: &str) -> Vec<Problem> {
     problems
 }
 
+/// The problems with the title, the status line and the `##` headings of one scanned page.
+fn shape_problems(path: &str, scan: &Scan) -> Vec<Problem> {
+    let mut out = Vec::new();
+    let mut add = |line: Option<usize>, msg: String| out.push(Problem::new(path, line, &msg));
+    match scan.first_lines.first() {
+        Some((_, t)) if t.starts_with("# ") => match scan.first_lines.get(1) {
+            Some((_, t)) if t.starts_with("Status: Living (") => {}
+            other => add(
+                other.map(|(n, _)| *n),
+                "the line after the title must be the status line `Status: Living (<date>)`"
+                    .to_string(),
+            ),
+        },
+        other => add(
+            other.map(|(n, _)| *n),
+            "the page must start with a level-1 title (`# Title`)".to_string(),
+        ),
+    }
+    let mut last_at: Option<usize> = None;
+    for want in HEADINGS {
+        let found: Vec<usize> = scan
+            .headings
+            .iter()
+            .filter(|(_, h)| h == want)
+            .map(|(n, _)| *n)
+            .collect();
+        match found.as_slice() {
+            [] => add(
+                None,
+                format!(
+                    "missing the heading `{want}`; the page has the headings {} in this order",
+                    HEADINGS.map(|h| format!("`{h}`")).join(", ")
+                ),
+            ),
+            [first, rest @ ..] => {
+                if !rest.is_empty() {
+                    add(
+                        Some(rest[0]),
+                        format!("`{want}` appears twice; it must appear once"),
+                    );
+                }
+                if let Some(prev) = last_at
+                    && *first < prev
+                {
+                    let msg = if want == GOVERNING {
+                        format!("`{GOVERNING}` must be the last `##` heading")
+                    } else {
+                        format!(
+                            "`{want}` is out of order; the order is {}",
+                            HEADINGS.map(|h| format!("`{h}`")).join(", ")
+                        )
+                    };
+                    add(Some(*first), msg);
+                } else {
+                    last_at = Some(*first);
+                }
+            }
+        }
+    }
+    for (n, h) in &scan.headings {
+        if !HEADINGS.contains(&h.as_str()) {
+            add(
+                Some(*n),
+                format!(
+                    "`{h}` is not one of the page's headings; use `###` for a sub-heading, or put the text under one of the six"
+                ),
+            );
+        }
+    }
+    out
+}
+
 struct Scan {
+    /// The 1-based line and trimmed text of the first two non-blank lines outside comments.
+    first_lines: Vec<(usize, String)>,
+    /// The 1-based line and text of each `##` heading outside fences and comments.
+    headings: Vec<(usize, String)>,
     words: usize,
     /// How many `mermaid` fences the page has.
     mermaid: usize,
@@ -138,6 +226,8 @@ struct Scan {
 /// governing-documents section, none of which is counted.
 fn scan(text: &str) -> Scan {
     let mut scan = Scan {
+        first_lines: Vec::new(),
+        headings: Vec::new(),
         words: 0,
         mermaid: 0,
         bad_diagrams: Vec::new(),
@@ -197,6 +287,12 @@ fn scan(text: &str) -> Scan {
                 continue;
             }
         }
+        if scan.first_lines.len() < 2 && !t.trim().is_empty() {
+            scan.first_lines.push((i + 1, t.trim_end().to_string()));
+        }
+        if !indented_code && t.starts_with("## ") {
+            scan.headings.push((i + 1, t.trim_end().to_string()));
+        }
         if !indented_code && t.starts_with('#') {
             let level = t.chars().take_while(|&c| c == '#').count();
             if level <= 6 && t[level..].starts_with(' ') {
@@ -220,8 +316,8 @@ mod tests {
     use crate::check_docs::{REQUIRED_READMES, fixture};
 
     const SUMMARY_OK: &str = "# Summary\n\n- [Index](index.md)\n";
-    /// A passing page; its counted words are the title, the description heading and its text.
-    const GOOD: &str = "# Page\n\nStatus: Living (2026-12-24)\n\n## Governing documents\n\n- [ADR 0003](../../docs/adr/0003.md) lists many words that are not counted here\n\n## What it is\n\nText.\n\n```mermaid\nflowchart LR\n  A --> B\n```\n";
+    /// A passing page: the six headings of spec §4.2 in order, one diagram.
+    const GOOD: &str = "# Page\n\nStatus: Living (2026-12-24)\n\n## What this is\n\nText.\n\n## The idea\n\nIdea.\n\n## How it works\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n## Terms\n\n| Term | Meaning |\n|---|---|\n| a | b |\n\n## Where it is in the code\n\nCode.\n\n## Governing documents\n\n- [ADR 0003](../../docs/adr/0003.md) lists many words that are not counted here\n";
 
     fn run(entries: &[(&str, &str)]) -> Vec<Problem> {
         let (files, texts) = fixture(entries);
@@ -261,16 +357,99 @@ mod tests {
     }
 
     #[test]
-    fn exactly_350_words_pass_and_351_fail() {
+    fn exactly_800_words_pass_and_801_fail() {
         let base = scan(GOOD).words;
-        let ok = plus(&words(MAX_WORDS - base));
-        assert_eq!(scan(&ok).words, MAX_WORDS);
+        let ok = plus(&words(800 - base));
+        assert_eq!(scan(&ok).words, 800);
         let p = page(&ok);
         assert_eq!(p.len(), 0, "{}", messages(&p));
-        let over = plus(&words(MAX_WORDS - base + 1));
+        let over = plus(&words(800 - base + 1));
         let p = page(&over);
         assert_eq!(p.len(), 1, "{}", messages(&p));
-        assert!(messages(&p).contains("351 words"), "{}", messages(&p));
+        assert!(messages(&p).contains("801 words"), "{}", messages(&p));
+    }
+
+    /// `GOOD` with the line `from` replaced by `to`; asserts the page changed.
+    fn edit(from: &str, to: &str) -> String {
+        let text = GOOD.replace(from, to);
+        assert_ne!(text, GOOD, "{from:?} is not in GOOD");
+        text
+    }
+
+    #[test]
+    fn a_missing_heading_fails_and_names_it() {
+        for h in [
+            "What this is",
+            "The idea",
+            "How it works",
+            "Terms",
+            "Where it is in the code",
+            "Governing documents",
+        ] {
+            let p = page(&edit(&format!("## {h}\n"), ""));
+            assert_eq!(p.len(), 1, "{h}: {}", messages(&p));
+            assert!(
+                messages(&p).contains(&format!("`## {h}`")),
+                "{h}: {}",
+                messages(&p)
+            );
+        }
+    }
+
+    #[test]
+    fn a_heading_in_the_wrong_order_fails_and_names_it() {
+        let swapped = GOOD
+            .replace("## The idea", "## TMP")
+            .replace("## How it works", "## The idea")
+            .replace("## TMP", "## How it works");
+        let p = page(&swapped);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(
+            messages(&p).contains("`## The idea`") && messages(&p).contains("`## How it works`"),
+            "{}",
+            messages(&p)
+        );
+    }
+
+    #[test]
+    fn governing_documents_not_last_fails() {
+        let text = GOOD
+            .replace(
+                "## Where it is in the code\n\nCode.\n\n## Governing documents",
+                "## Governing documents",
+            )
+            .replace("here\n", "here\n\n## Where it is in the code\n\nCode.\n");
+        let p = page(&text);
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("last"), "{}", messages(&p));
+    }
+
+    #[test]
+    fn a_repeated_or_extra_heading_fails() {
+        let p = page(&plus("## Terms\n\nagain"));
+        assert!(
+            messages(&p).contains("twice") && messages(&p).contains("`## Terms`"),
+            "{}",
+            messages(&p)
+        );
+        let p = page(&plus("## Extra\n\nmore"));
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("`## Extra`"), "{}", messages(&p));
+        // A third-level heading, and a heading inside a fence or a comment, are not checked.
+        let p = page(&plus(
+            "### Deeper\n\n```text\n## Extra\n```\n\n<!--\n## Extra\n-->",
+        ));
+        assert_eq!(p.len(), 0, "{}", messages(&p));
+    }
+
+    #[test]
+    fn the_title_and_status_line_come_first() {
+        let p = page(&edit("# Page\n\n", ""));
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("title"), "{}", messages(&p));
+        let p = page(&edit("Status: Living (2026-12-24)\n\n", ""));
+        assert_eq!(p.len(), 1, "{}", messages(&p));
+        assert!(messages(&p).contains("Status"), "{}", messages(&p));
     }
 
     #[test]
@@ -291,8 +470,8 @@ mod tests {
 
     #[test]
     fn the_governing_section_ends_at_the_next_heading_of_any_level() {
-        // `## What it is` is four words (the marks count); `### Deeper` is two.
-        let text = GOOD.replace("## What it is", "### Deeper");
+        // `## What this is` is four words (the marks count); `### Deeper` is two.
+        let text = GOOD.replace("## What this is", "### Deeper");
         assert_eq!(scan(&text).words, scan(GOOD).words - 2);
         let text = plus("## Later\n\nthree counted words");
         assert_eq!(scan(&text).words, scan(GOOD).words + 5);

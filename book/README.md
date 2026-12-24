@@ -12,11 +12,21 @@ Status: Living (2026-12-24). The project wiki: five short pages on how the syste
 
 - `README.md`: this file.
 - `book.toml`: the book's configuration; the output goes to `target/book/` (untracked).
+- `theme/`: `book.css`, added to every page through `additional-css`; it changes layout and spacing only, no default theme file is replaced.
 - `src/`: the pages and `SUMMARY.md`, the contents list. A page missing from `SUMMARY.md` fails `check-docs`.
 
 ## Page format
 
-A page is a level-1 title, a status line `Status: Living (<date>)`, a `## Governing documents` section (a bullet list of links to the ADRs and the chunks that built the subsystem), then the description. The description is at most **350 words** outside code fences, HTML comments, the status line and the `Governing documents` section (headings and link text count). Each page has at least one `mermaid` fence whose first line is a diagram keyword (`flowchart`, `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `C4Context`, `C4Container`, `C4Component`). `cargo xtask check-docs` enforces the word cap, the fence and its keyword, and the listing in `SUMMARY.md`.
+A page is a level-1 title, a status line `Status: Living (<date>)`, then these `##` headings, each once, in this order:
+
+1. `## What this is`: two or three sentences on what the subsystem is and why it exists.
+2. `## The idea`: the design in plain language, each term defined where it first appears.
+3. `## How it works`: the diagram, then a numbered walk through it.
+4. `## Terms`: a table of the page's jargon, term and meaning.
+5. `## Where it is in the code`: module or crate paths and what each holds.
+6. `## Governing documents`: a bullet list of links to the ADRs and the chunks that built the subsystem.
+
+The page is at most **800 words** outside code fences, HTML comments, the status line and the `Governing documents` section (headings, table cells and link text count). It has at least one `mermaid` fence whose first line is a diagram keyword (`flowchart`, `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `C4Context`, `C4Container`, `C4Component`). `cargo xtask check-docs` enforces the shape, the word cap, the fence and its keyword, and the listing in `SUMMARY.md`.
 
 A page says how the system is now and links to the decision records for why. Where a page and an ADR or the code differ, the ADR and the code win.
 
