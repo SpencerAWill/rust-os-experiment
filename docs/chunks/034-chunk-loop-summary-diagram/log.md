@@ -1,11 +1,15 @@
 # <NNN> log: <title>
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-24)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-24T14:30Z done lessons: docs/chunks/**, docs/chunks/_template/summary.md, docs/glossary.md, docs/workflow.md, docs/README.md, docs/chunks/README.md, .claude/skills/chunk/**, xtask/src/check_docs*, xtask/README.md -> docs-1 docs-2 docs-4 docs-9 specs-1 specs-6 specs-7 specs-11 tooling-7 tooling-20 xtask-6 xtask-16 xtask-20
+- 2026-12-24T14:31Z decision summary.md: drafted in stage 1 beside the spec, final in the close-out commit; check-docs requires it for chunks >= 034 (Dropped excepted) (maintainer)
+- 2026-12-24T14:31Z decision comprehension questions at spec approval and merge go-ahead: record only, no new wait, no gate; Q&A logged as decision lines (maintainer)
+- 2026-12-24T14:31Z decision check-docs rule: summary exists, five fixed headings in order, <=300 words outside code fences and comments, >=1 mermaid fence; glossary links not checked (maintainer)
 
 ## Metrics
 
