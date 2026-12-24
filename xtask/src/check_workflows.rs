@@ -57,6 +57,11 @@ fn strip_comment(line: &str) -> &str {
     line
 }
 
+/// The final path component of `file`, on either separator.
+fn file_name_of(file: &str) -> &str {
+    file.rsplit(['/', '\\']).next().unwrap_or(file)
+}
+
 fn indent(line: &str) -> usize {
     line.len() - line.trim_start().len()
 }
@@ -166,7 +171,7 @@ pub(crate) fn scan_workflow(
     allowlist: &[(&str, &str, &str)],
 ) -> Vec<Finding> {
     let lines: Vec<&str> = text.lines().collect();
-    let file_name = file.rsplit(['/', '\\']).next().unwrap_or(file);
+    let file_name = file_name_of(file);
     let mut findings = Vec::new();
     let mut add = |line: usize, message: String| {
         findings.push(Finding {
@@ -427,7 +432,7 @@ fn needs_findings(
 /// exists, has a job-level `if: always()` and no `name:`, and its `needs` is exactly the other
 /// jobs of the file. Reads the text line by line, as the other rules do.
 pub(crate) fn aggregate_findings(file: &str, text: &str) -> Vec<Finding> {
-    let file_name = file.rsplit(['/', '\\']).next().unwrap_or(file);
+    let file_name = file_name_of(file);
     if file_name != AGGREGATE_FILE {
         return Vec::new();
     }
@@ -468,7 +473,7 @@ pub(crate) fn aggregate_findings(file: &str, text: &str) -> Vec<Finding> {
         if depth == 4 {
             if let Some(value) = trimmed.strip_prefix("if:") {
                 has_always |= value.trim() == "always()";
-            } else if trimmed.strip_prefix("name:").is_some() {
+            } else if trimmed.starts_with("name:") {
                 add(
                     index + 1,
                     format!(
@@ -517,10 +522,10 @@ fn run_in(root: &Path) -> Result<(), String> {
             .unwrap_or(path)
             .display()
             .to_string();
-        for f in scan_workflow(&shown, &text, WRITE_ALLOWLIST) {
-            failures.push(format!("{}:{}: {}", f.file, f.line, f.message));
-        }
-        for f in aggregate_findings(&shown, &text) {
+        let found = scan_workflow(&shown, &text, WRITE_ALLOWLIST)
+            .into_iter()
+            .chain(aggregate_findings(&shown, &text));
+        for f in found {
             failures.push(format!("{}:{}: {}", f.file, f.line, f.message));
         }
     }
@@ -551,11 +556,13 @@ mod tests {
         )
     }
 
+    /// The `(line, message)` pairs of `findings`.
+    fn pairs(findings: Vec<Finding>) -> Vec<(usize, String)> {
+        findings.into_iter().map(|f| (f.line, f.message)).collect()
+    }
+
     fn messages(text: &str) -> Vec<(usize, String)> {
-        scan_workflow("w.yml", text, &[])
-            .into_iter()
-            .map(|f| (f.line, f.message))
-            .collect()
+        pairs(scan_workflow("w.yml", text, &[]))
     }
 
     #[test]
@@ -672,10 +679,7 @@ mod tests {
     const ALLOW: &[(&str, &str, &str)] = &[("w.yml", "build", "security-events")];
 
     fn write_findings(file: &str, text: &str) -> Vec<(usize, String)> {
-        scan_workflow(file, text, ALLOW)
-            .into_iter()
-            .map(|f| (f.line, f.message))
-            .collect()
+        pairs(scan_workflow(file, text, ALLOW))
     }
 
     /// `good()` with `block` inserted as the job `build`'s first key.
@@ -828,10 +832,7 @@ mod tests {
     }
 
     fn agg(file: &str, text: &str) -> Vec<(usize, String)> {
-        aggregate_findings(file, text)
-            .into_iter()
-            .map(|f| (f.line, f.message))
-            .collect()
+        pairs(aggregate_findings(file, text))
     }
 
     fn agg_ci(text: &str) -> Vec<(usize, String)> {
