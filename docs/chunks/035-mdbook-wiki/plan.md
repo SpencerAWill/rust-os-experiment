@@ -110,6 +110,41 @@ Prove the renderer first (step 1), then build the tooling test first (steps 2 an
 - **Verify:** three log lines; `git status` clean of `book/`.
 - **Commit:** `docs(chunk): log the broken-diagram run (#208)`
 
+### Step 12: page shape and 800-word cap in `check-docs` (R3, R11)
+
+- [ ] **Who:** builder
+- **Files:** `xtask/src/check_docs/book.rs`, `xtask/README.md` (the `check-docs` row), `book/README.md` (the page format, once).
+- **Test first:** tests for R11: a page missing `## Terms` fails; headings out of order fail; `Governing documents` not last fails; a page with the six headings in order passes; exactly 800 words pass and 801 fail (xtask-6). They fail first (350 cap, no heading rule).
+- **Change:** `MAX_WORDS = 800`; the heading rule of spec §4.2 and §4.4 (`## What this is`, `## The idea`, `## How it works`, `## Terms`, `## Where it is in the code`, `## Governing documents`, in that order, each once, after the title and status line); the message names the missing or misplaced heading. `book/README.md` states the shape once. The existing pages fail the new rule until steps 14 to 16, so this step's commit leaves `check-docs` red on the pages: land it with step 13's theme and run `check-docs` only after step 16.
+- **Verify:** `cargo xtask test` green.
+- **Commit:** `feat(xtask): check-docs checks the book page shape (#208)`
+
+### Step 13: theme stylesheet (R11)
+
+- [ ] **Who:** main session
+- **Files:** `book/theme/book.css` (new), `book/book.toml` (`additional-css`), `book/README.md` (one line).
+- **Test first:** `cargo xtask book` before: no stylesheet in `target/book/`; after: present and referenced from each page.
+- **Change:** CSS only, via `additional-css`, not a replaced theme file (overriding a whole theme file stops it receiving upstream fixes): content width, line height, headings, tables, code, and the diagram block scaled to the column. Judged on the built pages (look at them).
+- **Verify:** `cargo xtask book` exits 0.
+- **Commit:** `docs(book): add a theme stylesheet (#208)`
+
+### Steps 14 to 16: rewrite the pages (R5, R6, R11)
+
+Style, from reading other Rust books (structure only; nothing copied): define a term where it first appears, with its reason; walk a stage at a time (the compiler guide's overview does this); end with a map from each stage to the code (its "References" idea); an explicit big-picture paragraph before the layout (its source-layout page). Avoid placeholder links, and avoid dated status notes inside the text (the status line carries the date).
+
+- [ ] **Step 14, who: main session.** `index.md` (title, what the system is, the idea of exokernel and guests, the C4 context and container pair redrawn with the real actors and the system-call path, a walk of one guest request, terms, crates and where they are), `SUMMARY.md` if needed. Commit `docs(book): rewrite the system page (#208)`.
+- [ ] **Step 15, who: main session.** `boot.md`, `privilege.md`: what happens from firmware to `kmain` per architecture as a numbered walk, a diagram with labelled edges and the privilege levels side by side, terms (EL1, S-mode, ring 0, hart, Limine). Commit `docs(book): rewrite the boot and privilege pages (#208)`.
+- [ ] **Step 16, who: main session.** `memory.md`, `exokernel-interface.md`: the frame allocator and page tables as a story (what is asked, what is checked, what is refused), the capability table and the system-call path as a sequence diagram, terms (frame, CR3, capability, error word). Commit `docs(book): rewrite the memory and interface pages (#208)`.
+- **Test first (each):** `cargo xtask check-docs` fails on the old page (heading rule), passes on the new one.
+- **Verify (each):** `cargo xtask check-docs` and `cargo xtask book` exit 0; claims checked against the ADRs and the code as written (specs-6); the built page is looked at.
+
+### Step 17: look at the built book (R11)
+
+- [ ] **Who:** main session
+- **Files:** `log.md`.
+- **Change:** render the built pages to images where the sandbox allows, or read the HTML and SVG sizes if not, and log what was seen and what was fixed. If the pages cannot be viewed here, say so and ask the maintainer to open `target/book/index.html`.
+- **Commit:** `docs(chunk): log the book look check (#208)`
+
 ## 3. Final verification
 
 `cargo xtask ci`, and the spec's Done-when list with the evidence in §8. The R2 job result is read from the pull request once CI has run.

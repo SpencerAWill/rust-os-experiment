@@ -1,13 +1,13 @@
 # 035: mdBook project wiki with subsystem overview pages
 
-- **Status:** Accepted (2026-12-24). Amended (2026-12-24): §4.3, R10 and its §8 row, §6 testing (approved by the maintainer). Amended (2026-12-24, approved by the maintainer): §4.3, §4.4, R1, R3, §6 testing, §7, §8 R1 row, §10 (the preprocessor does not fail on a broken diagram). Amended (2026-12-24, approved by the maintainer): §4.3, R10 (versions read from `.crates.toml`, not `cargo install --list`)
+- **Status:** Accepted (2026-12-24). Amended (2026-12-24): §4.3, R10 and its §8 row, §6 testing (approved by the maintainer). Amended (2026-12-24, approved by the maintainer): §4.3, §4.4, R1, R3, §6 testing, §7, §8 R1 row, §10 (the preprocessor does not fail on a broken diagram). Amended (2026-12-24, approved by the maintainer): §4.3, R10 (versions read from `.crates.toml`, not `cargo install --list`). Amended (2026-12-24, approved by the maintainer): §4.1, §4.2, §4.4, R3, R11 (the first pages were hard to follow and plain; the pages are rewritten for a reader learning the design: new page shape, 800-word cap, redrawn diagrams, a theme stylesheet)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the milestone goal in [roadmap](../../roadmap.md)) · **Depends on:** #207 (merged, chunk 034) · **Decides:** no ADR
 - **Issue:** #208, the chunk issue
 - **Estimated size:** about 750 changed lines, excluding tests, lockfiles and generated files (about 450 of them book pages and documentation edits, 300 `xtask` code)
 
 ## 1. Summary
 
-Nothing in the repository says how the system works now: 35 chunk folders and 94 research files record history and decisions. This chunk adds an mdBook under `book/` with five capped overview pages, each with a Mermaid diagram, built by `cargo xtask book` and gated by `cargo xtask ci`. At the end `cargo xtask book` writes `target/book/`, and a broken diagram, a broken link, an over-long page or a missing diagram fails CI.
+Nothing in the repository says how the system works now: 35 chunk folders and 94 research files record history and decisions. This chunk adds an mdBook under `book/` with five overview pages (800 words at most), each with a Mermaid diagram, built by `cargo xtask book` and gated by `cargo xtask ci`. At the end `cargo xtask book` writes `target/book/`, and a broken diagram, a broken link, an over-long page or a missing diagram fails CI.
 
 ## 2. Goals and non-goals
 
@@ -40,11 +40,11 @@ book/src/SUMMARY.md  the page list
 book/src/*.md        index.md, boot.md, memory.md, privilege.md, exokernel-interface.md
 ```
 
-`index.md` is the system overview with the C4 context and container diagrams, drawn as Mermaid `flowchart`s in the C4 style (system boundary, people and external systems, containers with their technology) unless plan step 1 shows the renderer draws `C4Context` and `C4Container` correctly, in which case those. *(main session's call)* Each other page has one diagram of its subsystem. Output is `target/book/`, already untracked.
+`book/theme/` holds a small stylesheet (`additional-css` in `book.toml`): readable line length and spacing, tables, code, and diagrams scaled to the column. CSS only, no new tool. *(main session's call)* `index.md` is the system overview with the C4 context and container diagrams, drawn as Mermaid `flowchart`s in the C4 style (system boundary, people and external systems, containers with their technology) unless plan step 1 shows the renderer draws `C4Context` and `C4Container` correctly, in which case those. *(main session's call)* Each other page has one diagram of its subsystem. Output is `target/book/`, already untracked.
 
 ### 4.2 Pages
 
-Each page opens with a status line (`Living (date)`), then a "Governing documents" list (ADRs and the chunks that built the subsystem), then the description. A page has this shape, and `book/README.md` states it once (docs-2): a level-1 title; a status line `Status: Living (<date>)`; a `## Governing documents` section (a bullet list of links, up to the next heading); the description. A page is at most **350 words** outside code fences, HTML comments, the status line and the `Governing documents` section (a word is a run of non-whitespace characters; headings and link text count, so a link written in the description counts), and has at least one fence with the info string `mermaid`. *(main session's call)* The pages and what each covers:
+Each page is written for a reader who knows Rust but not this system, and teaches the design. A page has this shape, and `book/README.md` states it once (docs-2): a level-1 title; a status line `Status: Living (<date>)`; then, in this order, `## What this is` (two or three sentences: what the subsystem is and why it exists), `## The idea` (the design in plain language, terms defined where they first appear), `## How it works` (the diagram, then a numbered walk through it), `## Terms` (a table of the page's jargon: term, meaning), `## Where it is in the code` (module or crate paths and what each holds), and last `## Governing documents` (a bullet list of links to the ADRs and the chunks that built the subsystem). A page is at most **800 words** outside code fences, HTML comments, the status line and the `Governing documents` section (a word is a run of non-whitespace characters; headings, table cells and link text count, so a link written in the description counts), and has at least one fence with the info string `mermaid`. A diagram shows a flow or a structure with labelled edges, and the text says what to look at in it. *(main session's call)* *(main session's call)* The pages and what each covers:
 
 | Page | Covers | Governing ADRs |
 |---|---|---|
@@ -60,7 +60,7 @@ Each page opens with a status line (`Living (date)`), then a "Governing document
 
 ### 4.4 `check-docs`
 
-A new module `check_docs/book.rs`: for every `book/src/*.md` except `SUMMARY.md`, the word cap and the `mermaid` fence of §4.2; the first non-blank line of each `mermaid` fence starts with a diagram keyword of one list in `check_docs/book.rs` (`flowchart`, `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `C4Context`, `C4Container`, `C4Component`), because the renderer draws an unknown word (`notadiagram`) instead of rejecting it; every such page is listed in `SUMMARY.md` and every entry of `SUMMARY.md` exists. `book/` is added to `REQUIRED_READMES`. The relative-link check already covers every tracked Markdown file, so it covers the pages.
+A new module `check_docs/book.rs`: for every `book/src/*.md` except `SUMMARY.md`, the word cap and the `mermaid` fence of §4.2; the first non-blank line of each `mermaid` fence starts with a diagram keyword of one list in `check_docs/book.rs` (`flowchart`, `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `C4Context`, `C4Container`, `C4Component`), because the renderer draws an unknown word (`notadiagram`) instead of rejecting it; each page has the `##` headings of §4.2 in that order (title and status line first, `Governing documents` last); every such page is listed in `SUMMARY.md` and every entry of `SUMMARY.md` exists. `book/` is added to `REQUIRED_READMES`. The relative-link check already covers every tracked Markdown file, so it covers the pages.
 
 ### 4.5 CI
 
@@ -76,8 +76,9 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 
 - **035-R1** `cargo xtask book` MUST build the book to `target/book/` and MUST exit non-zero when the built HTML shows a `mermaid` fence rendered as an error, as a blank or under-sized SVG, or not at all (§4.3).
 - **035-R2** `cargo xtask ci` (without `--quick`) MUST run the book build, and the `book` CI job MUST run it.
-- **035-R3** `check-docs` MUST fail on a page over 350 words, a page without a `mermaid` fence, a `mermaid` fence that does not start with a known diagram keyword, a page missing from `SUMMARY.md`, a `SUMMARY.md` entry without a file, and a missing `book/README.md`.
+- **035-R3** `check-docs` MUST fail on a page over 800 words, a page without a `mermaid` fence, a `mermaid` fence that does not start with a known diagram keyword, a page missing from `SUMMARY.md`, a `SUMMARY.md` entry without a file, and a missing `book/README.md`.
 - **035-R4** `check-docs` MUST fail on a broken relative link in a page.
+- **035-R11** Each page MUST have the sections of §4.2 in order, the diagrams MUST be readable in the built HTML (text legible at the column width), and `book/theme/` MUST exist and be referenced from `book.toml`. Checked by review-docs reading the built pages, not by code, except that `check-docs` MUST fail on a page missing a §4.2 heading or with them out of order.
 - **035-R5** The five pages of §4.2 MUST exist, each with its governing-documents list naming the ADRs of the table.
 - **035-R6** `index.md` MUST contain a C4 context diagram and a container diagram.
 - **035-R7** `docs/workflow.md`, stage 7 step 2 and the pull request template MUST carry the page-update rule of §4.6.
@@ -115,6 +116,7 @@ A `book` job in `ci.yml`: checkout, `rustup show`, `rust-cache`, then the two to
 |---|---|
 | R1 | `cargo xtask book` output on this machine; the same run with a blank fence fails (shown in the log); unit tests of `check_built_page` on saved preprocessor output |
 | R2 | `ci_steps` unit test; the `book` job green in the pull request |
+| R11 | `check-docs` unit tests for the heading order; review-docs reads the built pages and diagrams |
 | R3, R4 | unit tests in `check_docs/book.rs` (including the keyword rule) and `links.rs` |
 | R5, R6 | `cargo xtask check-docs`; review-spec reads the pages against the ADRs |
 | R7, R8 | `cargo xtask check-docs` links; review-docs reads the three places of R7 and the notices of R8 |
