@@ -11,7 +11,7 @@ Template first, so the checker's tests can read it; then the checker (the only c
 
 ### Step 1: summary template (R1)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/_template/summary.md`
 - **Test first:** none until step 2 (its R1 test reads this file); check now that `wc -w` of the text outside comments is under 300 and the five headings are in spec §4.1's order.
 - **Change:** title `# <NNN>: <title> (summary)`, the five level-2 headings, an HTML comment under each saying what goes there, the line "link a term to `docs/glossary.md` on first use", and a placeholder `mermaid` fence.
