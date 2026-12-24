@@ -13,7 +13,7 @@ Choices the spec leaves open (builder follows them): `Resume` is `#[repr(u64)] e
 
 ### Step 1: the hook module (R7, R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/hook.rs` (new), `crates/kernel/src/lib.rs` (`pub mod hook;`, doc line)
 - **Test first:** a test module with a `Recorder: Hooks` that pushes the method name into a `Vec`; a test that `NoHooks` implements all five and is zero-sized (`size_of::<NoHooks>() == 0`). Fails to compile before the module exists.
 - **Change:** `pub trait Hooks { fn call_made(&mut self, number: u64, args: &[u64; 6]); fn call_result(&mut self, number: u64, status: u64, value: u64); fn event_written(&mut self); fn return_to_domain(&mut self); fn async_entry(&mut self, cause: u64); }` and `pub struct NoHooks;` with empty `#[inline]` bodies; each method's doc names its ADR 0009 place and says 3 and 5 have no call site yet. Doc comment on the module says M5 fills the bodies.

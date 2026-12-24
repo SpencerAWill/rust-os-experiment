@@ -16,6 +16,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T18:30Z decision grill, main session's calls: core mismatch stops; guard counts only Report/Stop; Hooks trait + NoHooks (test recorder); unknown number and non-zero SVC immediate return invalid argument and resume with all hooks; guest checks all non-result regs and NZCV; install zeroes sscratch; x86_64 Handler stays -> !; resume only from vector entry 8; boot-entry yields to fault/panic; entry: stopped ends the wait
 - 2026-12-24T18:35Z decision spec approved by the maintainer ("yes"), including the narrowing to five hooks defined and three reachable; comprehension questions asked, no answers given
 - 2026-12-24T18:36Z decision plan: six steps (hooks, call dispatch + on_trap, xtask --entry, riscv64, aarch64, docs incl. one ci.yml step); lessons kept as logged
+- 2026-12-24T18:40Z done step 1: hook module with Hooks (five methods), NoHooks (zero-sized) and two tests; tests failed to compile first; test and clippy pass
+- 2026-12-24T18:40Z surprise clippy missing_panics_doc fires on test modules in kernel; each needs the existing allow with the 'test functions assert' comment
 
 ## Metrics
 

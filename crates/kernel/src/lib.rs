@@ -1,10 +1,12 @@
 //! The architecture-independent kernel logic, in safe code: the panic report and boot banner
-//! formatting ([`report`]), the bounded poll ([`poll`]) and the capability table ([`cap`]).
+//! formatting ([`report`]), the bounded poll ([`poll`]), the capability table ([`cap`]) and the
+//! five empty hook functions ([`hook`]).
 #![no_std]
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
 pub mod cap;
+pub mod hook;
 pub mod mem;
 pub mod poll;
 pub mod report;
