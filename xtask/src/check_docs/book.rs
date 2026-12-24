@@ -206,39 +206,84 @@ fn shape_problems(path: &str, scan: &Scan) -> Vec<Problem> {
     out
 }
 
+/// `line` without leading indent and container markers (`- `, `* `, `+ `, `N. `, `N) `, `> `,
+/// repeatable), so a fence opened on the same line as a marker is seen.
+fn strip_markers(line: &str) -> &str {
+    let mut t = line.trim_start();
+    loop {
+        let digits = t.chars().take_while(char::is_ascii_digit).count();
+        let rest = if let Some(r) = t.strip_prefix('>') {
+            r
+        } else if let Some(r) = ["- ", "* ", "+ "].iter().find_map(|m| t.strip_prefix(m)) {
+            r
+        } else if (1..=9).contains(&digits)
+            && matches!(t[digits..].chars().next(), Some('.' | ')'))
+            && t[digits + 1..].starts_with(' ')
+        {
+            &t[digits + 1..]
+        } else {
+            return t;
+        };
+        t = rest.trim_start();
+    }
+}
+
 /// The opening of a fenced code block on `line`: its character, its length, and whether the info
 /// string is exactly `mermaid` (what the preprocessor renders). Any indent counts, so a fence in a
-/// list item is seen; a false positive in indented code only fails closed.
+/// list item is seen; a false positive in indented code only fails closed. A backtick line whose
+/// info string has a backtick is inline code.
 fn fence_open(line: &str) -> Option<(char, usize, bool)> {
-    let t = line.trim_start();
+    let t = strip_markers(line);
     let ch = t.chars().next().filter(|c| matches!(c, '`' | '~'))?;
     let len = t.chars().take_while(|&c| c == ch).count();
-    (len >= 3).then(|| (ch, len, t[len..].trim() == "mermaid"))
+    let info = &t[len..];
+    (len >= 3 && !(ch == '`' && info.contains('`'))).then(|| (ch, len, info.trim() == "mermaid"))
 }
 
 /// Whether `line` closes a fence of `ch` and `len` or more.
 fn fence_closes(line: &str, ch: char, len: usize) -> bool {
-    let t = line.trim();
+    let t = strip_markers(line).trim_end();
     t.len() >= len && t.chars().all(|c| c == ch)
+}
+
+/// `line` with HTML comments removed (each replaced by a space), tracking `in_comment` across
+/// lines. Not called inside a fence, where `<!--` is code.
+fn uncomment(line: &str, in_comment: &mut bool) -> String {
+    let mut rest = line;
+    let mut visible = String::new();
+    loop {
+        if *in_comment {
+            let Some(i) = rest.find("-->") else { break };
+            rest = &rest[i + 3..];
+            *in_comment = false;
+        } else if let Some(i) = rest.find("<!--") {
+            visible.push_str(&rest[..i]);
+            visible.push(' ');
+            rest = &rest[i + 4..];
+            *in_comment = true;
+        } else {
+            visible.push_str(rest);
+            break;
+        }
+    }
+    visible
 }
 
 /// The number of `mermaid` fences in `text`, as the preprocessor would render them; shared with
 /// `cargo xtask book`.
 pub(crate) fn mermaid_fences(text: &str) -> usize {
-    let (mut open, mut count) = (None, 0);
+    let (mut open, mut count, mut in_comment) = (None, 0, false);
     for line in text.lines() {
-        match open {
-            Some((ch, len)) => {
-                if fence_closes(line, ch, len) {
-                    open = None;
-                }
+        if let Some((ch, len)) = open {
+            if fence_closes(line, ch, len) {
+                open = None;
             }
-            None => {
-                if let Some((ch, len, mermaid)) = fence_open(line) {
-                    open = Some((ch, len));
-                    count += usize::from(mermaid);
-                }
-            }
+            continue;
+        }
+        let visible = uncomment(line, &mut in_comment);
+        if let Some((ch, len, mermaid)) = fence_open(&visible) {
+            open = Some((ch, len));
+            count += usize::from(mermaid);
         }
     }
     count
@@ -288,23 +333,7 @@ fn scan(text: &str) -> Scan {
             }
             continue;
         }
-        let mut rest = line;
-        let mut visible = String::new();
-        loop {
-            if in_comment {
-                let Some(i) = rest.find("-->") else { break };
-                rest = &rest[i + 3..];
-                in_comment = false;
-            } else if let Some(i) = rest.find("<!--") {
-                visible.push_str(&rest[..i]);
-                visible.push(' ');
-                rest = &rest[i + 4..];
-                in_comment = true;
-            } else {
-                visible.push_str(rest);
-                break;
-            }
-        }
+        let visible = uncomment(line, &mut in_comment);
         if let Some((ch, len, mermaid)) = fence_open(&visible) {
             if mermaid {
                 diagram = Some((i + 1, None));
@@ -595,6 +624,46 @@ mod tests {
             0
         );
         assert_eq!(mermaid_fences(IN_LIST), 1);
+    }
+
+    #[test]
+    fn the_shared_counter_skips_comments() {
+        assert_eq!(
+            mermaid_fences("<!--\n```mermaid\nflowchart LR\n  A --> B\n```\n-->\n"),
+            0
+        );
+        assert_eq!(
+            mermaid_fences("<!-- x -->\n```mermaid\nflowchart LR\n```\n"),
+            1
+        );
+        // A comment marker inside a fence is code, not a comment.
+        assert_eq!(
+            mermaid_fences("```text\n<!--\n```\n```mermaid\nflowchart LR\n```\n"),
+            1
+        );
+    }
+
+    #[test]
+    fn a_fence_after_a_container_marker_is_seen() {
+        for marker in ["- ", "* ", "+ ", "1. ", "12) ", "> ", "> - ", "- > "] {
+            let text = format!("{marker}```mermaid\nflowchart LR\n```\n");
+            assert_eq!(mermaid_fences(&text), 1, "{marker}");
+            assert!(
+                fence_open(&format!("{marker}```mermaid")).is_some(),
+                "{marker}"
+            );
+        }
+        let text = "- ```mermaid\n  flowchart LR\n  ```\n\n## Terms\n";
+        assert_eq!(mermaid_fences(text), 1);
+        assert_eq!(scan(text).headings.len(), 1);
+    }
+
+    #[test]
+    fn a_backtick_line_with_a_backtick_in_its_info_is_inline_code() {
+        assert_eq!(fence_open("```x``` is inline"), None);
+        assert_eq!(mermaid_fences("```mermaid`\nflowchart LR\n```\n"), 0);
+        // A tilde fence may contain backticks.
+        assert!(fence_open("~~~ a`b").is_some());
     }
 
     #[test]

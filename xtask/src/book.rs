@@ -285,6 +285,15 @@ mod tests {
     }
 
     #[test]
+    fn a_commented_out_fence_needs_no_block() {
+        let source = "# A\n\n<!--\n```mermaid\nflowchart LR\n  A --> B\n```\n-->\n";
+        assert_eq!(
+            check_built_page(source, "<p>none</p>"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
     fn an_eight_by_eight_svg_is_a_problem() {
         let problems = check_built_page(ONE_FENCE, BLANK);
         assert!(problems.iter().any(|p| p.contains('8')), "{problems:?}");
