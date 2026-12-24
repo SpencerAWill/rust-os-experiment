@@ -23,6 +23,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T04:15Z done step2: frame allocator in kernel::mem::frame, 8 new tests, test/clippy/build x3 pass
 - 2026-12-24T04:20Z decision step 3: faults live in model.rs wrappers around the real alloc/free, so production frame code has no test hooks; frame.rs moved to frame/mod.rs. 'cargo xtask kani' does not exist: used 'cargo kani -p kernel' (3 harnesses OK).
 - 2026-12-24T04:20Z done step 3: frame model (16 states, depth 8, 7 faults rejected) and 2 Kani harnesses pass; test, clippy ok
+- 2026-12-24T04:27Z done step 4: paging.rs (Perms, TableMemory, Mapper new/map/translate, full MapError with all checks in spec order); 5 tests; fail-first with translate stubbed to None; test/clippy/build x3 pass
+- 2026-12-24T04:27Z surprise cargo fmt -p kernel also reformatted mem/frame/kani.rs and model.rs (unformatted in HEAD); left in the tree
 
 ## Metrics
 

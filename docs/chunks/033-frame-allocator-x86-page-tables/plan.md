@@ -37,7 +37,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 ### Step 4: Page-table entries, `Mapper::map` and `translate` (R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/mem/paging.rs`, `mem/mod.rs`, README.
 - **Test first:** with a `Vec<[u64;512]>`-backed `TableMemory` over a test `Allocator`: map then translate returns (phys, perms) for each combination of write/execute/user; entry bits (NX set exactly when not execute, U exactly when user, at the leaf); unmapped address gives `None`; two pages in the same 2 MiB share their tables (allocated count). Fails first on a stub returning `None`.
 - **Change:** per spec §4.4: `Perms`, `TableMemory`, `Mapper::new` (zeroes the root), `map`, `translate`; intermediate entries permissive (P, W, U); only checks needed for the happy path are exercised here, the refusals in step 5.
@@ -126,3 +126,4 @@ Facts first (step 1), because three of them can change the design. Then the safe
 
 - Step 1: Limine's `PROTOCOL.md` is no longer in the `limine` repository at v12.11.2; it was read from `Limine-Bootloader/limine-protocol` trunk (no tags), so it is not pinned to base revision 6 by tag. Entry state already has `CR0.WP` and `EFER.NXE` set, so `enable_nx_and_wp` is dropped from steps 7 and 9 (spec §4.2 allowed this). The SDM paging chapter is vol. 3A ch. 5, not ch. 4.
 - Step 3: `cargo kani -p kernel` does not exist; Kani runs as `cargo kani -p kernel`. Plan steps 3 and 11 named the wrong command and are fixed; spec §6 (R3 row) still names it, left for the close-out amendment.
+- Step 4: `map` implements every §4.4 check already (step 5 adds one test per error, not the code); `Mapper` owns the memory and the allocator (spec gives only `new(mem, alloc, root)`), with `root`, `allocator`, `allocator_mut`, `memory` accessors; a PS (large-page) entry is `BadTable`.

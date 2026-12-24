@@ -1,0 +1,346 @@
+//! `x86_64` 4-level page tables: entry encoding, [`Mapper::map`] and [`Mapper::translate`] over a
+//! [`TableMemory`] (Intel SDM vol 3A ch 5, Tables 5-15 to 5-20). 4 KiB pages only.
+
+use core::fmt;
+
+use super::frame::{AllocError, Allocator, FRAME_SIZE};
+
+const PRESENT: u64 = 1;
+const WRITABLE: u64 = 1 << 1;
+const USER: u64 = 1 << 2;
+/// The page-size bit (bit 7): in levels 4 to 2 it makes the entry a large page, not a table.
+const HUGE: u64 = 1 << 7;
+const NO_EXECUTE: u64 = 1 << 63;
+/// Bits 51:12, the physical address of the next table or the page.
+const ADDR_MASK: u64 = 0x000f_ffff_ffff_f000;
+/// The first address of the upper half of a canonical address space.
+const UPPER_HALF: u64 = 0x0000_8000_0000_0000;
+/// Shifts of the table index at levels 4, 3, 2 and 1.
+const SHIFTS: [u32; 4] = [39, 30, 21, 12];
+
+/// The permissions of a mapped page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // four independent flags, as the hardware has them
+pub struct Perms {
+    /// Readable. `x86_64` cannot map a page unreadable, so `false` is refused.
+    pub read: bool,
+    /// Writable.
+    pub write: bool,
+    /// Executable (NX clear).
+    pub execute: bool,
+    /// Reachable from user mode (U/S set).
+    pub user: bool,
+}
+
+/// Access to the page-table frames.
+pub trait TableMemory {
+    /// The page table at `phys`, or `None` if `phys` is not a table frame this memory can reach.
+    fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]>;
+}
+
+/// Why [`Mapper::new`] or [`Mapper::map`] refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MapError {
+    /// The virtual or physical address is not 4 KiB aligned.
+    Misaligned,
+    /// Bits 63..48 of the virtual address are not a copy of bit 47.
+    NonCanonical,
+    /// A user page at an upper-half address.
+    UpperHalf,
+    /// The leaf entry is already present.
+    AlreadyMapped,
+    /// `read` is false.
+    Unreadable,
+    /// `write` and `execute` are both true.
+    WriteExecute,
+    /// The frame allocator ran out while walking; tables already taken stay allocated.
+    OutOfFrames,
+    /// The table memory refused a table (or an entry is a large page).
+    BadTable,
+}
+
+impl fmt::Display for MapError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Misaligned => "address is not 4 KiB aligned",
+            Self::NonCanonical => "virtual address is not canonical",
+            Self::UpperHalf => "a user page cannot be mapped in the upper half",
+            Self::AlreadyMapped => "the page is already mapped",
+            Self::Unreadable => "a page cannot be unreadable on x86_64",
+            Self::WriteExecute => "a page cannot be both writable and executable",
+            Self::OutOfFrames => "no free frame for a page table",
+            Self::BadTable => "the table memory refused a table",
+        })
+    }
+}
+
+impl core::error::Error for MapError {}
+
+/// The index into the table at level `level` (0 is the root, 3 the leaf table).
+fn index(virt: u64, level: usize) -> usize {
+    ((virt >> SHIFTS[level]) & 0x1ff) as usize
+}
+
+/// A page-table builder over `mem`, taking table frames from `alloc`.
+#[derive(Debug)]
+pub struct Mapper<M: TableMemory, const FRAMES: usize> {
+    mem: M,
+    alloc: Allocator<FRAMES>,
+    root: u64,
+}
+
+impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
+    /// A mapper whose root table is the frame at `root` (from `alloc`); the root is zeroed.
+    ///
+    /// # Errors
+    ///
+    /// `BadTable` if `mem` cannot reach `root`.
+    pub fn new(mut mem: M, alloc: Allocator<FRAMES>, root: u64) -> Result<Self, MapError> {
+        let table = mem.table(root).ok_or(MapError::BadTable)?;
+        *table = [0; 512];
+        Ok(Self { mem, alloc, root })
+    }
+
+    /// The physical address of the root table (the value for CR3).
+    pub fn root(&self) -> u64 {
+        self.root
+    }
+
+    /// The frame allocator.
+    pub fn allocator(&self) -> &Allocator<FRAMES> {
+        &self.alloc
+    }
+
+    /// Take the frame allocator back, with its tables still allocated.
+    pub fn allocator_mut(&mut self) -> &mut Allocator<FRAMES> {
+        &mut self.alloc
+    }
+
+    /// The table memory.
+    pub fn memory(&mut self) -> &mut M {
+        &mut self.mem
+    }
+
+    /// Map the 4 KiB page at `virt` to the frame at `phys` with `perms`. Checks run in the order
+    /// `Unreadable`, `WriteExecute`, `Misaligned`, `NonCanonical`, `UpperHalf`, `AlreadyMapped`,
+    /// then `OutOfFrames` and `BadTable` while walking. Only the last two can leave new tables.
+    ///
+    /// # Errors
+    ///
+    /// The first failing check, as a [`MapError`].
+    pub fn map(&mut self, virt: u64, phys: u64, perms: Perms) -> Result<(), MapError> {
+        if !perms.read {
+            return Err(MapError::Unreadable);
+        }
+        if perms.write && perms.execute {
+            return Err(MapError::WriteExecute);
+        }
+        if !virt.is_multiple_of(FRAME_SIZE) || !phys.is_multiple_of(FRAME_SIZE) {
+            return Err(MapError::Misaligned);
+        }
+        let top = virt >> 47; // 17 bits: all zero or all one
+        if top != 0 && top != 0x1_ffff {
+            return Err(MapError::NonCanonical);
+        }
+        if perms.user && virt >= UPPER_HALF {
+            return Err(MapError::UpperHalf);
+        }
+        // A read-only walk first: allocate nothing until the leaf is known to be free.
+        if self.leaf_present(virt)? {
+            return Err(MapError::AlreadyMapped);
+        }
+        let mut table = self.root;
+        for level in 0..3 {
+            let i = index(virt, level);
+            let entry = self.mem.table(table).ok_or(MapError::BadTable)?[i];
+            table = if entry & PRESENT == 0 {
+                let frame = self
+                    .alloc
+                    .alloc()
+                    .map_err(|AllocError::Exhausted| MapError::OutOfFrames)?;
+                *self.mem.table(frame).ok_or(MapError::BadTable)? = [0; 512];
+                self.mem.table(table).ok_or(MapError::BadTable)?[i] =
+                    frame | PRESENT | WRITABLE | USER;
+                frame
+            } else if entry & HUGE != 0 {
+                return Err(MapError::BadTable);
+            } else {
+                entry & ADDR_MASK
+            };
+        }
+        let mut leaf = (phys & ADDR_MASK) | PRESENT;
+        if perms.write {
+            leaf |= WRITABLE;
+        }
+        if perms.user {
+            leaf |= USER;
+        }
+        if !perms.execute {
+            leaf |= NO_EXECUTE;
+        }
+        self.mem.table(table).ok_or(MapError::BadTable)?[index(virt, 3)] = leaf;
+        Ok(())
+    }
+
+    /// Whether the leaf for `virt` is present; `false` as soon as a level above is not present.
+    ///
+    /// # Errors
+    ///
+    /// `BadTable` if a table cannot be reached or an entry is a large page.
+    fn leaf_present(&mut self, virt: u64) -> Result<bool, MapError> {
+        let mut table = self.root;
+        for level in 0..4 {
+            let entry = self.mem.table(table).ok_or(MapError::BadTable)?[index(virt, level)];
+            if entry & PRESENT == 0 {
+                return Ok(false);
+            }
+            if level == 3 {
+                return Ok(true);
+            }
+            if entry & HUGE != 0 {
+                return Err(MapError::BadTable);
+            }
+            table = entry & ADDR_MASK;
+        }
+        Ok(false)
+    }
+
+    /// The frame and permissions `virt` maps to, or `None` if unmapped (or the walk cannot be read).
+    /// The page offset of `virt` is ignored: the result is the page's frame.
+    pub fn translate(&mut self, virt: u64) -> Option<(u64, Perms)> {
+        let mut table = self.root;
+        for level in 0..3 {
+            let entry = self.mem.table(table)?[index(virt, level)];
+            if entry & PRESENT == 0 || entry & HUGE != 0 {
+                return None;
+            }
+            table = entry & ADDR_MASK;
+        }
+        let entry = self.mem.table(table)?[index(virt, 3)];
+        if entry & PRESENT == 0 {
+            return None;
+        }
+        Some((
+            entry & ADDR_MASK,
+            Perms {
+                read: true,
+                write: entry & WRITABLE != 0,
+                execute: entry & NO_EXECUTE == 0,
+                user: entry & USER != 0,
+            },
+        ))
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
+mod tests {
+    use super::*;
+    use std::vec::Vec;
+
+    const BASE: u64 = 0x10_0000;
+    const N: usize = 32;
+
+    struct Mem(Vec<[u64; 512]>);
+
+    impl TableMemory for Mem {
+        fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]> {
+            let i = phys.checked_sub(BASE)? / FRAME_SIZE;
+            if !phys.is_multiple_of(FRAME_SIZE) {
+                return None;
+            }
+            self.0.get_mut(usize::try_from(i).ok()?)
+        }
+    }
+
+    fn mapper() -> Mapper<Mem, N> {
+        let mut alloc = Allocator::<N>::new(BASE).unwrap();
+        let root = alloc.alloc().unwrap();
+        // Dirty memory, to show `new` zeroes the root.
+        Mapper::new(Mem(std::vec![[0xdead; 512]; N]), alloc, root).unwrap()
+    }
+
+    fn perms(write: bool, execute: bool, user: bool) -> Perms {
+        Perms {
+            read: true,
+            write,
+            execute,
+            user,
+        }
+    }
+
+    /// The leaf entry for `virt`, found by walking the raw tables.
+    fn leaf_entry(m: &mut Mapper<Mem, N>, virt: u64) -> u64 {
+        let mut table = m.root();
+        for level in 0..3 {
+            table = m.memory().table(table).unwrap()[index(virt, level)] & ADDR_MASK;
+        }
+        m.memory().table(table).unwrap()[index(virt, 3)]
+    }
+
+    #[test]
+    fn map_then_translate_every_permission_combination() {
+        let mut m = mapper();
+        let mut virt = 0x4000_0000;
+        for bits in 0..8u8 {
+            let p = perms(bits & 1 != 0, bits & 2 != 0, bits & 4 != 0);
+            if p.write && p.execute {
+                continue;
+            }
+            let phys = 0x8000_0000 + virt;
+            m.map(virt, phys, p).unwrap();
+            assert_eq!(m.translate(virt), Some((phys, p)));
+            assert_eq!(m.translate(virt + 0x123), Some((phys, p)));
+            let e = leaf_entry(&mut m, virt);
+            assert_eq!(e & NO_EXECUTE != 0, !p.execute);
+            assert_eq!(e & USER != 0, p.user);
+            assert_eq!(e & WRITABLE != 0, p.write);
+            assert_eq!(e & ADDR_MASK, phys);
+            virt += FRAME_SIZE;
+        }
+    }
+
+    #[test]
+    fn intermediate_entries_are_permissive() {
+        let mut m = mapper();
+        m.map(0x4000_0000, 0x2000, perms(false, false, false))
+            .unwrap();
+        let root = m.root();
+        let e = m.memory().table(root).unwrap()[index(0x4000_0000, 0)];
+        assert_eq!(e & (PRESENT | WRITABLE | USER), PRESENT | WRITABLE | USER);
+        assert_eq!(e & NO_EXECUTE, 0);
+    }
+
+    #[test]
+    fn unmapped_translates_to_none() {
+        let mut m = mapper();
+        assert_eq!(m.translate(0x4000_0000), None);
+        m.map(0x4000_0000, 0x2000, perms(true, false, true))
+            .unwrap();
+        assert_eq!(m.translate(0x4000_1000), None);
+        assert_eq!(m.translate(0x8000_0000), None);
+    }
+
+    #[test]
+    fn same_2mib_shares_tables() {
+        let mut m = mapper();
+        assert_eq!(m.allocator().allocated(), 1);
+        m.map(0x4000_0000, 0x2000, perms(true, false, true))
+            .unwrap();
+        assert_eq!(m.allocator().allocated(), 4); // root + three tables
+        m.map(0x4000_1000, 0x3000, perms(true, false, true))
+            .unwrap();
+        assert_eq!(m.allocator().allocated(), 4);
+        m.map(0x4020_0000, 0x4000, perms(true, false, true))
+            .unwrap(); // next 2 MiB: one more
+        assert_eq!(m.allocator().allocated(), 5);
+    }
+
+    #[test]
+    fn supervisor_upper_half_maps_and_translates() {
+        let mut m = mapper();
+        let virt = 0xffff_ffff_8000_0000;
+        m.map(virt, 0x5000, perms(false, true, false)).unwrap();
+        assert_eq!(m.translate(virt), Some((0x5000, perms(false, true, false))));
+    }
+}
