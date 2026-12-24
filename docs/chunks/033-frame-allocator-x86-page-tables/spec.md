@@ -35,7 +35,7 @@ Non-goals:
 `cargo xtask run --arch x86_64 --paging` builds with `boot-paging`, boots, and passes only if the serial log, after the banner and `cap: all checks passed`, shows lines like these (values are examples):
 
 ```text
-mm: arena phys=0x0000000001a00000 frames=256
+mm: arena phys=0x0000000001a00000 frames=255
 mm: tables switched cr3=0x0000000001a00000
 mm: user page 0x0000000040000000 -> 0x0000000001a05000 read back 0xa5a5a5a5a5a5a5a5
 mm: refused 0xffff800000000000 UpperHalf
@@ -55,7 +55,7 @@ A failure prints `mm: FAIL <what>`. A fault after the switch (a page missing fro
 
 ### 4.2 The arena and addresses
 
-The arena is 256 frames (1 MiB) in `.arena`. Limine's Executable Address request (`PROTOCOL.md`, unverified until plan step 1 reads it) returns `physical_base` and `virtual_base` of the image; for any image address `v`, `phys(v) = v - virtual_base + physical_base`. The allocator is created with the arena's physical base and works in physical addresses; the `TableMemory` of `hw` converts a table's physical address back to its image address with the same offset. No other physical memory is touched. The formula assumes Limine loads the image at one physical offset, segments and `NOLOAD` sections included; plan step 1 checks this in `PROTOCOL.md`, and if it fails the design goes back to the maintainer. If the request has no response the image prints `mm: FAIL no executable address` and parks (mine: the shortcut has no fallback).
+The arena is 256 frames (1 MiB) in `.arena`; the allocator and the tables use the first 255, and the last frame is the test data frame, which `ArenaTables` cannot reach, so it can never be a table (amended in review so the safe `entry` functions stay sound without trusting `boot`). Limine's Executable Address request (`PROTOCOL.md`, unverified until plan step 1 reads it) returns `physical_base` and `virtual_base` of the image; for any image address `v`, `phys(v) = v - virtual_base + physical_base`. The allocator is created with the arena's physical base and works in physical addresses; the `TableMemory` of `hw` converts a table's physical address back to its image address with the same offset. No other physical memory is touched. The formula assumes Limine loads the image at one physical offset, segments and `NOLOAD` sections included; plan step 1 checks this in `PROTOCOL.md`, and if it fails the design goes back to the maintainer. If the request has no response the image prints `mm: FAIL no executable address` and parks (mine: the shortcut has no fallback).
 
 ### 4.3 The frame allocator
 

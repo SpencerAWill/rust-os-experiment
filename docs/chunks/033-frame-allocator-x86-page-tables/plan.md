@@ -130,6 +130,7 @@ Facts first (step 1), because three of them can change the design. Then the safe
 - Step 2: `Allocator::new` returns `Err(NewError)` (not `BadBase`) and also refuses a base whose arena end overflows `u64`.
 - Step 8: `trap: nested` is a wait marker of `--paging` too (the Normal mode has it); not in spec §4.7.
 - Step 11: `cargo kani -p kernel` reports 3 harnesses (the kernel crate's earlier harness plus this chunk's two).
+- Review fix: the allocator has 255 frames; the last arena frame is the test data frame (`DATA_FRAME_OFFSET`), outside `ArenaTables`. `switch_tables` and `read_test_page` take the `Mapper` and check it; `write_arena_word` became `write_data_word`.
 - Step 6: the host has no `readelf`; `llvm-readobj` and `llvm-nm` from the pinned toolchain's `rustlib/<host>/bin` were used for the ELF checks (steps 6 and 11).
 - Step 7: `ArenaTables::new(virt_base, phys_base, len)` is unsafe and takes the arena's physical base from the caller (step 9 computes it from the Limine response), so `hw` never reads the response; `arena_offset` has no host test (the x86_64 module builds only for `target_os = "none"`); the `--paging` boot run is its test.
 - Step 9: on aarch64 and riscv64 `boot-paging` is a silent no-op, not a `compile_error!` (CI lints `--all-features` on all three targets; the runner already refuses `--paging` there). `--panic` on x86_64 was not run in this step; step 11 covers R8.
