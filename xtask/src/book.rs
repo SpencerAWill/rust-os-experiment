@@ -60,7 +60,7 @@ pub(crate) fn check_built_page(source: &str, html: &str) -> Vec<String> {
         };
         let tag = &block[start..];
         let tag = &tag[..tag.find('>').unwrap_or(tag.len())];
-        match (attr(tag, "width"), attr(tag, "height")) {
+        match size(tag) {
             (Some(w), Some(h)) if w >= MIN_SIDE && h >= MIN_SIDE => {}
             (w, h) => problems.push(format!(
                 "block {n} is {w:?} by {h:?} pixels (a drawn diagram is at least {MIN_SIDE} each way)"
@@ -73,10 +73,34 @@ pub(crate) fn check_built_page(source: &str, html: &str) -> Vec<String> {
     problems
 }
 
+/// The width and height of the `<svg` tag text `tag`: the numeric `width` and `height`
+/// attributes, else the last two numbers of its `viewbox` (or `viewBox`).
+fn size(tag: &str) -> (Option<f64>, Option<f64>) {
+    let (mut w, mut h) = (attr(tag, "width"), attr(tag, "height"));
+    let view = text_attr(tag, "viewbox").or_else(|| text_attr(tag, "viewBox"));
+    if let (true, Some(view)) = (w.is_none() || h.is_none(), view) {
+        let nums: Vec<f64> = view
+            .split([' ', ','])
+            .filter(|s| !s.is_empty())
+            .filter_map(|s| s.parse().ok())
+            .collect();
+        if let [.., vw, vh] = nums[..] {
+            w = w.or(Some(vw));
+            h = h.or(Some(vh));
+        }
+    }
+    (w, h)
+}
+
+/// The text of attribute `name` in the tag text `tag`.
+fn text_attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    let rest = &tag[tag.find(&format!(" {name}=\""))? + name.len() + 3..];
+    Some(&rest[..rest.find('"')?])
+}
+
 /// The numeric value of attribute `name` in the tag text `tag`.
 fn attr(tag: &str, name: &str) -> Option<f64> {
-    let rest = &tag[tag.find(&format!(" {name}=\""))? + name.len() + 3..];
-    rest[..rest.find('"')?].parse().ok()
+    text_attr(tag, name)?.parse().ok()
 }
 
 /// Builds the book and checks every built page; prints the path of the index.
@@ -266,6 +290,36 @@ mod tests {
     fn an_eight_by_eight_svg_is_a_problem() {
         let problems = check_built_page(ONE_FENCE, BLANK);
         assert!(problems.iter().any(|p| p.contains('8')), "{problems:?}");
+    }
+
+    #[test]
+    fn the_c4_fixture_with_a_viewbox_and_no_numeric_size_passes() {
+        let c4 = include_str!("book/fixtures/c4.html");
+        assert_eq!(check_built_page(ONE_FENCE, c4), Vec::<String>::new());
+    }
+
+    fn svg_block(tag_attrs: &str) -> String {
+        format!("<div class=\"mermaid-mmdr-svg\"><svg {tag_attrs}><text>a</text></svg></div>")
+    }
+
+    #[test]
+    fn a_percent_width_with_a_tiny_viewbox_is_a_problem() {
+        let html = svg_block("width=\"100%\" viewbox=\"0 0 8 8\"");
+        let problems = check_built_page(ONE_FENCE, &html);
+        assert!(problems.iter().any(|p| p.contains('8')), "{problems:?}");
+    }
+
+    #[test]
+    fn an_svg_with_no_numeric_size_and_no_viewbox_is_a_problem() {
+        let html = svg_block("width=\"100%\"");
+        let problems = check_built_page(ONE_FENCE, &html);
+        assert!(problems.iter().any(|p| p.contains("None")), "{problems:?}");
+    }
+
+    #[test]
+    fn a_camel_case_viewbox_is_read() {
+        let html = svg_block("width=\"100%\" viewBox=\"0 -8 920 334\"");
+        assert_eq!(check_built_page(ONE_FENCE, &html), Vec::<String>::new());
     }
 
     #[test]
