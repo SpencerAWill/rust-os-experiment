@@ -14,6 +14,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T23:20Z decision tier: full, condition 1-4 fail: edits CI workflows, xtask and CONTRIBUTING What CI enforces
 - 2026-12-24T23:24Z decision grill: dispatch needs the file on main -> temporary push trigger on chunk branch + scratch/201-forced-failure, removed in last commit, test issue per ref (maintainer approved)
 - 2026-12-24T23:24Z decision grill calls (main session): cron 03:17; gate skips only on schedule, no host test, persistent drift failure accepted; drift = ci.yml tool installs + xtask ci (deny already fetches advisories) + cargo check on stable (maintainer's earlier choice, spec had said clippy); issue per ref; fail-<i> = boot number, old fail logs removed; PR-tier budget 15 min
+- 2026-12-24T23:25Z decision spec approved by the maintainer ("yes"); comprehension questions were asked, not answered
 
 ## Metrics
 
