@@ -191,10 +191,11 @@ fn paging(console: &mut impl core::fmt::Write) {
             other => fail(console, format_args!("table-frame map gave {other:?}")),
         }
     }
-    // A user mapping of an image frame (text, then a data-section frame) is refused. The
+    // A user mapping of an image frame (text, a data-section frame, then the last image frame
+    // below the arena) is refused. The
     // physical addresses come from the live tables, not from the check itself.
     let layout = crate::entry::image_layout();
-    for virt in [layout.text.0, layout.data.0] {
+    for virt in [layout.text.0, layout.data.0, layout.arena_start - 0x1000] {
         let Some((image_frame, _)) = mapper.translate(virt) else {
             fail(console, format_args!("image page {virt:#x} is not mapped"))
         };

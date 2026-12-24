@@ -606,7 +606,10 @@ impl ActiveTables {
                 phys,
             );
             // Any byte of the data frame is allowed; every other image byte is refused.
-            let in_data = kernel::mem::frame::range_contains(data_frame, data_frame + 4096, phys);
+            let Some(data_end) = data_frame.checked_add(kernel::mem::frame::FRAME_SIZE) else {
+                return Err(ActiveMapError::ImageFrame);
+            };
+            let in_data = kernel::mem::frame::range_contains(data_frame, data_end, phys);
             if in_image && !in_data {
                 return Err(ActiveMapError::ImageFrame);
             }
