@@ -1,6 +1,6 @@
 # 033: Frame allocator and x86_64 page tables with user pages
 
-- **Status:** Accepted (2026-12-23)
+- **Status:** Implemented (PR #212, 2026-12-24)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** chunk 032 (merged); blocks #197 · **Decides:** no ADR
 - **Issue:** #199, the chunk issue (the pull request closes it)
 - **Estimated size:** about 900 changed lines, excluding tests, lockfiles and generated files (`kernel` allocator 120, paging logic 280; `hw` x86_64 150; `kernel-image` 120; link script 15; `xtask` `--paging` 120; CI and README rows 30; the two hosts' tests and the Kani harness are extra)
@@ -137,11 +137,11 @@ After the switch, with `boot-paging`: map the arena's last frame `f` (the data f
 
 ## 9. Done when
 
-- [ ] Allocator model test and Kani harness pass (R1 to R3).
-- [ ] `map` and `translate` tests pass, one per error (R4, R5).
-- [ ] `--paging` passes on x86_64: switch, user page read back, upper half refused (R6, R7, R11).
-- [ ] Normal, `--panic` and `--fault` boots on all three architectures are unchanged (R8, R9).
-- [ ] `cargo xtask ci` passes.
+- [x] Allocator model test and Kani harness pass (R1 to R3). (evidence: `cargo xtask test` and `cargo kani -p kernel` (3 harnesses), 43f445d)
+- [x] `map` and `translate` tests pass, one per error (R4, R5). (evidence: `cargo xtask test`, 43f445d)
+- [x] `--paging` passes on x86_64: switch, user page read back, upper half refused (R6, R7, R11). (evidence: the output quoted in PR #212, 43f445d)
+- [x] Normal, `--panic` and `--fault` boots on all three architectures are unchanged (R8, R9). (evidence: nine boots exit 0, e3a33f3)
+- [ ] `cargo xtask ci` passes. (local run exit 0 at 43f445d; the required checks on PR #212 pending)
 
 ## 10. Open questions
 

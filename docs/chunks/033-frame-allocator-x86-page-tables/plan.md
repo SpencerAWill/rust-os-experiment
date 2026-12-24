@@ -1,6 +1,6 @@
 # 033 plan: Frame allocator and x86_64 page tables with user pages
 
-- **Status:** Accepted (2026-12-23)
+- **Status:** Historical: executed in PR #212 (2026-12-24); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
@@ -134,3 +134,4 @@ Facts first (step 1), because three of them can change the design. Then the safe
 - Step 6: the host has no `readelf`; `llvm-readobj` and `llvm-nm` from the pinned toolchain's `rustlib/<host>/bin` were used for the ELF checks (steps 6 and 11).
 - Step 7: `ArenaTables::new(virt_base, phys_base, len)` is unsafe and takes the arena's physical base from the caller (step 9 computes it from the Limine response), so `hw` never reads the response; `arena_offset` has no host test (the x86_64 module builds only for `target_os = "none"`); the `--paging` boot run is its test.
 - Step 9: on aarch64 and riscv64 `boot-paging` is a silent no-op, not a `compile_error!` (CI lints `--all-features` on all three targets; the runner already refuses `--paging` there). `--panic` on x86_64 was not run in this step; step 11 covers R8.
+- Review fixes (rounds 3 and 4): `Mapper::new(mem, alloc)` allocates its own root (the spec's `new(mem, alloc, root)` is amended); `entry::image_tables()` builds the mapper so `boot.rs` never holds one, and `switch_tables(ImageTables)` returns `ActiveTables`; `memory()` and `allocator_mut()` are `cfg(test)`; `translate` requires allocated table frames and combines W/U (AND) and NX (OR); `ActiveTables::map` refuses the arena's table frames with `TableFrame`, and `--paging` prints two `mm: refused ... TableFrame` lines (spec 3, 4.4, 4.5, 4.6 amended); `BuildError::NoExecutableAddress` keeps spec 4.2's `mm: FAIL no executable address`.
