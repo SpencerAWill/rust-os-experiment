@@ -40,6 +40,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T16:32Z done step 11 (R1) at 1f9f007: blank fence (flowchart TD / A[unclosed --> B) added to memory.md: cargo xtask book exit 1, 'memory.md: block 2 is Some(8.0) by Some(8.0) pixels (a drawn diagram is at least 20 each way)', 'memory.md: block 2 has no <text', 'xtask: 2 problem(s) in the built book'
 - 2026-12-24T16:32Z done step 11 (R1) at 1f9f007: fence 'notadiagram' added to memory.md: cargo xtask check-docs exit 1, 'book/src/memory.md:30: the mermaid fence starts with notadiagram, not a diagram keyword (...)', 'xtask: check-docs: 1 problem'
 - 2026-12-24T16:32Z done step 11 (R1) at 1f9f007: both edits reverted with git checkout; cargo xtask book exit 0; git status clean of book/
+- 2026-12-24T16:55Z done step 9 completed: maintainer applied the 7-close-out.md edit; check-docs 0 problems
 
 ## Metrics
 
