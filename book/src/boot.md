@@ -4,49 +4,71 @@ Status: Living (2026-12-24)
 
 ## What this is
 
-How the machine gets from power-on to the core's first line of Rust, on each of the three architectures. The three paths differ at the start and meet in one shared function.
+How the machine gets from power-on to the core's first Rust function, and what the core does first. Each architecture starts differently. All three reach the same `rust_entry`, then run the same `kmain`.
 
 ## The idea
 
-A processor starts in a fixed, awkward state: no stack, no memory protection, no Rust. Something has to load the core, point the stack at memory and jump into compiled code. Each architecture does this differently, so each gets a few lines of assembly, a **stub**. The stub does only what Rust cannot do for itself, then calls `rust_entry`, which is the same on all three. After that the code is architecture-neutral again.
+When the processor hands over control it gives you almost nothing. There is no usable stack, the statics that must start at zero (**`.bss`**) hold garbage, and Rust cannot run safely. So each architecture has a **stub**: a few lines of assembly that does only what Rust cannot do for itself. It sets the stack pointer, clears `.bss` and jumps to `rust_entry`. After that the code is shared.
+
+Someone must also load the image. On riscv64 and aarch64, QEMU loads it directly. On x86_64 QEMU will not load a 64-bit kernel directly, so the **Limine** bootloader does it ([ADR 0005](../../docs/adr/0005-boot-path-and-toolchain.md)). The three arrive in different states:
+
+| | riscv64 | aarch64 | x86_64 |
+|---|---|---|---|
+| Loaded by | OpenSBI, via QEMU | QEMU | Limine |
+| Image at | `0x8020_0000` | `0x4020_0000` | `0xffff_ffff_8020_0000` |
+| Mode on entry | S-mode | EL1 | ring 0, long mode |
+| Translation | off | presumed off | on, Limine's tables |
 
 ## How it works
 
+Follow one boot on riscv64. The others differ only in the first two steps.
+
 ```mermaid
-flowchart TD
-  R[riscv64 stub] --> E[rust_entry]
-  A[aarch64 stub] --> E
-  X[x86_64 stub] --> E
-  E --> K[kmain]
-  K --> T[install trap vectors]
-  T --> B[print banner]
-  B --> P[park or run a test feature]
+sequenceDiagram
+  participant L as Loader
+  participant S as Entry stub
+  participant K as kmain
+  participant U as Serial port
+  L->>S: jump to _start
+  S->>K: stack set, bss cleared, via rust_entry
+  K->>K: install trap vectors
+  K->>U: banner, capability demo
 ```
 
-1. **riscv64 and aarch64.** QEMU's `virt` machine loads the ELF straight into memory, at `0x8020_0000` on riscv64 and `0x4020_0000` on aarch64, with the MMU off. The stub clears `.bss`, sets the stack and jumps to `rust_entry`. On riscv64 the hart id and the device-tree address pass through untouched. On aarch64 the stub parks the processor unless it runs at EL1, and passes the device-tree address on without reading it.
-2. **x86_64.** The Limine bootloader loads the image in the higher half, from `0xffff_ffff_8020_0000`. The image asks Limine for one thing, its own physical and virtual base. The stub switches to the image's own stack and calls `rust_entry(0, 0)`.
-3. **`kmain`.** It installs the trap vectors first, so a fault later in boot is reported instead of lost. It then prints a banner and a demonstration of the capability table on the serial port.
-4. **Park.** Without a test feature the core parks. The features `boot-panic`, `boot-fault` and `boot-paging` each run one deliberate failure, or the paging sequence described on the [memory](memory.md) page, so the test harness can check what happens.
+1. **The loader** copies the image to its link address and jumps to `_start`. OpenSBI passes the hart id and device-tree address in registers.
+2. **The stub** sets `sp`, clears `.bss` and jumps to `rust_entry`. The aarch64 stub first parks the processor unless it is at EL1. The x86_64 stub moves from Limine's stack to the image's own and calls `rust_entry(0, 0)`: hart 0, no device tree.
+3. **`kmain` installs the trap vectors first.** Until it does, a fault on x86_64 is a triple fault and the machine resets without a word. Afterwards any fault prints a report ([privilege](privilege.md)).
+4. **It prints a banner and runs the capability demo,** then parks. The device-tree address is passed in and not read yet.
+
+The first line you see:
+
+```text
+kernel-image: riscv64 booted, hart 0, image at 0x80200000
+```
+
+### Tests read the same log
+
+Cargo features add one deliberate behaviour after the demo: `boot-panic` panics, `boot-fault` loads from an unmapped address, and `boot-paging` (x86_64 only) runs the [memory](memory.md) sequence. CI boots each under QEMU and passes if a marker line appears before a timeout.
 
 ## Terms
 
 | Term | Meaning |
 |---|---|
-| Stub | a few lines of assembly that run before Rust can |
-| `.bss` | the memory for zero-initialised statics; the stub must clear it |
-| Hart | a riscv64 hardware thread, one processor core |
-| EL1 | the aarch64 privilege level the core runs at; see [privilege](privilege.md) |
-| Device tree | a description of the machine's devices, passed in by the loader |
-| Limine | the bootloader the x86_64 build uses |
-| Trap vector | the address the processor jumps to on a fault or interrupt |
+| Stub | assembly that runs before Rust can |
+| `.bss` | statics that start as zero; the stub clears them |
+| Hart | a riscv64 hardware thread |
+| Device tree | the loader's description of the machine's devices |
+| Limine | the x86_64 bootloader |
+| Trap vector | where the processor jumps on a fault |
 
 ## Where it is in the code
 
 | Path | Holds |
 |---|---|
-| `crates/kernel-image/src/entry.rs` | the three assembly stubs (one `global_asm!` per architecture) and `rust_entry` |
-| `crates/kernel-image/src/boot.rs` | `kmain`, the banner and the test features |
-| `crates/kernel-image/README.md` | how the image is built and run |
+| `crates/kernel-image/src/entry.rs` | one stub per architecture, `rust_entry` |
+| `crates/kernel-image/src/boot.rs` | `kmain` and the test features |
+| `crates/kernel-image/link/*.ld` | where each image is linked |
+| `crates/kernel/src/report.rs` | the banner and panic report |
 
 ## Governing documents
 

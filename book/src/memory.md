@@ -4,59 +4,73 @@ Status: Living (2026-12-24)
 
 ## What this is
 
-How the core owns physical memory and builds the page tables that decide what code may read, write or run. Frame allocation exists on all three architectures. Page tables exist on x86_64 only.
+How the core hands out physical memory and builds page tables. The frame allocator and mapper are portable code with host tests. In the image only x86_64 uses them, behind the `boot-paging` feature. riscv64 and aarch64 run with translation off.
 
 ## The idea
 
-Physical memory is cut into 4 KiB **frames**. A **frame allocator** hands them out and takes them back. **Page tables** map the addresses a program uses onto frames, with permissions: read, write, execute. Whoever controls the tables controls what a program can reach, so the core must be the only one that edits live tables, and must refuse any mapping that would let a user page reach kernel memory.
+Memory arrives as raw bytes at physical addresses. A **frame** is a 4 KiB piece of it. Two jobs follow. First, track which frames are in use: the **allocator**. Second, decide which **virtual** addresses a program sees and with what permissions: the **mapper**, which writes the processor's page tables.
 
-The memory code is safe Rust in `kernel::mem`, with no allocation and no lock. Only the instruction that switches tables needs `unsafe`, and it lives in `hw`.
+The mapper refuses by default. It will not make a page both writable and executable (**W^X**). It will not map a user page in the kernel half of the address space. It checks every request before it changes any table, so a refused request leaves nothing behind ([ADR 0006](../../docs/adr/0006-test-strategy-and-unsafe-policy.md)).
 
 ## How it works
 
-The allocator hands out frames from one fixed arena inside the kernel image and tracks them in a bitmap. It fails with `Exhausted` when every frame is taken. The x86_64 mapper builds 4-level tables out of those frames, with 4 KiB pages only. It works through a trait for table memory, so host tests run it without hardware.
+The allocator is an array with one flag per frame. `alloc` returns the lowest free frame. `free` refuses an address outside the arena or a frame that is not allocated. A frame is not cleared on return. The arena is 1 MiB inside the image, so there are no pages to ask for from anyone else.
 
-With the `boot-paging` feature the core builds tables for itself and switches to them:
+Follow one request, the `--paging` run on x86_64:
 
 ```mermaid
-flowchart TD
-  L[Limine tables active] --> I[build the core's own tables]
-  I --> S[write CR3]
-  S --> A[ActiveTables]
-  A --> M[map a user page]
-  A --> U[refuse upper-half user page]
-  A --> T[refuse live table frame]
+sequenceDiagram
+  participant K as kmain
+  participant M as Mapper
+  participant A as Allocator
+  K->>M: new
+  M->>A: alloc root table
+  K->>M: map 0x4000_0000 to a frame
+  M->>A: alloc 3 table frames
+  K->>M: map 0xffff_8000_0000_0000
+  M-->>K: refused UpperHalf
 ```
 
-1. Limine leaves its own tables active when it hands over.
-2. The core builds tables that map each segment of the image with its own permissions: code executable, data not.
-3. It writes **CR3**, the register that points at the live top-level table.
-4. From then on only the `ActiveTables` wrapper can map, so no raw mapper reaches the live tables.
-5. `ActiveTables` maps a user page and the test reads it back. It refuses a user page in the upper half, which is kernel space, and it refuses to map the frames that hold the live tables.
+1. `Mapper::new` takes a frame for the top-level table and zeroes it.
+2. The image maps its own code, data and arena with their real permissions, then loads the new tables into `CR3`. This is the one `unsafe` step. It first checks that every image page translates to where it runs.
+3. `map(virt, phys, perms)` checks the request in a fixed order: readable, not both writable and executable, aligned, in range, canonical, not in the upper half for a user page, not already mapped. Only then does it walk the four levels, allocating missing tables.
+4. The test maps a user page, writes a pattern and reads it back. It then tries the upper half and the table frames themselves. Both are refused.
 
-aarch64 and riscv64 run with translation off and get the allocator only. There is no map system call and no per-domain address space yet. [ADR 0007](../../docs/adr/0007-exokernel-interface.md) defines the interface that will own both.
+Real output:
+
+```text
+mm: arena phys=0x0000000009a49000 frames=255
+mm: user page 0x0000000040000000 -> 0x0000000009b48000 read back 0xa5a5a5a5a5a5a5a5
+mm: refused 0xffff800000000000 UpperHalf
+mm: refused 0x0000000009a49000 TableFrame
+```
+
+The intermediate tables are permissive, and the leaf page carries the real permissions. `translate` returns the effective permissions, the AND of all four levels.
+
+> [!NOTE]
+> No user program is mapped or run. The user page is a test of the refusals.
 
 ## Terms
 
 | Term | Meaning |
 |---|---|
 | Frame | a 4 KiB piece of physical memory |
-| Arena | the fixed block of frames the allocator draws from |
-| Page table | the structure mapping addresses to frames, with permissions |
-| CR3 | the x86_64 register that points at the live top-level table |
-| Upper half | the high addresses reserved for the kernel |
-| `ActiveTables` | the only type that can edit the live tables |
+| Arena | the 1 MiB the allocator manages |
+| Page table | the structure the processor walks to translate addresses |
+| W^X | no page is both writable and executable |
+| `CR3` | the x86_64 register holding the top table's address |
 
 ## Where it is in the code
 
 | Path | Holds |
 |---|---|
-| `crates/kernel/src/mem` | the frame allocator (`frame`) and the page-table mapper (`paging.rs`) |
-| `crates/hw/src/x86_64.rs` | `load_cr3`, the write that switches tables |
-| `crates/kernel-image/src/entry.rs` | `ActiveTables` and the `boot-paging` sequence on x86_64 |
+| `crates/kernel/src/mem/frame/` | the allocator |
+| `crates/kernel/src/mem/paging.rs` | the mapper and its checks |
+| `crates/hw/src/x86_64.rs` | `CR3` load, table memory |
+| `crates/kernel-image/src/entry.rs` | image tables, switch, test page |
 
 ## Governing documents
 
 - [ADR 0006: test strategy and unsafe policy](../../docs/adr/0006-test-strategy-and-unsafe-policy.md)
-- [ADR 0007: exokernel interface](../../docs/adr/0007-exokernel-interface.md)
-- [Chunk 033: frame allocator and x86_64 page tables](../../docs/chunks/033-frame-allocator-x86-page-tables/spec.md)
+- [ADR 0010: crate and workspace layout](../../docs/adr/0010-crate-and-workspace-layout.md)
+- [crates/kernel/README.md](../../crates/kernel/README.md)

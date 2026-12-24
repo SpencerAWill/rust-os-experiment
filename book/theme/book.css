@@ -1,19 +1,26 @@
-/* Layout and reading comfort for the book's pages. Added through additional-css, so the default
-   theme files stay as they are and keep receiving mdBook's fixes. */
+/* Reading comfort for the book's pages. Loaded through additional-css, so mdBook's own theme
+   files stay untouched and keep receiving its fixes. Colours come from mdBook's theme variables,
+   so every theme (light, rust, coal, navy, ayu) gets matching values. */
 
 :root {
-  --content-max-width: 60rem;
+  --content-max-width: 62rem;
 }
 
 .content main {
   line-height: 1.7;
+  font-size: 1.05em;
+}
+
+.content p,
+.content li {
+  max-width: 48rem; /* prose stays at a comfortable line length; tables and diagrams use the full column */
 }
 
 .content h1 {
   margin-bottom: 0.2em;
 }
 
-/* The status line right under the title reads as a note, not as body text. */
+/* The status line under the title is metadata, not body text. */
 .content h1 + p {
   color: var(--icons);
   font-size: 0.9em;
@@ -21,32 +28,66 @@
 }
 
 .content h2 {
-  margin-top: 2em;
-  padding-bottom: 0.2em;
+  margin-top: 2.2em;
+  padding-bottom: 0.25em;
   border-bottom: 1px solid var(--table-border-color);
 }
 
-.content table {
-  width: 100%;
+.content h3 {
+  margin-top: 1.6em;
 }
 
-.content table td:first-child,
-.content table th:first-child {
-  white-space: nowrap;
+/* Tables: full width, quiet header, light row banding, cells that wrap. */
+.content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2em 0;
+}
+
+.content table th {
+  background: var(--table-header-bg);
+  text-align: left;
+}
+
+.content table th,
+.content table td {
+  padding: 0.5em 0.8em;
+  vertical-align: top;
+}
+
+.content table tbody tr:nth-child(2n) {
+  background: var(--table-alternate-bg);
+}
+
+.content table td:first-child {
   font-weight: 600;
+  min-width: 8rem;
 }
 
 .content code {
   font-size: 0.9em;
 }
 
-/* A drawn diagram: centred on a quiet panel, scaled to the column, never wider than it. */
+.content pre {
+  margin: 1.2em 0;
+}
+
+/* Callouts written as `> [!NOTE]`. */
+.content blockquote {
+  margin: 1.4em 0;
+  padding: 0.6em 1em;
+  border-left: 4px solid var(--quote-border);
+  background: var(--quote-bg);
+}
+
+/* A drawn diagram: the renderer paints its own white background and dark text, so the panel is
+   white in every theme. The picture shrinks to the column and scrolls sideways before it clips. */
 .mermaid-mmdr-svg {
-  margin: 1.5em 0;
+  margin: 1.6em 0;
   padding: 1em;
   text-align: center;
   background: #fff;
-  border: 1px solid var(--quote-border);
+  border: 1px solid var(--table-border-color);
   border-radius: 6px;
   overflow-x: auto;
 }

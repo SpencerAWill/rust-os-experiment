@@ -1,60 +1,72 @@
-# Privilege
+# Privilege and faults
 
 Status: Living (2026-12-24)
 
 ## What this is
 
-Which part of the system runs with the processor's full powers and which part is held back, on each architecture. This is the line the whole design depends on.
+Which code runs with which authority, and what happens when something goes wrong. The core runs in kernel mode and installs a trap handler that reports faults. Guests in user mode are designed ([ADR 0004](../../docs/adr/0004-privilege-model.md)) and not yet built: nothing enters user mode today.
 
 ## The idea
 
-Every modern processor can run code in at least two states. In the privileged state the code may touch devices, change page tables and mask interrupts. In the unprivileged state it may not, and any attempt makes the processor jump into the privileged code instead. The core runs in the privileged state, called **kernel mode** here. Guests run in the unprivileged state, **user mode**. A guest that tries something forbidden produces a **fault**, and the core decides what happens next.
+A processor has privilege levels. Code at the high level can touch any register, device and page table. Code at the low level cannot, and the processor stops it when it tries. This wall keeps a guest from taking the machine.
 
-The names differ per architecture, but the choice is the same on all three. The alternative, running the core at the processor's virtualisation level with each guest in its own virtual machine, stays possible later as a second kind of guest. Nothing requires virtualisation hardware.
+| | Core (kernel mode) | Guest (user mode) |
+|---|---|---|
+| x86_64 | ring 0 | ring 3 |
+| aarch64 | EL1 | EL0 |
+| riscv64 | S-mode | U-mode |
+
+The alternative was to run each guest as a virtual machine, with the hardware's virtualisation support. ADR 0004 chose user-mode guests first and keeps virtual-machine guests possible later. User mode is simpler and works on all three architectures under QEMU.
+
+When the wall is hit, the processor makes a **trap**: it saves where it was and jumps to a handler the core registered. Faults, interrupts and system calls all arrive this way.
 
 ## How it works
 
+Follow one fault. The `--fault` run loads from an unmapped address:
+
 ```mermaid
-flowchart LR
-  G[Guest, user mode] --> C[Core, kernel mode]
-  C --> G
-  C --> H[Hardware]
+flowchart TD
+  A[Load from unmapped address] --> B[Processor traps]
+  B --> C[Assembly stub saves registers]
+  C --> D[Rust handler builds a report]
+  D --> E[Serial line, then park]
 ```
 
-1. The guest runs on its own. It can use the memory its capabilities cover and compute freely.
-2. To ask for anything else it executes the architecture's one **system-call instruction**. That is the guest's only way into the core.
-3. A fault, an interrupt or a timer tick also enters the core, whether the guest wants it to or not. The core always sees them first.
-4. The core answers by returning to the guest, or by recording what happened for the guest to read. It reports events by writing a record, and never blocks inside the core.
+1. **Setup, in `kmain`.** `install` points the processor at the stub: `stvec` on riscv64, `VBAR_EL1` on aarch64, an IDT with a GDT and TSS on x86_64. The x86_64 double-fault gate has its own stack, so a bad stack cannot cause a triple fault.
+2. **The stub** pushes every register into a `#[repr(C)]` frame laid out per architecture and calls the handler.
+3. **The handler** reads the frame through a `Frame` trait: cause, program counter, fault address. It prints one line, the registers four to a line, then `trap: stopped`.
+4. **It parks.** There is nothing to return to. A guard counts traps, so a fault inside the handler prints `trap: nested` once and then stays silent.
 
-The core assumes one level of address translation, owned by the core, and nothing about virtualisation features.
+Real output on riscv64:
+
+```text
+fault test: trigger at 0x80200ccc
+trap: riscv64 load access fault cause=0x0000000000000005 pc=0x0000000080200ccc addr=0x0000000008000000
+trap: stopped
+```
+
+The cause name differs per architecture: `load access fault` on riscv64, `data abort current` on aarch64, `page fault` on x86_64. CI checks for the right one. The planned user-mode call into the core is in [Planned work](planned.md).
 
 ## Terms
 
-| Term | x86_64 | aarch64 | riscv64 |
-|---|---|---|---|
-| Core runs in | ring 0 | EL1 | S-mode |
-| Guests run in | ring 3 | EL0 | U-mode |
-| Trap entry | an IDT, with a GDT and TSS the core installs | `VBAR_EL1` vector table | `stvec` in direct mode |
-
 | Term | Meaning |
 |---|---|
-| Trap | a jump into the core caused by a fault, interrupt or system call |
-| IDT, GDT, TSS | x86_64 tables that name the trap handlers, the segments and the trap stack |
-| EL | exception level, the aarch64 name for a privilege level |
-| `stvec` | the riscv64 register that holds the trap handler's address |
+| Trap | the processor's jump to the handler, for a fault, interrupt or call |
+| Frame | the saved registers of the code that trapped |
+| Park | stop forever in a low-power loop |
+| Double fault | a fault while handling a fault; x86_64 only |
+| TSS | x86_64 table that holds the trap stacks |
 
 ## Where it is in the code
 
-Only the core side exists today. `kmain` installs the trap handler first on every architecture. A fault prints a report, and a test fault checks it under QEMU. No guest runs and nothing enters user mode yet. The next steps are x86_64 entry to ring 3 and the system-call entry on the [exokernel interface](exokernel-interface.md) page.
-
 | Path | Holds |
 |---|---|
-| `crates/kernel/src/trap.rs` | trap frames, cause names and the fault report, for all three architectures |
-| `crates/kernel-image/src/trap.rs` | the trap handler: reports over the serial port, then parks |
-| `crates/hw/src/{x86_64,aarch64,riscv64}.rs` | the processor-specific parts, one module per architecture |
+| `crates/kernel/src/trap.rs` | `Frame` trait, report, nested-trap guard |
+| `crates/kernel-image/src/trap.rs` | the handler the image installs |
+| `crates/hw/src/{x86_64,aarch64,riscv64}.rs` | vectors, stubs, frame layouts |
 
 ## Governing documents
 
 - [ADR 0004: privilege model](../../docs/adr/0004-privilege-model.md)
-- [ADR 0003: goals and minimum hardware](../../docs/adr/0003-goals-and-minimum-hardware.md)
-- [Chunk 032: trap vectors and the fault report](../../docs/chunks/032-trap-vectors-fault-report/spec.md)
+- [ADR 0009: interposition placement](../../docs/adr/0009-interposition-placement-and-first-feature.md)
+- [crates/hw/README.md](../../crates/hw/README.md)
