@@ -37,6 +37,11 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T20:11Z done review trial-replay 0/1/0: lessons-refresh/memory-pass.md at 0378d9d: G1 closed; G2-G4 still open; new gap G5 (process-rule memory has no list category)
 - 2026-12-24T20:11Z done review trial-replay 0/1/0: lessons-refresh/milestone-pass.md at 0378d9d: G4,G5 closed; G1-G3,G6-G8 still open; new gap G9 (Recurred entries not checked against README recurrence definition)
 - 2026-12-24T20:11Z decision CORRECTION: the trial-replay line above for chunk/trials/next.md (0/1/0) is wrong: next.md at 0378d9d had G1 closed, G2 G3 open and no new gaps (0/0/0). The one new gap each is in memory-pass (G5) and milestone-pass (G9), logged next. Read the trial-replay lines as: next 0/0/0 (that line mislabelled 0/1/0), chore-lane 0/0/0, inbox 0/0/0, memory-pass 0/1/0, milestone-pass 0/1/0
+- 2026-12-24T20:15Z done review review-code 0/0/1: round 2 on d943f1a: both fixes confirmed by mutation; nit: lower bound of indent >= 4 untested (fixed in next commit)
+- 2026-12-24T20:15Z done review review-security 0/0/2: round 2 on 0378d9d..62f05a6: nits: mixed or deeper needs item indents read as one list (fail closed at GitHub; fixed in next commit)
+- 2026-12-24T20:15Z decision round 2: nits only; fixed via builder (pin needs block item indent, test the >= 4 lower bound); fresh review-security on that commit as the rule for xtask edits after reviews requires
+- 2026-12-24T20:16Z done review review-security 0/0/0: round 3 on aef45d0: no findings
+- 2026-12-24T20:16Z done full cargo xtask ci exit 0 on final code commit aef45d0 (after simplify, fix d943f1a and fix aef45d0); supersedes the 'green on cfbc857' record; the ci-pass run on the pushed final head is logged after the push
 
 ## Metrics
 
@@ -44,8 +49,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 1
-security = 1
+code = 2
+security = 3
 docs = 1
 spec = 1
 conditional = 0
@@ -55,12 +60,12 @@ trial_replay = 1
 [findings.code]
 blocker = 0
 should_fix = 1
-nit = 2
+nit = 3
 
 [findings.security]
 blocker = 0
 should_fix = 0
-nit = 2
+nit = 4
 
 [findings.docs]
 blocker = 0
