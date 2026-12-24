@@ -19,6 +19,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-24T23:30Z done step 1: run --repeat N (prepare/boot_once split, repeat_boots, parse rules, docs); local run: repeat riscv64: 3/3 boots passed; 1107 tests pass
 - 2026-12-24T23:30Z decision repeat_boots takes the log path and keeps <arch>-fail-<i>.log beside it; the summary is printed and also returned as the Err (main sees it last on both streams); crates/kernel-image/README.md not edited (lists cargo features, not xtask flags)
 - 2026-12-24T23:30Z surprise builder wrote step 1 code before its tests (test-first not followed; red run not seen); tests checked by me and pass
+- 2026-12-24T23:32Z done step 2: WRITE_ALLOWLIST entry for nightly.yml/report/issues; test red then green; 1108 tests pass, check-workflows ok
 
 ## Metrics
 

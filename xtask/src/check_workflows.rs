@@ -43,6 +43,8 @@ const WRITE_ALLOWLIST: &[(&str, &str, &str)] = &[
     ("codeql.yml", "analyze", "security-events"),
     // Uploads the Scorecard results to code scanning.
     ("scorecard.yml", "analysis", "security-events"),
+    // Opens, updates and closes the nightly's tracking issue.
+    ("nightly.yml", "report", "issues"),
 ];
 
 /// The part of `line` before a YAML comment (a `#` at the start or after whitespace).
@@ -750,6 +752,20 @@ mod tests {
         assert_eq!(write_findings("w.yml", &other_job).len(), 1);
         let other_scope = with_job_permissions("    permissions:\n      contents: write\n");
         assert_eq!(write_findings("w.yml", &other_scope).len(), 1);
+    }
+
+    #[test]
+    fn nightly_report_job_may_write_issues_only() {
+        let nightly = |job: &str, scope: &str| {
+            let text = good().replace("  build:", &format!("  {job}:")).replace(
+                "    runs-on: ubuntu-latest\n",
+                &format!("    runs-on: ubuntu-latest\n    permissions:\n      {scope}: write\n"),
+            );
+            pairs(scan_workflow("nightly.yml", &text, WRITE_ALLOWLIST))
+        };
+        assert_eq!(nightly("report", "issues"), Vec::new());
+        assert_eq!(nightly("drift", "issues").len(), 1);
+        assert_eq!(nightly("report", "contents").len(), 1);
     }
 
     #[test]

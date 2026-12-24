@@ -20,7 +20,7 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ### Step 2: the allowlist entry (R2)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_workflows.rs` (`WRITE_ALLOWLIST`, its tests).
 - **Test first:** `scan_workflow("nightly.yml", <text>, WRITE_ALLOWLIST)` with a job `report` granting `issues: write` has no finding, while the same text with the grant on a job `drift`, and the grant `contents: write` on `report`, each have one. Fails before the entry exists.
 - **Change:** add `("nightly.yml", "report", "issues")` with a comment: opens, updates and closes the nightly's tracking issue.
