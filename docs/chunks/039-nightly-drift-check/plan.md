@@ -68,9 +68,9 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 - [ ] **Who:** main session
 - **Files:** `.github/workflows/nightly.yml` (the `push` trigger again, on the chunk branch and `scratch/201-forced-failure` only; removed in step 8); `log.md`.
 - **Test first:** n/a, because this step is the evidence. Expected: the run fails on `boot-repeat` while `drift` is green.
-- **Change:** (1) Add the temporary `push` trigger back and push the chunk branch; the run is green, `drift` included (R14's no-false-failure). (2) Recreate `scratch/201-forced-failure` from it, break the boot for one architecture in the workflow only, so the unit tests still pass (for example delete the OVMF link step on x86_64, so every x86_64 boot fails), push: `boot-repeat` fails, `drift` passes, and "Nightly run failing on scratch/201-forced-failure" is opened by the workflow's app (R15). (3) Push the restore: green, and the issue closes. (4) Delete the branch on origin. Evidence for each, with run URLs and commits, in `log.md` ([specs-4](../../lessons/specs.md)).
+- **Change:** (1) Add the temporary `push` trigger back and push the chunk branch; the run is green, `drift` included (R14's no-false-failure). (2) Recreate `scratch/201-forced-failure` from it, break the boot for one architecture in the workflow only, so the unit tests still pass (for example delete the OVMF link step on x86_64, so every x86_64 boot fails), push: `boot-repeat` fails, `drift` passes, and "Nightly run failing on scratch/201-forced-failure" is opened by the workflow's app (R15). (3) Push a second failing commit: the run fails and the workflow adds a comment to the same issue, opening no duplicate (R15). (4) Push the restore: green, and the issue closes. (5) Delete the branch on origin. Evidence for each, with run URLs and commits, in `log.md` ([specs-4](../../lessons/specs.md)).
 - **Verify:** the three observations; `gh issue list --state open --search "Nightly run failing"` shows none open at the end.
-- **Commit:** `docs: log the second forced-failure run (#201)` (log plus any fix commits)
+- **Commit:** `ci: add the nightly's temporary push trigger again (#201)` before the first push, then `docs: log the second forced-failure run (#201)` (log plus any fix commits)
 
 ### Step 8: remove the temporary trigger again (R13)
 
@@ -83,7 +83,7 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ## 3. Final verification
 
-`cargo xtask ci`; then the spec's §9 list, each item with its evidence: the live runs in `log.md`, the grep of step 6, the tier grep of step 5. The after-merge items (skip case, billing) go on the chunk issue's close-out comment as open, not a gate.
+`cargo xtask ci`; then the spec's §9 list, each item with its evidence: the live runs in `log.md`, the grep of step 8, the tier grep of step 5. The after-merge items (skip case, billing) go on the chunk issue's close-out comment as open, not a gate.
 
 ## 4. Lessons
 

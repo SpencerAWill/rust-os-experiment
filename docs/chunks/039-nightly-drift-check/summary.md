@@ -13,7 +13,7 @@ CI runs only on pushes. A moved runner image, a new advisory or a boot race reac
 ```mermaid
 flowchart LR
   S[schedule or dispatch] --> G[gate: main changed?]
-  S --> D[drift: ci, deny, stable clippy]
+  S --> D[drift: ci, deny, stable cargo check]
   G -->|changed| B[boot-repeat x3 arches]
   G -->|changed| K[kani]
   D --> R[report]
@@ -27,7 +27,7 @@ flowchart LR
 
 - `.github/workflows/nightly.yml` (new).
 - `cargo xtask run --repeat N` in `xtask/src/`, with its README row.
-- One `WRITE_ALLOWLIST` entry in `check_workflows.rs` for the `report` job.
+- One `WRITE_ALLOWLIST` entry in `check_workflows.rs` for the `report` job, and a new rule there: a `run:` step that pipes into `tee` needs `shell: bash` (the default shell has no `pipefail`, which hid every failed boot in the first version).
 - CONTRIBUTING (tiers) and `docs/maintainers.md` (the nightly).
 
 ## What the maintainer needs to decide or understand
