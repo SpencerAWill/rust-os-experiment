@@ -1,6 +1,6 @@
 # 040: ci: skip jobs a change cannot affect
 
-- **Status:** Draft (2026-12-25).
+- **Status:** Accepted (2026-12-25).
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none (#202, the one required check, has landed) · **Decides:** no ADR
 - **Issue:** #203
 - **Estimated size:** about 300 changed lines, excluding tests, lockfiles and generated files

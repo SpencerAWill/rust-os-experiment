@@ -12,6 +12,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T17:26Z decision maintainer: gate test and move its three real-Markdown reads out (to check-docs rules and fixtures), not keep test always on
 - 2026-12-25T17:31Z decision grill round 1 (cold read): R9 template rule now runs the six operations the 15 template() tests use (set/add_metric per integer key, add_lesson_id, set_status, replace_tokens, parse_log), since set_metric rejects ids=[] and set_status checks new text; fixtures are not compared with templates; R4 is three const lists tested entry by entry; §3 added. Main session calls: no check-workflows rule for gating, book gated, fmt not
 - 2026-12-25T17:48Z decision grill round 2 (maintainer): live evidence of the skipped run comes from the first docs-only PR after the merge, via a follow-up chore (no scratch branch, no throwaway PR); no nightly guard for R8, verified once here and by a lesson
+- 2026-12-25T17:50Z decision spec approved by the maintainer ("approve"); the three comprehension questions were not answered in the reply, so no comprehension exchange is recorded
 
 ## Metrics
 
