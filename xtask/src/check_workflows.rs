@@ -20,11 +20,13 @@
 //! 7. A `run:` step that pipes into `tee` sets `shell: bash`. GitHub's default shell, `bash -e {0}`,
 //!    has no `pipefail`, so the pipeline's status is `tee`'s and a failure of the command before
 //!    the pipe is lost ([`pipe_findings`]). The step's own `shell:` must be exactly `bash` or, as
-//!    whitespace tokens, have a token that starts with `-` and ends in `o` (`-o`, `-eo`, `-euo`)
-//!    followed by `pipefail`, with no `+o pipefail`; `sh` and `bash -e {0}` do not count. The pipe
+//!    whitespace tokens before `{0}`, have a group of `-` and letters other than `n`, ending in `o`
+//!    (`-o`, `-eo`, `-euo`; not `--foo` or `-no`), followed by `pipefail`, with no `+o pipefail`;
+//!    `sh`, `bash -e {0}` and `bash {0} -o pipefail` do not count. The pipe
 //!    is matched on the raw line (`|tee`, `| tee`, `|& tee`, a tab, `| sudo tee`, `| sudo -E tee`,
 //!    `| /usr/bin/tee`, and a `|` at a line's end with `tee` at the start of the next); the word
-//!    after the pipe must have the basename `tee` exactly (`./tee.sh` does not count), a `|` next
+//!    after the pipe, cut at the first character that is not alphanumeric, `.`, `_`, `-` or `/`,
+//!    must have the basename `tee` exactly (`./tee.sh` does not count; `tee>log` and `tee"` do), a `|` next
 //!    to another is `||` and no pipe, the block marker on the `run:` line (`run: |`) is no pipe,
 //!    and a line starting with `#` is a comment. Not caught (limits): a wrapper before `tee` such
 //!    as `stdbuf -oL tee`, `sudo -u user tee`, and `tee` reached through a variable or a function.
@@ -542,9 +544,11 @@ fn pipes_into_tee(line: &str) -> bool {
                     .map_or("", |(_, r)| r.trim_start());
             }
         }
-        let token = rest.split(char::is_whitespace).next().unwrap_or("");
-        let name = token.rsplit('/').next().unwrap_or("");
-        name.trim_end_matches([';', ')', '&']) == "tee"
+        // The word ends at the first character that is no name or path character.
+        let end = rest
+            .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/')))
+            .unwrap_or(rest.len());
+        rest[..end].rsplit('/').next() == Some("tee")
     })
 }
 
@@ -564,23 +568,31 @@ fn is_block_marker(value: &str) -> bool {
         && chars.all(|c| c == '-' || c == '+' || c.is_ascii_digit())
 }
 
-/// Whether a `shell:` value gives the step `pipefail`: exactly `bash`, or a command line where a
-/// token that starts with `-` and ends in `o` is followed by `pipefail`, and no token that starts
-/// with `+` and ends in `o` is.
+/// Whether a `shell:` value gives the step `pipefail`: exactly `bash`, or a command line where,
+/// before the `{0}` token, a group `-` plus letters (no `n`, no second `-`) ending in `o` is
+/// followed by `pipefail`, and no `+...o` group is.
 fn shell_has_pipefail(value: &str) -> bool {
     if value == "bash" {
         return true;
     }
-    let tokens: Vec<&str> = value.split_whitespace().collect();
+    let tokens: Vec<&str> = value
+        .split_whitespace()
+        .take_while(|t| *t != "{0}")
+        .collect();
+    let group = |t: &str, sign: char| {
+        t.strip_prefix(sign).is_some_and(|l| {
+            l.ends_with('o') && l.chars().all(|c| c.is_ascii_alphabetic() && c != 'n')
+        })
+    };
     let mut on = false;
     for pair in tokens.windows(2) {
         if pair[1] != "pipefail" {
             continue;
         }
-        if pair[0].starts_with('+') && pair[0].ends_with('o') {
+        if group(pair[0], '+') {
             return false;
         }
-        on |= pair[0].starts_with('-') && pair[0].ends_with('o');
+        on |= group(pair[0], '-');
     }
     on
 }
@@ -833,6 +845,45 @@ mod tests {
         }
         let inline = "jobs:\n  a:\n    steps:\n      - run: make |\n          tee out\n";
         assert_eq!(pipe_lines(inline), vec![4]);
+    }
+
+    #[test]
+    fn a_tee_followed_by_a_shell_character_is_flagged() {
+        for body in [
+            "make | tee>log",
+            "make |tee|grep x",
+            "make | tee&&echo ok",
+            "make | tee\\",
+        ] {
+            let text = format!("jobs:\n  a:\n    steps:\n      - run: |\n          {body}\n");
+            assert_eq!(pipe_lines(&text), vec![4], "body {body:?}");
+        }
+        for run in ["\"make | tee\"", "'make | tee'"] {
+            let text = format!("jobs:\n  a:\n    steps:\n      - run: {run}\n");
+            assert_eq!(pipe_lines(&text), vec![4], "run {run}");
+        }
+    }
+
+    #[test]
+    fn only_options_before_the_pipefail_token_count() {
+        for shell in [
+            "bash {0} -o pipefail",
+            "bash --foo pipefail {0}",
+            "bash -no pipefail {0}",
+        ] {
+            let text = format!(
+                "jobs:\n  a:\n    steps:\n      - shell: {shell}\n        run: make | tee out\n"
+            );
+            assert_eq!(pipe_lines(&text), vec![5], "shell {shell}");
+        }
+        for shell in [
+            "bash -o pipefail {0}",
+            "bash -eo pipefail {0}",
+            "bash +o pipefail -o pipefail {0}",
+        ] {
+            let ok = shell_has_pipefail(shell);
+            assert_eq!(ok, !shell.contains('+'), "shell {shell}");
+        }
     }
 
     #[test]
