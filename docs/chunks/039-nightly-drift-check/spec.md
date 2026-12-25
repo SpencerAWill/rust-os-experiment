@@ -58,7 +58,7 @@ The 60-day rule: GitHub disables scheduled workflows in a repository with no act
 - **039-R10** The nightly MUST NOT be a required check, and MUST NOT add a job to the `needs` of `ci-pass`.
 - **039-R11** CONTRIBUTING MUST have the "CI tiers" section of §4.3, with every job of `ci.yml` assigned a tier.
 - **039-R13** The `push` trigger of §4.1 MUST NOT be in the merged `nightly.yml`.
-- **039-R14** A `run:` step of any workflow that pipes into `tee` MUST set its own `shell:` to `bash` (or a value with `-o pipefail`; a `defaults:` shell does not count), and `check-workflows` MUST fail when it does not. A failed repeat boot MUST fail the `boot-repeat` job.
+- **039-R14** A `run:` step of any workflow that pipes into `tee` MUST set its own `shell:` to `bash` (or a `bash` command line made only of `--noprofile`, `--norc`, `-e`, `-u`, `-x` and `-o pipefail` options, ending in `{0}`; a `defaults:` shell does not count), and `check-workflows` MUST fail when it does not. A failed repeat boot MUST fail the `boot-repeat` job.
 - **039-R15** The `report` job MUST consider only issues the workflow itself opened.
 - **039-R12** `maintainers.md` MUST describe the nightly, its non-required status, the tracking issue and the 60-day rule; `xtask/README.md` MUST describe `--repeat`.
 
