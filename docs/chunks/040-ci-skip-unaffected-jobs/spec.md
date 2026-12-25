@@ -55,7 +55,7 @@ Prefixes match whole directory names. Anything else is not in the set, so a non-
 
 ### 4.3 `ci.yml`
 
-- A `changes` job on every event, with `fetch-depth: 0` and `persist-credentials: false`. It has an output `docs_only` (`true` or `false`). On `pull_request` it runs `cargo xtask changed --base "$BASE"` with `BASE` set through `env:` from `github.event.pull_request.base.sha` (ci-3), and sets `docs_only=true` only when the command printed `docs-only`. On `push` it sets `false` without running the command.
+- A `changes` job on every event. Its checkout (`fetch-depth: 0`, `persist-credentials: false`), toolchain and cache steps run only on `pull_request`. It has an output `docs_only` (`true` or `false`). On `pull_request` it runs `cargo xtask changed --base "$BASE"` with `BASE` set through `env:` from `github.event.pull_request.base.sha` (ci-3), and sets `docs_only=true` only when the command printed `docs-only` and `git diff --quiet "$BASE"...HEAD -- xtask .github` finds no change. The classifier runs from the pull request's own merge commit, so a diff that touches `xtask/` or `.github/` is never docs-only: a broken classifier cannot skip the tests that cover it. On `push` it sets `false` without running the command.
 - `clippy`, `test`, `doc`, `book`, `boot` and `macos` have `needs: changes` and `if: needs.changes.outputs.docs_only != 'true'`.
 - `fmt`, `check-workflows`, `check-docs`, `typos` and `deny` have no condition and no `needs: changes`; they start at once. (My call: `fmt` stays ungated. It costs about a minute and the issue does not list it.)
 - `ci-pass` adds `changes` to `needs`, as the `check-workflows` aggregate rule requires. A skipped job does not fail `ci-pass` (its `if` tests only `failure` and `cancelled`); a failed `changes` job does.
@@ -97,7 +97,7 @@ After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) rea
 ## 6. Cross-cutting concerns
 
 - **`unsafe`:** none.
-- **Privilege and trust boundaries:** the `changes` job holds the read-only token and no secrets. Its inputs are the base SHA (through `env:`, ci-3) and git output; paths are data, matched as literals and never put in a shell command. The failure mode that matters is hiding a failing job: errors fail closed (R3, R7), `main` runs everything (R5), a stale base only widens (§4.3).
+- **Privilege and trust boundaries:** the `changes` job holds the read-only token and no secrets. Its inputs are the base SHA (through `env:`, ci-3) and git output; paths are data, matched as literals and never put in a shell command. The failure mode that matters is hiding a failing job: errors fail closed (R3, R7), `main` runs everything (R5), a stale base only widens (§4.3), and a change to `xtask/` or `.github/` always runs everything (§4.3).
 - **Architecture portability:** n/a, because no kernel code changes. The `boot` matrix is gated as a whole.
 - **Concurrency and memory ordering:** n/a, because no kernel code changes. `ci.yml`'s concurrency group is unchanged.
 - **Interfaces and ABI:** `cargo xtask changed` is new and unfrozen (no consumer yet). The required checks and job names are unchanged.
