@@ -1,6 +1,6 @@
 # <NNN> log: <title>
 
-- **Status:** Living (2026-12-24)
+- **Status:** Historical: PR #235 (2026-12-25)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -119,6 +119,54 @@ count = 0
 ids = ["specs-1"]
 
 [simplify]
-files = 0
-lines = 0
+files = 1
+lines = 29
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 206
+output = 62197
+cache_read = 3974961
+cache_create = 554034
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 452
+output = 119854
+cache_read = 22907116
+cache_create = 678427
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 132
+output = 55915
+cache_read = 3017548
+cache_create = 240494
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 26
+output = 7448
+cache_read = 262957
+cache_create = 76316
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 148
+output = 58178
+cache_read = 1792615
+cache_create = 284515
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 22
+output = 9329
+cache_read = 264979
+cache_create = 95858
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 28
+output = 8566
+cache_read = 423341
+cache_create = 47307
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 66
+output = 23301
+cache_read = 774626
+cache_create = 196045
 ```

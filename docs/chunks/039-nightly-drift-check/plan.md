@@ -1,6 +1,6 @@
 # 039 plan: Nightly drift check and long-running checks
 
-- **Status:** Accepted (2026-12-24). Plan statuses: `Draft (date)`, `Accepted (date)`, `Historical: executed in PR #n (date); the spec and the code are authoritative`.
+- **Status:** Historical: executed in PR #235 (2026-12-25); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach

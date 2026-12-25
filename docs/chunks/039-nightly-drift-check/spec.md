@@ -1,6 +1,6 @@
 # 039: Nightly drift check and long-running checks
 
-- **Status:** Accepted (2026-12-24). Amended (2026-12-25): 4.1, 4.3, 5 (R14, R15), 8, 9 (approved by the maintainer). Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
+- **Status:** Implemented (PR #235, 2026-12-25)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #201, the chunk issue (required; the pull request closes it)
 - **Estimated size:** about 330 changed lines, excluding tests, lockfiles and generated files (workflow about 170, `xtask` about 80, documents about 80)
