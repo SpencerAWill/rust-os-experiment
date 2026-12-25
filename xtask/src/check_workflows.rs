@@ -19,7 +19,11 @@
 //!
 //! 7. A `run:` step that pipes into `tee` sets `shell: bash`. GitHub's default shell, `bash -e {0}`,
 //!    has no `pipefail`, so the pipeline's status is `tee`'s and a failure of the command before
-//!    the pipe is lost ([`pipe_findings`]).
+//!    the pipe is lost ([`pipe_findings`]). The step's own `shell:` must be exactly `bash` or
+//!    contain `pipefail`; `sh` and `bash -e {0}` do not count. The pipe is matched on the raw
+//!    line (`|tee`, `| tee`, `|& tee`, a tab, `| sudo tee`), and a line starting with `#` is a
+//!    comment. A workflow-level or job-level `defaults: run: shell: bash` does not count: the
+//!    step must set `shell:` itself, and defaults are not interpreted.
 //!
 //! The check reads the text line by line (there is no YAML parser in `xtask`), which is enough
 //! for the plain block-style workflows this repository uses.
@@ -511,6 +515,22 @@ pub(crate) fn aggregate_findings(file: &str, text: &str) -> Vec<Finding> {
     findings
 }
 
+/// Whether `line` has a `|` or `|&` followed by `tee` or `sudo tee` (any spacing, a tab too).
+fn pipes_into_tee(line: &str) -> bool {
+    line.match_indices('|').any(|(at, _)| {
+        let rest = line[at + 1..].strip_prefix('&').unwrap_or(&line[at + 1..]);
+        let mut rest = rest.trim_start();
+        if let Some(after) = rest.strip_prefix("sudo")
+            && after.starts_with(char::is_whitespace)
+        {
+            rest = after.trim_start();
+        }
+        rest.strip_prefix("tee").is_some_and(|after| {
+            !after.starts_with(|c: char| c.is_alphanumeric() || c == '_' || c == '-')
+        })
+    })
+}
+
 /// Rule 7: a `run:` step that pipes into `tee` must set `shell: bash`, which adds `pipefail`.
 pub(crate) fn pipe_findings(file: &str, text: &str) -> Vec<Finding> {
     let lines: Vec<&str> = text.lines().collect();
@@ -541,10 +561,15 @@ pub(crate) fn pipe_findings(file: &str, text: &str) -> Vec<Finding> {
             if is_key && key.starts_with("run:") {
                 run_line = Some(at + 1);
             }
-            if is_key && key.starts_with("shell:") {
-                has_shell = true;
+            if let Some(value) = key.strip_prefix("shell:").filter(|_| is_key) {
+                let value = unquote(value.trim());
+                has_shell = value == "bash" || value.contains("pipefail");
             }
-            pipes |= code.contains("| tee");
+            // Run values are read raw: a `#` inside them may sit in a quoted string.
+            let raw_trimmed = raw.trim_start();
+            if run_line.is_some_and(|r| at + 1 >= r) && !raw_trimmed.starts_with('#') {
+                pipes |= pipes_into_tee(raw_trimmed);
+            }
         }
         if let (Some(line), true, false) = (run_line, pipes, has_shell) {
             findings.push(Finding {
@@ -628,6 +653,64 @@ mod tests {
     fn the_shell_of_another_step_does_not_count() {
         let text = "jobs:\n  a:\n    steps:\n      - run: x\n        shell: bash\n      - run: make | tee out\n";
         assert_eq!(pipe_lines(text), vec![6]);
+    }
+
+    #[test]
+    fn a_shell_without_pipefail_does_not_count() {
+        for shell in ["sh", "bash -e {0}", "pwsh"] {
+            let text = format!(
+                "jobs:\n  a:\n    steps:\n      - shell: {shell}\n        run: make | tee out\n"
+            );
+            assert_eq!(pipe_lines(&text), vec![5], "shell {shell}");
+        }
+        for shell in [
+            "bash",
+            "'bash'",
+            "\"bash\" # c",
+            "bash --noprofile -o pipefail {0}",
+        ] {
+            let text = format!(
+                "jobs:\n  a:\n    steps:\n      - shell: {shell}\n        run: make | tee out\n"
+            );
+            assert_eq!(pipe_lines(&text), Vec::<usize>::new(), "shell {shell}");
+        }
+    }
+
+    #[test]
+    fn every_form_of_a_pipe_into_tee_is_flagged() {
+        for pipe in [
+            "make |tee out",
+            "make | tee out",
+            "make |& tee out",
+            "make |\ttee out",
+            "make | sudo tee out",
+            "make | tee",
+        ] {
+            let text = format!("jobs:\n  a:\n    steps:\n      - run: |\n          {pipe}\n");
+            assert_eq!(pipe_lines(&text), vec![4], "pipe {pipe:?}");
+        }
+    }
+
+    #[test]
+    fn a_quoted_hash_before_the_pipe_does_not_hide_it() {
+        let text =
+            "jobs:\n  a:\n    steps:\n      - run: |\n          echo \"build #1\" | tee out\n";
+        assert_eq!(pipe_lines(text), vec![4]);
+        let inline = "jobs:\n  a:\n    steps:\n      - run: echo \"build #1\" | tee out\n";
+        assert_eq!(pipe_lines(inline), vec![4]);
+    }
+
+    #[test]
+    fn a_shell_comment_line_in_a_run_block_is_not_flagged() {
+        let text =
+            "jobs:\n  a:\n    steps:\n      - run: |\n          # make | tee out\n          make\n";
+        assert_eq!(pipe_lines(text), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn defaults_run_shell_does_not_count() {
+        let text = "defaults:\n  run:\n    shell: bash\njobs:\n  a:\n    steps:\n      - run: make | tee out\n";
+        assert_eq!(pipe_lines(text), vec![7]);
     }
 
     #[test]
