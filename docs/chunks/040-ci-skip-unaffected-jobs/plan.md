@@ -58,7 +58,7 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 
 ### Step 6: documentation (R10)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/workflow.md` (condition 2), `CONTRIBUTING.md` (CI tiers, `check-docs` line), `xtask/README.md` (`changed` row, `check-docs` row)
 - **Test first:** `cargo xtask check-docs` before and after; the README row for the new command is required by docs-9.
 - **Change:** spec §4.5.
