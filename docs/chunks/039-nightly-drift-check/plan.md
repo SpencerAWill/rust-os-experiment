@@ -63,6 +63,24 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 - **Verify:** the grep prints nothing; `cargo xtask check-workflows` passes.
 - **Commit:** `ci: remove the nightly's temporary push trigger (#201)`
 
+### Step 7: second forced failure, the boot alone (R8, R14, R15)
+
+- [ ] **Who:** main session
+- **Files:** `.github/workflows/nightly.yml` (the `push` trigger again, on the chunk branch and `scratch/201-forced-failure` only; removed in step 8); `log.md`.
+- **Test first:** n/a, because this step is the evidence. Expected: the run fails on `boot-repeat` while `drift` is green.
+- **Change:** (1) Add the temporary `push` trigger back and push the chunk branch; the run is green, `drift` included (R14's no-false-failure). (2) Recreate `scratch/201-forced-failure` from it, break the boot for one architecture in the workflow only, so the unit tests still pass (for example delete the OVMF link step on x86_64, so every x86_64 boot fails), push: `boot-repeat` fails, `drift` passes, and "Nightly run failing on scratch/201-forced-failure" is opened by the workflow's app (R15). (3) Push the restore: green, and the issue closes. (4) Delete the branch on origin. Evidence for each, with run URLs and commits, in `log.md` ([specs-4](../../lessons/specs.md)).
+- **Verify:** the three observations; `gh issue list --state open --search "Nightly run failing"` shows none open at the end.
+- **Commit:** `docs: log the second forced-failure run (#201)` (log plus any fix commits)
+
+### Step 8: remove the temporary trigger again (R13)
+
+- [ ] **Who:** main session
+- **Files:** `.github/workflows/nightly.yml`.
+- **Test first:** `grep -n 'push' .github/workflows/nightly.yml` prints the trigger lines (red); after the change it prints nothing ([specs-8](../../lessons/specs.md): run after staging, on this file by name).
+- **Change:** delete the `push` trigger and its comment.
+- **Verify:** the grep prints nothing; `cargo xtask check-workflows` passes.
+- **Commit:** `ci: remove the nightly's temporary push trigger again (#201)`
+
 ## 3. Final verification
 
 `cargo xtask ci`; then the spec's §9 list, each item with its evidence: the live runs in `log.md`, the grep of step 6, the tier grep of step 5. The after-merge items (skip case, billing) go on the chunk issue's close-out comment as open, not a gate.
@@ -81,4 +99,5 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ## 5. Deviations
 
-None.
+- Step 1: the builder wrote the code before its tests, so the red run was not seen (log, 2026-12-24). The tests were checked afterwards and pass.
+- Review round 1 (2026-12-25) found that `boot-repeat` could not fail (the `| tee` without `pipefail`) and that the first forced-failure run had also failed `drift`, which hid it. Fix commit `5f0a54e` adds `shell: bash`, a `check-workflows` rule and the other findings; the spec is amended (R14, R15, §4.1, §4.3, §8, §9), and steps 7 and 8 below are added: a second live run that breaks only the boot, and the second removal of the temporary trigger.

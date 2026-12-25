@@ -27,6 +27,19 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T05:08Z surprise an apt-get failure on one boot-repeat leg (attempt 1 of the restore run) is the kind of runner drift the nightly exists to report; the report job handled it as designed (comment, not close)
 - 2026-12-25T05:08Z done step 5: CONTRIBUTING 'CI tiers' (tier table: every ci.yml job; grep loop over jobs: ids prints no missing id, was red before), docs/maintainers.md 'The nightly', CHANGELOG; check-docs 0 problems, typos ok
 - 2026-12-25T05:08Z done step 6: temporary push trigger removed; grep -n push nightly.yml prints nothing (after staging); check-workflows ok
+- 2026-12-25T05:12Z done simplify pass: boot_once mode chain is a match, --repeat error text uses MAX_REPEAT, module doc names --repeat
+- 2026-12-25T05:19Z done review review-code 1/1/3: round 1 on 3c0e282: pipefail blocker, RUSTFLAGS should-fix, cron comment/tier rule/budget nits; fixed in 5f0a54e
+- 2026-12-25T05:19Z done review review-security 1/1/0: round 1 on 3c0e282: pipefail blocker (same as code), issue lookup adopted outsider issues; fixed in 5f0a54e
+- 2026-12-25T05:19Z done review review-docs 0/1/1: round 1 on 3c0e282: 15-minute budget wrong (book is 30), tier is not one workflow file; fixed in 5f0a54e
+- 2026-12-25T05:19Z done review review-spec 0/2/0: round 1 on 3c0e282: budget claim wrong; plan Deviations omit the step 1 test-first miss. R7 summary page not viewed
+- 2026-12-25T05:19Z done review trial-replay 0/2/0: memory-pass at 3c0e282: G1 closed, G2-G4 open, new G5 and G6 (skill not touched by this chunk)
+- 2026-12-25T05:19Z done review trial-replay 0/0/0: chore-lane-m02 at 3c0e282: G1-G12,G14,G18,G19 closed; G13,G15,G16,G17,G20 open; no new gaps
+- 2026-12-25T05:19Z done review trial-replay 0/0/0: next at 3c0e282: G1 closed, G2 and G3 open, no new gaps
+- 2026-12-25T05:19Z done review trial-replay 0/0/0: milestone-pass at 3c0e282: G4,G5 closed; G1,G2,G3,G6,G7,G8 open; no new gaps
+- 2026-12-25T05:19Z done review trial-replay 0/0/0: inbox at 3c0e282: G8 closed, G1-G7 open, no new gaps
+- 2026-12-25T05:19Z decision triage round 1: blocker/should-fix fixed in 5f0a54e; rule 7 (tee needs shell: bash) kept with a spec amendment (maintainer); second live test of a boot-only failure approved (maintainer); budget text keeps 15 with book 30 noted, raise at go-ahead; replay gaps G5,G6 of memory-pass proposed unfixed (skill outside chunk)
+- 2026-12-25T05:19Z surprise default run shell is bash -e without pipefail: cmd | tee || status=$? hid every boot failure; the forced-failure test also failed drift and masked it
+- 2026-12-25T05:19Z lesson? a run: step that pipes a command whose status matters needs shell: bash (pipefail); a forced-failure test must break only the job under test
 
 ## Metrics
 
