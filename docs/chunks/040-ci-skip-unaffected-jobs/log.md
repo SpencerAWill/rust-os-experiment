@@ -47,6 +47,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T18:52Z decision lessons: added xtask-24, xtask-25, xtask-26, ci-6; edited xtask-6 (helper changes the matched part); recurrences added: docs-1 (R4 set restated; #23 commented), docs-5 (changes missing from CONTRIBUTING table), specs-7 (spec stale after ci.yml fix). dropped: ps denied in sandbox (machine fact, not a repo rule). guard gap (nothing keeps gated jobs off docs-only files) goes to a follow-up issue in stage 7
 - 2026-12-25T18:52Z decision finding trace: classifier guard -> ci-6 (new); R4 duplication (3 reviewers) -> recurred docs-1; CONTRIBUTING row -> recurred docs-5; spec 4.3 stale -> recurred specs-7; test-helper nit -> xtask-6 edited; none: review-spec evidence gaps (instruction existed and was followed)
 - 2026-12-25T18:53Z decision follow-ups opened: #236 (live evidence of the skip after merge), #237 (guard so gated jobs read no docs-only file)
+- 2026-12-25T19:29Z decision comprehension (merge): the three questions were asked; the maintainer gave the merge go-ahead ("Merge once ci succeeds") without answering them. Trial edit to light-tier.md kept by implication; spec amendment approved earlier.
 
 ## Metrics
 
