@@ -24,7 +24,16 @@ Non-goals:
 - Filtering by crate or by architecture.
 - A change to the required checks (`ci-pass` and `commits`, [CONTRIBUTING.md](../../../CONTRIBUTING.md#what-ci-enforces)), to `commits.yml`, or to `nightly.yml`.
 - A change to a skill or an agent file. The main session keeps checking light-chunk condition 2 by hand in stage 5; `cargo xtask changed` is available to it but no skill text changes.
-- A new `check-workflows` rule that polices which jobs are gated (§10, Q3).
+- A new `check-workflows` rule that polices which jobs are gated (main session's call: a YAML scanner takes many review rounds, xtask-22 and xtask-23, and the `needs` rule already forces `changes` into `ci-pass`).
+
+## 3. Guide-level explanation
+
+A contributor opens a pull request that edits `docs/foo.md` and `CONTRIBUTING.md`. The checks list shows `changes`, `fmt`, `check-docs`, `typos`, `deny` and `check-workflows` running, and `clippy`, `test`, `doc`, `book`, `boot` and `macos` as skipped; `ci-pass` is green. Adding one `.rs` file, or renaming one into `docs/`, makes every job run. `cargo xtask changed` prints the same decision locally, against `origin/main` or `--base <rev>`:
+
+```text
+$ cargo xtask changed
+docs-only
+```
 
 ## 4. Reference-level design
 
@@ -59,26 +68,30 @@ Three tests under `cargo xtask test` read real Markdown that is in the docs-only
 | Today | Becomes |
 |---|---|
 | `log::tests::show_reads_every_real_log` reads each `docs/chunks/*/log.md` | a `check-docs` rule: each `log.md` that has a dated entry yields a non-empty `log show` (the test's assertion), reported per file |
-| `log::tests::template()` reads `docs/chunks/_template/log.md`, used by about 25 tests as the block the commands edit | a fixture, a verbatim copy of the template in a file under `xtask/` (not Markdown); and a `check-docs` rule on the real template: every key in its Metrics block is accepted by `log::set_metric`, and `log::set_status` accepts its status line |
+| `log::tests::template()` reads `docs/chunks/_template/log.md`; 15 tests use it as the block the commands edit | a fixture, a copy of the template in a file under `xtask/` (not Markdown) for those tests; and a `check-docs` rule on the real template that runs the operations those tests apply to it (§4.4.1) |
 | `check_docs::summary::tests::the_template_passes_under_a_chunk_path` reads `_template/summary.md` with `include_str!` | a fixture copy of that file for the test, and a `check-docs` rule that the real template passes the summary shape check (headings, words, a `mermaid` fence), which nothing checks today: the template path is skipped, and `TEMPLATE` in `summary.rs` only names it in messages |
+
+#### 4.4.1 The template rule
+
+The rule runs these on the text of `docs/chunks/_template/log.md` and reports each that fails, by name: `metrics::parse_log` reads it; for every `key = <integer>` line of the Metrics block's tables, `log::set_metric` and `log::add_metric` accept it (the `ids = []` list is not an integer; it is covered by the next item); `log::add_lesson_id` accepts a valid ID; `log::set_status` accepts the text `Living (2000-01-01)` (so the template has a `- **Status:**` line to edit); `log::replace_tokens` accepts one `[tokens."r"."m"]` table. These are the six operations the 15 tests apply to the template today, and the rule is where they meet the real file. Nothing compares the fixtures with the templates: the tests that use a fixture check the functions, the rule checks the real file against the functions, and a template change that a command cannot edit fails `check-docs` (which always runs), not `test`. (Main session's call.)
 
 After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) reads a file in the docs-only set. The other tests that read the real tree read `.rs`, `Cargo.toml`, `.claude/settings.json` or link scripts, none of them in the set (checked by grep of `include_str!`, `CARGO_MANIFEST_DIR` and `repository_root` over `xtask/` and `crates/`; §8 checks it by running the tests in a tree without them).
 
 ### 4.5 Documentation
 
-`docs/workflow.md` condition 2 points at `xtask/src/changed.rs` as the one definition, keeping a one-line gist. `CONTRIBUTING.md` "CI tiers" says which jobs a docs-only change skips and that `main` always runs all; its `check-docs` line in "What CI enforces" lists the three new rules. `xtask/README.md` gets a `changed` row and updates the `check-docs` row.
+`docs/workflow.md` condition 2 points at `xtask/src/changed.rs` as the one definition, keeping a one-line gist. `CONTRIBUTING.md` "CI tiers" says which jobs a docs-only change skips and that `main` always runs all; its `check-docs` line in "What CI enforces" lists the new rules (every log's `show`, the log template's operations, the summary template). `xtask/README.md` gets a `changed` row and updates the `check-docs` row.
 
 ## 5. Requirements
 
 - **040-R1** `cargo xtask changed` MUST print `docs-only` only if the change list is non-empty and every path is in the docs-only set, and MUST print `full` otherwise.
 - **040-R2** The change list MUST be `git diff --no-renames --name-only -z <base>...HEAD`, so a rename counts as a deletion and an addition, and a deleted file counts.
 - **040-R3** A failure of any step MUST give a non-zero exit and no `docs-only` output; `--base` MUST be refused when empty, led by `-`, or holding a control character.
-- **040-R4** The docs-only set MUST be defined once, in `xtask/src/changed.rs`, and match §4.2.
+- **040-R4** The docs-only set MUST be defined once, in `xtask/src/changed.rs`, as three `const` lists (the allowed prefixes, the excluded prefix, the root file names), match §4.2, and `docs/workflow.md` MUST NOT list it again.
 - **040-R5** `ci.yml` MUST have a `changes` job whose output is `true` only on a `pull_request` event whose command printed `docs-only`; the base MUST reach the script only through `env:`.
 - **040-R6** `clippy`, `test`, `doc`, `book`, `boot` and `macos` MUST run unless `docs_only` is `true`; `fmt`, `check-workflows`, `check-docs`, `typos` and `deny` MUST always run.
 - **040-R7** `ci-pass` MUST list `changes` in `needs` and MUST fail when `changes` fails.
 - **040-R8** No test run by `cargo xtask test` MAY read a file in the docs-only set.
-- **040-R9** `check-docs` MUST report each `log.md` with a dated entry whose `log show` is empty, each metric key of `_template/log.md` that `log::set_metric` rejects, a status line of that template that `log::set_status` rejects, and the template summary if it fails the summary shape check.
+- **040-R9** `check-docs` MUST report each `log.md` with a dated entry whose `log show` is empty; each of the six operations of §4.4.1 that fails on `_template/log.md`, naming it (and each integer key that `set_metric` or `add_metric` rejects); and the template summary if it fails the summary shape check.
 - **040-R10** `docs/workflow.md`, `CONTRIBUTING.md` and `xtask/README.md` MUST match §4.5 and `cargo xtask check-docs` MUST pass.
 
 ## 6. Cross-cutting concerns
@@ -93,7 +106,7 @@ After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) rea
 - **Testing level:** host unit tests for the path rules, and for the command against real git repositories in `$TMPDIR` (xtask-11, xtask-12); a live run on GitHub for the workflow.
 - **Performance:** the `changes` job adds a checkout and an `xtask` build before six jobs start. Measured, not promised: the run time of `changes` and of a docs-only pull request's wall time against a recent full one, recorded in `log.md`.
 - **Documentation:** §4.5.
-- **Policy changes:** `check-docs` gains three rules (R9); `CONTRIBUTING.md` "CI tiers" changes; the light-chunk definition's one copy moves into code. Required checks and the rulesets do not change.
+- **Policy changes:** `check-docs` gains the rules of R9; `CONTRIBUTING.md` "CI tiers" changes; the light-chunk definition's one copy moves into code. Required checks and the rulesets do not change.
 
 ## 7. Alternatives considered
 
@@ -109,10 +122,10 @@ After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) rea
 |---|---|
 | R1, R2 | Unit tests over the pure function: each member of the set; each boundary non-member (`docs/adr/x.md`, `docs/x.png`, `crates/README.md`, `.claude/settings.json`, `.claude/hooks/x.sh`, `Cargo.toml`, `xtask/src/x.rs`, `docs.md`); an empty list; one code file among docs; an upper-case `.MD`. A git test builds a repository in `$TMPDIR` and checks: a modified doc, a deleted `.rs`, a deleted doc, `git mv a.rs docs/a.md`, `git mv docs/a.md a.rs`, a mixed change, and a doc named `notes[1] x.md` |
 | R3 | Tests: an unknown base, a base starting `-`, an empty base, no `origin/main` and no `main`; each asserts no `docs-only` on stdout |
-| R4 | `grep -rn 'docs/adr' xtask/src` and a read of `docs/workflow.md` show one list; a test fails if a path is added to the function without a table row (the table in the test is the one the unit tests use) |
+| R4 | A test iterates the three `const` lists and, for each entry, asserts a member path and a boundary non-member (`<prefix>` with its last letter changed, a sibling directory with the same start), so a new entry is tested by running it (xtask-6); a read of `docs/workflow.md` shows the set is not listed there |
 | R5, R6, R7 | A read of `ci.yml`, `cargo xtask check-workflows` (its aggregate rule needs `changes`), and a live run: the first pull request that changes only docs after the merge shows the six jobs skipped and `ci-pass` green; this chunk's own pull request changes `ci.yml` and so shows them all running. A forced failure of `changes` on a scratch branch shows `ci-pass` red (§10, Q1) |
 | R8 | Run `cargo xtask test` and `cargo xtask test --release --include-ignored` in a copy of the tree from which every file in the docs-only set is deleted; both pass. Each of the three tests replaced is shown to fail under one mutation (a template without a metrics key, a log whose `show` is empty, a template summary without its diagram) in the `check-docs` rule that took its place |
-| R9 | Unit tests of the three `check-docs` rules, each with a bad input; `cargo xtask check-docs` on the real tree passes; each rule is run against a CRLF copy of the tree (xtask-2) |
+| R9 | Unit tests of the `check-docs` rules, each of the six operations with a template that breaks it and a log whose `show` is empty; `cargo xtask check-docs` on the real tree passes; each rule is run against a CRLF copy of the tree (xtask-2) |
 | R10 | `cargo xtask check-docs`, a read of the three documents |
 
 ## 9. Done when
@@ -130,11 +143,10 @@ For the grill; each has a recommendation.
 
 - **Q1.** How is live evidence of a docs-only run produced? A pull request uses the `ci.yml` of its merge with `main`, so a docs-only pull request that shows the gates cannot exist before this chunk merges. Recommended: the first docs-only pull request after the merge, with its run recorded in a follow-up chore by the maintainer; the forced `changes` failure is run on a scratch branch only if the maintainer approves that outward-facing action.
 - **Q2.** Should a nightly job guard R8, running `cargo xtask test` in a tree without the docs-only files, so a future test that reads Markdown is found? Recommended: no; R8 is checked once here and the lesson covers it, since a nightly job is more CI to keep.
-- **Q3.** Should `check-workflows` check which jobs carry the `docs_only` condition? Recommended: no (xtask-22 and xtask-23: a scanner over YAML takes many rounds); the `needs` rule already forces `changes` into `ci-pass`.
-- **Q4.** `book` and `fmt` are my calls (`book` gated, `fmt` not). Agree?
+- **Calls made in the grill (main session):** `check-workflows` gets no rule for which jobs are gated; `book` is gated and `fmt` is not; the fixtures are not compared with the templates (§4.4.1).
 
 ## 11. Prior art and sources
 
 - The issue, #203, and #202 (the one required check).
 - [docs/workflow.md](../../workflow.md#light-chunks), condition 2: the set this chunk encodes.
-- GitHub Actions: job `if` and `needs`, and a skipped job's result. Not read for this draft (unverified, §6).
+- GitHub Actions: job `if` and `needs`, and a skipped job's result. A web search found, on docs.github.com (the "control jobs with conditions" page and the workflow syntax reference for `needs`, Enterprise Server 3.7 copies), that a job whose `needs` failed or was skipped is skipped unless its `if` lets it continue, and that a skipped job reports success to a required check. Those are older copies; not checked against the current github.com pages, so unverified.
