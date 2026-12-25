@@ -135,8 +135,8 @@ jobs:
         timeout-minutes: 10
       # The last `repeat ` line `run` prints is the count; without one the run failed before
       # booting. It goes to the summary whether or not the run failed, and the command's own exit
-      # status is kept. `shell: bash` adds `pipefail`; the
-      # default shell lacks it, and `status` would be `tee`'s.
+      # status is kept. `shell: bash` adds `pipefail`; the default shell lacks it, and `status`
+      # would be `tee`'s.
       - shell: bash
         run: |
           status=0
