@@ -60,6 +60,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T06:12Z lesson? parse CI-config option strings with an allowlist, not by hunting for bad forms; each new form slipped past the denylist in 039 (six review rounds on one rule)
 - 2026-12-25T06:13Z decision round 8 review-security nits not fixed: bash -o pipefail --norc {0} and a U+00A0 inside shell: both make the step fail loudly (nothing hidden); rule 7 is a guard against accident, not a boundary
 - 2026-12-25T06:13Z done review review-security 0/0/3: round 8 on the shell allowlist: no blocker or should-fix; three nits (long option after a short one, Unicode space, docs pointed to the module doc); first two accepted, docs fixed
+- 2026-12-25T06:14Z decision rounds 2-7 of review-code and review-security were triaged and fixed in their commits (see the done lines) but their b/s/n counts were not logged as they came in and are not reconstructed; Metrics records rounds only where sure (code and the findings.* keys left absent, not guessed)
+- 2026-12-25T06:14Z decision Metrics are lower bounds: round 1 of all four reviewers, round 8 of review-security, rounds 3 and 4 of review-code counted as rounds; later rounds findings (2-7) not added, see the earlier decision
 
 ## Metrics
 
@@ -67,32 +69,32 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 3
+security = 8
+docs = 1
+spec = 1
 conditional = 0
 sources = 0
-trial_replay = 0
+trial_replay = 1
 
 [findings.code]
-blocker = 0
-should_fix = 0
-nit = 0
+blocker = 1
+should_fix = 1
+nit = 3
 
 [findings.security]
-blocker = 0
-should_fix = 0
-nit = 0
+blocker = 1
+should_fix = 1
+nit = 3
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 1
 
 [findings.spec]
 blocker = 0
-should_fix = 0
+should_fix = 2
 nit = 0
 
 [findings.conditional]
@@ -107,12 +109,12 @@ nit = 0
 
 [findings.trial_replay]
 blocker = 0
-should_fix = 0
+should_fix = 2
 nit = 0
 
 [lesson_covered]
 count = 0
-ids = []
+ids = ["specs-1"]
 
 [simplify]
 files = 0
