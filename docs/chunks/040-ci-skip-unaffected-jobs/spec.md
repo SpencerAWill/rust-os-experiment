@@ -1,6 +1,6 @@
 # 040: ci: skip jobs a change cannot affect
 
-- **Status:** Accepted (2026-12-25).
+- **Status:** Implemented (PR #238, 2026-12-25)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none (#202, the one required check, has landed) · **Decides:** no ADR
 - **Issue:** #203
 - **Estimated size:** about 300 changed lines, excluding tests, lockfiles and generated files
@@ -130,12 +130,12 @@ After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) rea
 
 ## 9. Done when
 
-- [ ] `cargo xtask changed` prints `docs-only` or `full` as §4.1 says, with the unit and git tests of §8
-- [ ] `ci.yml` has the `changes` job, the gates and the new `needs` of `ci-pass`
-- [ ] The three Markdown reads are out of `test`, their checks are in `check-docs`, and `test` passes in a tree without the docs-only files
-- [ ] This chunk's pull request, which changes `ci.yml`, runs every job with `ci-pass` green; a follow-up chore issue exists for recording the first docs-only pull request's skipped run
-- [ ] Documentation matches §4.5
-- [ ] `cargo xtask ci` passes
+- [x] `cargo xtask changed` prints `docs-only` or `full` as §4.1 says, with the unit and git tests of §8 (one flaky test, `the_base_is_the_merge_base_not_the_tip_of_main`, failed once and was not reproduced; stated in the PR)
+- [x] `ci.yml` has the `changes` job, the gates and the new `needs` of `ci-pass` (`check-workflows` ok; amended with the `xtask`/`.github` guard)
+- [x] The three Markdown reads are out of `test`, their checks are in `check-docs`, and `test` passes in a tree without the docs-only files (log, step 7: 1171 and 1177 passed in a copy without the 284 docs-only files)
+- [ ] This chunk's pull request, which changes `ci.yml`, runs every job with `ci-pass` green (pending: CI on PR #238); follow-up issue #236 exists for recording the first docs-only pull request's skipped run
+- [x] Documentation matches §4.5 (review-docs, two rounds)
+- [x] `cargo xtask ci` passes (exit 0 on the head commit before the close-out commit)
 
 ## 10. Open questions
 

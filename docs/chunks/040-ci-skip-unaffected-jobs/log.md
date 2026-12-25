@@ -1,6 +1,6 @@
 # 040 log: ci: skip jobs a change cannot affect
 
-- **Status:** Living (2026-12-25)
+- **Status:** Historical: PR #238 (2026-12-25)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -104,4 +104,52 @@ ids = ["docs-1", "docs-5", "specs-7"]
 [simplify]
 files = 0
 lines = 0
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 136
+output = 41288
+cache_read = 2996317
+cache_create = 447262
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 420
+output = 118831
+cache_read = 19895299
+cache_create = 520210
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 84
+output = 28676
+cache_read = 1972275
+cache_create = 150658
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 24
+output = 7576
+cache_read = 282483
+cache_create = 78917
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 40
+output = 13640
+cache_read = 541107
+cache_create = 88192
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 26
+output = 9465
+cache_read = 336055
+cache_create = 85500
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 30
+output = 9467
+cache_read = 470921
+cache_create = 52109
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 124
+output = 53633
+cache_read = 1395230
+cache_create = 413527
 ```

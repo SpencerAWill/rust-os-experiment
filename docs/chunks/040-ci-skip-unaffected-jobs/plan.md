@@ -1,6 +1,6 @@
 # 040 plan: ci: skip jobs a change cannot affect
 
-- **Status:** Accepted (2026-12-25).
+- **Status:** Historical: executed in PR #238 (2026-12-25); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach
