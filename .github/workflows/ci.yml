@@ -21,20 +21,23 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Decides whether a pull request changes only documentation (`cargo xtask changed`, the one
-  # definition of that set), so the jobs that cannot see documentation can be skipped. `main`
-  # always runs everything. Any failure here fails `ci-pass`; it never reports `true` by default.
+  # Decides whether a pull request is docs-only (`cargo xtask changed`) so jobs that cannot see
+  # docs can be skipped. A failure here fails `ci-pass`. The classifier runs from the PR's own
+  # merge commit, so a change to `xtask/` or `.github/` is never docs-only.
   changes:
     runs-on: ubuntu-latest
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: rustup show
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: github.event_name == 'pull_request'
+        run: rustup show
+      - if: github.event_name == 'pull_request'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - id: classify
         env:
           EVENT: ${{ github.event_name }}
@@ -46,6 +49,8 @@ jobs:
             if [ "$result" = docs-only ]; then
               docs_only=true
             fi
+            # The classifier may itself be what the PR broke; never trust it for these paths.
+            git diff --quiet "$BASE"...HEAD -- xtask .github || docs_only=false
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
 

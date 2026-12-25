@@ -182,7 +182,7 @@ mod tests {
 
         fn commit(&self, subject: &str) {
             self.git(&["add", "-A"]);
-            self.git(&["commit", "--quiet", "--allow-empty", "-m", subject]);
+            self.git(&["commit", "--quiet", "-m", subject]);
         }
 
         fn classify(&self, base: Option<&str>) -> Result<&'static str, String> {
@@ -489,7 +489,11 @@ mod tests {
                 !one(&format!("{}.x", f.trim_end_matches(".md"))),
                 "other extension: {f}"
             );
-            assert!(!one(&change_last_letter(f)), "last letter changed: {f}");
+            let (stem, ext) = f.rsplit_once('.').expect("an extension");
+            assert!(
+                !one(&format!("{}.{ext}", change_last_letter(stem))),
+                "last letter of the stem changed: {f}"
+            );
         }
     }
 }
