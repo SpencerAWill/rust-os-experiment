@@ -33,6 +33,15 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T18:38Z decision review round 1 triage: fix all should-fix (docs set listed again in workflow.md and xtask/README.md; changes missing from CONTRIBUTING table; classifier built from the PR merge commit -> ci.yml guard for xtask/.github) and nits; G18 of light-tier trial fixed by the workflow.md wording (one base, main...HEAD); spec-review claims: step 4 mutation checks are not in the log entries (unit tests with mutated text cover them, xtask-6), no whole-tree CRLF run (string-level only), flake in the_base_is_the_merge_base test unresolved (say so in the PR)
 - 2026-12-25T18:39Z done review fixes: ci.yml forces docs_only=false when xtask/.github changed; PR-only setup steps; test stem mutation and no --allow-empty
 - 2026-12-25T18:47Z decision review round 2 triage: spec §4.3/§6 do not describe the xtask/.github guard or PR-only setup steps; amendment needs maintainer approval, asked
+- 2026-12-25T18:47Z done review review-code 0/1/4: round 1: docs-only set listed again against R4 (should-fix, fixed), test nits, push-case steps, CONTRIBUTING table; round 2: 0/0/3 nits, fixed
+- 2026-12-25T18:47Z done review review-security 0/1/0: round 1: classifier runs from the PR merge commit (fixed with an xtask/.github guard in ci.yml); round 2: guard confirmed, spec 4.3 stale (amendment pending maintainer)
+- 2026-12-25T18:47Z done review review-docs 0/3/3: round 1: set listed in workflow.md and xtask/README.md, changes missing in CONTRIBUTING, 3 nits; round 2: 0/1/4 spec 4.3 stale (amendment pending), nits fixed
+- 2026-12-25T18:47Z done review review-spec 0/0/0: all R1-R10 met; evidence gaps noted in the triage entry
+- 2026-12-25T18:47Z done review trial-replay 0/0/0: chore-lane-m02 at fc2ed13: no reopened or new gaps (recorded open gaps unchanged)
+- 2026-12-25T18:47Z done review trial-replay 0/0/0: next at fc2ed13: no reopened or new gaps (recorded open gaps unchanged)
+- 2026-12-25T18:47Z done review trial-replay 0/0/0: draft-spec at fc2ed13: no reopened or new gaps (recorded open gaps unchanged)
+- 2026-12-25T18:47Z done review trial-replay 0/0/0: inbox at fc2ed13: no reopened or new gaps (recorded open gaps unchanged)
+- 2026-12-25T18:47Z done review trial-replay 0/2/0: light-tier at dc1a122 and fc2ed13: new gaps G18 and G19, both fixed (d1f10fe, c2d4857); 17 recorded gaps stay closed
 
 ## Metrics
 
