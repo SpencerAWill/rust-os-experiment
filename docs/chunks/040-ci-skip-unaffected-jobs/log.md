@@ -21,6 +21,9 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T18:03Z lesson? macOS cannot create non-UTF-8 file names (APFS): test UTF-8 handling of git -z output on bytes, not on real files
 - 2026-12-25T18:03Z decision step 2 deviation: builder wrote tests with the code, not first; checked by mutating ... to .. (merge-base test failed); check_commits.rs touched to share default_base
 - 2026-12-25T18:06Z done step 3: log and summary template fixtures in xtask/fixtures; three real-Markdown reads removed (log.rs show_reads_every_real_log and template(), summary.rs include_str); README Contents line added; ci --quick and check-docs pass
+- 2026-12-25T18:08Z done step 4: check_docs/templates.rs: log show per real log, six template-log operations, summary template shape; tests take text, LF and CRLF
+- 2026-12-25T18:08Z decision step 4: 'no tokens block' test = no toml block under Metrics (replace_tokens adds a table when none exists, so only a missing block fails it); keys come from toml integers of the template's own block; missing template files are skipped, not reported
+- 2026-12-25T18:08Z lesson? a template-check rule enumerating keys from the template cannot see a deleted key; parse_log's None fields catch that, so keep both
 
 ## Metrics
 

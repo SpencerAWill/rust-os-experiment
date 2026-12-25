@@ -40,7 +40,7 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 
 ### Step 4: the `check-docs` rules (R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_docs/templates.rs` (new), `xtask/src/check_docs.rs` (call it from `run`), `xtask/src/log.rs` (visibility only if needed)
 - **Test first:** unit tests per spec §4.4.1 and §8 R9: a template without a metrics key; one whose integer key is not an integer; one with no `- **Status:**` line; one with no tokens block; a log with a dated entry but empty `show`; a template summary without its `mermaid` fence; each fails by name. Then CRLF copies of each (xtask-2). Mutation check (xtask-6): change the real template locally, see `check-docs` name the failed operation, restore.
 - **Change:** the three rules on the real files; reports per file and per operation.
@@ -92,3 +92,4 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 ## 5. Deviations
 
 - Step 2: the builder wrote its tests with the code, not first; a mutation (`...` to `..`) was shown to fail the merge-base test. `xtask/src/check_commits.rs` was also changed (`default_base` shared with `changed`).
+- Step 4: the "no tokens block" test removes the toml fence under Metrics, since `replace_tokens` adds a table when none exists; a missing template file is skipped, not reported. `metrics::metrics_block` and `summary::check_text` became `pub(crate)`/`pub(super)`.

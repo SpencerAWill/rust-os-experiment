@@ -26,7 +26,7 @@ pub(crate) struct LogMetrics {
 }
 
 /// The text of the first fenced `toml` block after the `## Metrics` heading.
-fn metrics_block(text: &str) -> Result<String, String> {
+pub(crate) fn metrics_block(text: &str) -> Result<String, String> {
     let mut lines = text.lines();
     if !lines.any(|l| l.trim_end() == "## Metrics") {
         return Err("no `## Metrics` heading".to_string());

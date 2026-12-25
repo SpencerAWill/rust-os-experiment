@@ -21,6 +21,7 @@ mod markdown;
 mod readme;
 mod recurrence;
 mod summary;
+mod templates;
 pub(crate) mod trials;
 
 /// Where lesson files live (every `*.md` directly inside, except `README.md`).
@@ -125,6 +126,7 @@ pub(crate) fn check(
     problems.extend(links::check(files, &texts));
     problems.extend(trials::check(files, &texts));
     problems.extend(summary::check(files, &texts));
+    problems.extend(templates::check(files, &texts));
     problems.extend(book::check(files, &texts));
     problems.sort();
     problems

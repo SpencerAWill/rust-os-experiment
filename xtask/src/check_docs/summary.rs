@@ -76,7 +76,7 @@ fn status_value(spec: &str) -> Option<&str> {
 }
 
 /// The problems with one summary's text, reported on `path`.
-fn check_text(path: &str, text: &str) -> Vec<Problem> {
+pub(super) fn check_text(path: &str, text: &str) -> Vec<Problem> {
     let scan = scan(text);
     let mut problems = Vec::new();
     if scan.headings != HEADINGS {
