@@ -580,8 +580,12 @@ fn shell_has_pipefail(value: &str) -> bool {
         .take_while(|t| *t != "{0}")
         .collect();
     let group = |t: &str, sign: char| {
+        // Only a `-` group may not contain `n` (`-no pipefail` is `noexec`, not pipefail on);
+        // a `+` group of any letters ending in `o` turns pipefail off.
         t.strip_prefix(sign).is_some_and(|l| {
-            l.ends_with('o') && l.chars().all(|c| c.is_ascii_alphabetic() && c != 'n')
+            l.ends_with('o')
+                && l.chars()
+                    .all(|c| c.is_ascii_alphabetic() && (sign == '+' || c != 'n'))
         })
     };
     let mut on = false;
@@ -870,6 +874,8 @@ mod tests {
             "bash {0} -o pipefail",
             "bash --foo pipefail {0}",
             "bash -no pipefail {0}",
+            "bash -o pipefail +no pipefail {0}",
+            "bash -eo pipefail +eno pipefail {0}",
         ] {
             let text = format!(
                 "jobs:\n  a:\n    steps:\n      - shell: {shell}\n        run: make | tee out\n"
@@ -879,6 +885,8 @@ mod tests {
         for shell in [
             "bash -o pipefail {0}",
             "bash -eo pipefail {0}",
+            "bash -euo pipefail {0}",
+            "bash -xeo pipefail {0}",
             "bash +o pipefail -o pipefail {0}",
         ] {
             let ok = shell_has_pipefail(shell);
