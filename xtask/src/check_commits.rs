@@ -294,13 +294,20 @@ fn resolve_range(root: &Path, range: Option<&str>) -> Result<String, String> {
         }
         return Ok(range.to_owned());
     }
+    default_base(root)?.map(|base| format!("{base}..HEAD")).ok_or_else(|| {
+        "neither `origin/main` nor `main` exists, so the range cannot be chosen; pass `--range <base>..<head>`".to_owned()
+    })
+}
+
+/// The default base: `origin/main` if it names a commit, else `main`, else none.
+pub(crate) fn default_base(root: &Path) -> Result<Option<String>, String> {
     for base in ["origin/main", "main"] {
         let spec = format!("{base}^{{commit}}");
         if git(root, &["rev-parse", "--verify", "--quiet", &spec])?.is_ok() {
-            return Ok(format!("{base}..HEAD"));
+            return Ok(Some(base.to_owned()));
         }
     }
-    Err("neither `origin/main` nor `main` exists, so the range cannot be chosen; pass `--range <base>..<head>`".to_owned())
+    Ok(None)
 }
 
 /// Checks the range's subjects and the title; returns one line per offence. `Err` when the

@@ -76,7 +76,7 @@ fn status_value(spec: &str) -> Option<&str> {
 }
 
 /// The problems with one summary's text, reported on `path`.
-fn check_text(path: &str, text: &str) -> Vec<Problem> {
+pub(super) fn check_text(path: &str, text: &str) -> Vec<Problem> {
     let scan = scan(text);
     let mut problems = Vec::new();
     if scan.headings != HEADINGS {
@@ -346,7 +346,7 @@ mod tests {
     #[test]
     fn the_template_passes_under_a_chunk_path() {
         // 034-R1. The template's own comments hold words and headings that must not count.
-        let template = include_str!("../../../docs/chunks/_template/summary.md");
+        let template = include_str!("../../fixtures/summary-template.txt");
         let p = with_summary(SPEC, template);
         assert_eq!(p.len(), 0, "{}", messages(&p));
     }
