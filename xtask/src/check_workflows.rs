@@ -17,6 +17,24 @@
 //!    `needs` listing every other job of the file and no name that is no job
 //!    ([`aggregate_findings`]).
 //!
+//! 7. A `run:` step that pipes into `tee` sets `shell: bash`. GitHub's default shell, `bash -e {0}`,
+//!    has no `pipefail`, so the pipeline's status is `tee`'s and a failure of the command before
+//!    the pipe is lost ([`pipe_findings`]). The step's own `shell:` must be plain `bash`, or a
+//!    `bash` command line made only of the allowed tokens, ending in `{0}`: `--noprofile`,
+//!    `--norc`, a group of `-` and the letters `e`, `u`, `x` (`-e`, `-eu`), and at least one such
+//!    group plus `o` (`-o`, `-eo`, `-xeo`) directly followed by `pipefail`. Anything else (a `+`
+//!    group, `-n`, `-c`, another program, tokens after `{0}`) is flagged: use plain `shell: bash`.
+//!    The pipe
+//!    is matched on the raw line (`|tee`, `| tee`, `|& tee`, a tab, `| sudo tee`, `| sudo -E tee`,
+//!    `| /usr/bin/tee`, and a `|` at a line's end with `tee` at the start of the next); the word
+//!    after the pipe, cut at the first character that is not alphanumeric, `.`, `_`, `-` or `/`,
+//!    must have the basename `tee` exactly (`./tee.sh` does not count; `tee>log` and `tee"` do), a `|` next
+//!    to another is `||` and no pipe, the block marker on the `run:` line (`run: |`) is no pipe,
+//!    and a line starting with `#` is a comment. Not caught (limits): a wrapper before `tee` such
+//!    as `stdbuf -oL tee`, `sudo -u user tee`, and `tee` reached through a variable or a function.
+//!    A workflow-level or job-level `defaults: run: shell: bash` does not count: the step must set
+//!    `shell:` itself, and defaults are not interpreted.
+//!
 //! The check reads the text line by line (there is no YAML parser in `xtask`), which is enough
 //! for the plain block-style workflows this repository uses.
 
@@ -43,6 +61,8 @@ const WRITE_ALLOWLIST: &[(&str, &str, &str)] = &[
     ("codeql.yml", "analyze", "security-events"),
     // Uploads the Scorecard results to code scanning.
     ("scorecard.yml", "analysis", "security-events"),
+    // Opens, updates and closes the nightly's tracking issue.
+    ("nightly.yml", "report", "issues"),
 ];
 
 /// The part of `line` before a YAML comment (a `#` at the start or after whitespace).
@@ -505,6 +525,152 @@ pub(crate) fn aggregate_findings(file: &str, text: &str) -> Vec<Finding> {
     findings
 }
 
+/// Whether `line` has a `|` or `|&` followed by `tee`, `sudo tee`, `sudo -E tee` (dash options) or
+/// `tee` by a path such as `/usr/bin/tee` (any spacing, a tab too).
+fn pipes_into_tee(line: &str) -> bool {
+    let bytes = line.as_bytes();
+    line.match_indices('|').any(|(at, _)| {
+        // A `|` next to another is `||`, not a pipe.
+        if at > 0 && bytes[at - 1] == b'|' || bytes.get(at + 1) == Some(&b'|') {
+            return false;
+        }
+        let rest = line[at + 1..].strip_prefix('&').unwrap_or(&line[at + 1..]);
+        let mut rest = rest.trim_start();
+        if let Some(after) = rest.strip_prefix("sudo")
+            && after.starts_with(char::is_whitespace)
+        {
+            rest = after.trim_start();
+            while rest.starts_with('-') {
+                rest = rest
+                    .split_once(char::is_whitespace)
+                    .map_or("", |(_, r)| r.trim_start());
+            }
+        }
+        // The word ends at the first character that is no name or path character.
+        let end = rest
+            .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/')))
+            .unwrap_or(rest.len());
+        rest[..end].rsplit('/').next() == Some("tee")
+    })
+}
+
+/// Whether `line` ends in a pipe (`|` or `|&`, with an optional `\` after it), so the next line
+/// continues the pipeline. `||` does not count.
+fn ends_with_pipe(line: &str) -> bool {
+    let line = line.trim_end();
+    let line = line.strip_suffix('\\').unwrap_or(line).trim_end();
+    let line = line.strip_suffix('&').unwrap_or(line);
+    line.ends_with('|') && !line.ends_with("||")
+}
+
+/// Whether a `run:` value is only a YAML block marker (`|`, `>`, with `-`, `+` or a digit).
+fn is_block_marker(value: &str) -> bool {
+    let mut chars = value.trim().chars();
+    matches!(chars.next(), Some('|' | '>'))
+        && chars.all(|c| c == '-' || c == '+' || c.is_ascii_digit())
+}
+
+/// Whether a `shell:` value gives the step `pipefail`, by a closed allowlist: exactly `bash`, or
+/// `bash`, then only `--noprofile`, `--norc`, a `-` group of `e`, `u`, `x` letters, or such a
+/// group plus `o` followed by `pipefail`, then `{0}` last, with at least one `o pipefail` pair.
+fn shell_has_pipefail(value: &str) -> bool {
+    if value == "bash" {
+        return true;
+    }
+    let tokens: Vec<&str> = value.split_whitespace().collect();
+    let [first, middle @ .., last] = tokens.as_slice() else {
+        return false;
+    };
+    if *first != "bash" || *last != "{0}" {
+        return false;
+    }
+    let letters = |l: &str| l.chars().all(|c| matches!(c, 'e' | 'u' | 'x'));
+    let mut on = false;
+    let mut index = 0;
+    while index < middle.len() {
+        let token = middle[index];
+        index += 1;
+        if token == "--noprofile" || token == "--norc" {
+            continue;
+        }
+        let Some(rest) = token.strip_prefix('-') else {
+            return false;
+        };
+        if let Some(l) = rest.strip_suffix('o') {
+            if !letters(l) || middle.get(index) != Some(&"pipefail") {
+                return false;
+            }
+            index += 1;
+            on = true;
+        } else if rest.is_empty() || !letters(rest) {
+            return false;
+        }
+    }
+    on
+}
+
+/// Rule 7: a `run:` step that pipes into `tee` must set `shell: bash`, which adds `pipefail`.
+pub(crate) fn pipe_findings(file: &str, text: &str) -> Vec<Finding> {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut findings = Vec::new();
+    let mut index = 0;
+    while index < lines.len() {
+        let code = strip_comment(lines[index]);
+        let Some(first) = code.trim().strip_prefix("- ") else {
+            index += 1;
+            continue;
+        };
+        let dash = indent(code);
+        let mut end = index + 1;
+        while end < lines.len() {
+            let next = strip_comment(lines[end]);
+            if !next.trim().is_empty() && indent(next) <= dash {
+                break;
+            }
+            end += 1;
+        }
+        let mut run_line = None;
+        let mut has_shell = false;
+        let mut pipes = false;
+        let mut pending = false;
+        for (at, raw) in lines.iter().enumerate().take(end).skip(index) {
+            let code = strip_comment(raw);
+            let key = if at == index { first } else { code.trim() };
+            let is_key = at == index || indent(code) == dash + 2;
+            if is_key && key.starts_with("run:") {
+                run_line = Some(at + 1);
+            }
+            if let Some(value) = key.strip_prefix("shell:").filter(|_| is_key) {
+                let value = unquote(value.trim());
+                has_shell = shell_has_pipefail(value);
+            }
+            // Run values are read raw: a `#` inside them may sit in a quoted string.
+            let raw_trimmed = raw.trim_start();
+            let marker_only =
+                run_line == Some(at + 1) && key.strip_prefix("run:").is_some_and(is_block_marker);
+            if run_line.is_some_and(|r| at + 1 >= r)
+                && !marker_only
+                && !raw_trimmed.starts_with('#')
+            {
+                pipes |= pipes_into_tee(raw_trimmed)
+                    || (pending && pipes_into_tee(&format!("| {raw_trimmed}")));
+                if !raw_trimmed.is_empty() {
+                    pending = ends_with_pipe(raw_trimmed);
+                }
+            }
+        }
+        if let (Some(line), true, false) = (run_line, pipes, has_shell) {
+            findings.push(Finding {
+                file: file.to_string(),
+                line,
+                message: "a `run:` step that pipes into `tee` needs `shell: bash`; the default shell has no `pipefail`, so a failure before the pipe is lost".to_string(),
+            });
+        }
+        index = end.max(index + 1);
+    }
+    findings
+}
+
 /// Checks every workflow in `.github/workflows` and prints the findings.
 pub(crate) fn run() -> Result<(), String> {
     run_in(&crate::metrics::repository_root()?)
@@ -530,7 +696,8 @@ fn run_in(root: &Path) -> Result<(), String> {
             .to_string();
         let found = scan_workflow(&shown, &text, WRITE_ALLOWLIST)
             .into_iter()
-            .chain(aggregate_findings(&shown, &text));
+            .chain(aggregate_findings(&shown, &text))
+            .chain(pipe_findings(&shown, &text));
         for f in found {
             failures.push(format!("{}:{}: {}", f.file, f.line, f.message));
         }
@@ -546,6 +713,217 @@ fn run_in(root: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn pipe_lines(text: &str) -> Vec<usize> {
+        pipe_findings("w.yml", text)
+            .into_iter()
+            .map(|f| f.line)
+            .collect()
+    }
+
+    #[test]
+    fn a_pipe_into_tee_without_shell_bash_is_flagged() {
+        let text = "jobs:\n  a:\n    steps:\n      - run: |\n          status=0\n          make | tee out || status=$?\n";
+        assert_eq!(pipe_lines(text), vec![4]);
+        let inline = "jobs:\n  a:\n    steps:\n      - run: make | tee out\n";
+        assert_eq!(pipe_lines(inline), vec![4]);
+    }
+
+    #[test]
+    fn a_pipe_into_tee_with_shell_bash_passes() {
+        let text = "jobs:\n  a:\n    steps:\n      - shell: bash\n        run: |\n          make | tee out\n";
+        assert_eq!(pipe_lines(text), Vec::<usize>::new());
+        let after = "jobs:\n  a:\n    steps:\n      - run: make | tee out\n        shell: bash\n";
+        assert_eq!(pipe_lines(after), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn the_shell_of_another_step_does_not_count() {
+        let text = "jobs:\n  a:\n    steps:\n      - run: x\n        shell: bash\n      - run: make | tee out\n";
+        assert_eq!(pipe_lines(text), vec![6]);
+    }
+
+    #[test]
+    fn a_shell_without_pipefail_does_not_count() {
+        for shell in ["sh", "bash -e {0}", "pwsh"] {
+            let text = format!(
+                "jobs:\n  a:\n    steps:\n      - shell: {shell}\n        run: make | tee out\n"
+            );
+            assert_eq!(pipe_lines(&text), vec![5], "shell {shell}");
+        }
+        for shell in [
+            "bash",
+            "'bash'",
+            "\"bash\" # c",
+            "bash --noprofile -o pipefail {0}",
+        ] {
+            let text = format!(
+                "jobs:\n  a:\n    steps:\n      - shell: {shell}\n        run: make | tee out\n"
+            );
+            assert_eq!(pipe_lines(&text), Vec::<usize>::new(), "shell {shell}");
+        }
+    }
+
+    #[test]
+    fn every_form_of_a_pipe_into_tee_is_flagged() {
+        for pipe in [
+            "make |tee out",
+            "make | tee out",
+            "make |& tee out",
+            "make |\ttee out",
+            "make | sudo tee out",
+            "make | tee",
+        ] {
+            let text = format!("jobs:\n  a:\n    steps:\n      - run: |\n          {pipe}\n");
+            assert_eq!(pipe_lines(&text), vec![4], "pipe {pipe:?}");
+        }
+    }
+
+    #[test]
+    fn a_shell_that_turns_pipefail_off_does_not_count() {
+        let off = "jobs:\n  a:\n    steps:\n      - shell: bash +o pipefail {0}\n        run: make | tee out\n";
+        assert_eq!(pipe_lines(off), vec![5]);
+        let on = "jobs:\n  a:\n    steps:\n      - shell: bash -eo pipefail {0}\n        run: make | tee out\n";
+        assert_eq!(pipe_lines(on), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn a_tee_by_path_or_with_sudo_options_or_on_the_next_line_is_flagged() {
+        for body in [
+            "make | /usr/bin/tee out",
+            "make | sudo -E tee out",
+            "make |\n          tee out",
+            "make | \\\n          tee out",
+        ] {
+            let text = format!("jobs:\n  a:\n    steps:\n      - run: |\n          {body}\n");
+            assert_eq!(pipe_lines(&text), vec![4], "body {body:?}");
+        }
+    }
+
+    #[test]
+    fn a_wrapper_before_tee_is_a_known_limit() {
+        // Pins the limit in the module doc: `stdbuf -oL tee` is not caught.
+        let text = "jobs:\n  a:\n    steps:\n      - run: make | stdbuf -oL tee out\n";
+        assert_eq!(pipe_lines(text), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn a_quoted_hash_before_the_pipe_does_not_hide_it() {
+        let text =
+            "jobs:\n  a:\n    steps:\n      - run: |\n          echo \"build #1\" | tee out\n";
+        assert_eq!(pipe_lines(text), vec![4]);
+        let inline = "jobs:\n  a:\n    steps:\n      - run: echo \"build #1\" | tee out\n";
+        assert_eq!(pipe_lines(inline), vec![4]);
+    }
+
+    #[test]
+    fn a_shell_comment_line_in_a_run_block_is_not_flagged() {
+        let text =
+            "jobs:\n  a:\n    steps:\n      - run: |\n          # make | tee out\n          make\n";
+        assert_eq!(pipe_lines(text), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn defaults_run_shell_does_not_count() {
+        let text = "defaults:\n  run:\n    shell: bash\njobs:\n  a:\n    steps:\n      - run: make | tee out\n";
+        assert_eq!(pipe_lines(text), vec![7]);
+    }
+
+    #[test]
+    fn a_step_without_a_pipe_into_tee_passes() {
+        let text = "jobs:\n  a:\n    steps:\n      - run: make | grep x\n      # make | tee out\n";
+        assert_eq!(pipe_lines(text), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn a_grouped_short_option_before_o_pipefail_counts() {
+        for shell in ["bash -euo pipefail {0}", "bash -xeo pipefail {0}"] {
+            let text = format!(
+                "jobs:\n  a:\n    steps:\n      - shell: {shell}\n        run: make | tee out\n"
+            );
+            assert_eq!(pipe_lines(&text), Vec::<usize>::new(), "shell {shell}");
+        }
+        let off = "jobs:\n  a:\n    steps:\n      - shell: bash -eo pipefail +o pipefail {0}\n        run: make | tee out\n";
+        assert_eq!(pipe_lines(off), vec![5]);
+    }
+
+    #[test]
+    fn a_block_marker_on_the_run_line_is_not_a_pipe() {
+        for marker in ["|", ">"] {
+            let text = format!(
+                "jobs:\n  a:\n    steps:\n      - run: {marker}\n          tee -a \"$F\" <<EOF\n"
+            );
+            assert_eq!(pipe_lines(&text), Vec::<usize>::new(), "marker {marker}");
+        }
+        let inline = "jobs:\n  a:\n    steps:\n      - run: make |\n          tee out\n";
+        assert_eq!(pipe_lines(inline), vec![4]);
+    }
+
+    #[test]
+    fn a_tee_followed_by_a_shell_character_is_flagged() {
+        for body in [
+            "make | tee>log",
+            "make |tee|grep x",
+            "make | tee&&echo ok",
+            "make | tee\\",
+        ] {
+            let text = format!("jobs:\n  a:\n    steps:\n      - run: |\n          {body}\n");
+            assert_eq!(pipe_lines(&text), vec![4], "body {body:?}");
+        }
+        for run in ["\"make | tee\"", "'make | tee'"] {
+            let text = format!("jobs:\n  a:\n    steps:\n      - run: {run}\n");
+            assert_eq!(pipe_lines(&text), vec![4], "run {run}");
+        }
+    }
+
+    #[test]
+    fn only_options_before_the_pipefail_token_count() {
+        for shell in [
+            "bash {0} -o pipefail",
+            "bash --foo pipefail {0}",
+            "bash -no pipefail {0}",
+            "bash -o pipefail +no pipefail {0}",
+            "bash -eo pipefail +eno pipefail {0}",
+            "bash -n -o pipefail {0}",
+            "bash -o pipefail -n {0}",
+            "bash -o pipefail -o noexec {0}",
+            "bash -so pipefail {0}",
+            "bash -Do pipefail {0}",
+            "true -o pipefail {0}",
+            "bash +o pipefail -o pipefail {0}",
+            "bash -o pipefail {0} extra",
+            "bash -o pipefail",
+            "bash -o pipefail --foo {0}",
+        ] {
+            let text = format!(
+                "jobs:\n  a:\n    steps:\n      - shell: {shell}\n        run: make | tee out\n"
+            );
+            assert_eq!(pipe_lines(&text), vec![5], "shell {shell}");
+        }
+        for shell in [
+            "bash -o pipefail {0}",
+            "bash -eo pipefail {0}",
+            "bash -euo pipefail {0}",
+            "bash -xeo pipefail {0}",
+            "bash --noprofile --norc -eo pipefail {0}",
+            "bash -x -eo pipefail {0}",
+        ] {
+            assert!(shell_has_pipefail(shell), "shell {shell}");
+        }
+    }
+
+    #[test]
+    fn a_script_named_like_tee_or_an_or_is_not_a_pipe_into_tee() {
+        for body in [
+            "make | ./tee.sh",
+            "make | scripts/tee.py",
+            "a || tee x",
+            "a ||tee x",
+        ] {
+            let text = format!("jobs:\n  a:\n    steps:\n      - run: |\n          {body}\n");
+            assert_eq!(pipe_lines(&text), Vec::<usize>::new(), "body {body:?}");
+        }
+    }
 
     #[test]
     fn run_finds_the_workflows_from_the_test_directory() {
@@ -750,6 +1128,20 @@ mod tests {
         assert_eq!(write_findings("w.yml", &other_job).len(), 1);
         let other_scope = with_job_permissions("    permissions:\n      contents: write\n");
         assert_eq!(write_findings("w.yml", &other_scope).len(), 1);
+    }
+
+    #[test]
+    fn nightly_report_job_may_write_issues_only() {
+        let nightly = |job: &str, scope: &str| {
+            let text = good().replace("  build:", &format!("  {job}:")).replace(
+                "    runs-on: ubuntu-latest\n",
+                &format!("    runs-on: ubuntu-latest\n    permissions:\n      {scope}: write\n"),
+            );
+            pairs(scan_workflow("nightly.yml", &text, WRITE_ALLOWLIST))
+        };
+        assert_eq!(nightly("report", "issues"), Vec::new());
+        assert_eq!(nightly("drift", "issues").len(), 1);
+        assert_eq!(nightly("report", "contents").len(), 1);
     }
 
     #[test]

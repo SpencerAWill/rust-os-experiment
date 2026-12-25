@@ -43,6 +43,15 @@ The path from an idea to a chunk is in [workflow.md](workflow.md#from-issue-to-c
 
 Views (**+ New view**): **Next Up**, a table filtered to `status:Scheduled`, sorted by Order ascending and grouped by Milestone: the queue `/chunk next` reads, in the browser. Other views (an Inbox for triage, a board) may be added as needed; none is required.
 
+## The nightly
+
+[`nightly.yml`](../.github/workflows/nightly.yml) runs every day at 03:17 UTC and by `workflow_dispatch`. It is not a required check and is not in the `needs` of `ci-pass`; the tiers are in [CONTRIBUTING](../CONTRIBUTING.md#ci-tiers).
+
+- **What runs:** `drift` every night (the CI tools at their latest versions, `cargo xtask ci` with fresh advisories, and `cargo check` on the latest stable toolchain); `boot-repeat` (20 boots per architecture, the counts in the run summary, the logs kept as artifacts for 14 days) and `kani`, both skipped on a scheduled run when `main` has not moved since the last green nightly.
+- **The tracking issue:** a failed or cancelled job opens "Nightly run failing on <ref>", or adds a comment with the run link if one is open; a green run closes it. A manual run reports only when its `report` input is true. A boot that failed leaves `target/run/<arch>-fail-<i>.log` in the artifact.
+- **The 60-day rule:** GitHub disables scheduled workflows in a repository with no activity for 60 days. If the nightly stops, re-enable it in the Actions tab; there is no keep-alive.
+- **After the first scheduled runs:** check that the second one skips `boot-repeat` and `kani` when `main` did not move, and that the Actions billing page shows $0 after a week (standard runners are free on a public repository).
+
 ## When a milestone completes
 
 - [ ] Tag the commit that completed it: `git tag -a m<N> -m "M<N>: <goal>"`, then `git push origin m<N>`.

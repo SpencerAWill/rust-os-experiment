@@ -28,6 +28,7 @@ Commands, from the repository root:
 | `... --fault` | adds a deliberate fault and expects a trap report |
 | `... --paging` | x86_64 only: runs the memory sequence |
 | `... --entry` | drops to user mode and makes two calls into the core; aarch64 and riscv64 expect `entry: all checks passed`, x86_64 expects the ring-3 page-fault report |
+| `... --repeat <N>` | builds once and boots the image `N` times (1 to 100; plain run only), then prints `repeat <arch>: <passed>/<N> boots passed`; failed boots keep their log as `target/run/<arch>-fail-<i>.log` |
 | `cargo xtask test` | host tests and doctests |
 | `cargo xtask ci` | every check CI gates on |
 | `cargo xtask book` | builds this book into `target/book/` |

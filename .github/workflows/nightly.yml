@@ -1,0 +1,222 @@
+name: Nightly
+
+# Checks that are too slow, or too dependent on outside state, for every pull request: drift in the
+# runner image, the tools and the advisories, boot races, and Kani. It is never a required check and
+# is not in the `needs` of `ci-pass` in ci.yml (spec 039). A failure opens one issue per ref.
+on:
+  schedule:
+    # Off the hour, and clear of the Monday CodeQL (07:00) and Scorecard (07:30) runs.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      report:
+        description: Open, update or close the tracking issue after this manual run
+        type: boolean
+        default: false
+
+# Separate from ci.yml's `ci-<ref>` groups, so a nightly never cancels or is cancelled by pull
+# request CI. A running nightly is not cancelled by the next one.
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+# Least privilege: only `report` below gets a write scope.
+permissions:
+  contents: read
+
+env:
+  RUSTFLAGS: -D warnings
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Skips the long jobs on a scheduled run when `main` has not moved since the last green nightly.
+  # A drift job that fails for days leaves no green run, so the long jobs then run every night;
+  # that costs nothing and is accepted. The values reach the script only through `env:` (ci-3).
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      changed: ${{ steps.gate.outputs.changed }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      EVENT: ${{ github.event_name }}
+      SHA: ${{ github.sha }}
+    steps:
+      - id: gate
+        run: |
+          last=$(gh run list --workflow nightly.yml --branch main --status success --limit 1 \
+            --json headSha --jq '.[0].headSha // ""')
+          if [ "$EVENT" != schedule ] || [ -z "$last" ] || [ "$last" != "$SHA" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "last green nightly on main: ${last:-none}; this run: $SHA"
+
+  # Runs every night whatever the gate says: it is what sees a new advisory or a moved image.
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # Full history: `check-commits`, inside `ci`, reads a range of commits, and a shallow
+      # checkout of `main` cannot resolve it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Latest versions on purpose: a tool release that breaks the build is the drift to find.
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-nextest,cargo-deny,typos
+      # The versions `xtask/src/book.rs` pins; install steps have their own timeout and retries
+      # (ci-2).
+      - run: cargo install --locked --version 0.5.4 mdbook
+        env:
+          CARGO_NET_RETRY: 5
+        timeout-minutes: 10
+      - run: cargo install --locked --version 0.1.3 mdbook-mermaid-mmdr
+        env:
+          CARGO_NET_RETRY: 5
+        timeout-minutes: 15
+      # Every check of the pull request tier on the pinned toolchain. Its `deny` step already
+      # fetches current advisories.
+      - run: cargo xtask ci
+      # The latest stable, so a compile break on the next toolchain shows before the pin moves.
+      # The runner image's stable can be a week old, so it is installed or updated first (ci-2) and
+      # its version is printed. New lints are not checked, to keep the issue quiet.
+      - run: |
+          rustup toolchain install stable --profile minimal
+          rustc +stable --version
+        timeout-minutes: 10
+      - run: cargo check --workspace --all-targets --locked
+        env:
+          RUSTUP_TOOLCHAIN: stable
+          RUSTFLAGS: ""
+
+  # Boots the image 20 times on each architecture to catch races a single boot passes.
+  boot-repeat:
+    name: boot-repeat (${{ matrix.arch }})
+    needs: gate
+    if: needs.gate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    # 20 boots with a 20 s deadline each, plus the build and the setup.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [riscv64, aarch64, x86_64]
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      # Its own key per architecture, or the legs share one cache (ci-1).
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.arch }}
+      - run: sudo apt-get -o Acquire::Retries=3 update && sudo apt-get -o Acquire::Retries=3 install -y qemu-system-x86 qemu-system-arm qemu-system-riscv qemu-efi-aarch64 ovmf
+        timeout-minutes: 5
+      - run: qemu-system-"$ARCH" --version
+      # Links Ubuntu's OVMF_CODE_4M.fd (a different build of the same EDK2 firmware) where QEMU's
+      # search path expects the name `run` looks for, edk2-x86_64-code.fd.
+      - if: matrix.arch == 'x86_64'
+        run: |
+          test -f /usr/share/OVMF/OVMF_CODE_4M.fd
+          sudo ln -s /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/qemu/edk2-x86_64-code.fd
+      - if: matrix.arch == 'x86_64'
+        run: cargo xtask fetch-limine
+        timeout-minutes: 10
+      # The last `repeat ` line `run` prints is the count; without one the run failed before
+      # booting. It goes to the summary whether or not the run failed, and the command's own exit
+      # status is kept. `shell: bash` adds `pipefail`; the default shell lacks it, and `status`
+      # would be `tee`'s.
+      - shell: bash
+        run: |
+          status=0
+          cargo xtask run --arch "$ARCH" --repeat 20 | tee "$RUNNER_TEMP/repeat.out" || status=$?
+          grep '^repeat ' "$RUNNER_TEMP/repeat.out" | tail -n 1 >> "$GITHUB_STEP_SUMMARY" || echo "repeat $ARCH: no count (failed before booting)" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      # Boot logs, and the log of each failed boot, for the maintainer to read.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: boot-logs-${{ matrix.arch }}
+          path: target/run/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # Kani proves the kernel's checked properties; too slow for every pull request.
+  kani:
+    needs: gate
+    if: needs.gate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Pinned to the version that also runs on the maintainer's machine. Install steps have their
+      # own timeout and retries (ci-2).
+      - run: cargo install --locked kani-verifier --version 0.68.0
+        env:
+          CARGO_NET_RETRY: 5
+        timeout-minutes: 20
+      - run: cargo kani setup
+        env:
+          CARGO_NET_RETRY: 5
+        timeout-minutes: 15
+      - run: cargo kani -p kernel
+        timeout-minutes: 30
+
+  # The only job with a write scope. It opens, updates or closes the one tracking issue of the
+  # ref. The ref name, run id, SHA and job results reach the script only through `env:` (ci-3).
+  report:
+    needs: [gate, drift, boot-repeat, kani]
+    # always(): it must run, and report, when a needed job failed. A manual run reports only when
+    # asked to.
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.report)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      REF: ${{ github.ref_name }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      SHA: ${{ github.sha }}
+      RESULTS: ${{ join(needs.*.result, ' ') }}
+    steps:
+      - run: |
+          title="Nightly run failing on $REF"
+          export TITLE="$title"
+          # The search is fuzzy, and anyone can open an issue with our title: keep only the
+          # workflow's own (--app) issue whose title is exactly ours.
+          number=$(gh issue list --state open --app github-actions --search "\"$title\" in:title" --limit 100 \
+            --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // ""')
+          failed=false
+          for result in $RESULTS; do
+            case "$result" in
+              failure|cancelled) failed=true ;;
+            esac
+          done
+          if [ "$failed" = true ]; then
+            body="The nightly run failed on $REF at $SHA: $RUN_URL (results: $RESULTS)"
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body "$body"
+            else
+              gh issue create --title "$title" --body "$body"
+            fi
+          elif [ -n "$number" ]; then
+            gh issue comment "$number" --body "The nightly run passed at $SHA: $RUN_URL"
+            gh issue close "$number"
+          fi
