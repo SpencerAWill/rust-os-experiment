@@ -58,6 +58,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T06:09Z lesson? in shell-option parsing - and + groups have opposite meanings; an exclusion written for the on case must not apply to the off case
 - 2026-12-25T06:12Z done shell_has_pipefail is a closed allowlist: plain bash, or bash with only --noprofile --norc -[eux]+ and -[eux]*o pipefail pairs ending in {0}; everything else is flagged (denylist forms kept slipping through: -n, -s, -D, +no, other programs)
 - 2026-12-25T06:12Z lesson? parse CI-config option strings with an allowlist, not by hunting for bad forms; each new form slipped past the denylist in 039 (six review rounds on one rule)
+- 2026-12-25T06:13Z decision round 8 review-security nits not fixed: bash -o pipefail --norc {0} and a U+00A0 inside shell: both make the step fail loudly (nothing hidden); rule 7 is a guard against accident, not a boundary
+- 2026-12-25T06:13Z done review review-security 0/0/3: round 8 on the shell allowlist: no blocker or should-fix; three nits (long option after a short one, Unicode space, docs pointed to the module doc); first two accepted, docs fixed
 
 ## Metrics
 
