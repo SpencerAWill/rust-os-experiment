@@ -32,6 +32,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T18:34Z decision simplify: left the duplicated test git helper (changed.rs, check_commits.rs) and --base parsing in parse_changed; sharing needs new structure for small gain
 - 2026-12-25T18:38Z decision review round 1 triage: fix all should-fix (docs set listed again in workflow.md and xtask/README.md; changes missing from CONTRIBUTING table; classifier built from the PR merge commit -> ci.yml guard for xtask/.github) and nits; G18 of light-tier trial fixed by the workflow.md wording (one base, main...HEAD); spec-review claims: step 4 mutation checks are not in the log entries (unit tests with mutated text cover them, xtask-6), no whole-tree CRLF run (string-level only), flake in the_base_is_the_merge_base test unresolved (say so in the PR)
 - 2026-12-25T18:39Z done review fixes: ci.yml forces docs_only=false when xtask/.github changed; PR-only setup steps; test stem mutation and no --allow-empty
+- 2026-12-25T18:47Z decision review round 2 triage: spec §4.3/§6 do not describe the xtask/.github guard or PR-only setup steps; amendment needs maintainer approval, asked
 
 ## Metrics
 
