@@ -47,6 +47,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T05:28Z lesson? a CI step meant to run the latest toolchain installs or updates it itself and prints the version; a runner image stable can be a week old
 - 2026-12-25T05:31Z done rule 7 false positives fixed: grouped -euo pipefail accepted, run: | block marker not a pipe, tee.sh and || not a pipe into tee
 - 2026-12-25T05:31Z lesson? a line scanner must skip the YAML block marker on the key line, and match the whole basename (tee), not a prefix
+- 2026-12-25T05:35Z done tee rule regressions fixed: the word after the pipe is cut at the first non-name character before the basename test (tee>log, tee", tee&& flagged again); shell_has_pipefail counts only options before {0} and rejects --foo and -no
+- 2026-12-25T05:35Z lesson? a change that removes false positives from a pattern check keeps every earlier true-positive input as a test; match a word by cutting at shell metacharacters, not by trimming a few trailing ones
 
 ## Metrics
 
