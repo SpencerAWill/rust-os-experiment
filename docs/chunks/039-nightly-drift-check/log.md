@@ -49,6 +49,11 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T05:31Z lesson? a line scanner must skip the YAML block marker on the key line, and match the whole basename (tee), not a prefix
 - 2026-12-25T05:35Z done tee rule regressions fixed: the word after the pipe is cut at the first non-name character before the basename test (tee>log, tee", tee&& flagged again); shell_has_pipefail counts only options before {0} and rejects --foo and -no
 - 2026-12-25T05:35Z lesson? a change that removes false positives from a pattern check keeps every earlier true-positive input as a test; match a word by cutting at shell metacharacters, not by trimming a few trailing ones
+- 2026-12-25T05:39Z done step 7 (1): chunk branch run 51732555742 at d5fa156 (push trigger re-added) green: gate, drift (with the stable install step), boot-repeat x3 (with shell: bash and the repeat-line summary), kani, report; https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51732555742
+- 2026-12-25T05:47Z done step 7 (2): scratch/201-forced-failure at 2e2d55a (x86_64 OVMF link removed, workflow only): run 51733486847: drift, gate, kani, boot-repeat riscv64 and aarch64 green; boot-repeat (x86_64) failed at the repeat step (shell: bash, the failure passes tee); report opened issue #233 by app/github-actions; https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51733486847
+- 2026-12-25T05:57Z done step 7 (3): second failing push 12e0d24, run 51734423545 failed (boot-repeat x86_64); the same issue #233 got a comment, no duplicate (R15: the --app github-actions lookup finds the workflow own issue); https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51734423545
+- 2026-12-25T06:07Z done step 7 (4): restore cdd3cb2, run 51735646685 green, issue #233 closed by the workflow (R15 and R8 end to end); https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51735646685
+- 2026-12-25T06:07Z done step 8: temporary push trigger removed again; grep -n push .github/workflows/nightly.yml prints nothing; check-workflows ok
 
 ## Metrics
 

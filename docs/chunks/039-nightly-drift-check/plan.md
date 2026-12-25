@@ -65,7 +65,7 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ### Step 7: second forced failure, the boot alone (R8, R14, R15)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/nightly.yml` (the `push` trigger again, on the chunk branch and `scratch/201-forced-failure` only; removed in step 8); `log.md`.
 - **Test first:** n/a, because this step is the evidence. Expected: the run fails on `boot-repeat` while `drift` is green.
 - **Change:** (1) Add the temporary `push` trigger back and push the chunk branch; the run is green, `drift` included (R14's no-false-failure). (2) Recreate `scratch/201-forced-failure` from it, break the boot for one architecture in the workflow only, so the unit tests still pass (for example delete the OVMF link step on x86_64, so every x86_64 boot fails), push: `boot-repeat` fails, `drift` passes, and "Nightly run failing on scratch/201-forced-failure" is opened by the workflow's app (R15). (3) Push a second failing commit: the run fails and the workflow adds a comment to the same issue, opening no duplicate (R15). (4) Push the restore: green, and the issue closes. (5) Delete the branch on origin. Evidence for each, with run URLs and commits, in `log.md` ([specs-4](../../lessons/specs.md)).
@@ -74,7 +74,7 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ### Step 8: remove the temporary trigger again (R13)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/nightly.yml`.
 - **Test first:** `grep -n 'push' .github/workflows/nightly.yml` prints the trigger lines (red); after the change it prints nothing ([specs-8](../../lessons/specs.md): run after staging, on this file by name).
 - **Change:** delete the `push` trigger and its comment.
