@@ -1,4 +1,4 @@
-//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging|--entry]`: build the kernel
+//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging|--entry|--repeat <N>]`: build the kernel
 //! image and boot it under QEMU.
 
 use std::ffi::OsString;
@@ -919,20 +919,19 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
     let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
     let found = run_one_any(facts.qemu, args, &wanted, DEADLINE, log);
     let text = std::fs::read_to_string(log).unwrap_or_default();
-    if mode == Mode::Entry && facts.entry_ends_in_fault {
-        entry_fault_verdict(found, facts, banner, &text)?;
-    } else if mode == Mode::Entry {
-        entry_verdict(found, banner, &text)?;
-    } else if mode == Mode::Fault {
-        fault_verdict(found, facts, arch.name(), banner, &text)?;
-    } else if mode == Mode::Paging {
-        paging_verdict(found, banner, &text)?;
-    } else {
-        let panic = mode == Mode::Panic;
-        verdict(found, panic, banner, &text)?;
-        location_outcome(panic, &text)?;
+    match mode {
+        Mode::Entry if facts.entry_ends_in_fault => {
+            entry_fault_verdict(found, facts, banner, &text)
+        }
+        Mode::Entry => entry_verdict(found, banner, &text),
+        Mode::Fault => fault_verdict(found, facts, arch.name(), banner, &text),
+        Mode::Paging => paging_verdict(found, banner, &text),
+        Mode::Normal | Mode::Panic => {
+            let panic = mode == Mode::Panic;
+            verdict(found, panic, banner, &text)?;
+            location_outcome(panic, &text)
+        }
     }
-    Ok(())
 }
 
 /// `cargo xtask run --arch <arch> [--panic|--fault|--paging|--entry]`, and with
@@ -1022,7 +1021,7 @@ pub(crate) fn parse_flags(
                 }
                 let text = rest
                     .next()
-                    .ok_or_else(|| "`--repeat` needs a count from 1 to 100".to_string())?;
+                    .ok_or_else(|| format!("`--repeat` needs a count from 1 to {MAX_REPEAT}"))?;
                 repeat = match text.parse::<u32>() {
                     Ok(n) if (1..=MAX_REPEAT).contains(&n) => Some(n),
                     _ => {
