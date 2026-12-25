@@ -11,7 +11,7 @@ A lesson is guidance an agent or contributor follows by default and may deviate 
 
 ## Contents
 
-- [`ci.md`](ci.md): CI workflow jobs: cache keys in a matrix, and bounding a step that downloads from a package mirror.
+- [`ci.md`](ci.md): CI workflow jobs: cache keys in a matrix, bounding a step that downloads from a package mirror, and steps that skip other jobs.
 - [`docs.md`](docs.md): keeping rules in one place across the documents agents read, research-note citations and searches, applying a changed rule to every row, architectural arguments, and `typos` in chunk logs.
 - [`infra.md`](infra.md): Pulumi resources that other GitHub data points at.
 - [`kernel.md`](kernel.md): code in `crates/` that runs in traps or before the MMU is on: no atomic read-modify-write on aarch64, `asm!` options for installing vectors, nested-trap guard and the interrupted `sp`.
