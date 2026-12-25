@@ -31,7 +31,7 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 
 ### Step 3: take the Markdown reads out of `test` (R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/fixtures/log-template.txt`, `xtask/fixtures/summary-template.txt` (new, copies), `xtask/src/log.rs` (`template()` reads the fixture; delete `show_reads_every_real_log`), `xtask/src/check_docs/summary.rs` (`include_str!` of the fixture)
 - **Test first:** none new; this removes reads. Before the change, `grep -rn 'docs/chunks' xtask/src` shows the three reads; after, none outside strings.
 - **Change:** as above. Keep the `show` assertion for the logs for step 4.

@@ -20,6 +20,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T18:03Z surprise changed::tests::the_base_is_the_merge_base_not_the_tip_of_main failed once in ci --quick (full run), then passed 40 isolated runs, 15 under CPU load and 2 full workspace runs; cause not found, watch for a flake
 - 2026-12-25T18:03Z lesson? macOS cannot create non-UTF-8 file names (APFS): test UTF-8 handling of git -z output on bytes, not on real files
 - 2026-12-25T18:03Z decision step 2 deviation: builder wrote tests with the code, not first; checked by mutating ... to .. (merge-base test failed); check_commits.rs touched to share default_base
+- 2026-12-25T18:06Z done step 3: log and summary template fixtures in xtask/fixtures; three real-Markdown reads removed (log.rs show_reads_every_real_log and template(), summary.rs include_str); README Contents line added; ci --quick and check-docs pass
 
 ## Metrics
 

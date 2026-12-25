@@ -1398,39 +1398,6 @@ mod tests {
         assert!(out.iter().all(|l| !l.contains("Status")), "{out:?}");
     }
 
-    #[test]
-    fn show_reads_every_real_log() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let mut seen = 0;
-        for entry in std::fs::read_dir(root.join("docs/chunks")).expect("chunks") {
-            let log = entry.expect("entry").path().join("log.md");
-            let Ok(text) = std::fs::read_to_string(&log) else {
-                continue;
-            };
-            let dated = text.lines().any(|l| {
-                l.strip_prefix("- ").is_some_and(|r| {
-                    r.len() > 10
-                        && r.as_bytes()[..10].iter().enumerate().all(|(i, b)| {
-                            if i == 4 || i == 7 {
-                                *b == b'-'
-                            } else {
-                                b.is_ascii_digit()
-                            }
-                        })
-                })
-            });
-            if dated {
-                assert!(
-                    !show(&text, &[], None, false).is_empty(),
-                    "{}",
-                    log.display()
-                );
-                seen += 1;
-            }
-        }
-        assert!(seen > 0, "no log with a dated line was found");
-    }
-
     // ---- format_stamp ----
 
     #[test]
@@ -2016,10 +1983,9 @@ mod edit_tests {
     use crate::metrics::parse_log;
     use crate::tokens::{Counts, Totals, render};
 
-    /// The chunk log template, the real block the commands edit.
+    /// A byte copy of the chunk log template (`xtask/fixtures/log-template.txt`), the block the commands edit.
     fn template() -> String {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/chunks/_template/log.md");
-        std::fs::read_to_string(&path).expect("read the template")
+        include_str!("../fixtures/log-template.txt").to_string()
     }
 
     /// Asserts `new` differs from `old` in exactly one line, and returns `(old line, new line)`.
