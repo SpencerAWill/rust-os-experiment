@@ -19,10 +19,12 @@
 //!
 //! 7. A `run:` step that pipes into `tee` sets `shell: bash`. GitHub's default shell, `bash -e {0}`,
 //!    has no `pipefail`, so the pipeline's status is `tee`'s and a failure of the command before
-//!    the pipe is lost ([`pipe_findings`]). The step's own `shell:` must be exactly `bash` or, as
-//!    whitespace tokens before `{0}`, have a group of `-` and letters other than `n`, ending in `o`
-//!    (`-o`, `-eo`, `-euo`; not `--foo` or `-no`), followed by `pipefail`, with no `+o pipefail`;
-//!    `sh`, `bash -e {0}` and `bash {0} -o pipefail` do not count. The pipe
+//!    the pipe is lost ([`pipe_findings`]). The step's own `shell:` must be plain `bash`, or a
+//!    `bash` command line made only of the allowed tokens, ending in `{0}`: `--noprofile`,
+//!    `--norc`, a group of `-` and the letters `e`, `u`, `x` (`-e`, `-eu`), and at least one such
+//!    group plus `o` (`-o`, `-eo`, `-xeo`) directly followed by `pipefail`. Anything else (a `+`
+//!    group, `-n`, `-c`, another program, tokens after `{0}`) is flagged: use plain `shell: bash`.
+//!    The pipe
 //!    is matched on the raw line (`|tee`, `| tee`, `|& tee`, a tab, `| sudo tee`, `| sudo -E tee`,
 //!    `| /usr/bin/tee`, and a `|` at a line's end with `tee` at the start of the next); the word
 //!    after the pipe, cut at the first character that is not alphanumeric, `.`, `_`, `-` or `/`,
@@ -568,35 +570,41 @@ fn is_block_marker(value: &str) -> bool {
         && chars.all(|c| c == '-' || c == '+' || c.is_ascii_digit())
 }
 
-/// Whether a `shell:` value gives the step `pipefail`: exactly `bash`, or a command line where,
-/// before the `{0}` token, a group `-` plus letters (no `n`, no second `-`) ending in `o` is
-/// followed by `pipefail`, and no `+...o` group is.
+/// Whether a `shell:` value gives the step `pipefail`, by a closed allowlist: exactly `bash`, or
+/// `bash`, then only `--noprofile`, `--norc`, a `-` group of `e`, `u`, `x` letters, or such a
+/// group plus `o` followed by `pipefail`, then `{0}` last, with at least one `o pipefail` pair.
 fn shell_has_pipefail(value: &str) -> bool {
     if value == "bash" {
         return true;
     }
-    let tokens: Vec<&str> = value
-        .split_whitespace()
-        .take_while(|t| *t != "{0}")
-        .collect();
-    let group = |t: &str, sign: char| {
-        // Only a `-` group may not contain `n` (`-no pipefail` is `noexec`, not pipefail on);
-        // a `+` group of any letters ending in `o` turns pipefail off.
-        t.strip_prefix(sign).is_some_and(|l| {
-            l.ends_with('o')
-                && l.chars()
-                    .all(|c| c.is_ascii_alphabetic() && (sign == '+' || c != 'n'))
-        })
+    let tokens: Vec<&str> = value.split_whitespace().collect();
+    let [first, middle @ .., last] = tokens.as_slice() else {
+        return false;
     };
+    if *first != "bash" || *last != "{0}" {
+        return false;
+    }
+    let letters = |l: &str| l.chars().all(|c| matches!(c, 'e' | 'u' | 'x'));
     let mut on = false;
-    for pair in tokens.windows(2) {
-        if pair[1] != "pipefail" {
+    let mut index = 0;
+    while index < middle.len() {
+        let token = middle[index];
+        index += 1;
+        if token == "--noprofile" || token == "--norc" {
             continue;
         }
-        if group(pair[0], '+') {
+        let Some(rest) = token.strip_prefix('-') else {
+            return false;
+        };
+        if let Some(l) = rest.strip_suffix('o') {
+            if !letters(l) || middle.get(index) != Some(&"pipefail") {
+                return false;
+            }
+            index += 1;
+            on = true;
+        } else if rest.is_empty() || !letters(rest) {
             return false;
         }
-        on |= group(pair[0], '-');
     }
     on
 }
@@ -876,6 +884,16 @@ mod tests {
             "bash -no pipefail {0}",
             "bash -o pipefail +no pipefail {0}",
             "bash -eo pipefail +eno pipefail {0}",
+            "bash -n -o pipefail {0}",
+            "bash -o pipefail -n {0}",
+            "bash -o pipefail -o noexec {0}",
+            "bash -so pipefail {0}",
+            "bash -Do pipefail {0}",
+            "true -o pipefail {0}",
+            "bash +o pipefail -o pipefail {0}",
+            "bash -o pipefail {0} extra",
+            "bash -o pipefail",
+            "bash -o pipefail --foo {0}",
         ] {
             let text = format!(
                 "jobs:\n  a:\n    steps:\n      - shell: {shell}\n        run: make | tee out\n"
@@ -887,10 +905,10 @@ mod tests {
             "bash -eo pipefail {0}",
             "bash -euo pipefail {0}",
             "bash -xeo pipefail {0}",
-            "bash +o pipefail -o pipefail {0}",
+            "bash --noprofile --norc -eo pipefail {0}",
+            "bash -x -eo pipefail {0}",
         ] {
-            let ok = shell_has_pipefail(shell);
-            assert_eq!(ok, !shell.contains('+'), "shell {shell}");
+            assert!(shell_has_pipefail(shell), "shell {shell}");
         }
     }
 
