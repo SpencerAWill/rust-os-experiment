@@ -45,7 +45,7 @@ docs-only
 
 ### 4.2 The docs-only set
 
-This is the light-chunk file set of [docs/workflow.md](../../workflow.md#light-chunks), condition 2, as one function in `xtask/src/changed.rs`. A path is in it when it is a Markdown file (`check_docs::is_markdown`: extension `md`, any case) and either:
+This is the light-chunk file set of [docs/workflow.md](../../workflow.md#light-chunks), condition 2, defined as one function in `xtask/src/changed.rs`. A path is in it when it is a Markdown file (`check_docs::is_markdown`: extension `md`, any case) and either:
 
 - starts with `docs/`, but not `docs/adr/`;
 - starts with `.claude/skills/`, `.claude/agents/` or `.claude/rules/`; or
@@ -79,7 +79,7 @@ After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) rea
 
 ### 4.5 Documentation
 
-`docs/workflow.md` condition 2 points at `xtask/src/changed.rs` as the one definition, keeping a one-line gist. `CONTRIBUTING.md` "CI tiers" says which jobs a docs-only change skips and that `main` always runs all; its `check-docs` line in "What CI enforces" lists the new rules (every log's `show`, the log template's operations, the summary template). `xtask/README.md` gets a `changed` row and updates the `check-docs` row.
+`docs/workflow.md` condition 2 points at `xtask/src/changed.rs` as the one definition and says how to print the verdict for `main...HEAD` and how to classify a draft's paths. `CONTRIBUTING.md` "CI tiers" says which jobs a docs-only change skips and that `main` always runs all; its `check-docs` line in "What CI enforces" lists the new rules (every log's `show`, the log template's operations, the summary template). `xtask/README.md` gets a `changed` row and updates the `check-docs` row.
 
 ## 5. Requirements
 
@@ -102,7 +102,7 @@ After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) rea
 - **Concurrency and memory ordering:** n/a, because no kernel code changes. `ci.yml`'s concurrency group is unchanged.
 - **Interfaces and ABI:** `cargo xtask changed` is new and unfrozen (no consumer yet). The required checks and job names are unchanged.
 - **Goals and scenarios (ADR 0003):** no effect: CI scheduling does not touch any role-2 goal or S1 to S4.
-- **Hardware and specification assumptions:** GitHub Actions semantics: a job skipped by `if` has result `skipped`, a job whose `needs` failed is skipped, and `fetch-depth: 0` on a `pull_request` checkout holds both parents of the merge commit. the first docs-only pull request after the merge checks the first two (§8); none of them is checked against GitHub's documentation yet (unverified).
+- **Hardware and specification assumptions:** GitHub Actions semantics: a job skipped by `if` has result `skipped`, a job whose `needs` failed is skipped, and `fetch-depth: 0` on a `pull_request` checkout holds both parents of the merge commit. The first docs-only pull request after the merge checks the first two (§8); none of them is checked against GitHub's documentation yet (unverified).
 - **Testing level:** host unit tests for the path rules, and for the command against real git repositories in `$TMPDIR` (xtask-11, xtask-12); a live run on GitHub for the workflow.
 - **Performance:** the `changes` job adds a checkout and an `xtask` build before six jobs start. Measured, not promised: the run time of `changes` and of a docs-only pull request's wall time against a recent full one, recorded in `log.md`.
 - **Documentation:** §4.5.
