@@ -123,7 +123,7 @@ After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) rea
 | R1, R2 | Unit tests over the pure function: each member of the set; each boundary non-member (`docs/adr/x.md`, `docs/x.png`, `crates/README.md`, `.claude/settings.json`, `.claude/hooks/x.sh`, `Cargo.toml`, `xtask/src/x.rs`, `docs.md`); an empty list; one code file among docs; an upper-case `.MD`. A git test builds a repository in `$TMPDIR` and checks: a modified doc, a deleted `.rs`, a deleted doc, `git mv a.rs docs/a.md`, `git mv docs/a.md a.rs`, a mixed change, and a doc named `notes[1] x.md` |
 | R3 | Tests: an unknown base, a base starting `-`, an empty base, no `origin/main` and no `main`; each asserts no `docs-only` on stdout |
 | R4 | A test iterates the three `const` lists and, for each entry, asserts a member path and a boundary non-member (`<prefix>` with its last letter changed, a sibling directory with the same start), so a new entry is tested by running it (xtask-6); a read of `docs/workflow.md` shows the set is not listed there |
-| R5, R6, R7 | A read of `ci.yml`, `cargo xtask check-workflows` (its aggregate rule needs `changes`), and a live run: the first pull request that changes only docs after the merge shows the six jobs skipped and `ci-pass` green; this chunk's own pull request changes `ci.yml` and so shows them all running. A forced failure of `changes` on a scratch branch shows `ci-pass` red (§10, Q1) |
+| R5, R6, R7 | A read of `ci.yml`, `cargo xtask check-workflows` (its aggregate rule needs `changes`), and a run of this chunk's own pull request, which changes `ci.yml` and so must show every job running and `ci-pass` green. The skipped run cannot exist before the merge (a pull request runs the `ci.yml` of its own merge with `main`); the first docs-only pull request after the merge is its evidence, tracked by a follow-up chore issue opened at close-out. No scratch branch or throwaway pull request is made |
 | R8 | Run `cargo xtask test` and `cargo xtask test --release --include-ignored` in a copy of the tree from which every file in the docs-only set is deleted; both pass. Each of the three tests replaced is shown to fail under one mutation (a template without a metrics key, a log whose `show` is empty, a template summary without its diagram) in the `check-docs` rule that took its place |
 | R9 | Unit tests of the `check-docs` rules, each of the six operations with a template that breaks it and a log whose `show` is empty; `cargo xtask check-docs` on the real tree passes; each rule is run against a CRLF copy of the tree (xtask-2) |
 | R10 | `cargo xtask check-docs`, a read of the three documents |
@@ -133,16 +133,17 @@ After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) rea
 - [ ] `cargo xtask changed` prints `docs-only` or `full` as §4.1 says, with the unit and git tests of §8
 - [ ] `ci.yml` has the `changes` job, the gates and the new `needs` of `ci-pass`
 - [ ] The three Markdown reads are out of `test`, their checks are in `check-docs`, and `test` passes in a tree without the docs-only files
-- [ ] A docs-only pull request shows the skipped jobs with `ci-pass` green, and one that changes `ci.yml` runs everything
+- [ ] This chunk's pull request, which changes `ci.yml`, runs every job with `ci-pass` green; a follow-up chore issue exists for recording the first docs-only pull request's skipped run
 - [ ] Documentation matches §4.5
 - [ ] `cargo xtask ci` passes
 
 ## 10. Open questions
 
-For the grill; each has a recommendation.
+None. Decided in the grill (maintainer):
 
-- **Q1.** How is live evidence of a docs-only run produced? A pull request uses the `ci.yml` of its merge with `main`, so a docs-only pull request that shows the gates cannot exist before this chunk merges. Recommended: the first docs-only pull request after the merge, with its run recorded in a follow-up chore by the maintainer; the forced `changes` failure is run on a scratch branch only if the maintainer approves that outward-facing action.
-- **Q2.** Should a nightly job guard R8, running `cargo xtask test` in a tree without the docs-only files, so a future test that reads Markdown is found? Recommended: no; R8 is checked once here and the lesson covers it, since a nightly job is more CI to keep.
+- Live evidence of the skipped run comes from the first docs-only pull request after the merge, recorded in a follow-up chore; no scratch branch or throwaway pull request, and no step in this chunk that waits for one.
+- No nightly guard for R8: it is verified once here (§8) and a lesson records the rule at stage 6.
+
 - **Calls made in the grill (main session):** `check-workflows` gets no rule for which jobs are gated; `book` is gated and `fmt` is not; the fixtures are not compared with the templates (§4.4.1).
 
 ## 11. Prior art and sources

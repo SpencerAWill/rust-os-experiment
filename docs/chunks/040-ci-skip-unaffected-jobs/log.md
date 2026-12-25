@@ -11,6 +11,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T17:25Z surprise the test job reads real Markdown: log.rs show_reads_every_real_log (all docs/chunks/*/log.md), log.rs template() (_template/log.md), check_docs/summary.rs include_str of _template/summary.md. All are in the light-chunk file set, so gating test on it can hide a failure until main. doc, clippy, boot, book read no docs/ Markdown (checked: grep of include_str!, CARGO_MANIFEST_DIR, repository_root in xtask and crates)
 - 2026-12-25T17:26Z decision maintainer: gate test and move its three real-Markdown reads out (to check-docs rules and fixtures), not keep test always on
 - 2026-12-25T17:31Z decision grill round 1 (cold read): R9 template rule now runs the six operations the 15 template() tests use (set/add_metric per integer key, add_lesson_id, set_status, replace_tokens, parse_log), since set_metric rejects ids=[] and set_status checks new text; fixtures are not compared with templates; R4 is three const lists tested entry by entry; §3 added. Main session calls: no check-workflows rule for gating, book gated, fmt not
+- 2026-12-25T17:48Z decision grill round 2 (maintainer): live evidence of the skipped run comes from the first docs-only PR after the merge, via a follow-up chore (no scratch branch, no throwaway PR); no nightly guard for R8, verified once here and by a lesson
 
 ## Metrics
 
