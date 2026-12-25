@@ -1,11 +1,15 @@
-# <NNN> log: <title>
+# 040 log: ci: skip jobs a change cannot affect
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-25)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-25T17:25Z done lessons: .github/workflows/ci.yml, xtask/src/**, docs/workflow.md, CONTRIBUTING.md, docs/chunks/** -> ci-3, xtask-1, xtask-6, xtask-11, xtask-17, docs-9, specs-1, specs-6, specs-11
+- 2026-12-25T17:25Z decision tier: full, condition 2 fails (ci.yml and xtask/*.rs are not Markdown under docs/)
+- 2026-12-25T17:25Z surprise the test job reads real Markdown: log.rs show_reads_every_real_log (all docs/chunks/*/log.md), log.rs template() (_template/log.md), check_docs/summary.rs include_str of _template/summary.md. All are in the light-chunk file set, so gating test on it can hide a failure until main. doc, clippy, boot, book read no docs/ Markdown (checked: grep of include_str!, CARGO_MANIFEST_DIR, repository_root in xtask and crates)
+- 2026-12-25T17:26Z decision maintainer: gate test and move its three real-Markdown reads out (to check-docs rules and fixtures), not keep test always on
 
 ## Metrics
 
