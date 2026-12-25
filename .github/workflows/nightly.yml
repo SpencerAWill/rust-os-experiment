@@ -13,12 +13,6 @@ on:
         description: Open, update or close the tracking issue after this manual run
         type: boolean
         default: false
-  # TEMPORARY: GitHub dispatches only a workflow file that is already on `main`, so while chunk 039
-  # is worked these two branches start a run too. The chunk's last commit removes this trigger.
-  push:
-    branches:
-      - chunk/201-nightly-drift-check
-      - scratch/201-forced-failure
 
 # Separate from ci.yml's `ci-<ref>` groups, so a nightly never cancels or is cancelled by pull
 # request CI. A running nightly is not cancelled by the next one.

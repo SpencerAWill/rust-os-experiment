@@ -26,6 +26,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T05:08Z done step 4b R8: scratch/201-forced-failure de1481b (banner broken) run https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51688224813 failed and opened issue #232 'Nightly run failing on scratch/201-forced-failure'; restore commit e23936d run https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51727923334 attempt 1 failed only on the aarch64 apt-get step (runner flake), report commented on #232 and left it open; attempt 2 (rerun-failed-jobs) green, report closed #232; no 'Nightly run failing' issue open; scratch branch deleted on origin
 - 2026-12-25T05:08Z surprise an apt-get failure on one boot-repeat leg (attempt 1 of the restore run) is the kind of runner drift the nightly exists to report; the report job handled it as designed (comment, not close)
 - 2026-12-25T05:08Z done step 5: CONTRIBUTING 'CI tiers' (tier table: every ci.yml job; grep loop over jobs: ids prints no missing id, was red before), docs/maintainers.md 'The nightly', CHANGELOG; check-docs 0 problems, typos ok
+- 2026-12-25T05:08Z done step 6: temporary push trigger removed; grep -n push nightly.yml prints nothing (after staging); check-workflows ok
 
 ## Metrics
 

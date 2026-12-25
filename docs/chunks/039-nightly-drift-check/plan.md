@@ -56,7 +56,7 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ### Step 6: remove the temporary trigger (R13)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/nightly.yml`.
 - **Test first:** `grep -n 'push' .github/workflows/nightly.yml` prints the trigger lines (red); after the change it prints nothing, so the file has no other use of the word either (rephrase a comment if needed) ([specs-8](../../lessons/specs.md): run after staging, on this file by name).
 - **Change:** delete the `push` trigger and its comment. No push of this commit is needed to be watched: the live runs were step 4.
