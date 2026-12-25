@@ -54,6 +54,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T05:57Z done step 7 (3): second failing push 12e0d24, run 51734423545 failed (boot-repeat x86_64); the same issue #233 got a comment, no duplicate (R15: the --app github-actions lookup finds the workflow own issue); https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51734423545
 - 2026-12-25T06:07Z done step 7 (4): restore cdd3cb2, run 51735646685 green, issue #233 closed by the workflow (R15 and R8 end to end); https://github.com/SpencerAWill/rust-os-experiment/actions/runs/51735646685
 - 2026-12-25T06:07Z done step 8: temporary push trigger removed again; grep -n push .github/workflows/nightly.yml prints nothing; check-workflows ok
+- 2026-12-25T06:09Z done shell_has_pipefail: the no-n exclusion applies only to - groups; +no and +eno turn pipefail off
+- 2026-12-25T06:09Z lesson? in shell-option parsing - and + groups have opposite meanings; an exclusion written for the on case must not apply to the off case
 
 ## Metrics
 
