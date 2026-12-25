@@ -62,6 +62,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T06:13Z done review review-security 0/0/3: round 8 on the shell allowlist: no blocker or should-fix; three nits (long option after a short one, Unicode space, docs pointed to the module doc); first two accepted, docs fixed
 - 2026-12-25T06:14Z decision rounds 2-7 of review-code and review-security were triaged and fixed in their commits (see the done lines) but their b/s/n counts were not logged as they came in and are not reconstructed; Metrics records rounds only where sure (code and the findings.* keys left absent, not guessed)
 - 2026-12-25T06:14Z decision Metrics are lower bounds: round 1 of all four reviewers, round 8 of review-security, rounds 3 and 4 of review-code counted as rounds; later rounds findings (2-7) not added, see the earlier decision
+- 2026-12-25T06:16Z decision lessons: added ci-4 (pipe needs shell bash, forced-failure test breaks one job; Enforced by rule 7), ci-5 (latest stable installs itself; check a new filter live), xtask-22 (allowlist for option strings, - and + groups), xtask-23 (line scanner rules); recurred: specs-6 (the 15-minute budget claim copied into spec 4.3 without checking ci.yml, found by review-docs and review-spec; already Not enforced, reason stands)
+- 2026-12-25T06:16Z decision trace of blockers and should-fix: pipefail blocker -> ci-4; RUSTFLAGS and issue-lookup should-fix, drift stable -> ci-5/ci-3 area, none: followed review; budget claim -> recurred specs-6; step 1 test-first miss -> none: AGENTS.md Always already says test first and was not followed; rule 7 rounds -> xtask-22, xtask-23
 
 ## Metrics
 
