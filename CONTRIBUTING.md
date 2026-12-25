@@ -82,6 +82,25 @@ These are policy, not preferences. A pull request that breaks one will not be me
 - **Required checks**: `ci-pass` (it needs all the other jobs of `ci.yml`) and `commits`; nothing else is in the ruleset ([infra/github/README.md](infra/github/README.md)).
 - **`unsafe`:** the rules are in [ADR 0006](docs/adr/0006-test-strategy-and-unsafe-policy.md) (confined to named modules, `SAFETY` comments, the lint shape, review by `review-security`); spikes are exempt.
 
+## CI tiers
+
+Checks run in tiers, by how much a result can be trusted and what it costs. Each tier is one workflow file, and every check in it calls `cargo xtask <name>` (or a tool the xtask wraps), so it runs the same locally.
+
+- **Pull request tier** ([ci.yml](.github/workflows/ci.yml)): required, deterministic, and no external state beyond the pinned toolchain and the lockfile. Each job normally finishes in under 15 minutes, the `timeout-minutes` of the longest today, `boot`.
+- **Nightly tier** ([nightly.yml](.github/workflows/nightly.yml)): never required, and not in the `needs` of `ci-pass`. It runs on a schedule and by hand, and looks for what a pull request cannot: drift (the tools at their latest versions, fresh advisories, the latest stable toolchain), boot races (20 boots per architecture, `cargo xtask run --arch <a> --repeat 20`) and Kani (`cargo kani -p kernel`). A failure opens one issue per ref, "Nightly run failing on <ref>", which the next green run closes ([maintainers.md](docs/maintainers.md#the-nightly)).
+- **Release tier** (`release.yml`, planned, not built): the full matrix, artifacts and provenance.
+
+**Placement rule:** a check is in the pull request tier only if it is deterministic and fits the time budget above; otherwise it belongs in the nightly tier. Mutation testing and fuzzing stay out of hosted runners until they have a memory cap ("Host safety").
+
+Every job of `ci.yml` today is in the pull request tier; no check moved:
+
+| Job | Tier |
+|---|---|
+| `fmt`, `clippy`, `test`, `doc`, `book` | pull request |
+| `check-workflows`, `check-docs`, `typos`, `deny` | pull request |
+| `boot` (one leg per architecture), `macos` | pull request |
+| `ci-pass` (the aggregate the ruleset requires) | pull request |
+
 ## Tests
 
 Changes come with tests. For a bug fix, write the test first and confirm it fails for the reason you expect, then fix the code. Prefer testing behaviour over implementation. Do not weaken or delete a failing test without saying so in the pull request. How kernel code is tested (on the host, under QEMU, on hardware) is decided in M1.

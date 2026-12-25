@@ -47,7 +47,7 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ### Step 5: documents (R11, R12)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `CONTRIBUTING.md` ("What CI enforces": the "CI tiers" section of spec §4.3, with a table of every `ci.yml` job and its tier); `docs/maintainers.md` (the nightly: what runs, not required, the per-ref tracking issue, the 60-day re-enable, the first scheduled runs to watch for the skip case and $0 billing); `CHANGELOG.md` if it lists CI changes.
 - **Test first:** a loop over the job ids of `ci.yml` (`grep -E '^  [a-z-]+:$' .github/workflows/ci.yml`) and a grep of each in the tier table: fails for every id before the section exists ([specs-1](../../lessons/specs.md): both name their file).
 - **Change:** write the section and the maintainers text; link, do not copy.
