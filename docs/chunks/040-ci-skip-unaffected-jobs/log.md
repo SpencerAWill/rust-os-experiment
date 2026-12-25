@@ -24,6 +24,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T18:08Z done step 4: check_docs/templates.rs: log show per real log, six template-log operations, summary template shape; tests take text, LF and CRLF
 - 2026-12-25T18:08Z decision step 4: 'no tokens block' test = no toml block under Metrics (replace_tokens adds a table when none exists, so only a missing block fails it); keys come from toml integers of the template's own block; missing template files are skipped, not reported
 - 2026-12-25T18:08Z lesson? a template-check rule enumerating keys from the template cannot see a deleted key; parse_log's None fields catch that, so keep both
+- 2026-12-25T18:10Z done step 5: ci.yml changes job (fetch-depth 0, BASE via env), six jobs gated on needs.changes.outputs.docs_only, changes in ci-pass needs; check-workflows failed on the missing needs first, then passes; ci --quick passes
 
 ## Metrics
 

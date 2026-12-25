@@ -21,6 +21,34 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # Decides whether a pull request changes only documentation (`cargo xtask changed`, the one
+  # definition of that set), so the jobs that cannot see documentation can be skipped. `main`
+  # always runs everything. Any failure here fails `ci-pass`; it never reports `true` by default.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          docs_only=false
+          if [ "$EVENT" = pull_request ]; then
+            result=$(cargo xtask changed --base "$BASE")
+            if [ "$result" = docs-only ]; then
+              docs_only=true
+            fi
+          fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
   fmt:
     runs-on: ubuntu-latest
     steps:
@@ -32,6 +60,8 @@ jobs:
       - run: cargo xtask fmt --check
 
   clippy:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,6 +72,8 @@ jobs:
       - run: cargo xtask clippy
 
   test:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,6 +88,8 @@ jobs:
       - run: cargo xtask test --release --include-ignored
 
   doc:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,6 +102,8 @@ jobs:
   # The book under `book/`. The two tools are pinned in `xtask/src/book.rs`; `cargo xtask book`
   # refuses other versions. The install steps have their own timeout and retries (ci-2).
   book:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -139,6 +175,8 @@ jobs:
   # Firmware comes from apt.
   boot:
     name: boot (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -190,6 +228,8 @@ jobs:
 
   # The maintainer develops on macOS; the other jobs run on Linux.
   macos:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -206,7 +246,7 @@ jobs:
   # The one required check for this file. always() is what lets it run, and
   # fail, when a needed job failed; a skipped job would count as passing.
   ci-pass:
-    needs: [fmt, clippy, test, doc, book, check-workflows, check-docs, typos, deny, boot, macos]
+    needs: [changes, fmt, clippy, test, doc, book, check-workflows, check-docs, typos, deny, boot, macos]
     if: always()
     runs-on: ubuntu-latest
     steps:

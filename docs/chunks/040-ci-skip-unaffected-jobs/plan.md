@@ -49,7 +49,7 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 
 ### Step 5: the workflow (R5, R6, R7)
 
-- [ ] **Who:** main session (configuration)
+- [x] **Who:** main session (configuration)
 - **Files:** `.github/workflows/ci.yml`
 - **Test first:** `cargo xtask check-workflows` fails once `changes` exists in `ci.yml` and not in `ci-pass`'s `needs` (add the job first, run it, see the aggregate rule fail, then add to `needs`).
 - **Change:** spec §4.3 exactly: `changes` job, pinned checkout hash as the other jobs use, `env: BASE`, `if:` and `needs: changes` on the six jobs, `changes` in `ci-pass` `needs`.
