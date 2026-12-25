@@ -28,6 +28,10 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T18:10Z done step 6: docs: workflow.md condition 2 points at changed.rs, CONTRIBUTING CI tiers and check-docs line, xtask README changed row and check-docs row; check-docs 0 problems, typos clean
 - 2026-12-25T18:12Z done step 7: copy of the tree without the 284 docs-only files (277 kept): cargo xtask test 1171 passed 6 skipped; cargo xtask test --release --include-ignored 1177 passed 0 skipped (R8 holds). Memory watchdog could not run (ps blocked in the sandbox); bounded by a 40 minute kill instead; step 4 mutation checks are in the step 4 entries
 - 2026-12-25T18:12Z surprise ps is denied in the sandbox, so an RSS watchdog for long jobs cannot run there; use a time bound or a capped container
+- 2026-12-25T18:34Z done simplify pass over main...HEAD, all 9 changed files read in full by the builder; no cleanup warranted, no commit
+- 2026-12-25T18:34Z decision simplify: left the duplicated test git helper (changed.rs, check_commits.rs) and --base parsing in parse_changed; sharing needs new structure for small gain
+- 2026-12-25T18:38Z decision review round 1 triage: fix all should-fix (docs set listed again in workflow.md and xtask/README.md; changes missing from CONTRIBUTING table; classifier built from the PR merge commit -> ci.yml guard for xtask/.github) and nits; G18 of light-tier trial fixed by the workflow.md wording (one base, main...HEAD); spec-review claims: step 4 mutation checks are not in the log entries (unit tests with mutated text cover them, xtask-6), no whole-tree CRLF run (string-level only), flake in the_base_is_the_merge_base test unresolved (say so in the PR)
+- 2026-12-25T18:39Z done review fixes: ci.yml forces docs_only=false when xtask/.github changed; PR-only setup steps; test stem mutation and no --allow-empty
 
 ## Metrics
 

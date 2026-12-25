@@ -102,7 +102,7 @@ After this, no test in `cargo xtask test` (nextest, doctests, ignored tests) rea
 - **Concurrency and memory ordering:** n/a, because no kernel code changes. `ci.yml`'s concurrency group is unchanged.
 - **Interfaces and ABI:** `cargo xtask changed` is new and unfrozen (no consumer yet). The required checks and job names are unchanged.
 - **Goals and scenarios (ADR 0003):** no effect: CI scheduling does not touch any role-2 goal or S1 to S4.
-- **Hardware and specification assumptions:** GitHub Actions semantics: a job skipped by `if` has result `skipped`, a job whose `needs` failed is skipped, and `fetch-depth: 0` on a `pull_request` checkout holds both parents of the merge commit. §8 checks the first two on a live run; none of them is checked against GitHub's documentation yet (unverified).
+- **Hardware and specification assumptions:** GitHub Actions semantics: a job skipped by `if` has result `skipped`, a job whose `needs` failed is skipped, and `fetch-depth: 0` on a `pull_request` checkout holds both parents of the merge commit. the first docs-only pull request after the merge checks the first two (§8); none of them is checked against GitHub's documentation yet (unverified).
 - **Testing level:** host unit tests for the path rules, and for the command against real git repositories in `$TMPDIR` (xtask-11, xtask-12); a live run on GitHub for the workflow.
 - **Performance:** the `changes` job adds a checkout and an `xtask` build before six jobs start. Measured, not promised: the run time of `changes` and of a docs-only pull request's wall time against a recent full one, recorded in `log.md`.
 - **Documentation:** §4.5.

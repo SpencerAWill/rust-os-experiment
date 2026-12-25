@@ -3,8 +3,6 @@
 - **Status:** Accepted (2026-12-25).
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
-Keep it short: a plan records the decisions a builder cannot make alone (files, names, signatures, the tests that prove each step). It does not restate the spec.
-
 ## 1. Approach
 
 Pure rule first, then the command, then the workflow, so each step can be tested before the next depends on it. The Markdown reads move out of `test` before the gate lands, so no commit has `test` skippable while it still reads docs. Fixtures live in `xtask/fixtures/` as non-Markdown files (`log-template.txt`, `summary-template.txt`), copied from the real templates when made. The `check-docs` rules go in a new `xtask/src/check_docs/templates.rs`, called from `check_docs::run`; each reports problems the way its neighbours do (read `check_docs.rs` for the convention). If `check-docs` demands a README for `xtask/fixtures/`, add one line to the list it keeps.
@@ -93,3 +91,4 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 
 - Step 2: the builder wrote its tests with the code, not first; a mutation (`...` to `..`) was shown to fail the merge-base test. `xtask/src/check_commits.rs` was also changed (`default_base` shared with `changed`).
 - Step 4: the "no tokens block" test removes the toml fence under Metrics, since `replace_tokens` adds a table when none exists; a missing template file is skipped, not reported. `metrics::metrics_block` and `summary::check_text` became `pub(crate)`/`pub(super)`.
+- Step 2: the git call also has `--end-of-options` and a trailing `--` (hardening R2 does not list). Review round 1 added to `ci.yml` a guard that forces `docs_only=false` when the diff touches `xtask/` or `.github/`, so a broken classifier cannot skip the tests that cover it.

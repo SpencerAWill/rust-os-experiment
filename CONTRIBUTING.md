@@ -98,7 +98,7 @@ Every job of `ci.yml` today is in the pull request tier; no check moved:
 
 | Job | Tier |
 |---|---|
-| `fmt`, `clippy`, `test`, `doc`, `book` | pull request |
+| `changes`, `fmt`, `clippy`, `test`, `doc`, `book` | pull request |
 | `check-workflows`, `check-docs`, `typos`, `deny` | pull request |
 | `boot` (one leg per architecture), `macos` | pull request |
 | `ci-pass` (the aggregate the ruleset requires) | pull request |
