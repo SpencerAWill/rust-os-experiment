@@ -53,33 +53,33 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 
 ```toml
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 2
+security = 2
+docs = 2
+spec = 2
 conditional = 0
 sources = 0
-trial_replay = 0
+trial_replay = 2
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 1
+nit = 7
 
 [findings.security]
 blocker = 0
-should_fix = 0
+should_fix = 2
 nit = 0
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 3
+nit = 7
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 1
 
 [findings.conditional]
 blocker = 0
@@ -93,12 +93,12 @@ nit = 0
 
 [findings.trial_replay]
 blocker = 0
-should_fix = 0
+should_fix = 2
 nit = 0
 
 [lesson_covered]
-count = 0
-ids = []
+count = 3
+ids = ["docs-1", "docs-5", "specs-7"]
 
 [simplify]
 files = 0
