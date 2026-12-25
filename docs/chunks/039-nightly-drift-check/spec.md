@@ -101,15 +101,15 @@ The 60-day rule: GitHub disables scheduled workflows in a repository with no act
 
 ## 9. Done when
 
-- [ ] `nightly.yml` runs on its schedule and by `workflow_dispatch`, with pinned actions and read-only tokens except the `report` job
-- [ ] A forced failure on `scratch/201-forced-failure` opens its tracking issue and a later green run on that branch closes it
-- [ ] A forced failure of the boot alone (`drift` green) fails `boot-repeat` and opens the issue
-- [ ] The temporary `push` trigger is gone from the final `nightly.yml`
-- [ ] Repeat-boot results show per architecture in the run summary
-- [ ] `cargo xtask check-workflows` and `cargo xtask ci` pass
-- [ ] The nightly's purpose and its non-required status are in CONTRIBUTING and `maintainers.md`
-- [ ] The "CI tiers" section exists, each `ci.yml` job has a tier, and the nightly tier matches `nightly.yml`
-- [ ] After merge, not a gate: the first scheduled runs show the skip case, and the maintainer sees $0 on the Actions billing page after a week of runs (my call: it cannot be checked before merge)
+- [x] `nightly.yml` runs on its schedule and by `workflow_dispatch`, with pinned actions and read-only tokens except the `report` job
+- [x] A forced failure on `scratch/201-forced-failure` opens its tracking issue and a later green run on that branch closes it (issue #232 opened and closed in the first run; later superseded by the boot-only test below)
+- [x] A forced failure of the boot alone (`drift` green) fails `boot-repeat` and opens the issue
+- [x] The temporary `push` trigger is gone from the final `nightly.yml`
+- [x] Repeat-boot results show per architecture in the run summary (evidence: the run logs show `20/20` per architecture; the rendered summary page is not in the API and was not viewed)
+- [x] `cargo xtask check-workflows` and `cargo xtask ci` pass
+- [x] The nightly's purpose and its non-required status are in CONTRIBUTING and `maintainers.md`
+- [x] The "CI tiers" section exists, each `ci.yml` job has a tier, and the nightly tier matches `nightly.yml`
+- [ ] After merge, not a gate: the first scheduled runs show the skip case, and the maintainer sees $0 on the Actions billing page after a week of runs (my call: it cannot be checked before merge) (pending: after merge)
 
 ## 10. Open questions
 
