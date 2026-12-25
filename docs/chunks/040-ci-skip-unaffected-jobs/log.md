@@ -26,6 +26,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T18:08Z lesson? a template-check rule enumerating keys from the template cannot see a deleted key; parse_log's None fields catch that, so keep both
 - 2026-12-25T18:10Z done step 5: ci.yml changes job (fetch-depth 0, BASE via env), six jobs gated on needs.changes.outputs.docs_only, changes in ci-pass needs; check-workflows failed on the missing needs first, then passes; ci --quick passes
 - 2026-12-25T18:10Z done step 6: docs: workflow.md condition 2 points at changed.rs, CONTRIBUTING CI tiers and check-docs line, xtask README changed row and check-docs row; check-docs 0 problems, typos clean
+- 2026-12-25T18:12Z done step 7: copy of the tree without the 284 docs-only files (277 kept): cargo xtask test 1171 passed 6 skipped; cargo xtask test --release --include-ignored 1177 passed 0 skipped (R8 holds). Memory watchdog could not run (ps blocked in the sandbox); bounded by a 40 minute kill instead; step 4 mutation checks are in the step 4 entries
+- 2026-12-25T18:12Z surprise ps is denied in the sandbox, so an RSS watchdog for long jobs cannot run there; use a time bound or a capped container
 
 ## Metrics
 

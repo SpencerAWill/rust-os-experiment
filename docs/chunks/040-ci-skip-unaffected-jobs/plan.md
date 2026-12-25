@@ -67,7 +67,7 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 
 ### Step 7: tree-without-docs run and measurements (R8, performance)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** none (log lines)
 - **Change:** copy the tree to `$TMPDIR` (no `target/`, no `.git` dependence beyond what tests need; copy `.git` too), delete every file `cargo xtask changed`'s set defines, run `cargo xtask test` and `cargo xtask test --release --include-ignored` there under a memory-capped wrapper per the long-jobs rule (tell the user first); log the result and the mutation checks of step 4.
 - **Verify:** both runs pass.
