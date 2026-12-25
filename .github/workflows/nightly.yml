@@ -5,7 +5,7 @@ name: Nightly
 # is not in the `needs` of `ci-pass` in ci.yml (spec 039). A failure opens one issue per ref.
 on:
   schedule:
-    # Off the hour, and after the Monday CodeQL and Scorecard runs.
+    # Off the hour, and clear of the Monday CodeQL (07:00) and Scorecard (07:30) runs.
     - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
@@ -91,6 +91,7 @@ jobs:
       - run: cargo check --workspace --all-targets --locked
         env:
           RUSTUP_TOOLCHAIN: stable
+          RUSTFLAGS: ""
 
   # Boots the image 20 times on each architecture to catch races a single boot passes.
   boot-repeat:
@@ -128,8 +129,10 @@ jobs:
         run: cargo xtask fetch-limine
         timeout-minutes: 10
       # The last line `run` prints is the count. It goes to the summary whether or not the run
-      # failed, and the command's own exit status is kept.
-      - run: |
+      # failed, and the command's own exit status is kept. `shell: bash` adds `pipefail`; the
+      # default shell lacks it, and `status` would be `tee`'s.
+      - shell: bash
+        run: |
           status=0
           cargo xtask run --arch "$ARCH" --repeat 20 | tee "$RUNNER_TEMP/repeat.out" || status=$?
           tail -n 1 "$RUNNER_TEMP/repeat.out" >> "$GITHUB_STEP_SUMMARY"
@@ -190,8 +193,9 @@ jobs:
       - run: |
           title="Nightly run failing on $REF"
           export TITLE="$title"
-          # The search is fuzzy; keep only an issue whose title is exactly ours.
-          number=$(gh issue list --state open --search "\"$title\" in:title" --limit 100 \
+          # The search is fuzzy, and anyone can open an issue with our title: keep only the
+          # workflow's own (--app) issue whose title is exactly ours.
+          number=$(gh issue list --state open --app github-actions --search "\"$title\" in:title" --limit 100 \
             --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // ""')
           failed=false
           for result in $RESULTS; do

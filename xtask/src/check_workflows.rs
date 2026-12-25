@@ -17,6 +17,10 @@
 //!    `needs` listing every other job of the file and no name that is no job
 //!    ([`aggregate_findings`]).
 //!
+//! 7. A `run:` step that pipes into `tee` sets `shell: bash`. GitHub's default shell, `bash -e {0}`,
+//!    has no `pipefail`, so the pipeline's status is `tee`'s and a failure of the command before
+//!    the pipe is lost ([`pipe_findings`]).
+//!
 //! The check reads the text line by line (there is no YAML parser in `xtask`), which is enough
 //! for the plain block-style workflows this repository uses.
 
@@ -507,6 +511,53 @@ pub(crate) fn aggregate_findings(file: &str, text: &str) -> Vec<Finding> {
     findings
 }
 
+/// Rule 7: a `run:` step that pipes into `tee` must set `shell: bash`, which adds `pipefail`.
+pub(crate) fn pipe_findings(file: &str, text: &str) -> Vec<Finding> {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut findings = Vec::new();
+    let mut index = 0;
+    while index < lines.len() {
+        let code = strip_comment(lines[index]);
+        let Some(first) = code.trim().strip_prefix("- ") else {
+            index += 1;
+            continue;
+        };
+        let dash = indent(code);
+        let mut end = index + 1;
+        while end < lines.len() {
+            let next = strip_comment(lines[end]);
+            if !next.trim().is_empty() && indent(next) <= dash {
+                break;
+            }
+            end += 1;
+        }
+        let mut run_line = None;
+        let mut has_shell = false;
+        let mut pipes = false;
+        for (at, raw) in lines.iter().enumerate().take(end).skip(index) {
+            let code = strip_comment(raw);
+            let key = if at == index { first } else { code.trim() };
+            let is_key = at == index || indent(code) == dash + 2;
+            if is_key && key.starts_with("run:") {
+                run_line = Some(at + 1);
+            }
+            if is_key && key.starts_with("shell:") {
+                has_shell = true;
+            }
+            pipes |= code.contains("| tee");
+        }
+        if let (Some(line), true, false) = (run_line, pipes, has_shell) {
+            findings.push(Finding {
+                file: file.to_string(),
+                line,
+                message: "a `run:` step that pipes into `tee` needs `shell: bash`; the default shell has no `pipefail`, so a failure before the pipe is lost".to_string(),
+            });
+        }
+        index = end.max(index + 1);
+    }
+    findings
+}
+
 /// Checks every workflow in `.github/workflows` and prints the findings.
 pub(crate) fn run() -> Result<(), String> {
     run_in(&crate::metrics::repository_root()?)
@@ -532,7 +583,8 @@ fn run_in(root: &Path) -> Result<(), String> {
             .to_string();
         let found = scan_workflow(&shown, &text, WRITE_ALLOWLIST)
             .into_iter()
-            .chain(aggregate_findings(&shown, &text));
+            .chain(aggregate_findings(&shown, &text))
+            .chain(pipe_findings(&shown, &text));
         for f in found {
             failures.push(format!("{}:{}: {}", f.file, f.line, f.message));
         }
@@ -548,6 +600,41 @@ fn run_in(root: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn pipe_lines(text: &str) -> Vec<usize> {
+        pipe_findings("w.yml", text)
+            .into_iter()
+            .map(|f| f.line)
+            .collect()
+    }
+
+    #[test]
+    fn a_pipe_into_tee_without_shell_bash_is_flagged() {
+        let text = "jobs:\n  a:\n    steps:\n      - run: |\n          status=0\n          make | tee out || status=$?\n";
+        assert_eq!(pipe_lines(text), vec![4]);
+        let inline = "jobs:\n  a:\n    steps:\n      - run: make | tee out\n";
+        assert_eq!(pipe_lines(inline), vec![4]);
+    }
+
+    #[test]
+    fn a_pipe_into_tee_with_shell_bash_passes() {
+        let text = "jobs:\n  a:\n    steps:\n      - shell: bash\n        run: |\n          make | tee out\n";
+        assert_eq!(pipe_lines(text), Vec::<usize>::new());
+        let after = "jobs:\n  a:\n    steps:\n      - run: make | tee out\n        shell: bash\n";
+        assert_eq!(pipe_lines(after), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn the_shell_of_another_step_does_not_count() {
+        let text = "jobs:\n  a:\n    steps:\n      - run: x\n        shell: bash\n      - run: make | tee out\n";
+        assert_eq!(pipe_lines(text), vec![6]);
+    }
+
+    #[test]
+    fn a_step_without_a_pipe_into_tee_passes() {
+        let text = "jobs:\n  a:\n    steps:\n      - run: make | grep x\n      # make | tee out\n";
+        assert_eq!(pipe_lines(text), Vec::<usize>::new());
+    }
 
     #[test]
     fn run_finds_the_workflows_from_the_test_directory() {

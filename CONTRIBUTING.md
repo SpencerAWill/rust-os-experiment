@@ -73,7 +73,7 @@ Rules for QEMU commands. `cargo xtask spike run` enforces 1 to 6 through its all
 These are policy, not preferences. A pull request that breaks one will not be merged:
 
 - Formatting (`cargo fmt`), clippy with warnings denied, docs without warnings, tests, `cargo deny`, typos.
-- **Workflows** (`check-workflows`): actions pinned to commit hashes, a read-only token (a job-level `write` scope only if it is in `WRITE_ALLOWLIST` in `xtask/src/check_workflows.rs`, with a reason), no persisted checkout credentials, no `pull_request_target`, and `ci.yml`'s `ci-pass` job with a job-level `if: always()` and a `needs` that lists every other job of the file (rule cases in `aggregate_findings` in [check_workflows.rs](xtask/src/check_workflows.rs)).
+- **Workflows** (`check-workflows`): actions pinned to commit hashes, a read-only token (a job-level `write` scope only if it is in `WRITE_ALLOWLIST` in `xtask/src/check_workflows.rs`, with a reason), no persisted checkout credentials, no `pull_request_target`, `shell: bash` on a `run:` step that pipes into `tee`, and `ci.yml`'s `ci-pass` job with a job-level `if: always()` and a `needs` that lists every other job of the file (rule cases in `aggregate_findings` in [check_workflows.rs](xtask/src/check_workflows.rs)).
 - **Agent settings** (`check-settings`): `.claude/settings.json` keeps the required deny rules, the sandbox switches, read denies and credential denies, and relaxes the sandbox (exclusions, write paths, domains, Mach services) only by entries in the allowlists of `xtask/src/check_settings.rs`, each with a reason; the push-guard hook stays as committed, and a settings key the file does not already use needs an entry there too.
 - **Documentation layout** (`check-docs`): the conventions in [docs/README.md](docs/README.md#conventions).
 - **Commits** (`check-commits`, the `commits` required check): every commit subject in the pull request's range and its title are `<type>[(<scope>)][!]: <description> (#<n>)` with a type from the list in "Commits and pull requests"; a title may also be the `Revert "..."` that GitHub's revert button writes. Dependabot's titles may lack the number until the squash merge adds it (the `--number-optional` flag in [commits.yml](.github/workflows/commits.yml)).
@@ -84,9 +84,9 @@ These are policy, not preferences. A pull request that breaks one will not be me
 
 ## CI tiers
 
-Checks run in tiers, by how much a result can be trusted and what it costs. Each tier is one workflow file, and every check in it calls `cargo xtask <name>` (or a tool the xtask wraps), so it runs the same locally.
+Checks run in tiers, by how much a result can be trusted and what it costs. Each tier is made of workflow files. In the pull request tier, every check calls `cargo xtask <name>` (or a tool the xtask wraps), so it runs the same locally; the nightly's only direct calls are `cargo check` and `cargo kani -p kernel`.
 
-- **Pull request tier** ([ci.yml](.github/workflows/ci.yml)): required, deterministic, and no external state beyond the pinned toolchain and the lockfile. Each job normally finishes in under 15 minutes, the `timeout-minutes` of the longest today, `boot`.
+- **Pull request tier** ([ci.yml](.github/workflows/ci.yml) and [commits.yml](.github/workflows/commits.yml)): required, deterministic, and no external state beyond the pinned toolchain and the lockfile. Each job normally finishes in under 15 minutes, the `timeout-minutes` of `boot`; `book` alone is allowed 30.
 - **Nightly tier** ([nightly.yml](.github/workflows/nightly.yml)): never required, and not in the `needs` of `ci-pass`. It runs on a schedule and by hand, and looks for what a pull request cannot: drift (the tools at their latest versions, fresh advisories, the latest stable toolchain), boot races (20 boots per architecture, `cargo xtask run --arch <a> --repeat 20`) and Kani (`cargo kani -p kernel`). A failure opens one issue per ref, "Nightly run failing on <ref>", which the next green run closes ([maintainers.md](docs/maintainers.md#the-nightly)).
 - **Release tier** (`release.yml`, planned, not built): the full matrix, artifacts and provenance.
 
