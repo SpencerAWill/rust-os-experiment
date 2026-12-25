@@ -14,6 +14,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T17:48Z decision grill round 2 (maintainer): live evidence of the skipped run comes from the first docs-only PR after the merge, via a follow-up chore (no scratch branch, no throwaway PR); no nightly guard for R8, verified once here and by a lesson
 - 2026-12-25T17:50Z decision spec approved by the maintainer ("approve"); the three comprehension questions were not answered in the reply, so no comprehension exchange is recorded
 - 2026-12-25T17:50Z decision plan: 7 steps (rule, command, fixtures, check-docs rules, ci.yml, docs, tree-without-docs run); steps 5 to 7 are main session, 1 to 4 builder
+- 2026-12-25T17:57Z done step 1: is_docs_only and R4 const-list tests in xtask/src/changed.rs; 18 tests pass, ci --quick passes
+- 2026-12-25T17:57Z lesson? cfg_attr(not(test), expect(dead_code)) for code used only by tests until a later step; a plain expect is unfulfilled under cfg(test). Step 2 must delete the four attributes
 
 ## Metrics
 

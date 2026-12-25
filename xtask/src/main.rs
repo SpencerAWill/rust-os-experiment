@@ -5,6 +5,7 @@
 //! `cargo xtask <command>`: the single entry point that CI and humans both run.
 
 mod book;
+mod changed;
 mod check_commits;
 mod check_docs;
 mod check_settings;

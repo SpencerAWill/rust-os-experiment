@@ -13,7 +13,7 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 
 ### Step 1: the docs-only rule (R1, R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/changed.rs` (new, `mod changed;` in `main.rs`)
 - **Test first:** `is_docs_only(paths: &[&str]) -> bool` with `todo!()`; tests of spec §8 R1: every member, every boundary non-member (`docs/adr/x.md`, `docs/x.png`, `crates/README.md`, `.claude/settings.json`, `.claude/hooks/x.sh`, `Cargo.toml`, `xtask/src/x.rs`, `docs.md`), empty list, one code file among docs, `.MD`; and the R4 test that iterates the three `const` lists (`ALLOWED_PREFIXES`, `EXCLUDED_PREFIX`, `ROOT_FILES`) and asserts a member and a boundary non-member for each entry. Expect failures from `todo!()`; mutate one prefix after to see the R4 test fail.
 - **Change:** implement with `check_docs::is_markdown`; whole-directory prefix match (`docs/` includes the slash).
