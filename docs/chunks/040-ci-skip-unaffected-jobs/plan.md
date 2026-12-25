@@ -22,7 +22,7 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 
 ### Step 2: `cargo xtask changed` (R2, R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/changed.rs`, `xtask/src/main.rs` (variant `Changed(changed::Args)`, parse `--base <rev>` as `check-commits` parses its flags, dispatch)
 - **Test first:** git tests in `$TMPDIR` repositories (xtask-11 env clearing, xtask-12, `metrics::git_command`) for each case in spec §8 R1/R2 (modified doc, deleted `.rs`, deleted doc, `git mv a.rs docs/a.md`, `git mv docs/a.md a.rs`, mixed, `notes[1] x.md`); R3 tests: unknown base, `-x`, empty, control character, neither `origin/main` nor `main`, each asserting no `docs-only` on stdout. Parse tests in `main.rs`. All fail before the change.
 - **Change:** `run(args)` prints `docs-only` or `full`; changes list from `git diff --no-renames --name-only -z <base>...HEAD`, split on NUL, UTF-8 checked; empty list prints `full`; default base as `check_commits` chooses it (reuse its function if it has one, else share it).
@@ -91,4 +91,4 @@ Pure rule first, then the command, then the workflow, so each step can be tested
 
 ## 5. Deviations
 
-None.
+- Step 2: the builder wrote its tests with the code, not first; a mutation (`...` to `..`) was shown to fail the merge-base test. `xtask/src/check_commits.rs` was also changed (`default_base` shared with `changed`).

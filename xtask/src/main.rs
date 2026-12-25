@@ -54,6 +54,7 @@ enum Command {
     CheckDocs,
     CheckUnsafe,
     CheckCommits(check_commits::Args),
+    Changed(changed::Args),
     Lessons {
         paths: Vec<String>,
     },
@@ -175,6 +176,27 @@ fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
     Ok(Command::CheckCommits(parsed))
 }
 
+/// Parses what follows `changed`: `[--base <rev>]`.
+fn parse_changed(args: &[&str]) -> Result<Command, String> {
+    let mut parsed = changed::Args::default();
+    let mut rest = args.iter();
+    while let Some(&arg) = rest.next() {
+        if arg != "--base" {
+            return Err(format!("unknown argument `{arg}` for `changed`"));
+        }
+        if parsed.base.is_some() {
+            return Err("`--base` given twice".to_string());
+        }
+        match rest.next() {
+            Some(&value) if !value.starts_with('-') && !value.is_empty() => {
+                parsed.base = Some(value.to_string());
+            }
+            _ => return Err("`--base` needs a value".to_string()),
+        }
+    }
+    Ok(Command::Changed(parsed))
+}
+
 /// Parses what follows `tokens`: `<NNN> [--branch <name>] [--logs <dir>]`.
 fn parse_tokens(args: &[&str]) -> Result<Command, String> {
     let mut number = None;
@@ -217,7 +239,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic|--fault|--paging|--entry|--repeat <N>])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch>, run --arch <arch> [--panic|--fault|--paging|--entry|--repeat <N>])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -245,6 +267,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
         "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
         "check-commits" => parse_check_commits(flags),
+        "changed" => parse_changed(flags),
         "lessons" => Ok(Command::Lessons {
             paths: flags.iter().map(ToString::to_string).collect(),
         }),
@@ -481,6 +504,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckDocs => check_docs::run(),
         Command::CheckUnsafe => check_unsafe::run(),
         Command::CheckCommits(args) => check_commits::run(args),
+        Command::Changed(args) => changed::run(args),
         Command::Lessons { paths } => select::run(paths),
         Command::Trials { paths } => select::run_trials(paths),
         Command::Doctor => doctor::run(),
@@ -1072,6 +1096,30 @@ mod tests {
                 .iter()
                 .any(|c| matches!(c, Command::CheckCommits(_)))
         );
+    }
+
+    #[test]
+    fn changed_flags_parse() {
+        assert_eq!(
+            parse(&["changed"]),
+            Ok(Command::Changed(changed::Args::default()))
+        );
+        assert_eq!(
+            parse(&["changed", "--base", "origin/main"]),
+            Ok(Command::Changed(changed::Args {
+                base: Some("origin/main".into())
+            }))
+        );
+        for bad in [
+            &["changed", "--base"][..],
+            &["changed", "--base", "-x"],
+            &["changed", "--base", ""],
+            &["changed", "--base", "a", "--base", "b"],
+            &["changed", "extra"],
+            &["changed", "--nope"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?}");
+        }
     }
 
     #[test]

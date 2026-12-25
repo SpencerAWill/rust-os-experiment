@@ -3,13 +3,98 @@
 //! The docs-only set is defined here and nowhere else: the three lists below
 //! and [`is_docs_only`].
 
+use std::path::Path;
+
+use crate::check_commits::default_base;
 use crate::check_docs::is_markdown;
+use crate::chunk_status::escape;
+use crate::metrics;
+
+/// What `changed` was asked.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Args {
+    /// `--base`; the default is `origin/main`, then `main`.
+    pub base: Option<String>,
+}
+
+/// The base revision: `--base`, else `origin/main`, else `main` (R3: a base that could be an
+/// option or carries a control character is refused).
+fn resolve_base(root: &Path, base: Option<&str>) -> Result<String, String> {
+    if let Some(base) = base {
+        if base.is_empty() || base.starts_with('-') || base.chars().any(char::is_control) {
+            return Err(format!(
+                "`--base` {} is not a revision",
+                escape(&format!("{base:?}"))
+            ));
+        }
+        return Ok(base.to_owned());
+    }
+    default_base(root)?.ok_or_else(|| {
+        "neither `origin/main` nor `main` exists, so the base cannot be chosen; pass `--base <rev>`"
+            .to_owned()
+    })
+}
+
+/// The paths changed between the merge base of `base` and `HEAD` and `HEAD`, renames split into
+/// a deletion and an addition so both sides are seen.
+fn changed_paths(root: &Path, base: &str) -> Result<Vec<String>, String> {
+    let range = format!("{base}...HEAD");
+    let args: Vec<String> = [
+        "diff",
+        "--no-renames",
+        "--name-only",
+        "-z",
+        "--end-of-options",
+        &range,
+        "--",
+    ]
+    .map(String::from)
+    .to_vec();
+    let out = metrics::git_command(root, &args)
+        .output()
+        .map_err(|e| format!("cannot run git: {e}"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "`git diff` of {} failed: {}",
+            escape(&format!("{range:?}")),
+            escape(String::from_utf8_lossy(&out.stderr).trim())
+        ));
+    }
+    split_paths(&out.stdout)
+}
+
+/// The NUL-separated paths of `git diff -z`, each checked to be UTF-8.
+fn split_paths(stdout: &[u8]) -> Result<Vec<String>, String> {
+    stdout
+        .split(|&b| b == 0)
+        .filter(|p| !p.is_empty())
+        .map(|p| {
+            String::from_utf8(p.to_vec())
+                .map_err(|_| "a changed path is not UTF-8, so it cannot be classified".to_owned())
+        })
+        .collect()
+}
+
+/// `docs-only` or `full` for the change since `base`.
+fn classify(root: &Path, base: Option<&str>) -> Result<&'static str, String> {
+    let base = resolve_base(root, base)?;
+    let paths = changed_paths(root, &base)?;
+    let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
+    Ok(if is_docs_only(&refs) {
+        "docs-only"
+    } else {
+        "full"
+    })
+}
+
+/// Runs `changed`: prints `docs-only` or `full`; any failure is an error and prints neither.
+pub(crate) fn run(args: &Args) -> Result<(), String> {
+    let root = metrics::repository_root()?;
+    println!("{}", classify(&root, args.base.as_deref())?);
+    Ok(())
+}
 
 /// Directories whose Markdown files are docs-only (whole directory names).
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by `changed` in step 2 of chunk 040")
-)]
 const ALLOWED_PREFIXES: [&str; 4] = [
     "docs/",
     ".claude/skills/",
@@ -18,24 +103,12 @@ const ALLOWED_PREFIXES: [&str; 4] = [
 ];
 
 /// A directory under an allowed prefix that is not docs-only.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by `changed` in step 2 of chunk 040")
-)]
 const EXCLUDED_PREFIX: &str = "docs/adr/";
 
 /// Markdown files at the repository root that are docs-only.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by `changed` in step 2 of chunk 040")
-)]
 const ROOT_FILES: [&str; 4] = ["AGENTS.md", "CONTRIBUTING.md", "README.md", "CHANGELOG.md"];
 
 /// Whether every path is in the docs-only set; an empty list is not.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by `changed` in step 2 of chunk 040")
-)]
 pub(crate) fn is_docs_only(paths: &[&str]) -> bool {
     !paths.is_empty() && paths.iter().all(|p| path_is_docs_only(p))
 }
@@ -54,6 +127,220 @@ fn path_is_docs_only(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use std::path::PathBuf;
+
+    /// A repository in `$TMPDIR` with `main` holding `a.rs`, `docs/a.md` and `b.rs`, and a
+    /// `topic` branch checked out.
+    struct Repo(PathBuf);
+
+    impl Repo {
+        fn new(name: &str) -> Self {
+            let dir =
+                std::env::temp_dir().join(format!("xtask-changed-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(dir.join("docs")).unwrap();
+            let repo = Repo(dir);
+            repo.git(&["init", "--quiet", "--initial-branch=main"]);
+            for f in ["a.rs", "docs/a.md", "b.rs"] {
+                repo.write(f, "x\n");
+            }
+            repo.commit("root");
+            repo.git(&["checkout", "--quiet", "-b", "topic"]);
+            repo
+        }
+
+        fn git(&self, args: &[&str]) -> String {
+            let mut full: Vec<String> = [
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.com",
+                "-c",
+                "commit.gpgsign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+            ]
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+            full.extend(args.iter().map(ToString::to_string));
+            let out = metrics::git_command(&self.0, &full).output().unwrap();
+            assert!(
+                out.status.success(),
+                "git {args:?}: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            String::from_utf8_lossy(&out.stdout).into_owned()
+        }
+
+        fn write(&self, name: &str, text: &str) {
+            let path = self.0.join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+
+        fn commit(&self, subject: &str) {
+            self.git(&["add", "-A"]);
+            self.git(&["commit", "--quiet", "--allow-empty", "-m", subject]);
+        }
+
+        fn classify(&self, base: Option<&str>) -> Result<&'static str, String> {
+            classify(&self.0, base)
+        }
+    }
+
+    impl Drop for Repo {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_modified_doc_is_docs_only() {
+        let repo = Repo::new("mod-doc");
+        repo.write("docs/a.md", "y\n");
+        repo.commit("edit");
+        assert_eq!(repo.classify(None), Ok("docs-only"));
+    }
+
+    #[test]
+    fn a_deleted_rs_file_is_full() {
+        let repo = Repo::new("del-rs");
+        repo.git(&["rm", "--quiet", "--", "a.rs"]);
+        repo.commit("rm");
+        assert_eq!(repo.classify(None), Ok("full"));
+    }
+
+    #[test]
+    fn a_deleted_doc_is_docs_only() {
+        let repo = Repo::new("del-doc");
+        repo.git(&["rm", "--quiet", "--", "docs/a.md"]);
+        repo.commit("rm");
+        assert_eq!(repo.classify(None), Ok("docs-only"));
+    }
+
+    #[test]
+    fn a_rename_from_code_to_a_doc_is_full() {
+        let repo = Repo::new("rs-to-md");
+        repo.git(&["mv", "a.rs", "docs/b.md"]);
+        repo.commit("mv");
+        assert_eq!(repo.classify(None), Ok("full"));
+    }
+
+    #[test]
+    fn a_rename_from_a_doc_to_code_is_full() {
+        let repo = Repo::new("md-to-rs");
+        repo.git(&["mv", "docs/a.md", "c.rs"]);
+        repo.commit("mv");
+        assert_eq!(repo.classify(None), Ok("full"));
+    }
+
+    #[test]
+    fn docs_and_code_together_are_full() {
+        let repo = Repo::new("mixed");
+        repo.write("docs/a.md", "y\n");
+        repo.write("b.rs", "y\n");
+        repo.commit("both");
+        assert_eq!(repo.classify(None), Ok("full"));
+    }
+
+    #[test]
+    fn a_doc_with_glob_characters_in_its_name_is_docs_only() {
+        let repo = Repo::new("glob");
+        repo.write("docs/notes[1] x.md", "y\n");
+        repo.commit("add");
+        assert_eq!(repo.classify(None), Ok("docs-only"));
+    }
+
+    #[test]
+    fn an_empty_change_is_full() {
+        let repo = Repo::new("empty");
+        assert_eq!(repo.classify(None), Ok("full"));
+    }
+
+    #[test]
+    fn a_non_utf8_path_is_an_error() {
+        assert!(split_paths(b"docs/a.md\0docs/\xff.md\0").is_err());
+    }
+
+    #[test]
+    fn paths_split_on_nul_only() {
+        assert_eq!(
+            split_paths(b"docs/a b.md\0docs/c\nd.md\0"),
+            Ok(vec!["docs/a b.md".to_owned(), "docs/c\nd.md".to_owned()])
+        );
+    }
+
+    #[test]
+    fn the_base_is_the_merge_base_not_the_tip_of_main() {
+        let repo = Repo::new("merge-base");
+        repo.write("docs/a.md", "y\n");
+        repo.commit("doc on topic");
+        repo.git(&["checkout", "--quiet", "main"]);
+        repo.write("b.rs", "y\n");
+        repo.commit("code on main");
+        repo.git(&["checkout", "--quiet", "topic"]);
+        assert_eq!(repo.classify(None), Ok("docs-only"));
+    }
+
+    #[test]
+    fn an_explicit_base_is_used() {
+        let repo = Repo::new("explicit");
+        repo.write("b.rs", "y\n");
+        repo.commit("code");
+        repo.write("docs/a.md", "y\n");
+        repo.commit("doc");
+        assert_eq!(repo.classify(Some("HEAD~1")), Ok("docs-only"));
+        assert_eq!(repo.classify(Some("main")), Ok("full"));
+    }
+
+    #[test]
+    fn origin_main_is_preferred_over_main() {
+        let repo = Repo::new("origin");
+        repo.write("b.rs", "y\n");
+        repo.commit("code");
+        repo.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        repo.write("docs/a.md", "y\n");
+        repo.commit("doc");
+        assert_eq!(repo.classify(None), Ok("docs-only"));
+    }
+
+    #[test]
+    fn an_unknown_base_is_an_error() {
+        let repo = Repo::new("unknown");
+        assert!(repo.classify(Some("no-such-rev")).is_err());
+    }
+
+    #[test]
+    fn a_base_starting_with_a_dash_is_refused() {
+        let repo = Repo::new("dash");
+        let err = repo.classify(Some("-x")).unwrap_err();
+        assert!(err.contains("not a revision"), "{err}");
+    }
+
+    #[test]
+    fn an_empty_base_is_refused() {
+        let repo = Repo::new("empty-base");
+        let err = repo.classify(Some("")).unwrap_err();
+        assert!(err.contains("not a revision"), "{err}");
+    }
+
+    #[test]
+    fn a_base_with_a_control_character_is_refused() {
+        let repo = Repo::new("ctl");
+        let err = repo.classify(Some("ma\nin")).unwrap_err();
+        assert!(err.contains("not a revision"), "{err}");
+        assert!(!err.contains('\n'), "{err:?}");
+    }
+
+    #[test]
+    fn no_default_base_is_an_error() {
+        let repo = Repo::new("no-base");
+        repo.git(&["branch", "--quiet", "-m", "main", "trunk"]);
+        let err = repo.classify(None).unwrap_err();
+        assert!(err.contains("neither `origin/main` nor `main`"), "{err}");
+    }
 
     fn one(p: &str) -> bool {
         is_docs_only(&[p])

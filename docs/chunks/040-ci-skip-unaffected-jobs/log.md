@@ -16,6 +16,10 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T17:50Z decision plan: 7 steps (rule, command, fixtures, check-docs rules, ci.yml, docs, tree-without-docs run); steps 5 to 7 are main session, 1 to 4 builder
 - 2026-12-25T17:57Z done step 1: is_docs_only and R4 const-list tests in xtask/src/changed.rs; 18 tests pass, ci --quick passes
 - 2026-12-25T17:57Z lesson? cfg_attr(not(test), expect(dead_code)) for code used only by tests until a later step; a plain expect is unfulfilled under cfg(test). Step 2 must delete the four attributes
+- 2026-12-25T18:03Z done step 2: cargo xtask changed (R2, R3); default_base shared from check_commits; 45 changed tests pass, ci --quick passes
+- 2026-12-25T18:03Z surprise changed::tests::the_base_is_the_merge_base_not_the_tip_of_main failed once in ci --quick (full run), then passed 40 isolated runs, 15 under CPU load and 2 full workspace runs; cause not found, watch for a flake
+- 2026-12-25T18:03Z lesson? macOS cannot create non-UTF-8 file names (APFS): test UTF-8 handling of git -z output on bytes, not on real files
+- 2026-12-25T18:03Z decision step 2 deviation: builder wrote tests with the code, not first; checked by mutating ... to .. (merge-base test failed); check_commits.rs touched to share default_base
 
 ## Metrics
 
