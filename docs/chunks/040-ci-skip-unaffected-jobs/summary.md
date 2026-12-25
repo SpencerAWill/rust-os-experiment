@@ -32,6 +32,6 @@ flowchart LR
 
 ## What the maintainer needs to decide or understand
 
-- A filter bug hides a failure until `main`. Errors fail closed, `main` runs everything, and a stale base only widens the run.
+- A filter bug hides a failure until `main`. Errors fail closed, `main` runs everything, a stale base only widens the run, and a change to `xtask/` or `.github/` is never docs-only, so a broken classifier cannot skip its own tests.
 - `test` is gated only because its Markdown reads move out; that is the larger part of the work.
 - A docs-only run cannot be shown on GitHub before this merges, because a pull request uses its own `ci.yml`. The first docs-only pull request afterwards is the evidence.
