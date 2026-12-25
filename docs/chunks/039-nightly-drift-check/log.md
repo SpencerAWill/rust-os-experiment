@@ -40,6 +40,13 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T05:19Z decision triage round 1: blocker/should-fix fixed in 5f0a54e; rule 7 (tee needs shell: bash) kept with a spec amendment (maintainer); second live test of a boot-only failure approved (maintainer); budget text keeps 15 with book 30 noted, raise at go-ahead; replay gaps G5,G6 of memory-pass proposed unfixed (skill outside chunk)
 - 2026-12-25T05:19Z surprise default run shell is bash -e without pipefail: cmd | tee || status=$? hid every boot failure; the forced-failure test also failed drift and masked it
 - 2026-12-25T05:19Z lesson? a run: step that pipes a command whose status matters needs shell: bash (pipefail); a forced-failure test must break only the job under test
+- 2026-12-25T05:24Z done review round 2 fixes: pipe_findings requires the step own shell: to be bash or contain pipefail, matches tee pipes on raw lines (|tee, |& tee, sudo tee, quoted #); defaults shell documented as not counting
+- 2026-12-25T05:24Z decision defaults: run: shell is not interpreted by rule 7; documented in the module doc, CONTRIBUTING and a test
+- 2026-12-25T05:24Z lesson? a line-based workflow check must not strip YAML comments inside run values (a quoted # hides the rest) and must test the shell value, not only that the key exists; tests include a wrong value (shell: sh)
+- 2026-12-25T05:28Z done review round 3 fixes: drift installs stable before the check and prints its version; the summary step takes the last repeat line or says no count; rule 7 rejects +o pipefail and catches path tee, sudo options and a line-ending pipe
+- 2026-12-25T05:28Z lesson? a CI step meant to run the latest toolchain installs or updates it itself and prints the version; a runner image stable can be a week old
+- 2026-12-25T05:31Z done rule 7 false positives fixed: grouped -euo pipefail accepted, run: | block marker not a pipe, tee.sh and || not a pipe into tee
+- 2026-12-25T05:31Z lesson? a line scanner must skip the YAML block marker on the key line, and match the whole basename (tee), not a prefix
 
 ## Metrics
 
