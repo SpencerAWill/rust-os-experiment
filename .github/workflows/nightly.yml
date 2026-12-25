@@ -87,7 +87,12 @@ jobs:
       # fetches current advisories.
       - run: cargo xtask ci
       # The latest stable, so a compile break on the next toolchain shows before the pin moves.
-      # New lints are not checked, to keep the issue quiet.
+      # The runner image's stable can be a week old, so it is installed or updated first (ci-2) and
+      # its version is printed. New lints are not checked, to keep the issue quiet.
+      - run: |
+          rustup toolchain install stable --profile minimal
+          rustc +stable --version
+        timeout-minutes: 10
       - run: cargo check --workspace --all-targets --locked
         env:
           RUSTUP_TOOLCHAIN: stable
@@ -128,14 +133,15 @@ jobs:
       - if: matrix.arch == 'x86_64'
         run: cargo xtask fetch-limine
         timeout-minutes: 10
-      # The last line `run` prints is the count. It goes to the summary whether or not the run
-      # failed, and the command's own exit status is kept. `shell: bash` adds `pipefail`; the
+      # The last `repeat ` line `run` prints is the count; without one the run failed before
+      # booting. It goes to the summary whether or not the run failed, and the command's own exit
+      # status is kept. `shell: bash` adds `pipefail`; the
       # default shell lacks it, and `status` would be `tee`'s.
       - shell: bash
         run: |
           status=0
           cargo xtask run --arch "$ARCH" --repeat 20 | tee "$RUNNER_TEMP/repeat.out" || status=$?
-          tail -n 1 "$RUNNER_TEMP/repeat.out" >> "$GITHUB_STEP_SUMMARY"
+          grep '^repeat ' "$RUNNER_TEMP/repeat.out" | tail -n 1 >> "$GITHUB_STEP_SUMMARY" || echo "repeat $ARCH: no count (failed before booting)" >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
       # Boot logs, and the log of each failed boot, for the maintainer to read.
       - if: always()
