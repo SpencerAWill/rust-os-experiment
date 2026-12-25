@@ -43,6 +43,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-25T18:47Z done review trial-replay 0/0/0: inbox at fc2ed13: no reopened or new gaps (recorded open gaps unchanged)
 - 2026-12-25T18:47Z done review trial-replay 0/2/0: light-tier at dc1a122 and fc2ed13: new gaps G18 and G19, both fixed (d1f10fe, c2d4857); 17 recorded gaps stay closed
 - 2026-12-25T18:50Z decision spec amended with maintainer approval (2026-12-25): 4.3 and 6 now describe the xtask/.github guard and the pull_request-only checkout, toolchain and cache steps
+- 2026-12-25T18:50Z done review review-spec 0/2/1: amendment 7fff193 checked against ci.yml: matches; R5 and verification-table row lacked the guard, plan deviation stale; fixed, nit in 6 performance fixed
 
 ## Metrics
 
