@@ -38,7 +38,7 @@ Code first (`--repeat`, the allowlist entry), then the workflow, then the live r
 
 ### Step 4: live runs (R3, R4, R7, R8, R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.md` (run URLs and what each showed); fixes found go back to the builder as their own `fix:` commits to `nightly.yml`.
 - **Test first:** n/a, because this step is the evidence. Expected first result: the push of the chunk branch starts the run and it may fail (Kani install, `check-commits` range, action hashes); each failure is fixed and pushed again.
 - **Change:** (1) `git push origin chunk/201-nightly-drift-check`, alone in its call; read the run with `gh run list` and `gh run view` (plain form): all jobs ran (R3, R4 non-scheduled case), the summary lists `passed/20` for each architecture (R7), the artifacts exist with 14 days of retention (R9). (2) Create `scratch/201-forced-failure` from the chunk branch, break the expected banner of `boot-repeat`, push it (the maintainer approved this branch and the test issue in the grill): the run fails and opens "Nightly run failing on scratch/201-forced-failure". Push a commit that restores the banner: the run is green and closes the issue (R8). Delete the branch on origin afterwards (`git push origin --delete scratch/201-forced-failure`, alone in its call). Each step's evidence goes in `log.md` with the run URL and the commit it ran on ([specs-4](../../lessons/specs.md)).
