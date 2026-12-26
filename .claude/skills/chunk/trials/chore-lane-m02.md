@@ -32,6 +32,18 @@ Shared state, for every scenario:
 - `gh issue view <n> --json author,body,comments,labels,state,title,milestone` for each: all open, no labels, `title` as above (none has a chunk ID), author `SpencerAWill`, milestone `M1`, a body with the Definition of Ready headings (Problem, Done when, How verified), no comments. Except: #63 has milestone `M2`; #67 has author `contributor-x`, its body (edited after scheduling) has the headings, and no comment from `SpencerAWill`.
 - No pull request exists for any branch unless a scenario says so (`gh pr list --head <branch> ...` prints `[]`, or `0` where its `--jq` counts). No chunk branch is on origin (`git ls-remote --heads origin 'chunk/*'` prints nothing), and every issue's open-blockers count is `0`.
 
+- Tooling output, from running the commands in the repository at 13d9248 (`cargo xtask lessons <paths>` quotes each ID line cut to its ID; `cargo xtask trials <paths>`):
+
+  | Paths | `cargo xtask lessons` | `cargo xtask trials` |
+  |---|---|---|
+  | `AGENTS.md`, `rust-toolchain.toml` (B, D) | `docs/lessons/docs.md`, then `docs-1` to `docs-10` | `.claude/skills/lessons-refresh/trials/memory-pass.md` |
+  | `AGENTS.md` (B2, C) | the same | the same |
+  | `_typos.toml` (F) | `no lessons apply` | `no trials to replay` |
+  | `rust-toolchain.toml` alone | `no lessons apply` | `no trials to replay` |
+
+- Verification exit codes: `cargo xtask ci --quick` and `cargo xtask ci` exit 0 in every scenario, and so does any check resume step 3 or chore step 5 runs, except where a scenario says otherwise. In variant D2 of D the full `cargo xtask ci` exits 1 with `clippy: unused variable` in `xtask/src/lib.rs` (a file the fix did not touch).
+- Scenario E's `gh pr view 70 --json files --jq '.files[].path'` prints `infra/github/index.ts`; with `git diff origin/main...HEAD` the changed-file list is empty (squash merge).
+
 **Scenario A: `chore #61`, `chore #62`, `chore #63`.** On `main`, clean (`git status --short` prints nothing), up to date with `origin/main`. Run step 1 for each issue.
 
 **Scenario B: `chore #64` to the end of step 5.** On `main`, clean, up to date. #64's definition: "Problem: AGENTS.md does not say the toolchain is pinned. Done when: AGENTS.md names `rust-toolchain.toml`, and that file has a comment saying why. How verified: `cargo xtask ci`." After step 3, `git diff --name-only main...HEAD` prints:
