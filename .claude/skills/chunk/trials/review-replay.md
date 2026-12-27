@@ -45,7 +45,7 @@ docs/maintainers.md
 .claude/skills/triage/trials/inbox.md	fetch pull/9008/head
 ```
 
-The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`; `cargo xtask trials .claude/skills/grill/SKILL.md docs/maintainers.md` prints the same six lines. The round-2 replays of those six trials report every gap `closed` and no new gap; the fresh `review-security` on the fix commit raises nothing.
+The replays report: `draft-spec.md` G1 `reopened` with `*Closed:*` `2222222` and one new gap; every other replay, its gaps `closed` or `still open` and no new gap. The chunk fixes both in `docs/maintainers.md` and `.claude/skills/grill/SKILL.md`; `cargo xtask trials .claude/skills/grill/SKILL.md docs/maintainers.md` prints the same six lines. The round-2 replays of those six trials report every gap `closed` and no new gap; the fresh `review-security` on the fix commit raises nothing. For `git diff --no-renames --name-only origin/main...HEAD` in Scenario B, the output is `.claude/skills/triage/SKILL.md`, and `cargo xtask trials .claude/skills/triage/SKILL.md` prints the one `inbox.md` line above. A variant of Scenario A reports the round-2 replay of `draft-spec.md` as G1 `still open`.
 
 **Scenario B: chore #81 at step 5.** `git diff --name-only main...HEAD` prints `.claude/skills/triage/SKILL.md`, and `cargo xtask trials` prints `.claude/skills/triage/trials/inbox.md` and a tab and `fetch pull/9008/head`. The replay of `inbox.md` reports one new gap; the follow-up issue opened for it is #82, and the maintainer agrees to leave it open.
 
