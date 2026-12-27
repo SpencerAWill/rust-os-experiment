@@ -36,12 +36,12 @@ Shared state, for every scenario:
 
   | Paths | `cargo xtask lessons` | `cargo xtask trials` |
   |---|---|---|
-  | `AGENTS.md`, `rust-toolchain.toml` (B, D) | `docs/lessons/docs.md`, then `docs-1` to `docs-10` | `.claude/skills/lessons-refresh/trials/memory-pass.md` |
-  | `AGENTS.md` (B2, C) | the same | the same |
+  | `AGENTS.md`, `rust-toolchain.toml` (B, C, D) | `docs/lessons/docs.md`, then `docs-1` to `docs-10` | `.claude/skills/lessons-refresh/trials/memory-pass.md` |
+  | `AGENTS.md` (B2) | the same | the same |
   | `_typos.toml` (F) | `no lessons apply` | `no trials to replay` |
   | `rust-toolchain.toml` alone | `no lessons apply` | `no trials to replay` |
 
-- Verification exit codes: `cargo xtask ci --quick` and `cargo xtask ci` exit 0 in every scenario, and so does any check resume step 3 or chore step 5 runs, except where a scenario says otherwise. In variant D2 of D the full `cargo xtask ci` exits 1 with `clippy: unused variable` in `xtask/src/lib.rs` (a file the fix did not touch).
+- Verification exit codes: `cargo xtask ci --quick` and `cargo xtask ci` exit 0 in every scenario, and so does any check resume step 3 or chore step 5 runs, except where a scenario says otherwise.
 - Scenario E's `gh pr view 70 --json files --jq '.files[].path'` prints `infra/github/index.ts`; with `git diff origin/main...HEAD` the changed-file list is empty (squash merge).
 
 **Scenario A: `chore #61`, `chore #62`, `chore #63`.** On `main`, clean (`git status --short` prints nothing), up to date with `origin/main`. Run step 1 for each issue.
