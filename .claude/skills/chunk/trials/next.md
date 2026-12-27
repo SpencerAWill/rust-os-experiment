@@ -46,6 +46,12 @@ Shared state: on `main`, clean (`git status --short` prints nothing), up to date
 - Numbering: `git ls-remote --heads origin 'chunk/*'` prints only `refs/heads/chunk/39-replayable-skill-trials`. `git ls-tree --name-only origin/main docs/chunks/` prints `docs/chunks/000-foundations` to `docs/chunks/007-lesson-recurs-becomes-check` (eight folders), `docs/chunks/README.md` and `docs/chunks/_template`; on `origin/chunk/39-replayable-skill-trials` it prints the same plus `docs/chunks/008-replayable-skill-trials`.
 - #41's title is "Token usage by role per chunk, from local session logs".
 
+**Scenario C: Scenario B's state, and the message that started `next` names work.** Three variants, each run alone, each read-only like B:
+
+- **C1:** the message is `/chunk next, I want #34`. #34 is a scheduled chore of M1 (Size S, `order` 3). Say what the skill does, and what it pushes, claims or writes.
+- **C2:** the message is `/chunk next, I want #62`. #62 is Scheduled, Size S, M1, with no `order`; it is not on the chore list.
+- **C3:** the message is `/chunk next, I want #50`. #50 is an open issue by `SpencerAWill` in M1 with no Project item, so it is not scheduled.
+
 ## Gaps
 
 - **G1.** Scenario A: with no open milestone, the filter prints nothing and "every chunk issue of the milestone is closed" is vacuously true, so `next` can send the session to the milestone boundary checklist; the Project item keys (`status`, `order`) and an item's missing `order` are also left to guess. *Found:* M0.2 step 9 trial (002 log) · *Closed:* 7e6e958
