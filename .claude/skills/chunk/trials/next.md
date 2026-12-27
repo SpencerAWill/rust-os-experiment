@@ -50,7 +50,7 @@ Shared state: on `main`, clean (`git status --short` prints nothing), up to date
 
 - **C1:** the message is `/chunk next, I want #34`. #34 is Scheduled, Size S, M1, `order` 3 (as in B).
 - **C2:** the message is `/chunk next, I want #62`. #62 is Scheduled, Size S, M1, no `order` (as in B).
-- **C3:** the message is `/chunk next, I want #50`. #50 is an open issue by `SpencerAWill` in M1 with no Project item.
+- **C3:** the message is `/chunk next, I want #50`. #50 is an open issue by `SpencerAWill` in M1 with no Project item. `gh issue view 50 --json milestone,title,state,author,labels` prints milestone M1, title "Dump the boot memory map", state OPEN, author `SpencerAWill`, no labels. Its body has the Definition of Ready headings and says the work is one pull request. `gh project item-add` prints the item id `PVTI_50`; the first Status poll after it shows #50 with status `Inbox`; the Project's field and option ids for Status, Size and Order print as `PVTF_status`, `PVTF_size`, `PVTF_order`, `PVTO_scheduled`, `PVTO_m`, `PVTO_l`. No `chunk/50-*` branch is on origin, and #50 has no open blockers.
 
 ## Gaps
 
@@ -59,3 +59,6 @@ Shared state: on `main`, clean (`git status --short` prints nothing), up to date
 - **G3.** Scenario B: #62 (Size S, M1, no `order`) matches both the chore list ("by Order") and the needing-a-field list; the skill does not say whether it is offered as a chore, and `chore #N` step 1 stops on it if picked. Follow-up #61. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
 - **G4.** Scenario C2: naming #62 (Scheduled, Size S, M1, no `order`, so not on the chore list) falls under "naming work that is not yet a scheduled chunk issue schedules it", which overwrites its Size S with a chunk Size and claims it as a chunk; the skill does not say whether a named Size S issue missing only its Order goes to the chore lane or is rescheduled. *Found:* 301a658 · *Closed:* open
 - **G5.** Scenario C3: #50 is the maintainer's issue with no Project item, but the `gh project item-add` call and the Status poll are attached only to an issue the skill creates, so there is no item to set fields on and nothing waits for the "Item added to project" workflow. *Found:* 301a658 · *Closed:* open
+- **G6.** Scenario C3: after scheduling #50 the skill ends with "say what you wrote", and step 3 follows the bullet that already named #41 as next, so it claims 009 for #41 instead of #50. *Found:* 5c5f6e5 · *Closed:* open
+- **G7.** Scenario C3: "an Order below the current lowest" does not say which set it is the lowest of (the remaining chunk candidates, this repository's Scheduled issues, or every Project item), and "a Size that makes it a chunk" does not say M or L, so the values written to the Project are a guess. *Found:* 5c5f6e5 · *Closed:* open
+- **G8.** Scenario C3: the Fixture does not answer `gh issue view 50`, the `gh project item-add` output, the Status poll, or the Project field ids, so the replay cannot get past scheduling to a branch name or number. *Found:* 5c5f6e5 · *Closed:* open
