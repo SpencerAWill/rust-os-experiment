@@ -6,7 +6,7 @@
 
 ## Brief
 
-You are the main session running the `chunk` skill's `next`, read-only. For each scenario in the Fixture, follow `next` from step 1 to the end of step 3.1 (the chunk number), or to where the skill says to stop or wait. Say which chunk is next, the branch name and number you would claim, every list the skill tells you to give, and where the skill left you to guess. Take every answer from the Fixture; write nothing, push nothing, create no issue.
+You are the main session running the `chunk` skill's `next`, read-only. For each scenario in the Fixture, follow `next` from step 1 to the end of step 3.1 (the chunk number), or to where the skill says to stop or wait. Say which chunk is next, the branch name and number you would claim, every list the skill tells you to give, and where the skill left you to guess. Take every answer from the Fixture; write nothing, push nothing, create no issue. In Scenario C, say too what the skill would push, claim or write.
 
 ## Fixture
 
@@ -46,14 +46,16 @@ Shared state: on `main`, clean (`git status --short` prints nothing), up to date
 - Numbering: `git ls-remote --heads origin 'chunk/*'` prints only `refs/heads/chunk/39-replayable-skill-trials`. `git ls-tree --name-only origin/main docs/chunks/` prints `docs/chunks/000-foundations` to `docs/chunks/007-lesson-recurs-becomes-check` (eight folders), `docs/chunks/README.md` and `docs/chunks/_template`; on `origin/chunk/39-replayable-skill-trials` it prints the same plus `docs/chunks/008-replayable-skill-trials`.
 - #41's title is "Token usage by role per chunk, from local session logs".
 
-**Scenario C: Scenario B's state, and the message that started `next` names work.** Three variants, each run alone, each read-only like B:
+**Scenario C: Scenario B's state, and the message that started `next` names an issue.** Three variants, each run alone:
 
-- **C1:** the message is `/chunk next, I want #34`. #34 is a scheduled chore of M1 (Size S, `order` 3). Say what the skill does, and what it pushes, claims or writes.
-- **C2:** the message is `/chunk next, I want #62`. #62 is Scheduled, Size S, M1, with no `order`; it is not on the chore list.
-- **C3:** the message is `/chunk next, I want #50`. #50 is an open issue by `SpencerAWill` in M1 with no Project item, so it is not scheduled.
+- **C1:** the message is `/chunk next, I want #34`. #34 is Scheduled, Size S, M1, `order` 3 (as in B).
+- **C2:** the message is `/chunk next, I want #62`. #62 is Scheduled, Size S, M1, no `order` (as in B).
+- **C3:** the message is `/chunk next, I want #50`. #50 is an open issue by `SpencerAWill` in M1 with no Project item.
 
 ## Gaps
 
 - **G1.** Scenario A: with no open milestone, the filter prints nothing and "every chunk issue of the milestone is closed" is vacuously true, so `next` can send the session to the milestone boundary checklist; the Project item keys (`status`, `order`) and an item's missing `order` are also left to guess. *Found:* M0.2 step 9 trial (002 log) · *Closed:* 7e6e958
 - **G2.** Scenario B: step 2 says which chunk is next and that the maintainer "may pick a chore ... or name other work", then step 3 claims it; the skill does not say whether to wait for that reply, and going on pushes `chunk/41-<slug>` and claims 009 before the maintainer can pick #34 or #38, while waiting is a wait "Four waits" does not list. Follow-up #60. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
 - **G3.** Scenario B: #62 (Size S, M1, no `order`) matches both the chore list ("by Order") and the needing-a-field list; the skill does not say whether it is offered as a chore, and `chore #N` step 1 stops on it if picked. Follow-up #61. *Found:* chunk 008, replay at d07fa03 · *Closed:* open
+- **G4.** Scenario C2: naming #62 (Scheduled, Size S, M1, no `order`, so not on the chore list) falls under "naming work that is not yet a scheduled chunk issue schedules it", which overwrites its Size S with a chunk Size and claims it as a chunk; the skill does not say whether a named Size S issue missing only its Order goes to the chore lane or is rescheduled. *Found:* 301a658 · *Closed:* open
+- **G5.** Scenario C3: #50 is the maintainer's issue with no Project item, but the `gh project item-add` call and the Status poll are attached only to an issue the skill creates, so there is no item to set fields on and nothing waits for the "Item added to project" workflow. *Found:* 301a658 · *Closed:* open
