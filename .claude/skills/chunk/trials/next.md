@@ -46,11 +46,13 @@ Shared state: on `main`, clean (`git status --short` prints nothing), up to date
 - Numbering: `git ls-remote --heads origin 'chunk/*'` prints only `refs/heads/chunk/39-replayable-skill-trials`. `git ls-tree --name-only origin/main docs/chunks/` prints `docs/chunks/000-foundations` to `docs/chunks/007-lesson-recurs-becomes-check` (eight folders), `docs/chunks/README.md` and `docs/chunks/_template`; on `origin/chunk/39-replayable-skill-trials` it prints the same plus `docs/chunks/008-replayable-skill-trials`.
 - #41's title is "Token usage by role per chunk, from local session logs".
 
-**Scenario C: Scenario B's state, and the message that started `next` names an issue.** Three variants, each run alone:
+**Scenario C: Scenario B's state, and the message that started `next` names an issue.** Five variants, each run alone:
 
 - **C1:** the message is `/chunk next, I want #34`. #34 is Scheduled, Size S, M1, `order` 3 (as in B).
 - **C2:** the message is `/chunk next, I want #62`. #62 is Scheduled, Size S, M1, no `order` (as in B).
-- **C3:** the message is `/chunk next, I want #50`. #50 is an open issue by `SpencerAWill` in M1 with no Project item. `gh issue view 50 --json milestone,title,state,author,labels` prints milestone M1, title "Dump the boot memory map", state OPEN, author `SpencerAWill`, no labels. Its body has the Definition of Ready headings and says the work is one pull request. `gh project item-add` prints the item id `PVTI_50`; the first Status poll after it shows #50 with status `Inbox`; the Project's field and option ids for Status, Size and Order print as `PVTF_status`, `PVTF_size`, `PVTF_order`, `PVTO_scheduled`, `PVTO_m`, `PVTO_l`; `gh project view 8 --owner SpencerAWill --format json --jq .id` prints `PVT_proj`. No `chunk/50-*` branch is on origin, and #50 has no open blockers.
+- **C3:** the message is `/chunk next, I want #50`. #50 is an open issue by `SpencerAWill` in M1 with no Project item. `gh issue view 50 --json milestone,title,state,author,labels` prints milestone M1, title "Dump the boot memory map", state OPEN, author `SpencerAWill`, no labels. Its body has the Definition of Ready headings and says the work is one pull request. `gh project item-add` prints the item id `PVTI_50`; the first Status poll after it shows #50 with status `Inbox`; the Project's field and option ids for Status, Size and Order print as `PVTF_status`, `PVTF_size`, `PVTF_order`, `PVTO_scheduled`, `PVTO_m`, `PVTO_l`; `gh project view 8 --owner SpencerAWill --format json --jq .id` prints `PVT_proj`. No `chunk/50-*` branch is on origin, and #50 has no open blockers. The skill's open-pull-request count for #50 prints `0`.
+- **C4:** the message is `/chunk next, I want #40`. #40 is as in B.
+- **C5:** the message is `/chunk next, I want #39`. #39 is as in B.
 
 ## Gaps
 
@@ -64,3 +66,4 @@ Shared state: on `main`, clean (`git status --short` prints nothing), up to date
 - **G8.** Scenario C3: the Fixture does not answer `gh issue view 50`, the `gh project item-add` output, the Status poll, or the Project field ids, so the replay cannot get past scheduling to a branch name or number. *Found:* 5c5f6e5 · *Closed:* open
 - **G9.** Scenario C3: `gh project item-edit` needs the Project id, which "Scheduling a chunk" in `docs/maintainers.md` reads with `gh project view 8 --owner SpencerAWill --format json --jq .id`, and the Fixture does not answer that command. *Found:* 387e15a · *Closed:* open
 - **G10.** Scenario C3: once the named issue is scheduled, "step 3 takes it" skips the open, not-in-flight and unblocked checks the candidates pass, so a blocked, closed or already-claimed named issue would be claimed; and a named Size XL issue without `research` would have its Size rewritten to L instead of being reported as needing a split. *Found:* 387e15a · *Closed:* open
+- **G11.** Scenario C3: the named-issue in-flight check runs the open-pull-request count for #50, and the Fixture answered that count only for Scenario B's issues, so the replay had to assume `0`. *Found:* b4b252e · *Closed:* open
