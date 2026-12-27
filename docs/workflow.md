@@ -73,7 +73,7 @@ An idea becomes a chunk through GitHub issues, before the loop above starts. Pla
 1. An idea starts in a Discussion or directly as an issue, and enters the Project as Inbox.
 2. Triage gives it labels, a Priority and a Size and defines it; when it meets the Definition of Ready it is Ready.
 3. The maintainer schedules it, on GitHub. As a chunk or a chore alike: the milestone, Status Scheduled, a Size, an Order, and "blocked by" links for what must land first; the Size and the `research` label decide which it is (below). An agent may make these writes when the maintainer asks; [maintainers.md](maintainers.md#issue-tracking) has the commands.
-4. The chunk runs the loop above on its own branch, or the chore runs through `/chunk chore #N`. Its pull request says `Closes #N`; merging closes the issue, the Project shows Done, and the milestone's progress moves.
+4. The chunk runs the loop above on its own branch, or the chore runs through `/chunk chore #N`. Its pull request says "Closes #N" in plain text, not in backticks (backticks stop GitHub linking the issue); merging closes the issue, the Project shows Done, and the milestone's progress moves.
 5. Follow-up issues found along the way (stage 7) start again at Inbox.
 
 **Chunk identity.** The rules below are the only copy; the [chunk skill](../.claude/skills/chunk/SKILL.md#next) holds the commands that apply them.
@@ -96,7 +96,7 @@ An idea becomes a chunk through GitHub issues, before the loop above starts. Pla
 | Pull request to issues closed | 1 : many |
 | Chunk to follow-up issues | 1 : many |
 
-An issue never spans more than one pull request, so `Closes #N` is always right. Work that needs several pull requests is several chunk issues in one milestone, grouped under a tracking issue if they form one effort, sequenced by Order and "blocked by" links. A chunk that proves too big is split: its issue, number and the first pull request stay with the chunk, and the remainder is a new chunk issue, numbered when it starts.
+An issue never spans more than one pull request, so "Closes #N" is always right. Work that needs several pull requests is several chunk issues in one milestone, grouped under a tracking issue if they form one effort, sequenced by Order and "blocked by" links. A chunk that proves too big is split: its issue, number and the first pull request stay with the chunk, and the remainder is a new chunk issue, numbered when it starts.
 
 **Definition of Ready.** An issue is Ready when its body states: the problem and what it costs; the outcome that would count as done; the verification (a command or a named check); dependencies by issue number; a Size below XL (XL is split first); and either no `needs-measurement` label or the measurement named as the first step. It does not need a design: the spec, grilled and approved, provides that.
 
