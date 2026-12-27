@@ -13,7 +13,7 @@ Declared in [`infra/github`](../infra/github/README.md) (Pulumi): repository set
 
 - [ ] `cargo xtask ci` passes and the GitHub run is green.
 - [ ] The pull request title ends with the chunk issue's number, for example `(#33)`.
-- [ ] The spec's status is `Implemented (PR #n, date)`; the plan's is `Historical: executed in PR #n (date)`, with its Deviations section filled in (or "None"); the log's is `Historical: PR #n (date)`; the pull request says `Closes #<chunk issue>`.
+- [ ] The spec's status is `Implemented (PR #n, date)`; the plan's is `Historical: executed in PR #n (date)`, with its Deviations section filled in (or "None"); the log's is `Historical: PR #n (date)`; the pull request says "Closes #<chunk issue>" in plain text.
 - [ ] `CHANGELOG.md` is updated.
 - [ ] Merge only on the maintainer's explicit go-ahead (in the chunk loop the main session squash-merges, never with `--admin`).
 - [ ] For any pull request (chunk or not) that changes `infra/github/`: `pulumi preview`, then `pulumi up` in `infra/github`, before the merge go-ahead from the branch when the chunk's spec rolls it out there (as M0.2 did), otherwise after the merge from `main`. Until then a new required check, label, milestone or setting does not exist in the repository.
