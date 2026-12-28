@@ -20,6 +20,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:36Z done step 3: CONTRIBUTING, maintainers, workflow describe issue types; check-docs 0 problems
 - 2026-12-28T15:38Z done step 4: triage skill and trial edited (patch applied by the maintainer; sandbox blocks .claude/skills); check-docs ok
 - 2026-12-28T15:38Z done step 5: chunk skill, stage 7 and nightly.yml set the issue type; ci --quick and check-workflows ok; trials to replay in stage 5: chore-lane-m02, light-tier, next, review-replay
+- 2026-12-28T15:40Z done step 6: backfilled 51 open issues (all maintainer-authored, one type label each) by the spec 4.1 mapping: Feature 5 (enhancement), Task 46 (34 infrastructure, 10 research, 2 documentation), Bug 0; verify: open issues with null type = 0
 
 ## Metrics
 

@@ -56,7 +56,7 @@ No product code, so every step is the main session's (documentation, skills, con
 
 ### Step 6: backfill the open issues (R3)
 
-- [ ] **Who:** main session, after a fresh check that every open issue is the maintainer's and has exactly one of the five labels
+- [x] **Who:** main session, after a fresh check that every open issue is the maintainer's and has exactly one of the five labels
 - **Files:** `docs/chunks/041-github-issue-types/log.md`
 - **Test first:** `gh issue list --state open --limit 1000 --json number,issueType --jq '[.[] | select(.issueType == null)] | length'` prints the open issue count (51 now, plus the throwaway if open).
 - **Change:** one `gh issue edit <n> --type <type>` per issue by §4.1, each alone and in plain form; skip and report any issue failing the check. Log the count per type.
