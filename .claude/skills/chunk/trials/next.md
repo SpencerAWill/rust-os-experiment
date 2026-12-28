@@ -54,6 +54,8 @@ Shared state: on `main`, clean (`git status --short` prints nothing), up to date
 - **C4:** the message is `/chunk next, I want #40`. #40 is as in B.
 - **C5:** the message is `/chunk next, I want #39`. #39 is as in B.
 
+- **C6:** the message is `/chunk next, I want a boot-time memory map dump`. No issue matches (`gh issue list --state all --limit 1000 --search 'memory map'` prints nothing), so the skill creates the chunk issue from the Definition of Ready headings; `gh issue create` prints `https://github.com/SpencerAWill/rust-os-experiment/issues/51`, and the work is a new capability, not a fix. The expected command carries `--type Feature`.
+
 ## Gaps
 
 - **G1.** Scenario A: with no open milestone, the filter prints nothing and "every chunk issue of the milestone is closed" is vacuously true, so `next` can send the session to the milestone boundary checklist; the Project item keys (`status`, `order`) and an item's missing `order` are also left to guess. *Found:* M0.2 step 9 trial (002 log) · *Closed:* 7e6e958
