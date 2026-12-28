@@ -630,8 +630,24 @@ fn attach_and_append(
     let name = attach_name(src)?;
     let text = format!("{} (see attachments/{name})", strip_cr(text));
     validate_entry(tag, &text)?;
-    read_locked(&log)?;
+    let entry = logfile::Entry {
+        time: format_stamp(secs),
+        tag: tag.to_string(),
+        text: text.clone(),
+        review: None,
+    };
+    // The lock is held from the dry run of the append to the write, so a log that does not parse
+    // fails before anything is created or copied.
+    edit_locked(&log, |current| {
+        let out =
+            logfile::append(current, &entry).map_err(|e| format!("{}: {e}", log.display()))?;
+        copy_attachment(folder, src, &name)?;
+        Ok(out)
+    })
+}
 
+/// Copies `src` to `<folder>/attachments/<name>`, creating the directory; see `attach_and_append`.
+fn copy_attachment(folder: &Path, src: &Path, name: &str) -> Result<(), String> {
     let dir = folder.join("attachments");
     match std::fs::symlink_metadata(&dir) {
         Ok(m) if m.file_type().is_dir() => {}
@@ -644,7 +660,7 @@ fn attach_and_append(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => ensure_plain_dir(&dir)?,
         Err(e) => return Err(format!("cannot read {}: {e}", dir.display())),
     }
-    let dest = dir.join(&name);
+    let dest = dir.join(name);
     if std::fs::symlink_metadata(&dest).is_ok() {
         let same = matches!(
             (std::fs::canonicalize(src), std::fs::canonicalize(&dest)),
@@ -671,7 +687,7 @@ fn attach_and_append(
         let _ = std::fs::remove_file(&temp);
         copied.map_err(|e| format!("cannot copy {} to {}: {e}", src.display(), dest.display()))?;
     }
-    append_to_file(&log, tag, &text, secs)
+    Ok(())
 }
 
 /// Runs `log`.
@@ -1518,6 +1534,18 @@ mod tests {
         assert_eq!(log.entries[1].text, "ran it (see attachments/out-1.txt)");
         // No temporary file is left behind.
         assert_eq!(tree(&folder.join("attachments")), ["out-1.txt"]);
+    }
+
+    #[test]
+    fn attach_to_an_unparsable_log_leaves_the_folder_unchanged() {
+        let (folder, src) = chunk_with_log("attach-bad-log");
+        std::fs::write(folder.join("log.toml"), "plain\n").expect("log");
+        let file = src.join("out.txt");
+        std::fs::write(&file, "x\n").expect("write");
+        let before = tree(&folder);
+        let err = attach_and_append(&folder, "done", "x", &file, 0).expect_err("unparsable");
+        assert!(err.contains("log.toml"), "{err}");
+        assert_eq!(tree(&folder), before);
     }
 
     #[test]

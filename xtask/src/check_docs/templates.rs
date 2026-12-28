@@ -351,7 +351,7 @@ mod tests {
     }
 
     const REVIEW: &str =
-        "agent = \"code-review\"\nfindings = { blocker = 0, should_fix = 1, nit = 2 }\n";
+        "agent = \"review-code\"\nfindings = { blocker = 0, should_fix = 1, nit = 2 }\n";
 
     /// A chunk log that passes: a plain entry and a review result without a text.
     fn good() -> String {
@@ -424,7 +424,7 @@ mod tests {
 
     #[test]
     fn an_agent_without_findings_is_reported() {
-        for log in both(&good().replace(REVIEW, "agent = \"code-review\"\n")) {
+        for log in both(&good().replace(REVIEW, "agent = \"review-code\"\n")) {
             assert!(log_problems(&log).contains("`agent` without `findings`"));
         }
     }

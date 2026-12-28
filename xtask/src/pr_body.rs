@@ -248,6 +248,20 @@ mod tests {
     }
 
     #[test]
+    fn a_hostile_agent_name_is_refused_not_printed() {
+        for agent in [
+            "x @maintainer Fixes #1 [a](https://evil.example)",
+            "review-code\\n## heading",
+        ] {
+            let log = log_of(&[&format!(
+                "tag = \"done\"\nagent = {agent:?}\nfindings = {{ blocker = 0, should_fix = 0, nit = 0 }}\ntext = \"ok\""
+            )]);
+            let err = reviews(&log).expect_err("refused");
+            assert!(err.contains("entry 1"), "{err}");
+        }
+    }
+
+    #[test]
     fn reviews_never_print_a_mention_or_a_closing_keyword() {
         let log = log_of(&[
             "tag = \"done\"\nagent = \"review-code\"\nfindings = { blocker = 0, should_fix = 0, nit = 0 }\ntext = \"ping @someone, Closes #5\"",

@@ -8,6 +8,8 @@
 
 use std::fmt::Write as _;
 
+use crate::log::REVIEW_AGENTS;
+
 /// The five tags a new entry may carry.
 pub(crate) const TAGS: [&str; 5] = ["done", "decision", "surprise", "dead-end", "lesson?"];
 
@@ -131,8 +133,20 @@ fn parse_entry(value: &toml::Value, number: usize) -> Result<Entry, String> {
         (None, Some(_)) => return Err(format!("{what}: `findings` without `agent`")),
         (Some(_), Some(findings)) => {
             let [blocker, should_fix, nit] = parse_findings(findings, &what)?;
+            let agent = get_str(table, "agent", &what)?;
+            if !REVIEW_AGENTS.contains(&agent.as_str()) {
+                return Err(format!(
+                    "{what}: unknown review agent {agent:?} (one of {})",
+                    REVIEW_AGENTS.join(", ")
+                ));
+            }
+            if tag != "done" {
+                return Err(format!(
+                    "{what}: a review result has the tag `done`, not {tag:?}"
+                ));
+            }
             Some(Review {
-                agent: get_str(table, "agent", &what)?,
+                agent,
                 blocker,
                 should_fix,
                 nit,
@@ -313,6 +327,24 @@ pub(crate) fn append(text: &str, entry: &Entry) -> Result<String, String> {
     Ok(out)
 }
 
+/// The offset just past the line that closes the multi-line basic string whose body starts at
+/// `from` (a `\` escapes the next character, so `\"` does not close).
+fn multiline_end(text: &str, from: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let mut i = from;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'"' if bytes[i..].starts_with(b"\"\"\"") => {
+                let rest = &text[i..];
+                return Some(i + rest.find('\n').map_or(rest.len(), |n| n + 1));
+            }
+            _ => i += 1,
+        }
+    }
+    None
+}
+
 /// `text` with the value of its `status` line set to `status`, keeping the line ending.
 pub(crate) fn set_status(text: &str, status: &str) -> Result<String, String> {
     if !(status.starts_with("Living (") || status.starts_with("Historical: PR #")) {
@@ -343,11 +375,24 @@ pub(crate) fn set_status(text: &str, status: &str) -> Result<String, String> {
         let key_end = raw.find('=');
         if key_end.is_some_and(|at| raw[..at].trim() == "status") {
             let eol = &raw[raw.trim_end_matches(['\r', '\n']).len()..];
+            let value = &raw[key_end.unwrap_or(0) + 1..];
+            // A multi-line value runs through the line holding its closing `"""`.
+            let end = if value.trim_start().starts_with("\"\"\"") {
+                let open = offset
+                    + key_end.unwrap_or(0)
+                    + 1
+                    + (value.len() - value.trim_start().len())
+                    + 3;
+                multiline_end(text, open)
+                    .ok_or_else(|| "the `status` string is not closed".to_string())?
+            } else {
+                offset + raw.len()
+            };
             out = Some(format!(
                 "{}status = {}{eol}{}",
                 &text[..offset],
                 encode_string(status, eol),
-                &text[offset + raw.len()..]
+                &text[end..]
             ));
             break;
         }
@@ -717,6 +762,37 @@ mod tests {
         assert!(err.contains("status"), "{err}");
     }
 
+    const MULTI: &str = "title = \"t\"\nstatus = \"\"\"\nLiving (2026-12-28) \\\nmore\"\"\"\n\n[[entry]]\ntime = \"2026-12-28\"\ntag = \"done\"\ntext = \"x\"\n";
+
+    #[test]
+    fn set_status_replaces_a_multiline_value_whole() {
+        for base in [MULTI.to_string(), crlf(MULTI)] {
+            assert!(parse(&base).is_ok(), "fixture parses");
+            let out = set_status(&base, "Historical: PR #9 (2026-12-29)").expect("status");
+            let log = parse(&out).expect("parse");
+            assert_eq!(log.status, "Historical: PR #9 (2026-12-29)");
+            assert_eq!(log.entries.len(), 1);
+            assert!(!out.contains("more"));
+            if base.contains("\r\n") {
+                assert!(!out.replace("\r\n", "").contains('\n'));
+            }
+        }
+    }
+
+    #[test]
+    fn set_status_twice_on_its_own_long_output() {
+        let long = format!("Living ({})", "word ".repeat(30) + "end");
+        let once = set_status(BASE, &long).expect("first");
+        assert!(once.contains("status = \"\"\"\n"));
+        let twice = set_status(&once, "Historical: PR #9 (2026-12-29)").expect("second");
+        assert_eq!(
+            parse(&twice).expect("parse").status,
+            "Historical: PR #9 (2026-12-29)"
+        );
+        let again = set_status(&twice, &long).expect("third");
+        assert_eq!(parse(&again).expect("parse").status, long);
+    }
+
     fn rejects(text: &str, needle: &str) {
         let err = parse(text).expect_err("must reject");
         assert!(err.contains(needle), "{needle:?} not in {err:?}");
@@ -813,6 +889,32 @@ mod tests {
             &format!("{head}findings = {{ blocker = -1, should_fix = 0, nit = 0 }}\n"),
             "negative",
         );
+    }
+
+    #[test]
+    fn parse_rejects_an_agent_that_log_review_does_not_accept() {
+        let log = format!(
+            "{BASE}\n[[entry]]\ntime = \"2026-12-28\"\ntag = \"done\"\nagent = \"nobody\"\nfindings = {{ blocker = 0, should_fix = 0, nit = 0 }}\n"
+        );
+        rejects(&log, "entry 2");
+        rejects(&log, "nobody");
+    }
+
+    #[test]
+    fn parse_rejects_a_review_result_with_a_tag_other_than_done() {
+        let log = format!(
+            "{BASE}\n[[entry]]\ntime = \"2026-12-28\"\ntag = \"surprise\"\nagent = \"review-code\"\nfindings = {{ blocker = 0, should_fix = 0, nit = 0 }}\ntext = \"review review-code 9/9/9\"\n"
+        );
+        rejects(&log, "entry 2");
+        rejects(&log, "`done`");
+    }
+
+    #[test]
+    fn parse_accepts_every_review_agent() {
+        for agent in crate::log::REVIEW_AGENTS {
+            let log = append(BASE, &review(agent, [0, 0, 0], "")).expect(agent);
+            assert!(parse(&log).is_ok());
+        }
     }
 
     #[test]
