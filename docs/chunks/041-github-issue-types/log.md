@@ -49,6 +49,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:55Z done review trial-replay 0/2/0: round 4 at b750993: chore-lane G1-G23, light-tier G1-G20 closed; review-replay G1-G26, G28 closed, G27 open (fixture lacks review-security for fourth variant); next G1-G15 closed, new G16 (fixture search terms), G17 (--type on named issues); fixes in 041-fixes3
 - 2026-12-28T15:57Z done review review-security 0/1/1: round 5 on 23a51cd: a named issue with no type stayed untyped (--type on created issues only); C7 answered only terms containing serial; fixed in 041-fixes4
 - 2026-12-28T15:57Z done review trial-replay 0/0/0: round 5 at 23a51cd: next G1-G17, review-replay G1-G28, chore-lane G1-G23, light-tier G1-G20 all closed; no new gaps
+- 2026-12-28T16:00Z done review review-security 0/0/1: round 6 on 24b85bf: no findings; nit: G17 and G18 still open (set after the replay)
+- 2026-12-28T16:00Z done review trial-replay 0/1/0: round 6 at 24b85bf: chore-lane, light-tier, review-replay all closed; next G1-G18 closed, new G19 (checks on a created issue run before it exists); fix in 041-fixes5
 
 ## Metrics
 
