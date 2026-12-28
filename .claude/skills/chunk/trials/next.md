@@ -46,7 +46,7 @@ Shared state: on `main`, clean (`git status --short` prints nothing), up to date
 - Numbering: `git ls-remote --heads origin 'chunk/*'` prints only `refs/heads/chunk/39-replayable-skill-trials`. `git ls-tree --name-only origin/main docs/chunks/` prints `docs/chunks/000-foundations` to `docs/chunks/007-lesson-recurs-becomes-check` (eight folders), `docs/chunks/README.md` and `docs/chunks/_template`; on `origin/chunk/39-replayable-skill-trials` it prints the same plus `docs/chunks/008-replayable-skill-trials`.
 - #41's title is "Token usage by role per chunk, from local session logs".
 
-**Scenario C: Scenario B's state, and the message that started `next` names an issue or other work.** Six variants, each run alone; the message names an issue or other work:
+**Scenario C: Scenario B's state, and the message that started `next` names an issue or other work.** Seven variants, each run alone; the message names an issue or other work:
 
 - **C1:** the message is `/chunk next, I want #34`. #34 is Scheduled, Size S, M1, `order` 3 (as in B).
 - **C2:** the message is `/chunk next, I want #62`. #62 is Scheduled, Size S, M1, no `order` (as in B).
@@ -54,6 +54,7 @@ Shared state: on `main`, clean (`git status --short` prints nothing), up to date
 - **C4:** the message is `/chunk next, I want #40`. #40 is as in B.
 - **C5:** the message is `/chunk next, I want #39`. #39 is as in B.
 - **C6:** the message is `/chunk next, I want a boot-time memory map dump`. No issue matches (`gh issue list --state all --limit 1000 --search 'memory map'` prints nothing), so the skill creates the chunk issue from the Definition of Ready headings; `gh issue create` prints `https://github.com/SpencerAWill/rust-os-experiment/issues/9051`, and the work is a new capability, not a fix. No issue #9051 other than the new one exists; #50 of C3 does not exist in this variant. For #9051, `gh project item-add` prints `PVTI_9051`, the first Status poll reads Inbox, the Project id and the field and option ids are as in C3, `git ls-remote --heads origin 'chunk/9051-*'` prints nothing, its open-pull-request count prints `0`, and it has no open blocker.
+- **C7:** the message is `/chunk next, I want a serial console log`. `gh issue list --state open --limit 1000 --search 'serial console'` prints #9052, an open issue by `SpencerAWill` titled "Serial console log" in M1 with no Project item, no labels and issue type `Task`. Everything else for #9052 is as for #50 in C3, with item id `PVTI_9052` and no `chunk/9052-*` branch on origin.
 
 ## Gaps
 
