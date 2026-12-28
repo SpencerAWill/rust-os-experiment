@@ -82,7 +82,7 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ### Step 8: skills, agents and lessons (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/SKILL.md` (claim step 3 copies `log.toml`; `resume`'s claim checks and its "only the folder's `spec.md` and `log.md`" guard; the "Always" bullet), `.claude/skills/chunk/stages/*.md`, `.claude/skills/grill/SKILL.md`, `.claude/agents/builder.md`, `researcher.md`, `review-code.md`, `review-sources.md`, `review-spec.md`, `.claude/README.md`, and the lessons that name the file (`docs/lessons/docs.md`, `specs.md`, `tooling.md`, `xtask.md`: only where they say how it is read; the *Why* text stays).
 - **Test first:** `grep -rn 'log\.md' .claude docs/lessons` lists every place (tooling-23: each step that reads or names the log, and the command that replaces it).
 - **Change:** as above; paths in commands are quoted as tooling-22 says; trial fixtures that `git show <rev>:…/log.md` stay. `.claude/settings.json` is not edited.

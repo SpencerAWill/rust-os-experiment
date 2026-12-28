@@ -190,3 +190,19 @@ typos clean, AGENTS.md 64 lines"""
 time = "2026-12-28T23:29Z"
 tag = "decision"
 text = "docs/maintainers.md and the template spec.md name no log.md, so they are unchanged"
+
+[[entry]]
+time = "2026-12-28T23:30Z"
+tag = "done"
+text = """
+step 8: chunk and grill skills, stage files, agent files, .claude/README.md and the lessons \
+docs-3, docs-4, specs-2, specs-4, specs-6, tooling-14, tooling-23 name log.toml; kept: the pre-043 \
+claim note in chunk SKILL.md step 2, the Why text of docs-4 and xtask-18, trial fixtures; \
+check-docs 0 problems"""
+
+[[entry]]
+time = "2026-12-28T23:30Z"
+tag = "surprise"
+text = """
+a sandboxed shell cannot write .claude/agents or .claude/skills (denyWithinAllow); the Edit tool \
+made the step 8 edits there"""

@@ -75,7 +75,7 @@ A trial (lesson [tooling-7](../docs/lessons/tooling.md)) runs one entry point of
 
 ## Fixture
 
-<The state the entry point inspects: the output each `gh` or `git` command would print (trimmed JSON or text, in fenced blocks, under the command line), and the content of any file it inspects as data (a draft spec, a `log.md`, uncommitted work). A command the skill runs that the fixture does not answer is a gap.>
+<The state the entry point inspects: the output each `gh` or `git` command would print (trimmed JSON or text, in fenced blocks, under the command line), and the content of any file it inspects as data (a draft spec, a `log.toml`, uncommitted work). A command the skill runs that the fixture does not answer is a gap.>
 
 ## Gaps
 
