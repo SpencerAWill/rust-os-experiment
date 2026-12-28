@@ -273,3 +273,95 @@ tag = "done"
 text = """
 Step 9 final: full cargo xtask ci exit 0 at 3065e93; replays at 3065e93: next 19/19 closed, \
 chore-lane 24/24 closed, no new gaps"""
+
+[[entry]]
+time = "2026-12-28T23:46Z"
+tag = "done"
+text = """
+simplify pass: builder deduplicated TAGS, MAX_TEXT, eol_of and now_secs across log.rs, logfile.rs \
+and close_out.rs, merged split impl File; ci --quick exit 0"""
+
+[[entry]]
+time = "2026-12-28T23:52Z"
+tag = "decision"
+text = """
+review round 1 triage: fixing agent allowlist and review tag in parse_entry (security blocker, \
+code should-fix), set_status on a multi-line value, attach dry-run before copy, stale counts in \
+spec and summary; G11, G12 (grill) and G6 (lessons-refresh) trial gaps and security findings 2 and \
+3 proposed as follow-up issues, maintainer agreement asked at the merge go-ahead"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 3, nit = 0 }
+text = """
+round 1: parse_entry agent and tag unchecked, set_status on multi-line status, attach copies \
+before the append can fail; fixed in de31d59"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 1, should_fix = 2, nit = 0 }
+text = """
+round 1: agent allowlist (blocker, same finding as review-code 1); no scenario for the stage 5 \
+log.md stop; grill fixture holds log.md; last two proposed as follow-ups"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 1: stale 12 hidden entries in spec 4.3 (should-fix), 45 logs in spec 7 and summary (nits); \
+fixed in 853a377"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+all ten requirements met; asked for a full ci at the final commit and the replay results in the \
+pull request"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 3, nit = 0 }
+text = """
+grill draft-spec at 05fe528: G11 and G12 new (should-fix), G8 and G9 still open; lessons-refresh \
+memory-pass: G6 new, G2 to G5 still open; next 19/19, chore-lane 24/24, light-tier 32/32, \
+review-replay 31/31 closed; triage inbox G6 and G8 closed, rest open, no new; gaps recorded in \
+4355d29"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "n/a: no interface, ABI, portability, concurrency or performance claim"
+
+[[entry]]
+time = "2026-12-28T23:58Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 2 at de31d59: all three findings fixed; nits left unfixed: attachments/ left empty for an \
+unreadable source (older than this chunk, xtask-18), set_status on a ''' literal status refuses \
+with a misleading error"""
+
+[[entry]]
+time = "2026-12-28T23:58Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2 at de31d59: no findings, agent allowlist closes the blocker"
+
+[[entry]]
+time = "2026-12-28T23:58Z"
+tag = "done"
+text = "review round 1 and 2 done; fixes in de31d59 and 853a377; metrics recorded; running full ci"
