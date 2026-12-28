@@ -162,7 +162,7 @@ const labels: { name: string; color: string; description: string }[] = [
         description: "A question a research chunk answers (scheduled work)",
     },
     // Applied by /triage (.claude/skills/triage/); see docs/workflow.md, "From issue to chunk".
-    // `area:` names one module or tool (`area:docs` for docs/); CI and process issues have none.
+    // `area:` names one module or tool (`area:docs` for docs/); CI issues have none.
     { name: "area:xtask", color: "ededed", description: "The xtask command-line tool (xtask/)" },
     { name: "area:docs", color: "ededed", description: "Documentation, the workflow and research notes (docs/)" },
     {
