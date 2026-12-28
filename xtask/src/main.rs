@@ -21,6 +21,7 @@ mod guard_push;
 mod image;
 mod limine;
 mod log;
+mod logfile;
 mod metrics;
 mod pr_body;
 mod qemu;

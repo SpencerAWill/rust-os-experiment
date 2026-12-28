@@ -14,3 +14,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T23:05Z decision Maintainer approved the spec (2026-12-28) without answering the comprehension questions; no answers recorded
 - 2026-12-28T23:06Z done plan written: 9 steps (before output, logfile module, conversion dry run, wiring plus conversion, check-docs rules, comparison, documents, skills, replays); lessons followed: docs-2, docs-4, specs-1, specs-2, specs-6, specs-11, tooling-7, tooling-22, tooling-23, xtask-2, xtask-18, xtask-20, xtask-24, xtask-26
 - 2026-12-28T23:07Z done step 1: saved log show --full for chunks 000-043 and metrics to scratchpad before/ at f3a57c9; 45 files, none empty
+- 2026-12-28T23:13Z done step 2: xtask/src/logfile.rs with parse, append, set_status, show, review_lines; 63 unit tests (LF and CRLF round trips, wrapping, refusals, parse rejections); xtask test and ci --quick pass
+- 2026-12-28T23:13Z surprise the toml crate keeps the CR of a CRLF line end inside a multi-line string, so parse first turns raw CRLF into LF; an escaped CR is unaffected
+- 2026-12-28T23:13Z decision builder did not follow test-first (tests and code in one pass); substituted a mutation of the wrap guard, which the first wrap test survived and the revised one kills
+- 2026-12-28T23:13Z lesson? a wrap test needs a double space at the column where the line would break; a mid-line double space survived the mutation that removes the single-space guard

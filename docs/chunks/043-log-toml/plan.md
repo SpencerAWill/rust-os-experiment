@@ -24,7 +24,7 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ### Step 2: the log.toml module (R2, R3, R4 in part)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/logfile.rs` (new), `xtask/src/main.rs` (`mod logfile;`)
 - **Test first:** unit tests in the module; each fails to compile or run before the code. Signatures: `parse(text) -> Result<LogFile, String>` with `LogFile { title, status, entries: Vec<Entry> }` and `Entry { time, tag, text, review: Option<Review> }`; `append(text, &Entry) -> Result<String, String>`; `set_status(text, status) -> Result<String, String>`; `show(text, tags, tail, full) -> Result<Vec<String>, String>`; `review_lines(text) -> Result<Vec<String>, String>`.
   - R3: a round trip (xtask-20) over each text of R3 (quotes, backslashes, a newline, a run of spaces, `'''`, a line over 100 columns, non-ASCII), appended then read back by `parse` and by `show --full`, in LF and in a CRLF copy (xtask-2).
