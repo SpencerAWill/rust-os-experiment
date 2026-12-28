@@ -26,8 +26,8 @@ While it reads, if the document declares Rust API (signatures, trait shapes or u
 For each question, and anything you noticed yourself:
 
 - **Answered already** by the repository or the conversation: write the answer into the document.
-- **Minor**, a sensible builder could settle it without changing what gets built: settle it, write it in marked as yours ("*(main session's call)*"), and keep a list of these calls. One `decision` log line lists them.
-- **A fact** you can look up (in the code, the docs, or the web): look it up, or send a read-only agent. Facts are never asked.
+- **Minor**, a choice that changes a detail but no requirement, goal or verification the document states (the cold reader tags these `detail`): settle it, write it in marked as yours ("*(main session's call)*"), and keep a list of these calls. One `decision` log line lists them.
+- **A fact** you can look up (in the code, the docs, or the web): look it up, or send a read-only agent, before the first question, and write the result into the document as a recorded fact (the command and what it printed). Facts are never asked; a question that depends on one is sorted after its lookup.
 - **The maintainer's:** only they can answer it, and the answer changes what gets built. These are the questions of step 3.
 
 ## 3. Questions
@@ -42,7 +42,7 @@ Before the first question, commit the document and `log.md` with step 2's edits,
 
 ## 4. Record as it goes
 
-Before the next question, write every answer into the document (as decided, in its own section, not as a transcript) and add one `decision` line per answer, or one line per batch, with `cargo xtask log decision "<text>"`. Commit the document and log. A killed session must lose nothing.
+Before the next question, write every answer into the document (as decided, in the section the decision belongs to, not as a transcript; the Open questions section holds only what is still open, so move an item out when it is decided) and add one `decision` line per answer, or one line per batch, with `cargo xtask log decision '<text>'` (single-quoted, each `'` in the text written as `'\''`, as step 5.3 does). If the chunk's `log.md` has no `## Metrics` heading (a chunk older than the template), the command fails: stop and ask the maintainer instead of editing the log by hand. Commit the document and log. A killed session must lose nothing.
 
 ## 5. End
 
@@ -50,7 +50,7 @@ When nothing is open:
 
 1. List the calls you made yourself (step 2's minor list and anything else you decided), so the maintainer can check them while reading.
 2. For a chunk spec, re-check the light-tier conditions on its final paths as [stage 2](../chunk/stages/2-grill.md) says ([workflow](../../../docs/workflow.md#light-chunks)), so a standalone `/grill` does it too. A spec with no `Tier` field (an older one) is treated as full; do not add the field.
-3. For a chunk spec that is not an amendment (not already `Accepted`; an amendment updates `summary.md` and asks none), explain the change in a few paragraphs from its `summary.md` and ask 2 or 3 comprehension questions, at least one an application question; the maintainer answers in the same reply as the approval, and you log it, single-quoted as stage 7 step 4 says ([the rule](../../../docs/workflow.md#the-loop), "The summary and the comprehension check"). This adds no wait and no gate.
+3. For a chunk spec that is not an amendment (not already `Accepted`; an amendment updates `summary.md` and asks none; a chunk numbered below 034 has no `summary.md`, so it gets none and no questions, as `check-docs` starts at 034), explain the change in a few paragraphs from its `summary.md` and ask 2 or 3 comprehension questions, at least one an application question; the maintainer answers in the same reply as the approval, and you log it, single-quoted as stage 7 step 4 says ([the rule](../../../docs/workflow.md#the-loop), "The summary and the comprehension check"). This adds no wait and no gate.
 4. Give the document's path and ask for approval.
 
 Approval is the spec wait of the chunk loop. On approval, return to the loop ([stage 2](../chunk/stages/2-grill.md)).
