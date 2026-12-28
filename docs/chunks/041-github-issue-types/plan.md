@@ -11,7 +11,7 @@ No product code, so every step is the main session's (documentation, skills, con
 
 ### Step 1: confirm the gh commands (R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/041-github-issue-types/log.md`
 - **Test first:** run `gh issue create --type Task` on one throwaway issue titled "041 throwaway: delete me"; expect `gh issue view <n> --json issueType` to print `Task`. If the flag is rejected, stop and amend the spec.
 - **Change:** run `gh issue edit <n> --type Bug`, read it back with `gh issue list --state open --limit 1000 --json number,issueType`, then close the issue. Log each command's output (`cargo xtask log done`). Fetch GitHub's documentation page for issue form syntax and log the `type:` key's exact form and URL.
