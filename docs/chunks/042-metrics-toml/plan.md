@@ -29,7 +29,7 @@ Choices the spec leaves to implementation: the writers keep their line-based rul
 
 ### Step 2: compare `cargo xtask metrics` before and after (R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/042-metrics-toml/log.md`
 - **Test first:** n/a; the before output is `main`'s, saved in the scratchpad (`metrics-before.txt`, made at `8d4c053`).
 - **Change:** run `cargo xtask metrics` on step 1's commit into a scratchpad file; compare the table rows cell by cell (the notes block apart); the differences must be chunk 013's metrics cells and nothing else. Log one `done` line with the commit it ran on, 013's before and after cells and the note changes.
