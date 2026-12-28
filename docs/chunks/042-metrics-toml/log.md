@@ -15,6 +15,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T20:07Z decision grill calls (main session): R7 drops the fixture byte-copy check (040 decided fixtures are not compared; I had written it without checking, specs-6) and check-docs reads _template/metrics.toml directly; the conversion is a one-off script run in the code commit, handles a block with entries after it (042 itself), and gives converted files the new template comment, not the old ones; unit-test fixtures embedding the block are updated; lock is on metrics.toml itself; trials to replay named in R9
 - 2026-12-28T20:09Z decision comprehension (spec approval): the maintainer approved with "yes" and did not answer the three comprehension questions (empty metrics.toml cells, missing file at log metrics add, which check catches a new template key); not scored, no gate
 - 2026-12-28T20:09Z decision spec approved by the maintainer ("yes"); Accepted (2026-12-28)
+- 2026-12-28T20:09Z done plan written: 5 steps (code+conversion, before/after metrics, docs, skills, trial replays); no cargo xtask log during step 1
 
 ## Metrics
 
