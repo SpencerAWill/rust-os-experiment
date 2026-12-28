@@ -1,0 +1,96 @@
+# Chunk metrics. Fill in with `cargo xtask log metrics ...` (stage 5), check in stage 7.
+# A missing key means not recorded; never guess one. Definitions: docs/chunks/README.md#metrics
+
+[rounds]
+code = 0
+security = 0
+docs = 3
+spec = 2
+conditional = 0
+sources = 2
+trial_replay = 0
+
+[findings.code]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.security]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.docs]
+blocker = 1
+should_fix = 7
+nit = 9
+
+[findings.spec]
+blocker = 0
+should_fix = 4
+nit = 5
+
+[findings.conditional]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.sources]
+blocker = 0
+should_fix = 4
+nit = 5
+
+[findings.trial_replay]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[lesson_covered]
+count = 5
+ids = ["docs-3", "docs-5", "docs-8", "specs-6", "specs-7"]
+
+[simplify]
+files = 0
+lines = 0
+
+[tokens."lessons-researcher"."claude-haiku-5-5"]
+input = 14
+output = 5007
+cache_read = 97403
+cache_create = 31271
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 394
+output = 102338
+cache_read = 16207904
+cache_create = 424761
+
+[tokens."researcher"."claude-opus-5-5"]
+input = 698
+output = 265160
+cache_read = 31535224
+cache_create = 1004357
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 58
+output = 15930
+cache_read = 844946
+cache_create = 121319
+
+[tokens."review-sources"."claude-opus-5-5"]
+input = 76
+output = 23352
+cache_read = 2604907
+cache_create = 178046
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 26
+output = 9012
+cache_read = 393267
+cache_create = 107553
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 14
+output = 6455
+cache_read = 146053
+cache_create = 40202

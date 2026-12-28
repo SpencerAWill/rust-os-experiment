@@ -15,7 +15,7 @@ Choices the spec leaves to implementation: the writers keep their line-based rul
 
 ### Step 1: reader, writers, templates, rule and conversion (R1 to R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/log.rs`, `xtask/src/metrics.rs`, `xtask/src/check_docs.rs` and `xtask/src/check_docs/templates.rs`, the test fixtures embedding a block in `xtask/src/close_out.rs`, `pr_body.rs`, `chunk_status.rs` and `xtask/tests/log_concurrent.rs`, `xtask/fixtures/metrics-template.txt` (new) and `log-template.txt`, `docs/chunks/_template/metrics.toml` (new) and `docs/chunks/_template/log.md`, every `docs/chunks/<NNN>-*/log.md` and a new `metrics.toml` in each of those folders (this chunk's included).
 - **Test first** (all fail before the change; one test per row of §8):
   - R2: for each of `set`, `add`, `ids add`, `tokens` on the metrics fixture, the edit changes only the targeted line (the tests of today's block edits, moved to the file text); a missing file, a symlinked file and a symlinked folder each fail with the target unchanged (xtask-18); CRLF copies of every edit input (xtask-2).

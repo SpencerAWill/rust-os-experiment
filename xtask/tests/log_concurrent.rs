@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-const LOG: &str = "# 001 log: t\n\n- **Status:** Living (2026-12-18)\n\n- 2026-12-18 done first\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
+const LOG: &str = "# 001 log: t\n\n- **Status:** Living (2026-12-18)\n\n- 2026-12-18 done first\n";
 
 /// A command that runs git in `dir` without the caller's repository variables (xtask-11): the
 /// list is asked of git.
@@ -74,9 +74,8 @@ fn eight_processes_append_eight_entries() {
         let needle = format!(" done entry number {n}\n");
         assert_eq!(text.matches(&needle).count(), 1, "entry {n} in:\n{text}");
     }
-    let (before, after) = text.split_once("## Metrics").expect("heading kept");
-    assert_eq!(before.matches(" done entry number ").count(), 8);
-    assert!(after.contains("code = 0"));
+    assert_eq!(text.matches(" done entry number ").count(), 8);
+    assert!(text.contains("- 2026-12-18 done first\n"));
     assert!(text.starts_with("# 001 log: t\n\n- **Status:**"));
     let _ = std::fs::remove_dir_all(&dir);
 }

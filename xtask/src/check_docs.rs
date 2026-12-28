@@ -126,7 +126,10 @@ pub(crate) fn check(
     problems.extend(links::check(files, &texts));
     problems.extend(trials::check(files, &texts));
     problems.extend(summary::check(files, &texts));
-    problems.extend(templates::check(files, &texts));
+    let metrics_template = files
+        .contains(templates::METRICS_TEMPLATE)
+        .then(|| read(templates::METRICS_TEMPLATE));
+    problems.extend(templates::check(files, &texts, metrics_template.as_ref()));
     problems.extend(book::check(files, &texts));
     problems.sort();
     problems

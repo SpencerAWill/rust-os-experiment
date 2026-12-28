@@ -24,7 +24,7 @@ pub(crate) enum Args {
     Review(Review),
 }
 
-/// One edit of the Metrics block (`log metrics ...`).
+/// One edit of `metrics.toml` (`log metrics ...`).
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum MetricsOp {
     Set { key: String, value: String },
@@ -370,34 +370,18 @@ pub(crate) fn format_stamp(secs: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}Z")
 }
 
-/// Inserts `line` (no line break) as the last entry above the first exact `## Metrics` line,
-/// keeping a blank line before it, and returns the new text (027-R1). The line ending of the
-/// heading is used for the new line.
-pub(crate) fn append_entry(log: &str, line: &str) -> Result<String, String> {
-    let mut offset = 0;
-    let mut heading = None;
-    for raw in log.split_inclusive('\n') {
-        if raw.trim_end() == "## Metrics" {
-            heading = Some((offset, raw.ends_with("\r\n")));
-            break;
-        }
-        offset += raw.len();
-    }
-    let (at, crlf) = heading.ok_or("the log has no `## Metrics` heading; nothing written")?;
+/// Adds `line` (no line break) after the last line of the log and returns the new text
+/// (027-R1). A line break is added first when the text does not end with one; the new line uses
+/// the line ending of the last line (CRLF stays CRLF). A line `## Metrics` is ordinary text.
+pub(crate) fn append_entry(log: &str, line: &str) -> String {
+    let crlf = log.rfind('\n').is_some_and(|i| log[..i].ends_with('\r'));
     let eol = if crlf { "\r\n" } else { "\n" };
-    let before = &log[..at];
-    // Trailing whitespace-only lines go; the last entry keeps its own trailing spaces.
-    let trimmed = match before.trim_end().len() {
-        0 => "",
-        end => {
-            let line_end = before[end..].find('\n').map_or(before.len(), |i| end + i);
-            before[..line_end].trim_end_matches(['\r', '\n'])
-        }
+    let lead = if log.is_empty() || log.ends_with('\n') {
+        ""
+    } else {
+        eol
     };
-    let (body, gap) = (trimmed, &before[trimmed.len()..]);
-    let gap = eol.repeat(gap.matches('\n').count().max(2));
-    let lead = if body.is_empty() { "" } else { eol };
-    Ok(format!("{body}{lead}{line}{gap}{}", &log[at..]))
+    format!("{log}{lead}{line}{eol}")
 }
 
 /// The chunk folder: the one whose `spec.md` this branch added, or `docs/chunks/<chunk>-*` when
@@ -561,7 +545,7 @@ pub(crate) fn edit_locked(
 fn append_to_file(path: &Path, tag: &str, text: &str, secs: i64) -> Result<(), String> {
     validate_entry(tag, text)?;
     let line = format!("- {} {tag} {}", format_stamp(secs), strip_cr(text));
-    edit_locked(path, |current| append_entry(current, &line))
+    edit_locked(path, |current| Ok(append_entry(current, &line)))
 }
 
 /// The file name of an attachment: the last component of `path`, only `[A-Za-z0-9._-]` (027-R4).
@@ -585,7 +569,7 @@ fn attach_name(path: &Path) -> Result<String, String> {
 /// Copies `src` into `<folder>/attachments/` and appends an entry that points to it (027-R4).
 /// Everything is checked before anything is written: the source is a regular file (not a
 /// symlink), its name is plain, `attachments` is a real directory, no other file has the
-/// destination name, and the entry with its pointer is valid for a log that has the heading. A file
+/// destination name, and the entry with its pointer is valid. A file
 /// already at the destination is not copied. The copy goes to a temporary name and is linked to
 /// its final name, which fails if the name exists, so no attachment is overwritten.
 fn attach_and_append(
@@ -612,7 +596,7 @@ fn attach_and_append(
     let name = attach_name(src)?;
     let text = format!("{} (see attachments/{name})", strip_cr(text));
     validate_entry(tag, &text)?;
-    append_entry(&read_locked(&log)?, "- x")?;
+    read_locked(&log)?;
 
     let dir = folder.join("attachments");
     match std::fs::symlink_metadata(&dir) {
@@ -698,27 +682,37 @@ fn run_append(args: &Append) -> Result<(), String> {
     Ok(())
 }
 
-/// Applies `edit` to the chunk's `log.md` and says which file changed.
+/// Applies `edit` to `file` (`log.md` or `metrics.toml`) of the chunk and says which file
+/// changed. A file that is missing or a symlink, or a folder that is a symlink, is an error and
+/// nothing is written.
 fn run_edit(
     chunk: Option<&str>,
+    file: &str,
     edit: impl FnOnce(&str) -> Result<String, String>,
 ) -> Result<(), String> {
     let top = crate::metrics::repository_root()?;
-    let log = find_chunk_folder(&top, chunk)?.join("log.md");
-    edit_locked(&log, edit)?;
+    let path = find_chunk_folder(&top, chunk)?.join(file);
+    edit_locked(&path, edit)?;
     println!(
         "updated {}",
-        log.strip_prefix(&top).unwrap_or(&log).display()
+        path.strip_prefix(&top).unwrap_or(&path).display()
     );
     Ok(())
 }
 
+/// The chunk's metrics file, beside `log.md`.
+const METRICS_FILE: &str = "metrics.toml";
+
 fn run_metrics(args: &MetricsArgs) -> Result<(), String> {
     let chunk = args.chunk.as_deref();
     match &args.op {
-        MetricsOp::Set { key, value } => run_edit(chunk, |log| set_metric(log, key, value)),
-        MetricsOp::Add { key, value } => run_edit(chunk, |log| add_metric(log, key, value)),
-        MetricsOp::IdsAdd(id) => run_edit(chunk, |log| add_lesson_id(log, id)),
+        MetricsOp::Set { key, value } => {
+            run_edit(chunk, METRICS_FILE, |text| set_metric(text, key, value))
+        }
+        MetricsOp::Add { key, value } => {
+            run_edit(chunk, METRICS_FILE, |text| add_metric(text, key, value))
+        }
+        MetricsOp::IdsAdd(id) => run_edit(chunk, METRICS_FILE, |text| add_lesson_id(text, id)),
         MetricsOp::Tokens => {
             // At most 1 MiB: the tables of a chunk are a few hundred bytes.
             let mut input = String::new();
@@ -727,13 +721,15 @@ fn run_metrics(args: &MetricsArgs) -> Result<(), String> {
                 .take(1 << 20)
                 .read_to_string(&mut input)
                 .map_err(|e| format!("cannot read standard input: {e}"))?;
-            run_edit(chunk, |log| replace_tokens(log, &input))
+            run_edit(chunk, METRICS_FILE, |text| replace_tokens(text, &input))
         }
     }
 }
 
 fn run_status(args: &StatusArgs) -> Result<(), String> {
-    run_edit(args.chunk.as_deref(), |log| set_status(log, &args.text))
+    run_edit(args.chunk.as_deref(), "log.md", |log| {
+        set_status(log, &args.text)
+    })
 }
 
 /// Reads the chunk's `log.md` for `log show`, refusing a symlink.
@@ -752,45 +748,17 @@ fn run_show(args: &Show) -> Result<(), String> {
     Ok(())
 }
 
-// ---- edits of the Metrics block and the Status line (027-R6, 027-R10) ----
+// ---- edits of `metrics.toml` and the Status line (027-R6, 027-R10) ----
 
-/// Byte offsets of the body of the first `toml` block under `## Metrics`: from the line after
-/// the opening fence to the start of the closing fence line. The same blocks `metrics_block`
-/// reads, with the same errors.
-fn block_span(log: &str) -> Result<(usize, usize), String> {
+/// A line of the metrics file without its line break, and where it starts in the text.
+fn block_lines(text: &str) -> Vec<(usize, &str)> {
     let mut offset = 0;
-    let mut stage = 0;
-    let mut start = 0;
-    for raw in log.split_inclusive('\n') {
-        let line = raw.trim_end();
-        match stage {
-            0 if line == "## Metrics" => stage = 1,
-            1 if line == "```toml" => {
-                stage = 2;
-                start = offset + raw.len();
-            }
-            2 if line == "```" => return Ok((start, offset)),
-            _ => {}
-        }
-        offset += raw.len();
-    }
-    Err(match stage {
-        0 => "no `## Metrics` heading".to_string(),
-        1 => "no toml block under `## Metrics`".to_string(),
-        _ => "the toml block under `## Metrics` is not closed".to_string(),
-    })
-}
-
-/// A line of the block without its line break, and where it starts in the log.
-fn block_lines(log: &str) -> Result<Vec<(usize, &str)>, String> {
-    let (start, end) = block_span(log)?;
-    let mut offset = start;
     let mut lines = Vec::new();
-    for raw in log[start..end].split_inclusive('\n') {
+    for raw in text.split_inclusive('\n') {
         lines.push((offset, raw.trim_end_matches(['\r', '\n'])));
         offset += raw.len();
     }
-    Ok(lines)
+    lines
 }
 
 /// The lines of the table `[header]` (those after the header up to the next table header).
@@ -799,7 +767,7 @@ fn table_lines<'a>(log: &'a str, header: &str) -> Result<Vec<(usize, &'a str)>, 
     let mut inside = false;
     let mut found = false;
     let mut out = Vec::new();
-    for (at, line) in block_lines(log)? {
+    for (at, line) in block_lines(log) {
         if line.trim_start().starts_with('[') {
             inside = line.trim_end() == want;
             found |= inside;
@@ -810,12 +778,12 @@ fn table_lines<'a>(log: &'a str, header: &str) -> Result<Vec<(usize, &'a str)>, 
     if found {
         Ok(out)
     } else {
-        Err(format!("`{header}` is not in the Metrics block"))
+        Err(format!("`{header}` is not in `metrics.toml`"))
     }
 }
 
 fn absent(key: &str) -> String {
-    format!("`{key}` is not in the Metrics block (the keys are fixed; none is created)")
+    format!("`{key}` is not in `metrics.toml` (the keys are fixed; none is created)")
 }
 
 /// Parses the number of `metrics set|add`: digits only (027-R6).
@@ -853,7 +821,6 @@ fn edit_integer(
         ));
     }
     let (leaf, table) = segments.split_last().ok_or_else(|| absent(key))?;
-    block_span(log)?;
     let lines = table_lines(log, &table.join(".")).map_err(|_| absent(key))?;
     for (at, line) in lines {
         let Some((name, rest)) = line.split_once('=') else {
@@ -866,7 +833,7 @@ fn edit_integer(
         let digits = value.bytes().take_while(u8::is_ascii_digit).count();
         let after = value[digits..].chars().next();
         if digits == 0 || !matches!(after, None | Some('#' | ' ' | '\t')) {
-            return Err(format!("`{key}` is not an integer in the block"));
+            return Err(format!("`{key}` is not an integer in `metrics.toml`"));
         }
         let from = at + name.len() + 1 + (rest.len() - value.len());
         let current: u64 = value[..digits]
@@ -910,7 +877,6 @@ pub(crate) fn add_lesson_id(log: &str, id: &str) -> Result<String, String> {
         ));
     }
     let key = "lesson_covered.ids";
-    block_span(log)?;
     for (at, line) in table_lines(log, "lesson_covered").map_err(|_| absent(key))? {
         let Some((name, rest)) = line.split_once('=') else {
             continue;
@@ -1004,18 +970,17 @@ fn check_tokens(input: &str) -> Result<Vec<&str>, String> {
     Ok(lines)
 }
 
-/// Replaces every `[tokens."<role>"."<model>"]` table of the block with those in `input`, or adds
-/// them at the end of the block when there are none.
+/// Replaces every `[tokens."<role>"."<model>"]` table of the file with those in `input`, or adds
+/// them at the end of the file when there are none.
 pub(crate) fn replace_tokens(log: &str, input: &str) -> Result<String, String> {
     let new_lines = check_tokens(input)?;
-    let (start, end) = block_span(log)?;
     let eol = if log.contains("\r\n") { "\r\n" } else { "\n" };
     let mut rendered = new_lines.join(eol);
     rendered.push_str(eol);
     let mut kept: Vec<&str> = Vec::new();
     let mut at = None;
     let mut skipping = false;
-    for raw in log[start..end].split_inclusive('\n') {
+    for raw in log.split_inclusive('\n') {
         let line = raw.trim_end();
         if line.starts_with('[') {
             skipping = line.starts_with("[tokens.");
@@ -1036,16 +1001,16 @@ pub(crate) fn replace_tokens(log: &str, input: &str) -> Result<String, String> {
         }
         kept.len()
     };
-    let mut block = kept[..at].concat();
+    let mut out = kept[..at].concat();
     if at > 0 && !blank(&kept[at - 1]) {
-        block.push_str(eol);
+        out.push_str(eol);
     }
-    block.push_str(&rendered);
+    out.push_str(&rendered);
     if at < kept.len() {
-        block.push_str(eol);
-        block.push_str(&kept[at..].concat());
+        out.push_str(eol);
+        out.push_str(&kept[at..].concat());
     }
-    Ok(format!("{}{block}{}", &log[..start], &log[end..]))
+    Ok(out)
 }
 
 /// Replaces the text of the first `- **Status:**` line.
@@ -1125,9 +1090,8 @@ fn entry_tag(line: &str) -> Option<&str> {
     Some(tag.split(' ').next().unwrap_or(tag))
 }
 
-/// The entries of `log` for `log show` (027-R5): lines with a date and a known tag, above the
-/// `## Metrics` heading and outside comments, kept when `tags` is empty or names their tag, the
-/// last `tail` of them. With `full`, an entry's continuation lines follow it, up to a blank line,
+/// The entries of `log` for `log show` (027-R5): lines with a date and a known tag, outside
+/// comments, kept when `tags` is empty or names their tag, the last `tail` of them. With `full`, an entry's continuation lines follow it, up to a blank line,
 /// a heading or the next entry. Line endings are dropped.
 pub(crate) fn show(log: &str, tags: &[String], tail: Option<usize>, full: bool) -> Vec<String> {
     let mut entries: Vec<Vec<String>> = Vec::new();
@@ -1135,9 +1099,6 @@ pub(crate) fn show(log: &str, tags: &[String], tail: Option<usize>, full: bool) 
     let mut open = false;
     for raw in log.lines() {
         let line = strip_cr(raw);
-        if line.trim_end() == "## Metrics" {
-            break;
-        }
         if in_comment {
             in_comment = !line.contains("-->");
             continue;
@@ -1167,7 +1128,7 @@ mod tests {
     use super::*;
     use std::path::{Path, PathBuf};
 
-    const LOG: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only. -->\n\n- 2026-12-18 done first\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
+    const LOG: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only. -->\n\n- 2026-12-18 done first\n";
 
     // ---- validate_entry (027-R2) ----
 
@@ -1230,75 +1191,55 @@ mod tests {
         assert!(rejected("done", "text\r\r").contains("control character"));
     }
 
-    // ---- append_entry (027-R1, R2) ----
+    // ---- append_entry (027-R1, R2; 042-R3) ----
 
     #[test]
-    fn append_puts_one_line_above_metrics_and_changes_nothing_else() {
+    fn append_puts_one_line_at_the_end_and_changes_nothing_else() {
         let line = "- 2026-12-18T21:32Z done second";
-        let out = append_entry(LOG, line).expect("append");
-        let expected = LOG.replace(
-            "- 2026-12-18 done first\n\n## Metrics",
-            "- 2026-12-18 done first\n- 2026-12-18T21:32Z done second\n\n## Metrics",
+        let out = append_entry(LOG, line);
+        assert_eq!(out, format!("{LOG}{line}\n"));
+    }
+
+    #[test]
+    fn append_adds_a_line_break_first_when_the_text_has_none() {
+        assert_eq!(append_entry("# t\n\n- a", "- b"), "# t\n\n- a\n- b\n");
+        assert_eq!(
+            append_entry("# t\r\n\r\n- a", "- b"),
+            "# t\r\n\r\n- a\r\n- b\r\n"
         );
-        assert_eq!(out, expected);
+        assert_eq!(append_entry("", "- b"), "- b\n");
     }
 
     #[test]
-    fn append_keeps_one_blank_line_before_the_heading() {
-        // No blank line before the heading: one is added.
-        let out = append_entry("# t\n\n- a\n## Metrics\n", "- b").expect("append");
-        assert_eq!(out, "# t\n\n- a\n- b\n\n## Metrics\n");
-        // Several blank lines: left as they were.
-        let out = append_entry("# t\n\n- a\n\n\n## Metrics\n", "- b").expect("append");
-        assert_eq!(out, "# t\n\n- a\n- b\n\n\n## Metrics\n");
-    }
-
-    #[test]
-    fn append_leaves_trailing_spaces_on_the_old_line() {
-        let out = append_entry("- a\n \n## Metrics\n", "- b").expect("append");
-        assert_eq!(out, "- a\n- b\n\n## Metrics\n");
-        let out = append_entry("- a  \n\n## Metrics\n", "- b").expect("append");
-        assert_eq!(out, "- a  \n- b\n\n## Metrics\n");
-        let out = append_entry("- a \r\n\r\n## Metrics\r\n", "- b").expect("append");
-        assert_eq!(out, "- a \r\n- b\r\n\r\n## Metrics\r\n");
+    fn append_keeps_trailing_lines_and_spaces_as_they_were() {
+        assert_eq!(append_entry("- a  \n", "- b"), "- a  \n- b\n");
+        assert_eq!(append_entry("- a\n\n", "- b"), "- a\n\n- b\n");
+        assert_eq!(append_entry("- a \r\n\r\n", "- b"), "- a \r\n\r\n- b\r\n");
     }
 
     #[test]
     fn append_to_a_crlf_log_writes_a_crlf_line() {
         let crlf = LOG.replace('\n', "\r\n");
-        let out = append_entry(&crlf, "- 2026-12-18T21:32Z done second").expect("append");
-        let expected = LOG
-            .replace(
-                "- 2026-12-18 done first\n\n## Metrics",
-                "- 2026-12-18 done first\n- 2026-12-18T21:32Z done second\n\n## Metrics",
-            )
-            .replace('\n', "\r\n");
-        assert_eq!(out, expected);
+        let out = append_entry(&crlf, "- 2026-12-18T21:32Z done second");
+        assert_eq!(out, format!("{crlf}- 2026-12-18T21:32Z done second\r\n"));
     }
 
     #[test]
-    fn append_without_a_metrics_heading_is_an_error() {
-        let err = append_entry("# t\n\n- a\n", "- b").expect_err("no heading");
-        assert!(err.contains("## Metrics"), "{err}");
-    }
-
-    #[test]
-    fn a_metrics_look_alike_line_is_not_the_heading() {
-        // Chunk 024's line 65 starts the same but is not the heading.
-        let only_look_alike = "# t\n\n- a\n\n## Metrics` heading\n";
-        assert!(append_entry(only_look_alike, "- b").is_err());
-        let both =
-            "# t\n\n- a\n\n## Metrics` heading\n  ## Metrics\n\n## Metrics\n\n```toml\n```\n";
-        let out = append_entry(both, "- b").expect("append");
-        assert_eq!(
-            out,
-            "# t\n\n- a\n\n## Metrics` heading\n  ## Metrics\n- b\n\n## Metrics\n\n```toml\n```\n"
-        );
+    fn append_to_a_log_without_a_heading_works_and_a_stray_heading_is_text() {
+        assert_eq!(append_entry("# t\n\n- a\n", "- b"), "# t\n\n- a\n- b\n");
+        for log in [
+            "# t\n\n- a\n\n## Metrics\n",
+            "# t\r\n\r\n- a\r\n\r\n## Metrics\r\n",
+        ] {
+            let eol = if log.contains('\r') { "\r\n" } else { "\n" };
+            let out = append_entry(log, "- b");
+            assert_eq!(out, format!("{log}- b{eol}"));
+        }
     }
 
     // ---- show (027-R5) ----
 
-    const QUIRKY: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only:\n- 2026-01-01 done in a comment\n-->\n\n- 2026-12-17 done old form\n  continued here\n  and here\n\n  after a blank line\n- 2026-12-18T10:05Z decision new form\n- 2026-12-18T10:06Z note unknown tag\n  continuation of the unknown\n- 2026-12-18 surprise third\n- 2026-12-18 lesson? fourth\n- 2026-12-18 donee not a tag\n- 2026-12-18 done\n\n## Metrics\n\n```toml\n- 2026-12-19 done in metrics\n```\n";
+    const QUIRKY: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only:\n- 2026-01-01 done in a comment\n-->\n\n- 2026-12-17 done old form\n  continued here\n  and here\n\n  after a blank line\n- 2026-12-18T10:05Z decision new form\n- 2026-12-18T10:06Z note unknown tag\n  continuation of the unknown\n- 2026-12-18 surprise third\n- 2026-12-18 lesson? fourth\n- 2026-12-18 donee not a tag\n- 2026-12-18 done\n";
 
     fn tags(list: &[&str]) -> Vec<String> {
         list.iter().map(|t| (*t).to_string()).collect()
@@ -1316,6 +1257,18 @@ mod tests {
                 "- 2026-12-18 done",
             ]
         );
+    }
+
+    #[test]
+    fn show_does_not_stop_at_a_metrics_line() {
+        // 042-R3: the line is an ordinary heading; it ends the entry before it, not the log.
+        let log = "- 2026-12-18 done a\n  more\n## Metrics\n  not more\n- 2026-12-19 done b\n";
+        for text in [log.to_string(), log.replace('\n', "\r\n")] {
+            assert_eq!(
+                show(&text, &[], None, true),
+                ["- 2026-12-18 done a", "  more", "- 2026-12-19 done b"]
+            );
+        }
     }
 
     #[test]
@@ -1391,9 +1344,8 @@ mod tests {
     }
 
     #[test]
-    fn show_stops_at_the_metrics_heading() {
+    fn show_full_leaves_out_comments_and_the_status_line() {
         let out = show(QUIRKY, &[], None, true);
-        assert!(out.iter().all(|l| !l.contains("metrics")), "{out:?}");
         assert!(out.iter().all(|l| !l.contains("comment")), "{out:?}");
         assert!(out.iter().all(|l| !l.contains("Status")), "{out:?}");
     }
@@ -1683,21 +1635,16 @@ mod tests {
         std::fs::write(&path, LOG).expect("write");
         append_to_file(&path, "done", "second", 1_797_629_520).expect("append");
         let text = std::fs::read_to_string(&path).expect("read");
-        assert_eq!(
-            text,
-            LOG.replace(
-                "first\n\n## Metrics",
-                "first\n- 2026-12-18T21:32Z done second\n\n## Metrics"
-            )
-        );
+        assert_eq!(text, format!("{LOG}- 2026-12-18T21:32Z done second\n"));
         assert!(append_to_file(&path, "bogus", "x", 0).is_err());
         assert!(append_to_file(&path, "done", "a\nb", 0).is_err());
         assert_eq!(std::fs::read_to_string(&path).expect("read"), text);
-        std::fs::write(&path, "no heading\n").expect("write");
-        assert!(append_to_file(&path, "done", "x", 0).is_err());
+        // A log with no entries and no heading takes the line too (042-R3).
+        std::fs::write(&path, "plain\n").expect("write");
+        append_to_file(&path, "done", "x", 1_797_629_520).expect("append");
         assert_eq!(
             std::fs::read_to_string(&path).expect("read"),
-            "no heading\n"
+            "plain\n- 2026-12-18T21:32Z done x\n"
         );
     }
 
@@ -1750,10 +1697,7 @@ mod tests {
         let text = std::fs::read_to_string(folder.join("log.md")).expect("log");
         assert_eq!(
             text,
-            LOG.replace(
-                "first\n\n## Metrics",
-                "first\n- 2026-12-18T21:32Z done ran it (see attachments/out-1.txt)\n\n## Metrics"
-            )
+            format!("{LOG}- 2026-12-18T21:32Z done ran it (see attachments/out-1.txt)\n")
         );
         // No temporary file is left behind.
         assert_eq!(tree(&folder.join("attachments")), ["out-1.txt"]);
@@ -1903,7 +1847,7 @@ mod tests {
     }
 
     #[test]
-    fn attach_with_a_bad_tag_or_a_log_without_a_heading_writes_nothing() {
+    fn attach_with_a_bad_tag_or_text_writes_nothing() {
         let (folder, src) = chunk_with_log("attach-bad-entry");
         let file = src.join("o.txt");
         std::fs::write(&file, "x").expect("write");
@@ -1911,13 +1855,11 @@ mod tests {
         assert!(attach_and_append(&folder, "bogus", "t", &file, 0).is_err());
         assert!(attach_and_append(&folder, "done", "a\nb", &file, 0).is_err());
         assert_eq!(tree(&folder), before);
-        std::fs::write(folder.join("log.md"), "no heading\n").expect("write");
-        attach_rejected(&folder, &file, "## Metrics");
     }
 
     // ---- symlinks never lead a write out of the chunk folder ----
 
-    const OUTSIDE: &str = "outside\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
+    const OUTSIDE: &str = "outside\n\n[rounds]\ncode = 0\n";
 
     #[test]
     #[cfg(unix)]
@@ -1980,12 +1922,13 @@ mod tests {
 #[cfg(test)]
 mod edit_tests {
     use super::*;
-    use crate::metrics::parse_log;
+    use crate::metrics::parse_metrics;
     use crate::tokens::{Counts, Totals, render};
 
-    /// A byte copy of the chunk log template (`xtask/fixtures/log-template.txt`), the block the commands edit.
+    /// A byte copy of the chunk metrics template (`xtask/fixtures/metrics-template.txt`), the
+    /// file the metrics commands edit.
     fn template() -> String {
-        include_str!("../fixtures/log-template.txt").to_string()
+        include_str!("../fixtures/metrics-template.txt").to_string()
     }
 
     /// Asserts `new` differs from `old` in exactly one line, and returns `(old line, new line)`.
@@ -2054,12 +1997,9 @@ mod edit_tests {
 
     #[test]
     fn set_keeps_a_trailing_comment_and_the_line_ending() {
-        let log = "## Metrics\r\n\r\n```toml\r\n[rounds]\r\ncode = 4 # note\r\n```\r\n";
+        let log = "[rounds]\r\ncode = 4 # note\r\n";
         let new = set_metric(log, "rounds.code", "9").expect("set");
-        assert_eq!(
-            new,
-            "## Metrics\r\n\r\n```toml\r\n[rounds]\r\ncode = 9 # note\r\n```\r\n"
-        );
+        assert_eq!(new, "[rounds]\r\ncode = 9 # note\r\n");
     }
 
     fn rejects(result: Result<String, String>, needle: &str) {
@@ -2070,18 +2010,15 @@ mod edit_tests {
     #[test]
     fn set_rejects_an_absent_key() {
         let t = template();
-        rejects(
-            set_metric(&t, "rounds.nope", "1"),
-            "not in the Metrics block",
-        );
-        rejects(set_metric(&t, "nope.code", "1"), "not in the Metrics block");
+        rejects(set_metric(&t, "rounds.nope", "1"), "not in `metrics.toml`");
+        rejects(set_metric(&t, "nope.code", "1"), "not in `metrics.toml`");
         rejects(
             set_metric(&t, "findings.code.nope", "1"),
-            "not in the Metrics block",
+            "not in `metrics.toml`",
         );
         rejects(
             set_metric(&t, "tokens.main.input", "1"),
-            "not in the Metrics block",
+            "not in `metrics.toml`",
         );
         // Malformed shapes are refused as well, and nothing is created.
         for key in [
@@ -2132,33 +2069,26 @@ mod edit_tests {
         let top = set_metric(&t, "rounds.code", "18446744073709551615").expect("set");
         rejects(add_metric(&top, "rounds.code", "1"), "overflow");
         assert!(add_metric(&top, "rounds.code", "0").is_ok());
-        rejects(
-            add_metric(&t, "rounds.nope", "1"),
-            "not in the Metrics block",
-        );
+        rejects(add_metric(&t, "rounds.nope", "1"), "not in `metrics.toml`");
         rejects(add_metric(&t, "rounds.code", "-1"), "negative");
         rejects(add_metric(&t, "rounds.code", "x"), "whole number");
     }
 
     #[test]
-    fn an_edit_without_a_metrics_block_is_an_error() {
-        rejects(set_metric("# x\n", "rounds.code", "1"), "Metrics");
+    fn an_edit_of_a_file_without_the_table_is_an_error() {
         rejects(
-            set_metric(
-                "## Metrics\n\n```toml\n[rounds]\ncode = 0\n",
-                "rounds.code",
-                "1",
-            ),
-            "not closed",
+            set_metric("# x\n", "rounds.code", "1"),
+            "not in `metrics.toml`",
         );
+        rejects(set_metric("", "rounds.code", "1"), "not in `metrics.toml`");
     }
 
     #[test]
-    fn an_edited_log_still_parses() {
+    fn an_edited_file_still_parses() {
         let t = template();
         let new = set_metric(&t, "rounds.code", "3").expect("set");
         let new = add_metric(&new, "findings.code.blocker", "2").expect("add");
-        let m = parse_log(&new);
+        let m = parse_metrics(&new);
         assert_eq!(m.rounds, Some(3));
         assert_eq!(m.blocker, Some(2));
     }
@@ -2183,7 +2113,7 @@ mod edit_tests {
         );
         rejects(add_lesson_id(&two, "xtask-6"), "already");
         rejects(add_lesson_id(&two, "docs-1"), "already");
-        assert_eq!(parse_log(&two).lesson_covered, Some(0));
+        assert_eq!(parse_metrics(&two).lesson_covered, Some(0));
     }
 
     #[test]
@@ -2208,36 +2138,27 @@ mod edit_tests {
     }
 
     #[test]
-    fn ids_add_rejects_a_block_without_the_ids_line() {
-        let log = "## Metrics\n\n```toml\n[lesson_covered]\ncount = 0\n```\n";
-        rejects(add_lesson_id(log, "xtask-6"), "not in the Metrics block");
-        rejects(
-            add_lesson_id("## Metrics\n\n```toml\n```\n", "xtask-6"),
-            "not in the Metrics block",
-        );
+    fn ids_add_rejects_a_file_without_the_ids_line() {
+        let log = "[lesson_covered]\ncount = 0\n";
+        rejects(add_lesson_id(log, "xtask-6"), "not in `metrics.toml`");
+        rejects(add_lesson_id("", "xtask-6"), "not in `metrics.toml`");
     }
 
     // ---- tokens (027-R10) ----
 
     #[test]
-    fn tokens_are_added_at_the_end_of_the_block_when_none_exist() {
+    fn tokens_are_added_at_the_end_of_the_file_when_none_exist() {
         let t = template();
         let input = render(&totals(&[("main", "opus", 10), ("builder", "sonnet", 20)]));
         let new = replace_tokens(&t, &input).expect("tokens");
-        let fence = t.rfind("```\n").expect("fence");
         assert_eq!(
-            &new[..fence - 1],
-            &t[..fence - 1],
-            "bytes before the end of the block"
-        );
-        assert_eq!(
-            &new[fence - 1..],
-            format!("\n\n{input}```\n"),
-            "block end and fence"
+            new,
+            format!("{t}\n{input}"),
+            "the tables follow a blank line"
         );
         // The real shape: header line then four counts.
         assert!(new.contains("[tokens.\"builder\".\"sonnet\"]\ninput = 20\noutput = 21\n"));
-        let m = parse_log(&new);
+        let m = parse_metrics(&new);
         assert_eq!(m.rounds, Some(0));
         assert!(m.tok_main.is_some());
     }
@@ -2261,31 +2182,22 @@ mod edit_tests {
 
     #[test]
     fn tokens_replace_in_the_middle_and_keep_what_follows() {
-        let log = "## Metrics\n\n```toml\n[rounds]\ncode = 1\n\n[tokens.\"a\".\"b\"]\ninput = 1\noutput = 1\ncache_read = 1\ncache_create = 1\n\n[simplify]\nlines = 2\n```\nafter\n";
+        let log = "[rounds]\ncode = 1\n\n[tokens.\"a\".\"b\"]\ninput = 1\noutput = 1\ncache_read = 1\ncache_create = 1\n\n[simplify]\nlines = 2\n";
         let input = render(&totals(&[("x", "y", 5)]));
         let new = replace_tokens(log, &input).expect("tokens");
         assert_eq!(
             new,
-            format!(
-                "## Metrics\n\n```toml\n[rounds]\ncode = 1\n\n{input}\n[simplify]\nlines = 2\n```\nafter\n"
-            )
+            format!("[rounds]\ncode = 1\n\n{input}\n[simplify]\nlines = 2\n")
         );
     }
 
     #[test]
     fn tokens_keep_a_comment_between_the_last_table_and_the_next_header() {
-        let log = "## Metrics\n\n```toml\n[tokens.\"a\".\"b\"]\ninput = 1\noutput = 1\ncache_read = 1\ncache_create = 1\n# about simplify\n[simplify]\nlines = 2\n```\n";
+        let log = "[tokens.\"a\".\"b\"]\ninput = 1\noutput = 1\ncache_read = 1\ncache_create = 1\n# about simplify\n[simplify]\nlines = 2\n";
         let input = render(&totals(&[("x", "y", 5)]));
         let new = replace_tokens(log, &input).expect("tokens");
         assert!(new.contains("# about simplify\n[simplify]\n"), "{new}");
         assert!(!new.contains("\"a\".\"b\""), "{new}");
-    }
-
-    #[test]
-    fn tokens_keep_the_text_after_the_closing_fence() {
-        let log = format!("{}\ntrailing text\n", template());
-        let new = replace_tokens(&log, &render(&totals(&[("m", "o", 1)]))).expect("tokens");
-        assert!(new.ends_with("```\n\ntrailing text\n"), "{new}");
     }
 
     #[test]
@@ -2316,7 +2228,7 @@ mod edit_tests {
 
     // ---- status (027-R10) ----
 
-    const LOG: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\ntext\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
+    const LOG: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\ntext\n";
 
     #[test]
     fn status_replaces_only_the_text_of_the_status_line() {
@@ -2328,7 +2240,7 @@ mod edit_tests {
                 "- **Status:** Historical: PR #12 (2026-12-19)\n".to_string()
             )
         );
-        let t = template();
+        let t = include_str!("../fixtures/log-template.txt").to_string();
         let new = set_status(&t, "Living (2026-12-18)").expect("status");
         assert_eq!(
             one_line_changed(&t, &new).1,
@@ -2368,7 +2280,7 @@ mod edit_tests {
 
     #[test]
     fn status_rejects_a_log_without_a_status_line() {
-        rejects(set_status("# x\n\n## Metrics\n", "Living (x)"), "Status");
+        rejects(set_status("# x\n\ntext\n", "Living (x)"), "Status");
     }
 
     // ---- parsing the forms ----
@@ -2458,7 +2370,7 @@ mod edit_tests {
 mod review_tests {
     use super::*;
 
-    const LOG: &str = "# 028 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only. -->\n\n- 2026-12-18 done first\n\n## Metrics\n\n```toml\n[rounds]\ncode = 0\n```\n";
+    const LOG: &str = "# 028 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only. -->\n\n- 2026-12-18 done first\n";
 
     fn review(agent: &str, counts: &str, text: Option<&str>, chunk: Option<&str>) -> Args {
         Args::Review(Review {
@@ -2579,14 +2491,137 @@ mod review_tests {
         let after = std::fs::read_to_string(&path).expect("read");
         assert_eq!(
             after,
-            LOG.replace(
-                "first\n\n## Metrics",
-                "first\n- 2026-12-18T21:32Z done review review-code 0/2/3: ok\n\n## Metrics"
-            )
+            format!("{LOG}- 2026-12-18T21:32Z done review review-code 0/2/3: ok\n")
         );
         assert!(entry(&["review", "nobody", "0/2/3"]).is_err());
         assert!(entry(&["review", "review-code", "0/2/3", "a\nb"]).is_err());
         assert_eq!(std::fs::read_to_string(&path).expect("read"), after);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod metrics_file_tests {
+    //! Chunk 042: the metrics commands edit `metrics.toml`, in LF and CRLF copies, each text
+    //! read back by `parse_metrics` (xtask-20), and a missing file or symlink writes nothing.
+    use super::*;
+    use crate::metrics::parse_metrics;
+    use crate::tokens::{Counts, Totals, render};
+
+    const TEMPLATE: &str = include_str!("../fixtures/metrics-template.txt");
+
+    fn crlf(text: &str) -> String {
+        text.replace("\r\n", "\n").replace('\n', "\r\n")
+    }
+
+    /// The template as written and as a CRLF copy (xtask-2).
+    fn both() -> [String; 2] {
+        [TEMPLATE.to_string(), crlf(TEMPLATE)]
+    }
+
+    fn one_totals() -> String {
+        let mut t = Totals::new();
+        t.insert(
+            ("main".to_string(), "opus".to_string()),
+            Counts {
+                input: 1,
+                output: 2,
+                cache_read: 3,
+                cache_create: 4,
+            },
+        );
+        render(&t)
+    }
+
+    #[test]
+    fn every_writer_keeps_the_file_readable_and_the_line_endings() {
+        for text in both() {
+            let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
+            let set = set_metric(&text, "rounds.code", "2").expect("set");
+            let add = add_metric(&set, "findings.code.nit", "3").expect("add");
+            let ids = add_lesson_id(&add, "xtask-6").expect("ids");
+            let tokens = replace_tokens(&ids, &one_totals()).expect("tokens");
+            for out in [&set, &add, &ids, &tokens] {
+                // LF text has no CR; CRLF text has a CR before every LF.
+                assert_eq!(out.contains('\r'), eol == "\r\n", "{out:?}");
+                assert_eq!(
+                    out.matches('\n').count(),
+                    out.matches(eol).count(),
+                    "{out:?}"
+                );
+            }
+            let m = parse_metrics(&tokens);
+            assert_eq!(m.notes, Vec::<String>::new());
+            assert_eq!(m.rounds, Some(2));
+            assert_eq!(m.nit, Some(3));
+            assert_eq!(m.tok_main, Some(7));
+            assert_eq!(m.tok_agents, Some(0));
+        }
+    }
+
+    #[test]
+    fn a_stale_block_in_a_log_is_not_a_metrics_file_reader_concern() {
+        // `parse_metrics` reads the whole text as toml: a log with a block is not toml.
+        let log = "# log\n\n## Metrics\n\n```toml\n[rounds]\ncode = 1\n```\n";
+        let m = parse_metrics(log);
+        assert_eq!(m.rounds, None);
+        assert!(m.notes[0].starts_with("the metrics file does not parse"));
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("xtask-042-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        dir
+    }
+
+    #[test]
+    fn a_missing_metrics_file_is_an_error_naming_it_and_nothing_is_created() {
+        let dir = scratch("missing");
+        let path = dir.join("metrics.toml");
+        let err = edit_locked(&path, |t| set_metric(t, "rounds.code", "1")).expect_err("missing");
+        assert!(err.contains("metrics.toml"), "{err}");
+        assert!(!path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_symlinked_metrics_file_or_folder_is_refused_and_the_target_is_unchanged() {
+        let dir = scratch("link");
+        let target = dir.join("other.toml");
+        std::fs::write(&target, TEMPLATE).expect("write");
+        std::os::unix::fs::symlink(&target, dir.join("metrics.toml")).expect("symlink");
+        let err = edit_locked(&dir.join("metrics.toml"), |t| {
+            set_metric(t, "rounds.code", "5")
+        })
+        .expect_err("file link");
+        assert!(err.contains("symlink"), "{err}");
+        assert_eq!(std::fs::read_to_string(&target).expect("read"), TEMPLATE);
+
+        // A symlinked chunk folder is refused before any file name is joined to it.
+        std::fs::create_dir_all(dir.join("docs/chunks")).expect("mkdir");
+        std::fs::create_dir_all(dir.join("real")).expect("mkdir");
+        std::fs::write(dir.join("real/metrics.toml"), TEMPLATE).expect("write");
+        std::os::unix::fs::symlink(dir.join("real"), dir.join("docs/chunks/001-link"))
+            .expect("symlink");
+        let err = find_chunk_folder(&dir, Some("001")).expect_err("folder link");
+        assert!(err.contains("symlink"), "{err}");
+        assert_eq!(
+            std::fs::read_to_string(dir.join("real/metrics.toml")).expect("read"),
+            TEMPLATE
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_edit_writes_the_file_it_was_given() {
+        let dir = scratch("write");
+        let path = dir.join("metrics.toml");
+        std::fs::write(&path, TEMPLATE).expect("write");
+        edit_locked(&path, |t| set_metric(t, "rounds.code", "5")).expect("edit");
+        let text = std::fs::read_to_string(&path).expect("read");
+        assert_eq!(parse_metrics(&text).rounds, Some(5));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
