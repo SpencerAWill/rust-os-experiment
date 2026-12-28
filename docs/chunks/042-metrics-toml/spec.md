@@ -1,6 +1,6 @@
 # 042: move the chunk metrics out of log.md into metrics.toml
 
-- **Status:** Draft (2026-12-28)
+- **Status:** Accepted (2026-12-28)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #252
 - **Estimated size:** about 350 changed lines, excluding tests, lockfiles and generated files (the conversion of the chunk folders is generated and sits in the chunk folders' own files)
