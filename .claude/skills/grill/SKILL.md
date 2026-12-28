@@ -38,11 +38,11 @@ Each question: the decision in plain words, why it matters (what it changes), yo
 
 **Batch only independent questions**, at most three: no possible answer to one may change whether another is asked, what its options are, or what you would recommend for it. Check every pair before batching and say in one line why they are independent. When unsure, ask one at a time. Number the questions in a batch.
 
-Before the first question, commit the document and `log.md` with step 2's edits, so nothing is lost while you wait. After each answer, recompute what is open: an answer can settle other questions or open new ones (a split, a new dependency). Ask the next question that the remaining ones depend on.
+Before the first question, check that the chunk's `log.md` has a `## Metrics` heading (`cargo xtask log` fails without it, as in step 4); if not, stop and ask the maintainer, recommending that they add the heading, and do not edit the log by hand. Then commit the document and `log.md` with step 2's edits, so nothing is lost while you wait. After each answer, recompute what is open: an answer can settle other questions or open new ones (a split, a new dependency). Ask the next question that the remaining ones depend on.
 
 ## 4. Record as it goes
 
-Before the next question, write every answer into the document (as decided, in the section the decision belongs to, not as a transcript; the Open questions section holds only what is still open, so move an item out when it is decided) and add one `decision` line per answer, or one line per batch, with `cargo xtask log decision '<text>'` (single-quoted, each `'` in the text written as `'\''`, as step 5.3 does). If the chunk's `log.md` has no `## Metrics` heading (a chunk older than the template), the command fails: stop and ask the maintainer instead of editing the log by hand. Commit the document and log. A killed session must lose nothing.
+Before the next question, write every answer into the document (as decided, in the section the decision belongs to, not as a transcript; the Open questions section holds only what is still open, so move an item out when it is decided) and add one `decision` line per answer, or one line per batch, with `cargo xtask log decision '<text>'` (single-quoted, each `'` in the text written as `'\''`, as step 5.3 does). If the chunk's `log.md` has no `## Metrics` heading (a chunk older than the template), the command fails: stop and ask the maintainer as step 3 says, instead of editing the log by hand. Commit the document and log. A killed session must lose nothing.
 
 ## 5. End
 
