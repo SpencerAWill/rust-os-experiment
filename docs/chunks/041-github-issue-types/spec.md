@@ -3,7 +3,7 @@
 - **Status:** Draft (2026-12-28). Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #246, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about 60 changed lines, excluding tests, lockfiles and generated files
+- **Estimated size:** about 120 changed lines, excluding tests, lockfiles and generated files
 
 ## 1. Summary
 
@@ -28,19 +28,21 @@ Non-goals (from the issue): custom issue types or managing types from Pulumi; ma
 
 ### 4.2 Confirm first
 
-Before any edit, the plan runs and records (in `log.md`): the issue-form `type:` key on a throwaway issue created from a form branch (or, failing that, GitHub's documentation for it, cited); `gh issue create --type` and `gh issue edit --type` against a throwaway issue that is then closed. If the key does not work as documented, the spec is amended before the templates change.
+Before any edit, the plan runs and records (in `log.md`): `gh issue create --type`, `gh issue edit --type` and the read field (`gh issue view` and `gh issue list` with `--json issueType`) against one throwaway issue in the chunk's own name, closed afterwards. The issue-form `type:` key is cited from GitHub's documentation (forms are read only from the default branch, so it cannot be run from the chunk branch); it is checked after merge by the maintainer filing an issue from a form, and a wrong key is a follow-up fix. The throwaway issue is covered by the maintainer's approval of this spec.
 
 ### 4.3 Edits
 
 - `.github/ISSUE_TEMPLATE/`: `bug_report.yml` sets `type: Bug`, `feature_request.yml` `type: Feature`, `infrastructure.yml` `type: Task`, `research_question.yml` `type: Task`; each drops its type label from `labels:` except `research_question.yml`, which keeps `labels: ["research"]`.
 - `infra/github/index.ts`: remove `bug`, `enhancement`, `infrastructure`, `documentation`; update the comments that name them (the `area:` comment, the "keep `labels:` in step" comment).
 - `CONTRIBUTING.md` (template table, the label sentence), `docs/maintainers.md` ("Issue tracking"), `docs/workflow.md` (vocabulary, "Chunk or chore", "Classification: labels"), `.claude/skills/triage/SKILL.md` step 3 (set the type with `gh issue edit --type`; `research` and the additive labels stay labels) and its trial gap G6 (recorded as closed by this chunk's commit, per the trial rules).
-- `.github/workflows/nightly.yml`: the tracking issue is created with `--type Task` if the token's `issues: write` allows it (§4.2 checks the flag; the workflow itself cannot be run in the chunk without an outward-facing dispatch, so that is the maintainer's call, see §10).
+- `.github/workflows/nightly.yml`: the tracking issue is created as today, then a separate `gh issue edit "$number" --type Task` sets the type and is allowed to fail (`|| true` with a warning line), so a rejected flag or token never loses the failure alert. It cannot be run without a dispatch; it is exercised by the next real nightly failure.
+- Issue creators: `.claude/skills/chunk/SKILL.md` (step 2, a chunk issue created from the Definition of Ready headings) and `.claude/skills/chunk/stages/7-close-out.md` (follow-up issues) pass `--type Task` (`Bug` or `Feature` when the work is one); `CONTRIBUTING.md` tells people and assistants to add `--type` to `gh issue create`. The chunk skill changes, so a trial of it is replayed (tooling-7). A chunk, chore or tracking issue has the type of its work, never a type of its own.
+- `/triage` step 3: an issue with a type keeps it unless it contradicts the issue (then the proposal says so); a null type is proposed from the §4.1 mapping; step 4's write list gains `gh issue edit <n> --type <type>`; the trial fixture records each issue's type.
 - The documents named in the issue are the only ones that apply the rule today; historical chunk logs and specs are not rewritten.
 
 ### 4.4 Backfill and label deletion
 
-Open issues: `gh issue edit <n> --type <type>` per the §4.1 mapping, from each issue's current labels (the plan lists the commands; the maintainer's go-ahead covers 51 writes to their own issues). Pulumi deletes undeclared labels, which strips them from closed issues as well. My call: accept that loss for closed issues (their history is in the issue text and the repository log) rather than retype about 190 closed issues. The maintainer runs `pulumi preview` and `pulumi up` after merge, and the labels are only gone from the repository then.
+Open issues: `gh issue edit <n> --type <type>` per the §4.1 mapping, from each issue's current labels (the plan lists the commands). Checked on 2026-12-28: all 51 open issues are authored by the maintainer's account and carry exactly one of the five type labels, so the mapping is total; the plan re-checks this before writing, and an issue that fails either check is reported and skipped, not guessed. The maintainer's approval of this spec covers the 51 writes. Pulumi deletes undeclared labels, which strips them from closed issues as well. My call: accept that loss for closed issues (their history is in the issue text and the repository log) rather than retype about 190 closed issues. The maintainer runs `pulumi preview` and `pulumi up` after merge, and the labels are only gone from the repository then.
 
 ## 5. Requirements
 
@@ -49,7 +51,8 @@ Open issues: `gh issue edit <n> --type <type>` per the §4.1 mapping, from each 
 - **041-R3** After the backfill every open issue MUST have a non-null issue type, `Bug`, `Feature` or `Task` as §4.1 gives.
 - **041-R4** No tracked file outside `docs/chunks/` and the trial files' recorded history MAY name a removed label as a label an issue carries or a form assigns.
 - **041-R5** `/triage` step 3 MUST tell the skill to set the native type, not a type label, and MUST keep `research` a label.
-- **041-R6** The `type:` key and the `gh --type` flags MUST be confirmed by running them before the templates change, with the output logged.
+- **041-R6** The `gh issue create --type`, `gh issue edit --type` and `--json issueType` commands MUST be confirmed by running them before the backfill, with the output logged, and the `type:` key MUST be cited from GitHub's documentation.
+- **041-R7** The chunk skill's issue creation, stage 7's follow-up issues and the nightly workflow MUST set a type, and the nightly type step MUST NOT be able to fail the step that opens the alert.
 
 ## 6. Cross-cutting concerns
 
@@ -80,11 +83,12 @@ Open issues: `gh issue edit <n> --type <type>` per the §4.1 mapping, from each 
 | 041-R3 | `gh issue list --state open --limit 1000 --json number,issueType --jq '[.[] \| select(.issueType == null)] \| length'` prints `0` |
 | 041-R4 | `grep -rnE '`(bug\|enhancement\|infrastructure\|documentation)`' .` over tracked files, remaining hits reviewed |
 | 041-R5 | `review-spec` reads the triage step; trial replay of the triage trial |
-| 041-R6 | the logged output of §4.2 |
+| 041-R6 | the logged output of §4.2 and the cited documentation |
+| 041-R7 | `review-spec` and `review-security` read the edits; replay of the chunk skill trial; the nightly step by `actionlint`/`cargo xtask check-workflows` through `cargo xtask ci` |
 
 ## 9. Done when
 
-- [ ] §4.2 confirmed by running, output in `log.md`.
+- [ ] §4.2 confirmed by running, output in `log.md`; the `type:` key cited.
 - [ ] Templates, `index.ts`, docs, triage skill and (if confirmed) nightly workflow edited; `cargo xtask ci` passes.
 - [ ] Every open issue has a type (R3 command prints `0`).
 - [ ] Triage trial gap G6 closed in the trial file.
@@ -92,6 +96,4 @@ Open issues: `gh issue edit <n> --type <type>` per the §4.1 mapping, from each 
 
 ## 10. Open questions
 
-- Retype closed issues, or accept losing the four labels from them (§4.4)?
-- Set the type in the nightly workflow now, or leave that to a follow-up since it cannot be exercised without a dispatch (§4.3)?
-- Does the rollout order matter: run the backfill before merge (the labels are still there to map from) and `pulumi up` only after? (My plan: yes.)
+None. Decided with the maintainer on 2026-12-28: closed issues are not retyped and lose the four labels (§4.4); the open issues are retyped before merge, with `pulumi up` after it (§4.4); every issue creator sets a type, a chunk issue is `Task` unless the work is a bug or feature (§4.3); the `type:` key is cited and checked after merge, the `gh` flags are run (§4.2); `/triage` checks a set type against the mapping and proposes a type for a null one (§4.3); the nightly type is set by a separate step that may fail (§4.3).

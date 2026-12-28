@@ -18,7 +18,7 @@ flowchart LR
 
 ## What changes for a reader of the code
 
-The four issue forms set `type:`; `infra/github/index.ts` declares fewer labels; `CONTRIBUTING.md`, `docs/maintainers.md`, `docs/workflow.md` and the triage skill name the type instead of labels.
+The four issue forms set `type:`; the chunk skill, stage 7 and the nightly workflow set a type on the issues they create; `infra/github/index.ts` declares fewer labels; `CONTRIBUTING.md`, `docs/maintainers.md`, `docs/workflow.md` and the triage skill name the type instead of labels.
 
 ## What the maintainer needs to decide or understand
 
