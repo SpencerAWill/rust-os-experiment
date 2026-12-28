@@ -1,6 +1,6 @@
 # 041: Use GitHub issue types in place of the type labels
 
-- **Status:** Accepted (2026-12-28). Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
+- **Status:** Implemented (PR #248, 2026-12-28)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #246, the chunk issue (required; the pull request closes it)
 - **Estimated size:** about 120 changed lines, excluding tests, lockfiles and generated files
@@ -88,11 +88,11 @@ Open issues: `gh issue edit <n> --type <type>` per the §4.1 mapping, from each 
 
 ## 9. Done when
 
-- [ ] §4.2 confirmed by running, output in `log.md`; the `type:` key cited.
-- [ ] Templates, `index.ts`, docs, triage skill and (if confirmed) nightly workflow edited; `cargo xtask ci` passes.
-- [ ] Every open issue has a type (R3 command prints `0`).
-- [ ] Triage trial gap G6 closed in the trial file.
-- [ ] After merge, the maintainer ran `pulumi up`, and `gh label list` shows none of the four labels.
+- [x] §4.2 confirmed by running, output in `log.md`; the `type:` key cited.
+- [x] Templates, `index.ts`, docs, triage skill and (if confirmed) nightly workflow edited; `cargo xtask ci` passes.
+- [x] Every open issue has a type (R3 command prints `0`).
+- [x] Triage trial gap G6 closed in the trial file.
+- [ ] After merge, the maintainer ran `pulumi up`, and `gh label list` shows none of the four labels. (pending: after merge)
 
 ## 10. Open questions
 

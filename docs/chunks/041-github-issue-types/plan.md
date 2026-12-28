@@ -1,6 +1,6 @@
 # 041 plan: Use GitHub issue types in place of the type labels
 
-- **Status:** Accepted (2026-12-28). Plan statuses: `Draft (date)`, `Accepted (date)`, `Historical: executed in PR #n (date); the spec and the code are authoritative`.
+- **Status:** Historical: executed in PR #248 (2026-12-28); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
 
 ## 1. Approach

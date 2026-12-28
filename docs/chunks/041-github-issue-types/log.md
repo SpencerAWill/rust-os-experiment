@@ -1,6 +1,6 @@
 # <NNN> log: <title>
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Historical: PR #248 (2026-12-28)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
@@ -112,4 +112,58 @@ ids = []
 [simplify]
 files = 0
 lines = 0
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 42
+output = 4895
+cache_read = 563594
+cache_create = 121932
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 448
+output = 108664
+cache_read = 20755199
+cache_create = 620872
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 70
+output = 23416
+cache_read = 1493743
+cache_create = 133193
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 32
+output = 6808
+cache_read = 345010
+cache_create = 73692
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 94
+output = 26896
+cache_read = 1185973
+cache_create = 230563
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 26
+output = 8599
+cache_read = 275413
+cache_create = 70970
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 16
+output = 4921
+cache_read = 165370
+cache_create = 33761
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 512
+output = 239853
+cache_read = 6791624
+cache_create = 1549381
+
+[tokens."web-fetch"."claude-haiku-5-5"]
+input = 4
+output = 1066
+cache_read = 4722
+cache_create = 10491
 ```
