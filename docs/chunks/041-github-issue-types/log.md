@@ -35,6 +35,13 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:47Z done review trial-replay 0/0/0: .claude/skills/grill/trials/draft-spec.md at 62b2711: no new gap
 - 2026-12-28T15:47Z done review trial-replay 0/0/0: .claude/skills/lessons-refresh/trials/memory-pass.md at 62b2711: no new gap
 - 2026-12-28T15:47Z done review trial-replay 0/0/0: .claude/skills/triage/trials/inbox.md at 62b2711: no new gap
+- 2026-12-28T15:51Z done review review-code 0/2/2: round 2 at 6784093: 3 should-fix (inbox #9049 not in Inbox list/JSON; next.md C6 lacks facts and states its answer, #51 is a real number; area comment still contradicts area:docs), 1 nit (G10 wording); all fixed or patched
+- 2026-12-28T15:51Z done review review-security 0/2/0: round 2 at 6784093: no security findings; fixture findings as review-code (C6 facts, expected command in Fixture, Five variants header, G26/G10 closure, roadmap line)
+- 2026-12-28T15:51Z done review review-docs 0/1/1: round 2 at 6784093: #9049 fixture inconsistency; no stated purpose for #9049; fixed in patch 041-fixes
+- 2026-12-28T15:51Z done review review-spec 0/0/0: round 2 at 6784093: R1-R7 met or backed by the log; G6 closed; lessons-refresh --type deviation recorded in plan; replays after fixes still owed (tooling-7)
+- 2026-12-28T15:51Z done review trial-replay 0/0/0: round 2 at 6784093: chore-lane (G1-G23 closed), light-tier (G1-G20 closed), memory-pass (G1 closed, G2-G5 open) found no new gap; milestone-pass G10 closed
+- 2026-12-28T15:51Z done review trial-replay 0/3/0: round 2 at 6784093: next G1-G12 closed, new G13-G15 (C6); review-replay G26 closed, new G27-G28; inbox G6, G8 closed, new G9 (area for CI, same as G1 #62); G10 was a fixture flaw (permissions check already built), fixture changed
+- 2026-12-28T15:51Z decision Round 2 fixes: skills/trials via patch 041-fixes (C6 facts and chunk skill search/draft rule, #9049 swapped for an unbuilt CI chore, review-replay fixture adds trials output, G10/G26 closed 6784093), index.ts comment via builder. Fix commit touches .claude so needs fresh review-security and replays of next, inbox, review-replay
 
 ## Metrics
 
