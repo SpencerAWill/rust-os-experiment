@@ -6,6 +6,8 @@
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-28T15:29Z done lessons: .github/ISSUE_TEMPLATE/*, infra/github/index.ts, CONTRIBUTING.md, docs/maintainers.md, docs/workflow.md, .claude/skills/triage/**, docs/chunks/** -> tooling-7, tooling-8, tooling-10, tooling-12, tooling-13
+- 2026-12-28T15:29Z decision tier: full, infra/github/index.ts is not in the docs-only set
 
 ## Metrics
 
