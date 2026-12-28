@@ -214,7 +214,9 @@ jobs:
             if [ -n "$number" ]; then
               gh issue comment "$number" --body "$body"
             else
-              gh issue create --title "$title" --body "$body"
+              url=$(gh issue create --title "$title" --body "$body")
+              # The type is set apart so that a rejected flag or token never loses the alert.
+              gh issue edit "$url" --type Task || echo "::warning::could not set the issue type on $url"
             fi
           elif [ -n "$number" ]; then
             gh issue comment "$number" --body "The nightly run passed at $SHA: $RUN_URL"

@@ -1,5 +1,6 @@
 name: Research question
 description: A question that needs research (reading, or a spike) before something can be decided
+type: Task
 labels: ["research"]
 body:
   - type: markdown

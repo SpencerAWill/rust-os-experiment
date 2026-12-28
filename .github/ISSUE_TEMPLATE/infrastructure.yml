@@ -1,6 +1,6 @@
 name: Infrastructure or chore
 description: CI, xtask and other tooling, repository layout, GitHub settings, or the contributor process
-labels: ["infrastructure"]
+type: Task
 body:
   - type: markdown
     attributes:

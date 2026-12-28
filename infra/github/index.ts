@@ -142,10 +142,7 @@ new github.RepositoryRuleset("main-ruleset", {
 // ---------------------------------------------------------------------------------------------
 
 const labels: { name: string; color: string; description: string }[] = [
-    { name: "bug", color: "d73a4a", description: "Something isn't working" },
-    { name: "documentation", color: "0075ca", description: "Improvements or additions to documentation" },
     { name: "duplicate", color: "cfd3d7", description: "This issue or pull request already exists" },
-    { name: "enhancement", color: "a2eeef", description: "New feature or request" },
     { name: "good first issue", color: "7057ff", description: "Good for newcomers" },
     { name: "help wanted", color: "008672", description: "Extra attention is needed" },
     { name: "invalid", color: "e4e669", description: "This doesn't seem right" },
@@ -155,22 +152,17 @@ const labels: { name: string; color: string; description: string }[] = [
     { name: "dependencies", color: "0366d6", description: "Pull requests that update a dependency file" },
     { name: "rust", color: "000000", description: "Pull requests that update rust code" },
     { name: "github_actions", color: "000000", description: "Pull requests that update GitHub Actions code" },
-    // Assigned by the issue templates in .github/ISSUE_TEMPLATE/: keep their `labels:` in step
-    // with this list.
-    {
-        name: "infrastructure",
-        color: "bfd4f2",
-        description: "CI, tooling, repository layout or settings, contributor process",
-    },
     { name: "performance", color: "f9d0c4", description: "A measured slowdown, speedup or memory change" },
-    // Applied by hand to research tracking issues (docs/research/) and the sub-issues spawned from them.
+    // Applied by the research question form (.github/ISSUE_TEMPLATE/; keep its `labels:` in step
+    // with this entry) and by hand to research tracking issues (docs/research/) and the sub-issues
+    // spawned from them. The issue type (Bug, Feature, Task) is native, not a label.
     {
         name: "research",
         color: "c5def5",
         description: "A question a research chunk answers (scheduled work)",
     },
     // Applied by /triage (.claude/skills/triage/); see docs/workflow.md, "From issue to chunk".
-    // `area:` is for code only; CI, docs and process issues use `infrastructure` and `documentation`.
+    // `area:` names one module or tool (`area:docs` for docs/); CI issues have none.
     { name: "area:xtask", color: "ededed", description: "The xtask command-line tool (xtask/)" },
     { name: "area:docs", color: "ededed", description: "Documentation, the workflow and research notes (docs/)" },
     {

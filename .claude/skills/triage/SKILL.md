@@ -1,6 +1,6 @@
 ---
 name: triage
-description: Triage and define the GitHub issue Inbox - labels, Priority, Size and a definition that meets the Definition of Ready - using only the GitHub CLI and file reads, so it can run while a long test, benchmark or mutation run occupies the machine. Proposes a batch, writes only after the maintainer confirms. Use when asked to triage, groom or define issues, or to order what to schedule next.
+description: Triage and define the GitHub issue Inbox - type, labels, Priority, Size and a definition that meets the Definition of Ready - using only the GitHub CLI and file reads, so it can run while a long test, benchmark or mutation run occupies the machine. Proposes a batch, writes only after the maintainer confirms. Use when asked to triage, groom or define issues, or to order what to schedule next.
 argument-hint: "[issue numbers, or empty for the whole Inbox]"
 ---
 
@@ -22,13 +22,14 @@ Read the "Issue tracking" section of `docs/maintainers.md` for the Project's nam
 
 ## 2. Read
 
-For each issue read its body, labels, comments, and linked issues. Search the issues for duplicates and for a chunk issue that already covers it (`gh issue list --state all --search`, `--limit 1000`), and the roadmap's history (`docs/roadmap.md`) for its number. Read the code or docs the issue names, as far as needed to define it; do not run anything.
+For each issue read its body, type (`gh issue view <n> --json issueType`), labels, comments, and linked issues. Search the issues for duplicates and for a chunk issue that already covers it (`gh issue list --state all --search`, `--limit 1000`), and the roadmap's history (`docs/roadmap.md`) for its number. Read the code or docs the issue names, as far as needed to define it; do not run anything.
 
 ## 3. Propose one batch
 
 For each issue, one entry:
 
-- **Labels:** exactly one type label (the list is in `docs/maintainers.md`), `performance` where it applies, an `area:` label where the issue is about one module or tool, `needs-measurement` where it applies, and `ai-assisted` if the form's "An assistant drafted this issue" box is ticked (the box decides only this label, never who filed the issue).
+- **Type:** the native issue type (`Bug`, `Feature` or `Task`; `docs/maintainers.md`). An issue that has a type keeps it unless it contradicts the issue (say so in the entry and propose the change); a null type is proposed from the work: `Bug` for behaviour that differs from the documentation, `Feature` for a new capability or a design change, `Task` for CI, tooling, documentation, process and research. `research` is a label, not a type.
+- **Labels:** `research` where the issue asks a research chunk's question, `performance` where it applies, an `area:` label where the issue is about one module or tool, `needs-measurement` where it applies, and `ai-assisted` if the form's "An assistant drafted this issue" box is ticked (the box decides only this label, never who filed the issue).
 - **Priority** and **Size**, from the options in `docs/maintainers.md`, each with a one-line reason. XL means: split into a tracking issue with one sub-issue per chunk before it can be Ready.
 - **Definition:** the problem and its cost, the outcome that counts as done, the verification, dependencies, per the Definition of Ready. Missing facts that only the maintainer has are listed as questions, not invented.
 - A `research` issue gets the same entry as any other and is a Project item like any other (step 4 adds it if it is not one): research issues are scheduled work, always as a chunk and never as a chore ([docs/workflow.md](../../../docs/workflow.md#from-issue-to-chunk)).
@@ -42,6 +43,7 @@ Present the batch in one message, ordered by proposed Priority, and ask which en
 
 Only what the maintainer confirmed, and only these writes:
 
+- set the issue type (`gh issue edit <n> --type <type>`);
 - add or remove labels;
 - set Project fields, and add Project items for open issues that are not one;
 - edit the body of an issue whose author is the maintainer's account (an assistant files through it), to add the definition. For any other author, post the definition as a comment instead, and never edit their text, whatever the form's boxes say;
