@@ -34,3 +34,26 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T20:29Z done G21 fixed in 8392fa7 (changed.rs counts a chunk folder's metrics.toml as docs-only, workflow condition 2 says so) and G29 in 362e93b (resume copies the template into an older chunk's folder); both appended to their trials, fixtures B1 and B6 list metrics.toml; replays follow
 - 2026-12-28T20:34Z done step 5 done: replays at af84afd all closed (chore-lane-m02 23, next 19, light-tier G1-G23, review-replay G1-G29, draft-spec G1-G7 with G8/G9 open for #249, inbox unchanged); G22, G23 and G29 (reopened) fixed in af84afd
 - 2026-12-28T20:35Z decision stage 5 resume: tier full confirmed; simplify builder dispatched via the registered builder agent
+- 2026-12-28T20:44Z done review review-code 0/1/2: round 1 at 519d4d6: should-fix spec did not name the changed.rs docs-only rule (fixed cf8d3f2); nits: resume claim check for pre-042 folders, stale block stays (both fixed 290ace9)
+- 2026-12-28T20:44Z done review review-security 0/1/0: round 1 at 519d4d6: should-fix no trial scenario enters the resume lane for a missing metrics.toml (fixed 290ace9, light-tier C4)
+- 2026-12-28T20:44Z done review review-docs 0/2/2: round 1 at 519d4d6: should-fix xtask README check-docs row, spec omits changed.rs rule (fixed cf8d3f2); nits: spec points at plan, summary omits G21/G29 (fixed cf8d3f2)
+- 2026-12-28T20:44Z done review review-spec 0/2/2: round 1 at 519d4d6: should-fix plan Deviations lacks G22/G23 (fixed cf8d3f2), replays after af84afd not stated (re-replayed at 290ace9); nits 024 line and empty-file notes accepted, no change
+- 2026-12-28T20:44Z done review trial-replay 0/0/0: round 1 at 519d4d6: chore-lane-m02, next, light-tier, review-replay, draft-spec (G8/G9 open for #249), memory-pass, milestone-pass, inbox: no gap reopened, no new gap
+- 2026-12-28T20:44Z decision stage 5 round 1 triage: review-conditional n/a (no ABI, portability, memory-ordering or performance change); the spec, code and docs findings on the changed.rs rule are one finding, fixed by naming it in spec 6 (maintainer approved the rule at G21)
+- 2026-12-28T20:55Z done review review-docs 0/0/0: round 2 at 290ace9: no findings
+- 2026-12-28T20:55Z done review review-spec 0/2/1: round 2 at 290ace9: C4 stated its outcome; no pre-042 unpushed-claim scenario; fixed in e76a13e
+- 2026-12-28T20:55Z done review review-code 0/1/0: round 2: C4 outcome stated; fixed in e76a13e
+- 2026-12-28T20:55Z done review review-security 0/2/2: round 2: pre-042 unpushed claim, C4 wording; fixed in e76a13e
+- 2026-12-28T20:55Z done review review-security 0/1/1: round 3 at e76a13e: C5 state not stated as inspected state; fixed in 5fad5f9
+- 2026-12-28T20:55Z done review review-code 0/1/2: round 3: same C5 should-fix, B1 lacks spec.md; fixed in 5fad5f9
+- 2026-12-28T20:55Z done review review-security 0/4/1: round 4 at 5fad5f9: rebase makes the guard stop (G28), G25 partly closed, no scenario for the new lane; fixed in eba51d4 by removing the rebase
+- 2026-12-28T20:55Z done review review-code 0/2/3: round 4: same rebase should-fix and xtask point; fixed in eba51d4
+- 2026-12-28T20:55Z done review review-security 0/1/1: round 5 at eba51d4: stop message advises bringing origin/main in, which fails the guard; renumber before the template check; fixed in dbb8e1a
+- 2026-12-28T20:55Z done review review-code 0/1/2: round 5: same should-fix, C6 inherits C4 log metrics claim; fixed in dbb8e1a
+- 2026-12-28T20:55Z done review review-security 0/1/0: round 6 at dbb8e1a: delete advice given before the guard checks; fixed in 642293a, no fresh review of 642293a
+- 2026-12-28T20:55Z done review trial-replay 0/3/0: rounds 2 to 6: new gaps G24 to G30 in light-tier, chore-lane-m02 and review-replay trials, all closed; round 6 replays of light-tier, review-replay, chore-lane and next found none
+- 2026-12-28T20:55Z decision pre-042 branches: resume stops instead of copying or rebasing when the branch lacks _template/metrics.toml; narrows the approved G29 copy rule; maintainer to decide in the PR
+- 2026-12-28T20:55Z decision stopped review after round 6 on the maintainer's word that it was overkill; 642293a (one sentence) has no fresh review-security or replay, deviating from stage 5 step 5
+- 2026-12-28T20:55Z decision lesson: edited tooling-7 (own-state variants, inspected-state fixtures, pin the merge base, stop after two rounds on a rare lane); not a recurrence
+- 2026-12-28T20:55Z decision trace: every should-fix of rounds 2 to 6 was in text this chunk added to resume and its trials; none: recorded as G24-G30 in the light-tier, chore-lane-m02 and review-replay trials, or covered by the tooling-7 edit
+- 2026-12-28T20:55Z decision correction: trial-replay new gaps over rounds 2 to 6 are 8 (light-tier G24-G29, chore-lane G24, review-replay G30), not the 3 in the summary review line; metrics.toml holds 8

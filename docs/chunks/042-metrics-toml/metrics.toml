@@ -2,33 +2,33 @@
 # A missing key means not recorded; never guess one. Definitions: docs/chunks/README.md#metrics
 
 [rounds]
-code = 0
-security = 0
-docs = 0
-spec = 0
+code = 5
+security = 6
+docs = 2
+spec = 2
 conditional = 0
 sources = 0
-trial_replay = 0
+trial_replay = 6
 
 [findings.code]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 6
+nit = 9
 
 [findings.security]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 10
+nit = 5
 
 [findings.docs]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 2
+nit = 2
 
 [findings.spec]
 blocker = 0
-should_fix = 0
-nit = 0
+should_fix = 4
+nit = 3
 
 [findings.conditional]
 blocker = 0
@@ -42,13 +42,13 @@ nit = 0
 
 [findings.trial_replay]
 blocker = 0
-should_fix = 0
+should_fix = 8
 nit = 0
 
 [lesson_covered]
 count = 0
-ids = []
+ids = ["docs-9", "specs-7", "tooling-7"]
 
 [simplify]
-files = 0
-lines = 0
+files = 4
+lines = 30
