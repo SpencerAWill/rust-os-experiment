@@ -64,7 +64,7 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ### Step 6: compare show before and after (R4)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/043-log-toml/log.toml`
 - **Test first:** n/a; step 1's files are the baseline.
 - **Change:** run `cargo xtask log show --full --chunk <NNN>` for every chunk into the scratchpad and `diff` against step 1. The differences must be exactly those of spec 4.3, entry by entry (hidden unknown tags now shown, text after a blank line, the moved colon). Log the batch of builder lines from steps 2 to 4, then one `done` line with the commit it ran on and the list of differing entries, and one `decision` line naming each hand fix of step 3.

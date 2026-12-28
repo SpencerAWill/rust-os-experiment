@@ -160,3 +160,20 @@ tag = "surprise"
 text = """
 step 5: tests for leftover log.md and missing template were never seen red (the check code was in \
 place when they ran)"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "done"
+text = """
+step 6: show --full for chunks 000-042 compared with the step 1 baseline at c98b471: only spec 4.3 \
+differences: 8 hidden unknown-tag entries now shown (009 lines 80-83, 013 lines 15 and 125, 019 \
+line 86, 022 line 27), 3 colon entries (014 lines 72-73, 025 line 21), 8 with text after a blank \
+or heading line (005:205, 015:22 and 61, 021:56, 022:16, 024:25, 63 and 182); 043 differs only by \
+entries logged since; metrics differ only in the 043 row (live chunk)"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "decision"
+text = """
+step 3 hand rules: colon on a known tag moves into the text; unknown tags keep their word; trials \
+and git show forms stay unrewritten; no other hand fix"""
