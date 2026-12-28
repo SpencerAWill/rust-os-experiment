@@ -259,3 +259,10 @@ tag = "decision"
 text = """
 review-replay fixture: chunk 012 now holds log.toml so the trial still replays stage 5 steps 0a to \
 7; the log.md stop is covered by light-tier C4 and G31"""
+
+[[entry]]
+time = "2026-12-28T23:38Z"
+tag = "done"
+text = """
+Step 9: replays at the fixing commits: next 19/19 closed; light-tier all 32 closed (fa74838); \
+review-replay all 31 closed (c2aa140); grill G10 closed (c2aa140), G8 and G9 still open as before"""

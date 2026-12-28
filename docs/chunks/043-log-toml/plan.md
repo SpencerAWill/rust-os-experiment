@@ -91,7 +91,7 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ### Step 9: replay the trials (R9)
 
-- [ ] **Who:** main session (the replays are `trial-replay` agents)
+- [x] **Who:** main session (the replays are `trial-replay` agents)
 - **Files:** every trial `cargo xtask trials` prints for the skill files step 8 changed, gaps appended as `.claude/README.md` says.
 - **Test first:** `cargo xtask trials '<each changed skill path>'` lists the trials; each replay at step 8's commit reports each recorded gap closed, reopened or still open.
 - **Change:** record each result; fix gaps in the skill text; set `*Closed:*` values as stage 7 step 3 says.
@@ -121,4 +121,10 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ## 5. Deviations
 
-None yet.
+- **Amendment 043-R10** (maintainer approved, 2026-12-28): the `light-tier` replay found `cargo xtask changed` did not count a chunk's `log.toml` as docs-only, so every light chunk would be promoted. Fixed in `changed.rs` and the workflow (commit 48b79ab).
+- **Extra skill rules:** `resume` step 2, stage 5 and the grill stop on a folder with `log.md` and no `log.toml` (a claim made before chunk 043); the replays of the `grill`, `review-replay` and `light-tier` trials found the gaps (G10, G31, G30, G32), and the `light-tier` and `review-replay` fixtures now name `log.toml`.
+- **Grill fixture:** the `draft-spec` trial's document is a chunk with only `log.md`, so it now stops before step 1 and no longer replays steps 1 to 5; G8 and G9 stay open, checkable by reading only. A fixture with a post-043 draft spec is a follow-up.
+- **Test first lapsed** in builder steps 2, 4 and 5 (tests and code in one pass, or a red run seen for some tests only); recorded in the log with the mutation test used instead.
+- **Eleven hidden log entries**, not ten as the spec said (8 unknown tags and 3 colon tags); all are shown now.
+- **`replace_status_line` kept** in `log.rs` because `close_out` uses it; the `## Metrics` heading rule of `check-docs` was dropped with the Markdown log.
+- **Sandbox:** Bash cannot write under `.claude/agents` or `.claude/skills`; the Edit tool was used.
