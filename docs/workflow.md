@@ -46,7 +46,7 @@ A build chunk is **light** or **full**; the spec header's `Tier` field holds whi
 | 1 to 2 | spec from the template | the same, with §3, §6, §7 and §11 left out except one §6 line: `Light: <the paths>; no policy, wait or ADR change`. The grill and the approval are unchanged |
 | 3 to 4 | plan, work, both pauses | the same; a plan of one step is allowed |
 | 5 simplify | one pass over the diff | none |
-| 5 reviewers | `review-code`, `review-security`, `review-docs`, `review-spec`, `review-conditional` | `review-docs` and `review-spec`; `review-security` only if a changed file is outside `docs/`; `review-code` and `review-conditional` are `n/a: Markdown-only diff`, as in the chore lane. Trial replays as for any change to a skill or a file a trial reads |
+| 5 reviewers | `review-code`, `review-security`, `review-docs`, `review-spec`, `review-conditional` | `review-docs` and `review-spec`; `review-security` only if a changed file is outside `docs/`; `review-code` and `review-conditional` are `n/a: docs-only diff`, as in the chore lane. Trial replays as for any change to a skill or a file a trial reads |
 | 5 re-review | one fresh reviewer per kind per round for each fixed `blocker` and `should-fix` | none for a fixed finding that is **prose only** (no claim, step or rule added or changed: a typo, wording, a link repointed at the right anchor, a status line, a stale count), checked by the main session with `git diff` and `cargo xtask check-docs`. Any other fixed `blocker` or `should-fix` gets one fresh reviewer of the kind that raised it |
 | 6 to 7 | unchanged | unchanged |
 
