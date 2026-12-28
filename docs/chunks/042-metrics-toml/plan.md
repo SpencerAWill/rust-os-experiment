@@ -84,4 +84,7 @@ Choices the spec leaves to implementation: the writers keep their line-based rul
 
 ## 5. Deviations
 
-None.
+- **Header comment (after approval).** `metrics.toml` has a two-line header and the definitions live once in `docs/chunks/README.md#metrics` (spec 4.1 and 4.5 amended; plan step 3 writes the section), at the maintainer's request.
+- **Step 1 test-first.** The builder wrote the code before the tests; a second pass ran a mutation check per new test group (each killed) and fixed one hollow test.
+- **G21 (step 5 replay of `light-tier`).** `changed.rs` now counts `docs/chunks/<NNN>-<slug>/metrics.toml` as docs-only, with tests and a clause in workflow condition 2; without it no chunk could be light. Maintainer approved the narrow rule.
+- **G29 (step 5 replay of `review-replay`).** `resume` copies the template into a claimed folder that lacks `metrics.toml`. Maintainer approved.
