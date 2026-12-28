@@ -57,4 +57,4 @@ Research chunk:
 - [ ] No code was copied from another project or from an AI research conversation (ADR 0001). If an AI assistant was used, I say so here.
 - [ ] Every factual claim in a research note has a source, or is marked unverified.
 - [ ] User-visible changes are in `CHANGELOG.md`.
-- [ ] For a chunk: the spec is `Implemented`, the plan and log are `Historical` with the plan's Deviations filled in, and the description says `Closes #<chunk issue>`.
+- [ ] For a chunk: the spec is `Implemented`, the plan and log are `Historical` with the plan's Deviations filled in, and the description says "Closes #<chunk issue>" in plain text, not in backticks.
