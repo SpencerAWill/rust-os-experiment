@@ -18,6 +18,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:35Z surprise docs say issue types are org-level, but the gh --type flag worked on this user-owned repo; form key behaviour on a user-owned repo is unverified until the first issue made from a form
 - 2026-12-28T15:36Z done step 2: forms set type (Bug, Feature, Task, Task), type labels dropped from forms and index.ts; ci --quick exit 0
 - 2026-12-28T15:36Z done step 3: CONTRIBUTING, maintainers, workflow describe issue types; check-docs 0 problems
+- 2026-12-28T15:38Z done step 4: triage skill and trial edited (patch applied by the maintainer; sandbox blocks .claude/skills); check-docs ok
 
 ## Metrics
 

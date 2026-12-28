@@ -38,7 +38,7 @@ No product code, so every step is the main session's (documentation, skills, con
 
 ### Step 4: triage skill (R5)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/triage/SKILL.md`, `.claude/skills/triage/trials/inbox.md`
 - **Test first:** read steps 3 and 4: both name a type label and neither names `gh issue edit --type`.
 - **Change:** step 3 per spec §4.3 (keep a set type unless it contradicts the issue, propose one for a null type, `research` stays a label); step 4's write list gains `gh issue edit <n> --type <type>`; add the issue type to the trial's fixture list; leave G6's `*Closed:*` to the close-out step once the fixing commit exists.
