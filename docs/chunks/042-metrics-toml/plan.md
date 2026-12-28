@@ -38,7 +38,7 @@ Choices the spec leaves to implementation: the writers keep their line-based rul
 
 ### Step 3: the documents (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/workflow.md` (the `log.md` bullet), `docs/maintainers.md` (the deletion-pass line), `docs/chunks/README.md`, `docs/README.md`, `CONTRIBUTING.md`, `xtask/README.md` (the `metrics`, `tokens` and `log` rows and the `fixtures/` line; docs-9)
 - **Test first:** `grep -rn 'Metrics block\|## Metrics\|metrics block' <these files>` lists the lines to change.
 - **Change:** each names `metrics.toml` and loses "last section", "heading" and "fence" wording; the lists of a chunk folder's files gain `metrics.toml`. `docs/chunks/README.md` also gains a "Metrics" section (anchor `#metrics`) holding, once, the definitions the old template comment carried (a count is a distinct finding summed over all rounds of a reviewer kind; `lesson_covered` and its `covered: <lesson-id>` IDs; `[simplify]`; the `[tokens]` tables from `cargo xtask tokens <NNN>`); the two-line header of `metrics.toml` links to it (spec 4.1, amended after approval).

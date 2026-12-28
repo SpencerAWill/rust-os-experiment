@@ -13,8 +13,17 @@ How far to trust a spec, a plan and a log: the `chunks/` row of [docs/README.md]
 
 ## Contents
 
-- `_template/`: `spec.md`, `plan.md`, `log.md` and `summary.md`, copied into a new chunk's folder.
-- `0*/`: one folder per chunk, `<NNN>-<slug>/`, holding `spec.md`, `plan.md`, `log.md` and, from chunk 034, `summary.md` (the one-page summary; [034](034-chunk-loop-summary-diagram/spec.md)), and `attachments/` when a log entry points to a file (`cargo xtask log --attach`).
+- `_template/`: `spec.md`, `plan.md`, `log.md`, `metrics.toml` and `summary.md`, copied into a new chunk's folder.
+- `0*/`: one folder per chunk, `<NNN>-<slug>/`, holding `spec.md`, `plan.md`, `log.md`, `metrics.toml` (before chunk 042 the metrics were a `## Metrics` block in `log.md`; the conversion moved them, and gave chunks that recorded none an empty file) and, from chunk 034, `summary.md` (the one-page summary; [034](034-chunk-loop-summary-diagram/spec.md)), and `attachments/` when a log entry points to a file (`cargo xtask log --attach`).
+
+## Metrics
+
+A chunk's `metrics.toml` holds the review rounds and counts of its chunk; fill it in with `cargo xtask log metrics ...` in stage 5 and check it in stage 7 ([workflow.md](../workflow.md)). A key that is absent means not recorded; never guess one.
+
+- **Counts** (`[findings.<kind>]`) are distinct findings raised, summed over all rounds of that reviewer kind.
+- **`lesson_covered`** counts findings an existing lesson already covered (the Recurrence definition in [docs/lessons/README.md](../lessons/README.md)), with the lesson IDs the reviewers named as `covered: <lesson-id>`.
+- **`[simplify]`** is the size of the simplify commit (0 when it changed nothing).
+- **`[tokens."<role>"."<model>"]`** tables are optional; they come from `cargo xtask tokens <NNN>` ([xtask/README.md](../../xtask/README.md)), pasted at close-out.
 
 ## Old chunk IDs
 
