@@ -1,6 +1,6 @@
 # 043: convert the chunk log from log.md to log.toml
 
-- **Status:** Draft (2026-12-28)
+- **Status:** Accepted (2026-12-28)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** #252 (done, chunk 042) · **Decides:** no ADR
 - **Issue:** #253
 - **Estimated size:** about 600 changed lines, excluding tests, lockfiles and generated files (the conversion of the existing logs is generated and sits in the chunk folders' own files)
