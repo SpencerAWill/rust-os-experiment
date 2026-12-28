@@ -1,0 +1,393 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "<NNN> log: <title>"
+status = "Historical: PR #248 (2026-12-28)"
+
+[[entry]]
+time = "2026-12-28T15:29Z"
+tag = "done"
+text = """
+lessons: .github/ISSUE_TEMPLATE/*, infra/github/index.ts, CONTRIBUTING.md, docs/maintainers.md, \
+docs/workflow.md, .claude/skills/triage/**, docs/chunks/** -> tooling-7, tooling-8, tooling-10, \
+tooling-12, tooling-13"""
+
+[[entry]]
+time = "2026-12-28T15:29Z"
+tag = "decision"
+text = "tier: full, infra/github/index.ts is not in the docs-only set"
+
+[[entry]]
+time = "2026-12-28T15:30Z"
+tag = "decision"
+text = """
+maintainer: accept closed-issue label loss; nightly sets --type Task unverified until next run; \
+backfill 51 open issues before merge, pulumi up after"""
+
+[[entry]]
+time = "2026-12-28T15:32Z"
+tag = "decision"
+text = """
+grill round 1 (maintainer): all issue creators set type; type: key cited + checked after merge, gh \
+flags run; triage checks set type vs mapping; nightly sets type in separate allowed-to-fail edit"""
+
+[[entry]]
+time = "2026-12-28T15:33Z"
+tag = "decision"
+text = """
+comprehension (spec approval): maintainer approved without answering the three questions; recorded \
+as skipped"""
+
+[[entry]]
+time = "2026-12-28T15:33Z"
+tag = "decision"
+text = """
+spec approved by the maintainer: continue the grill if needed, otherwise approve (no further grill \
+needed)"""
+
+[[entry]]
+time = "2026-12-28T15:33Z"
+tag = "decision"
+text = "plan: six main-session steps, backfill last; type: key cited from GitHub docs"
+
+[[entry]]
+time = "2026-12-28T15:35Z"
+tag = "done"
+text = """
+step 1: gh issue create --type Task on #247 then gh issue view --json issueType printed Task; gh \
+issue edit 247 --type Bug read back as Bug via issue list --json number,issueType; #247 closed \
+(not planned)"""
+
+[[entry]]
+time = "2026-12-28T15:35Z"
+tag = "done"
+text = """
+step 1: issue form key is top-level 'type: <name>' (optional string, sibling of name/labels/body; \
+example 'type: bug'), Top-level syntax table, \
+https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms \
+; page marks forms public preview; fragment #top-level-syntax inferred; not run here"""
+
+[[entry]]
+time = "2026-12-28T15:35Z"
+tag = "surprise"
+text = """
+docs say issue types are org-level, but the gh --type flag worked on this user-owned repo; form \
+key behaviour on a user-owned repo is unverified until the first issue made from a form"""
+
+[[entry]]
+time = "2026-12-28T15:36Z"
+tag = "done"
+text = """
+step 2: forms set type (Bug, Feature, Task, Task), type labels dropped from forms and index.ts; ci \
+--quick exit 0"""
+
+[[entry]]
+time = "2026-12-28T15:36Z"
+tag = "done"
+text = "step 3: CONTRIBUTING, maintainers, workflow describe issue types; check-docs 0 problems"
+
+[[entry]]
+time = "2026-12-28T15:38Z"
+tag = "done"
+text = """
+step 4: triage skill and trial edited (patch applied by the maintainer; sandbox blocks \
+.claude/skills); check-docs ok"""
+
+[[entry]]
+time = "2026-12-28T15:38Z"
+tag = "done"
+text = """
+step 5: chunk skill, stage 7 and nightly.yml set the issue type; ci --quick and check-workflows \
+ok; trials to replay in stage 5: chore-lane-m02, light-tier, next, review-replay"""
+
+[[entry]]
+time = "2026-12-28T15:40Z"
+tag = "done"
+text = """
+step 6: backfilled 51 open issues (all maintainer-authored, one type label each) by the spec 4.1 \
+mapping: Feature 5 (enhancement), Task 46 (34 infrastructure, 10 research, 2 documentation), Bug \
+0; verify: open issues with null type = 0"""
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 2, nit = 4 }
+text = """
+round 1: forms/index.ts/nightly ok; should-fix: another-author chunk issue lacked --type \
+(maintainers.md), area comment contradicted area:docs; nits: fixture type provenance, no \
+contradiction fixture, 'every issue' wording, lessons-refresh --type"""
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 2, nit = 0 }
+text = """
+round 1: no security findings; should-fix: trial fixtures do not reach the type-contradiction path \
+or the chunk/stage-7 --type creation"""
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 2, nit = 3 }
+text = """
+round 1: should-fix: G6 *Closed:* still open; summary said decisions open; nits: log lacks command \
+output, maintainers.md history, duplicated command"""
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = """
+round 1: R1-R7 met or backed by log (gh not runnable in reviewer sandbox); G6 open; no replay \
+entries yet"""
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "n/a: none of interfaces/ABI, portability, concurrency, performance apply"
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "decision"
+text = """
+triage round 1: fix all should-fix; .claude/skills edits are blocked in the sandbox so a patch \
+goes to the maintainer; G26 proposed unfixed with a follow-up issue for the maintainer to agree; \
+grill G5 reword is out of scope"""
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = """
+milestone-pass.md at 62b2711: new G10 (--type for issues the pass opens); G4,G5 closed, others \
+still open"""
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "review-replay.md at 62b2711: G1-G25 closed, new G26 (fixture lacks the next replay after one fix)"
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/chunk/trials/chore-lane-m02.md at 62b2711: no new gap"
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/chunk/trials/light-tier.md at 62b2711: no new gap"
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/chunk/trials/next.md at 62b2711: no new gap"
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/grill/trials/draft-spec.md at 62b2711: no new gap"
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/lessons-refresh/trials/memory-pass.md at 62b2711: no new gap"
+
+[[entry]]
+time = "2026-12-28T15:47Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/triage/trials/inbox.md at 62b2711: no new gap"
+
+[[entry]]
+time = "2026-12-28T15:51Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 2, nit = 2 }
+text = """
+round 2 at 6784093: 3 should-fix (inbox #9049 not in Inbox list/JSON; next.md C6 lacks facts and \
+states its answer, #51 is a real number; area comment still contradicts area:docs), 1 nit (G10 \
+wording); all fixed or patched"""
+
+[[entry]]
+time = "2026-12-28T15:51Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 2, nit = 0 }
+text = """
+round 2 at 6784093: no security findings; fixture findings as review-code (C6 facts, expected \
+command in Fixture, Five variants header, G26/G10 closure, roadmap line)"""
+
+[[entry]]
+time = "2026-12-28T15:51Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = """
+round 2 at 6784093: #9049 fixture inconsistency; no stated purpose for #9049; fixed in patch \
+041-fixes"""
+
+[[entry]]
+time = "2026-12-28T15:51Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 2 at 6784093: R1-R7 met or backed by the log; G6 closed; lessons-refresh --type deviation \
+recorded in plan; replays after fixes still owed (tooling-7)"""
+
+[[entry]]
+time = "2026-12-28T15:51Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 2 at 6784093: chore-lane (G1-G23 closed), light-tier (G1-G20 closed), memory-pass (G1 \
+closed, G2-G5 open) found no new gap; milestone-pass G10 closed"""
+
+[[entry]]
+time = "2026-12-28T15:51Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 3, nit = 0 }
+text = """
+round 2 at 6784093: next G1-G12 closed, new G13-G15 (C6); review-replay G26 closed, new G27-G28; \
+inbox G6, G8 closed, new G9 (area for CI, same as G1 #62); G10 was a fixture flaw (permissions \
+check already built), fixture changed"""
+
+[[entry]]
+time = "2026-12-28T15:51Z"
+tag = "decision"
+text = """
+Round 2 fixes: skills/trials via patch 041-fixes (C6 facts and chunk skill search/draft rule, \
+#9049 swapped for an unbuilt CI chore, review-replay fixture adds trials output, G10/G26 closed \
+6784093), index.ts comment via builder. Fix commit touches .claude so needs fresh review-security \
+and replays of next, inbox, review-replay"""
+
+[[entry]]
+time = "2026-12-28T15:53Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 2, nit = 3 }
+text = """
+round 3 on 66a60ea: next search lane untested (C7), closed matches ignored (now --state open), \
+body line and label unnamed, apostrophe in search terms; nit on G9 not taken (G9 stays: replay \
+reports it open, follow-up #62)"""
+
+[[entry]]
+time = "2026-12-28T15:53Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 3 at 66a60ea: next G1-G15 closed; review-replay G1-G28 closed; chore-lane G1-G23 closed; \
+light-tier G1-G20 closed; inbox G6, G8 closed, G9 open (#62); no new gaps"""
+
+[[entry]]
+time = "2026-12-28T15:53Z"
+tag = "decision"
+text = """
+Round 3 fix 041-fixes2: chunk SKILL.md search uses --state open, plain-word terms, names body line \
+and ai-assisted label; next.md gains C7 (open match by the maintainer). Touches .claude: fresh \
+review-security and replays again"""
+
+[[entry]]
+time = "2026-12-28T15:55Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = """
+round 4 on b750993: C6 fixture still answered the old --state all command; C7 answered one exact \
+query; fixed in 041-fixes3 (closed matches by design: for the maintainer)"""
+
+[[entry]]
+time = "2026-12-28T15:55Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 2, nit = 0 }
+text = """
+round 4 at b750993: chore-lane G1-G23, light-tier G1-G20 closed; review-replay G1-G26, G28 closed, \
+G27 open (fixture lacks review-security for fourth variant); next G1-G15 closed, new G16 (fixture \
+search terms), G17 (--type on named issues); fixes in 041-fixes3"""
+
+[[entry]]
+time = "2026-12-28T15:57Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = """
+round 5 on 23a51cd: a named issue with no type stayed untyped (--type on created issues only); C7 \
+answered only terms containing serial; fixed in 041-fixes4"""
+
+[[entry]]
+time = "2026-12-28T15:57Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 5 at 23a51cd: next G1-G17, review-replay G1-G28, chore-lane G1-G23, light-tier G1-G20 all \
+closed; no new gaps"""
+
+[[entry]]
+time = "2026-12-28T16:00Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 6 on 24b85bf: no findings; nit: G17 and G18 still open (set after the replay)"
+
+[[entry]]
+time = "2026-12-28T16:00Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = """
+round 6 at 24b85bf: chore-lane, light-tier, review-replay all closed; next G1-G18 closed, new G19 \
+(checks on a created issue run before it exists); fix in 041-fixes5"""
+
+[[entry]]
+time = "2026-12-28T16:01Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 7 on 174b6fe: no findings"
+
+[[entry]]
+time = "2026-12-28T16:01Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 7 at 174b6fe: next G1-G19, review-replay G1-G28, chore-lane G1-G23, light-tier G1-G20 all \
+closed; no new gaps"""
+
+[[entry]]
+time = "2026-12-28T16:03Z"
+tag = "decision"
+text = """
+lesson?: fixture states facts not answers; command change updates trial Fixtures; keep-unless-Y \
+needs a Y case: kept, edited tooling-7 (not a recurrence: new points)"""
+
+[[entry]]
+time = "2026-12-28T16:03Z"
+tag = "decision"
+text = """
+trace: every should-fix from review-code/docs/spec/security and each trial-replay gap: none: \
+recorded as G<k> in its trial, or fixed in the round's commit; wording gaps in text added by the \
+prior round, covered by tooling-7 edit"""

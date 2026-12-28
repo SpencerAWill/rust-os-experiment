@@ -1,0 +1,663 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "035 log: mdBook project wiki"
+status = "Historical: PR #220 (2026-12-24)"
+
+[[entry]]
+time = "2026-12-24T15:35Z"
+tag = "decision"
+text = """
+renderer: mdbook-mermaid-mmdr (build-time SVG), so a broken diagram fails the build; client-side \
+mdbook-mermaid rejected (maintainer chose the recommendation)"""
+
+[[entry]]
+time = "2026-12-24T15:38Z"
+tag = "decision"
+text = """
+location: book/ at the root (book.toml, src/), output target/book untracked (maintainer chose the \
+recommendation)"""
+
+[[entry]]
+time = "2026-12-24T15:38Z"
+tag = "decision"
+text = """
+tools: mdbook and mdbook-mermaid-mmdr installed by pinned cargo install, outside the workspace \
+(not under cargo deny); xtask book uses require_tool; doctor checks versions; CI installs with \
+cargo install --locked --version behind a cache (maintainer chose the recommendation)"""
+
+[[entry]]
+time = "2026-12-24T15:39Z"
+tag = "decision"
+text = """
+no ADR for the tooling choice; choice and rejected alternative go in spec section 7 and \
+book/README.md (maintainer chose the recommendation)"""
+
+[[entry]]
+time = "2026-12-24T15:40Z"
+tag = "decision"
+text = """
+history: banner in docs/chunks/README.md, docs/research/README.md and docs/README.md only; no \
+per-file edits (maintainer chose the recommendation)"""
+
+[[entry]]
+time = "2026-12-24T15:41Z"
+tag = "done"
+text = """
+lessons: xtask/** .github/workflows/** docs/** book/** crates/*/src/** .claude/skills/chunk/** -> \
+ci-2, docs-2, docs-9, specs-6, specs-10, specs-11, tooling-18, tooling-20, xtask-1, xtask-2, \
+xtask-6"""
+
+[[entry]]
+time = "2026-12-24T15:41Z"
+tag = "decision"
+text = "tier: full, the diff touches xtask/ and .github/workflows/ (workflow light-chunk condition 1 fails)"
+
+[[entry]]
+time = "2026-12-24T15:42Z"
+tag = "decision"
+text = """
+grill: required check = no, #202 aggregate covers it (maintainer chose the recommendation); \
+main-session calls: C4 as flowcharts unless C4 syntax renders; page format and word-count rules; \
+version check fails xtask book and doctor; page-update rule is guidance in workflow.md, stage 7 \
+step 2 and the PR template; no-network claim checked in plan step 1; maintainer runs the install \
+with !"""
+
+[[entry]]
+time = "2026-12-24T16:03Z"
+tag = "decision"
+text = """
+spec approved by the maintainer (2026-12-24); the comprehension questions were not answered in the \
+reply"""
+
+[[entry]]
+time = "2026-12-24T16:04Z"
+tag = "done"
+text = """
+plan written: 11 steps; lessons ci-2 docs-2 docs-9 specs-6 specs-10 specs-11 tooling-18 tooling-20 \
+xtask-1 xtask-2 xtask-6 followed"""
+
+[[entry]]
+time = "2026-12-24T16:06Z"
+tag = "surprise"
+text = """
+mdbook 0.5.4 and mdbook-mermaid-mmdr 0.1.3 installed by the maintainer; mmdr has no --version \
+(clap with only 'supports' and 'help'), so spec 4.3 / R10's per-tool --version check cannot hold \
+for it; 'cargo install --list' printed no mdbook line inside the sandbox (not yet checked outside)"""
+
+[[entry]]
+time = "2026-12-24T16:06Z"
+tag = "decision"
+text = """
+spec amended (maintainer chose the recommendation): versions of both tools read from 'cargo \
+install --list'; pins mdbook 0.5.4, mdbook-mermaid-mmdr 0.1.3; plan steps 1 to 3 updated"""
+
+[[entry]]
+time = "2026-12-24T16:07Z"
+tag = "surprise"
+text = """
+step 1 (a043d14, mdbook 0.5.4, mmdr 0.1.3): valid flowchart, flowchart with subgraph, C4Context \
+and C4Container all build and render SVG with text (exit 0); but broken fences ('flowchart TD / \
+A[Core --> B', 'sequenceDiagram / A->>', 'notadiagram', empty) also exit 0 and emit a blank or \
+placeholder SVG, so R1 (a broken diagram fails the build) does not hold; spec 10 says stop and \
+ask. Network-blocked run (e) and fontconfig not yet done."""
+
+[[entry]]
+time = "2026-12-24T16:12Z"
+tag = "decision"
+text = """
+spec amended (maintainer chose option 1): xtask book checks the built HTML (mermaid-error, block \
+count, SVG size and text) and check-docs requires a known diagram keyword; plan steps 1, 2, 4, 11 \
+updated"""
+
+[[entry]]
+time = "2026-12-24T16:12Z"
+tag = "done"
+text = """
+step 1 (0e0ab5d, mdbook 0.5.4, mmdr 0.1.3): (a) flowchart, (b) flowchart with subgraph, (c) \
+C4Context and C4Container build and draw (exit 0); (d) blank fence (8x8 SVG) and unknown keyword \
+'notadiagram' (165x160 SVG) exit 0, so check_built_page and the keyword rule are needed (spec 4.3 \
+amended); (e) build with proxy env unset exit 0, no sandbox violation reported (the sandbox \
+filters egress, so no request left to a blocked host; not a packet capture, the no-network claim \
+stays 'observed, not proven'); mmdr has no --version, versions read from 'cargo install --list'; \
+fontconfig: install errors were seen by the maintainer at install, not reproduced here, so CI \
+decides whether libfontconfig1-dev is needed; fixtures saved in the scratchpad (drawn, blank, \
+unknown)"""
+
+[[entry]]
+time = "2026-12-24T16:15Z"
+tag = "done"
+text = """
+step 2: xtask/src/book.rs (installed_version, version_matches, check_built_page, run), \
+Command::Book after Doc in ci_steps, README rows, fixtures in xtask/src/book/fixtures/; tests, \
+clippy, fmt green"""
+
+[[entry]]
+time = "2026-12-24T16:15Z"
+tag = "surprise"
+text = """
+check_built_page tests: one fixture per page holds one diagram, so the two-fence case is made by \
+changing the source, not the HTML; error.html is hand-made"""
+
+[[entry]]
+time = "2026-12-24T16:15Z"
+tag = "lesson?"
+text = """
+clippy -D warnings on test code rejects assert!(!x.is_empty()) and contains(\"8\"); write assert \
+on the content instead"""
+
+[[entry]]
+time = "2026-12-24T16:17Z"
+tag = "done"
+text = """
+035 step 3: doctor check book-tools (check_book_tools, last in checks) reads cargo install --list \
+via Runner; 4 tests; README row updated"""
+
+[[entry]]
+time = "2026-12-24T16:17Z"
+tag = "surprise"
+text = "doctor tests: book-tools placed last (after reference-library); spec 4.3 gives no order for it"
+
+[[entry]]
+time = "2026-12-24T16:19Z"
+tag = "decision"
+text = """
+spec 4.3 and R10 amended (maintainer chose the recommendation): versions read from .crates.toml, \
+because 'cargo install --list' exits 101 in the sandbox (opens the file for writing); steps 2 and \
+3 fixed by a builder"""
+
+[[entry]]
+time = "2026-12-24T16:21Z"
+tag = "decision"
+text = """
+035 step 3 rework: versions read from CARGO_HOME/.crates.toml (book::read_crates_toml), since \
+cargo install --list exits 101 in the sandbox; installed_version parses the toml entry lines; \
+check_book_tools takes the file read as a Result"""
+
+[[entry]]
+time = "2026-12-24T16:25Z"
+tag = "done"
+text = """
+step 4: check_docs/book.rs (word cap 350, mermaid fence, keyword list, SUMMARY.md both ways), \
+REQUIRED_READMES gains book (16); tests green, check-docs shows only missing book/README.md"""
+
+[[entry]]
+time = "2026-12-24T16:25Z"
+tag = "surprise"
+text = """
+word count per spec counts heading marks (## is a word, as in summary.rs); the Governing documents \
+heading line itself is excluded with its section"""
+
+[[entry]]
+time = "2026-12-24T16:28Z"
+tag = "done"
+text = """
+book check: size() reads width/height else viewbox/viewBox last two numbers; c4.html fixture + 4 \
+tests (c4 passes, 100%/8x8 fails, no size fails, viewBox camel)"""
+
+[[entry]]
+time = "2026-12-24T16:29Z"
+tag = "done"
+text = """
+step 5: book/ skeleton and index.md (C4 context and container) build; cargo xtask book exit 0 and \
+target/book/index.html exists; check-docs 0 problems"""
+
+[[entry]]
+time = "2026-12-24T16:29Z"
+tag = "done"
+text = """
+step 6: boot.md and memory.md written; claims checked against crates/kernel-image entry.rs and \
+boot.rs, crates/kernel/src/mem, chunk 033 summary; cargo xtask book exit 0, check-docs 0 problems"""
+
+[[entry]]
+time = "2026-12-24T16:30Z"
+tag = "done"
+text = """
+step 7: privilege.md and exokernel-interface.md written; claims checked against ADR 0004, abi \
+error words, kernel::cap MAX_DEPTH 8, hw trap-vector installs; cargo xtask book exit 0, check-docs \
+0 problems"""
+
+[[entry]]
+time = "2026-12-24T16:30Z"
+tag = "done"
+text = """
+step 8: book job added to ci.yml (pinned actions, cargo install --locked per tool with \
+CARGO_NET_RETRY and step timeouts; no libfontconfig1-dev, not reproduced locally; CI decides); \
+check-workflows ok"""
+
+[[entry]]
+time = "2026-12-24T16:30Z"
+tag = "decision"
+text = """
+step 9: the sandbox denied writing .claude/skills/chunk/stages/7-close-out.md (Operation not \
+permitted); not worked around. Maintainer applies it: ! python3 \
+/private/tmp/claude-501/s/010953887040/scratchpad/apply-close-out.py (from the repo root), then \
+commit it. All other step 9 files done."""
+
+[[entry]]
+time = "2026-12-24T16:32Z"
+tag = "done"
+text = """
+step 10: //! summaries in mem, cap, trap, abi, hw name their book page; grep -c book 0 before, >=1 \
+after; cargo xtask doc and check-unsafe exit clean"""
+
+[[entry]]
+time = "2026-12-24T16:32Z"
+tag = "done"
+text = """
+step 11 (R1) at 1f9f007: blank fence (flowchart TD / A[unclosed --> B) added to memory.md: cargo \
+xtask book exit 1, 'memory.md: block 2 is Some(8.0) by Some(8.0) pixels (a drawn diagram is at \
+least 20 each way)', 'memory.md: block 2 has no <text', 'xtask: 2 problem(s) in the built book'"""
+
+[[entry]]
+time = "2026-12-24T16:32Z"
+tag = "done"
+text = """
+step 11 (R1) at 1f9f007: fence 'notadiagram' added to memory.md: cargo xtask check-docs exit 1, \
+'book/src/memory.md:30: the mermaid fence starts with notadiagram, not a diagram keyword (...)', \
+'xtask: check-docs: 1 problem'"""
+
+[[entry]]
+time = "2026-12-24T16:32Z"
+tag = "done"
+text = """
+step 11 (R1) at 1f9f007: both edits reverted with git checkout; cargo xtask book exit 0; git \
+status clean of book/"""
+
+[[entry]]
+time = "2026-12-24T16:55Z"
+tag = "done"
+text = "step 9 completed: maintainer applied the 7-close-out.md edit; check-docs 0 problems"
+
+[[entry]]
+time = "2026-12-24T17:02Z"
+tag = "done"
+text = """
+simplify: collapsed the four-arm Line construction in doctor::check_book_tools into one (status, \
+detail) match"""
+
+[[entry]]
+time = "2026-12-24T17:02Z"
+tag = "decision"
+text = """
+review paused before reviewers: maintainer found the book pages poor (hard to understand, look \
+bad); chose audience 'learn the design' and to amend spec 4.2 and rewrite pages before review. \
+Simplify pass committed (one change, doctor.rs)"""
+
+[[entry]]
+time = "2026-12-24T17:05Z"
+tag = "decision"
+text = """
+spec amended for the page rewrite (maintainer approved: new page shape, 800-word cap, theme CSS, \
+R11); plan steps 12 to 17 added. Read other Rust books (rustc-dev-guide, embedded book, Tock) for \
+structure lessons: define terms at first use with the reason, walk stage by stage, map stages to \
+code, no TODO links, additional-css over replacing theme files"""
+
+[[entry]]
+time = "2026-12-24T17:07Z"
+tag = "done"
+text = """
+step 12: check_docs/book.rs checks title, status line and the six ## headings in order (MAX_WORDS \
+800); tests failed first (6 of 20), READMEs updated; quick ci green; check-docs fails only on old \
+book pages as expected"""
+
+[[entry]]
+time = "2026-12-24T17:08Z"
+tag = "decision"
+text = """
+steps 12 to 16 done; commit grouping is off: 55c1ca2 holds the check-docs change and the index, \
+boot, privilege, memory and interface rewrites together (a git add of staged pages preceded the \
+commit); f1893d5 and the next commit hold only follow-ups. Not rewritten, local history"""
+
+[[entry]]
+time = "2026-12-24T17:08Z"
+tag = "done"
+text = """
+step 17: no renderer to view images in the sandbox; built HTML checked (all diagrams drawn, widths \
+354 to 861 px, css linked). Maintainer to open target/book/index.html"""
+
+[[entry]]
+time = "2026-12-24T17:25Z"
+tag = "decision"
+text = """
+book rewritten by an independent author agent: 8 pages (crates, running, planned added), plain \
+mmdr diagrams checked by a geometry script, css rewritten; draft spec amendment in the scratchpad \
+book-amendment.md awaits the maintainer; unverified claims listed by the author (triple fault on \
+x86_64, CI marker behaviour, mm: lines)"""
+
+[[entry]]
+time = "2026-12-24T17:36Z"
+tag = "done"
+text = """
+step 18: check-docs book rules relaxed (1000 words, optional Terms/Where headings, no diagram \
+required, stateDiagram-v2 dropped); book/README.md and xtask/README.md aligned; 5 tests failed \
+first, then pass; check-docs 0 problems"""
+
+[[entry]]
+time = "2026-12-24T17:40Z"
+tag = "decision"
+text = """
+review round 1 docs fixes: review-docs (0/5/7) and review-spec findings fixed by the main session: \
+stale five-pages text, R5 ADR lists, unsafe overclaim, unmeasured diagram claims reworded, spec \
+4.1 aligned to 4.2; not fixed: crates.md/running.md/index.md diagram duplication nit"""
+
+[[entry]]
+time = "2026-12-24T17:42Z"
+tag = "decision"
+text = """
+review-code finding 2 (links from pages to ADRs/sources were broken in the built book: mdbook \
+rewrites .md to .html) fixed by absolute GitHub blob/main URLs in all 40 such links; tradeoff: \
+check-docs does not check them, stated in book/README Links; finding 3 fixed in workflow.md (stage \
+7 step 2); findings 1,4,5,6 (xtask) sent to a builder"""
+
+[[entry]]
+time = "2026-12-24T17:44Z"
+tag = "done"
+text = """
+review fix round: shared fence scanner (fence_open/fence_closes/mermaid_fences in \
+check_docs/book.rs) used by scan and check_built_page; list-item fences checked; error.html \
+wrapped in mermaid-mmdr-svg div; book added to missing-command help"""
+
+[[entry]]
+time = "2026-12-24T17:52Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 1: mdBook MPL-2.0 licence unnamed; fixed in db7d655. round 2 (4a5f3c7^..f582022): clean on \
+security/licence/provenance; its should-fix (mermaid_fences ignores HTML comments) was a code \
+finding, fixed in 075326a."""
+
+[[entry]]
+time = "2026-12-24T17:52Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 5, nit = 7 }
+text = """
+round 1: overclaims, stale five-pages text, summary drift, unmeasured diagram claims, spec 4.1 vs \
+4.2; fixed in 4a5f3c7 except a duplicated-diagram nit (running.md vs index.md, not fixed). round \
+2: all fixed; 3 nits (spec acceptance box, summary list, workflow step ref) fixed in 45f95ee."""
+
+[[entry]]
+time = "2026-12-24T17:52Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 3 }
+text = """
+round 1: R5 ADR gaps, stale counts, incomplete Deviations, step 17 unticked, R1 evidence on \
+pre-rewrite tree; fixed except R1 re-run. round 2: no blocker; absolute-URL link policy and fence \
+rules not in spec, Deviations cover them (maintainer to be told at merge go-ahead)."""
+
+[[entry]]
+time = "2026-12-24T17:52Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 3, nit = 5 }
+text = """
+round 1: list-item fence bypass, broken built-book links, workflow step ref, three fence parsers, \
+hand-made error.html fixture, help text; fixed in f9c21bf, f582022. round 2: 0/1/1 \
+comment-stripping and container markers; fixed in 075326a; round 3 pending."""
+
+[[entry]]
+time = "2026-12-24T17:52Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 2 at f582022: chore-lane, light-tier (17 closed), next (G1 closed, G2 G3 open), \
+review-replay and grill draft-spec (G1-G4 open), triage inbox (G8 closed, G1-G7 open); no new gaps \
+in light-tier, next, draft-spec, inbox."""
+
+[[entry]]
+time = "2026-12-24T17:52Z"
+tag = "decision"
+text = """
+R1 re-run on the final tree (075326a): a mermaid fence starting 'notadiagram' fails check-docs (1 \
+problem, crates.md:58); an empty mermaid fence fails cargo xtask book (2 problems: 8x8 pixels, no \
+<text). Page restored."""
+
+[[entry]]
+time = "2026-12-24T17:56Z"
+tag = "decision"
+text = """
+Fence scanner: after two fix rounds on a hand-written CommonMark imitation (075326a added \
+container-marker stripping, which two reviewers found regressive: a marker line inside a fence \
+closed it, and blockquoted diagrams failed the keyword check), removed strip_markers; \
+fence_open/fence_closes are back to f582022 behaviour. Kept uncomment (HTML comments) and the \
+backtick-in-info rule. Remaining divergences from pulldown-cmark (fence on a marker line, mid-line \
+<!--, tab after marker) all fail closed and are documented on mermaid_fences."""
+
+[[entry]]
+time = "2026-12-24T17:56Z"
+tag = "decision"
+text = """
+Deleted a_fence_after_a_container_marker_is_seen (tested only marker openers); added \
+a_marker_line_inside_a_fence_is_code_not_a_close, seen failing first (left 0, right 1)."""
+
+[[entry]]
+time = "2026-12-24T17:56Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 2, nit = 2 }
+text = """
+round 3 on 075326a: fence_closes strips markers so a marker line inside a fence closes it; \
+blockquoted diagram content lines fail the keyword check; marker-close untested; mid-line <!-- and \
+tab-after-marker differ from pulldown-cmark. Fixed by removing strip_markers (next commit); the \
+nits are documented fail-closed divergences."""
+
+[[entry]]
+time = "2026-12-24T17:56Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 2, nit = 1 }
+text = """
+round 3 on 075326a: same fence_closes regression and blockquote keyword finding as review-code, \
+plus an untested marker close; no security, licence or provenance issue. Fixed with review-code's."""
+
+[[entry]]
+time = "2026-12-24T17:56Z"
+tag = "lesson?"
+text = """
+A hand-written scanner imitating a CommonMark parser must be tested against that parser \
+(pulldown-cmark as a dev-dependency, same Options, a table of cases); hand-picked expectations \
+missed a divergence in each of three rounds. Follow-up issue: needs a new dev-dependency, so the \
+maintainer decides."""
+
+[[entry]]
+time = "2026-12-24T17:58Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+final on 08ab4e5: removal complete, regression test not vacuous (fails against 075326a), \
+documented divergences true; nit: the tab bullet is redundant; fixed."""
+
+[[entry]]
+time = "2026-12-24T17:58Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+final on 08ab4e5: no security, licence or provenance issue; nit: the doc comment said every \
+divergence fails closed, but two can cancel out; reworded."""
+
+[[entry]]
+time = "2026-12-24T17:59Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 4, nit = 2 }
+text = """
+round 1, corrected count (the 0/0/3 line above was entered before the report was recounted and is \
+superseded): R5 ADR gaps, stale five-pages text, incomplete Deviations, step 17 and R1 evidence on \
+the pre-rewrite tree (should-fix); workflow step reference, layering diagram (nit)."""
+
+[[entry]]
+time = "2026-12-24T17:59Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 3 }
+text = """
+round 2: no blocker; should-fix: the absolute-URL link policy is in the plan Deviations but not \
+the spec (left for the maintainer's agreement at the merge go-ahead); nits: Status line hard to \
+follow, fence rules not in the spec, Governing-documents wording."""
+
+[[entry]]
+time = "2026-12-24T17:59Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = """
+round 2: mermaid_fences ignores HTML comments (should-fix, fixed in 075326a); fence opened after a \
+list or quote marker not seen (nit, ended as a documented fail-closed divergence)."""
+
+[[entry]]
+time = "2026-12-24T17:59Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = """
+round 2: same comment finding as review-code (should-fix, fixed in 075326a); a backtick line with \
+a backtick in its info string is not a fence (nit, fixed)."""
+
+[[entry]]
+time = "2026-12-24T17:59Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 3 }
+text = """
+round 2: all round 1 findings fixed; 3 nits (spec acceptance box, summary list, workflow step \
+reference) fixed in 45f95ee."""
+
+[[entry]]
+time = "2026-12-24T17:59Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 3, nit = 0 }
+text = """
+round 1 at 4b934e8: new gaps review-replay G16 and G17 and grill draft-spec G5, each should-fix, \
+not yet appended to the trial files (the sandbox denies edits under .claude/skills; for the \
+maintainer)."""
+
+[[entry]]
+time = "2026-12-24T17:59Z"
+tag = "decision"
+text = """
+Review triage: all blocker and should-fix findings of review-code, review-security and review-docs \
+fixed. Not fixed: review-spec round 2 should-fix (link policy and fence rules not in the spec; the \
+plan Deviations and book/README.md state them; the maintainer to agree or amend at the merge \
+go-ahead); trial gaps review-replay G16, G17 and grill G5 not yet appended to the trial files (the \
+sandbox denies edits under .claude/skills; for the maintainer); nit: running.md repeats a diagram \
+of index.md."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+recurred: xtask-6: the fence scanner imitating pulldown-cmark (code list-item bypass; round 2 and \
+3 should-fix; security round 2 and 3); added 035 to *Recurred:*, sharpened the wording with the \
+imitate-a-parser point, refreshed *Confirmed:*, commented on follow-up #54."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+recurred: docs-9: stale 'five pages' wording after the book grew to eight pages (review-docs, \
+review-spec should-fix; review-docs round 2 nits); added 035."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+recurred: specs-6: spec and page claims about existing code or docs that were wrong (the 'one \
+unsafe' overclaim, unmeasured diagram claims, spec 4.1 against 4.2, the page-claim fixes); added \
+035."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+recurred: specs-10: the hand-made error.html fixture was passed off as real preprocessor output \
+(review-code should-fix, round 1 nit 5); added 035."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+recurred: specs-11: R1's failure evidence was taken on a pre-rewrite tree and plan step 17 was \
+left unticked (review-spec); added 035."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+recurred: tooling-20: docs/workflow.md pointed at the wrong stage 7 step (review-code should-fix \
+3, review-docs round 2 nit); added 035 and a *Not enforced:* reason because it now has two entries."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+none: review-code should-fix 2 (relative links out of book/src break in the built book): the rule \
+is now in book/README.md 'Links'; a check for it is a new xtask check and a stop-and-ask, left to \
+the maintainer."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+none: review-spec should-fix R5 ADR lists missed on two pages: a check reading the spec table \
+against Governing documents would be a new xtask check (stop-and-ask); the reviewer says it is \
+only worth it if it recurs."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+none: review-spec round 1 should-fix incomplete plan Deviations, round 2 should-fix link policy \
+not in the spec: specs-7 covers these and its Enforced by review-spec caught them (the enforcement \
+worked)."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+none: review-security round 1 nit MPL-2.0 licence unnamed: cargo-install build tools get no cargo \
+deny check; the licences are now named in book/README.md. No lesson: it applies to the next added \
+build tool only."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+dropped: lesson? 'clippy -D warnings rejects assert!(!x.is_empty()) and contains(\"8\") in test \
+code': clippy prints the lint and its fix when CI fails, so it costs one run, not a miss."""
+
+[[entry]]
+time = "2026-12-24T18:00Z"
+tag = "decision"
+text = """
+lesson? line 'a hand-written scanner imitating a CommonMark parser must be tested against that \
+parser' went to xtask-6 (edited, recurred), not a new lesson."""
+
+[[entry]]
+time = "2026-12-24T18:01Z"
+tag = "decision"
+text = """
+none: the three trial gaps (review-replay G16 and G17, grill G5) are the trial-replay findings; \
+they are traced by recording them as gaps, which the sandbox blocks for me; for the maintainer."""
+
+[[entry]]
+time = "2026-12-24T18:02Z"
+tag = "decision"
+text = """
+Trial gaps recorded: grill draft-spec G5 (#217), review-replay G16 (#218) and G17 (#219), all open \
+with Inbox follow-up issues; the maintainer agrees at the merge go-ahead to leave them unfixed \
+(stage 5 step 3). Other still-open gaps were already recorded."""
+
+[[entry]]
+time = "2026-12-24T18:19Z"
+tag = "decision"
+text = """
+comprehension (merge): three questions asked (why the fence count is needed, which way a \
+list-marker fence fails, why links out of book/src are absolute); the maintainer replied \
+\"approve\" without answers, which gives the go-ahead and agrees to leave the listed unfixed items \
+(spec link-policy amendment, trial gaps #217 #218 #219, duplicated diagram nit, scanner \
+divergences)."""

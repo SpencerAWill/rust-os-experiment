@@ -1,7 +1,7 @@
 # M1.7 plan: What is the exokernel for, and what 2026 hardware does it assume?
 
 - **Status:** Historical: executed in PR #42 (2026-12-04); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 

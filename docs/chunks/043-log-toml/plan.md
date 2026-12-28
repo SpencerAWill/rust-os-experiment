@@ -1,7 +1,7 @@
 # 043 plan: convert the chunk log from log.md to log.toml
 
 - **Status:** Accepted (2026-12-28)
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 
@@ -37,7 +37,7 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ### Step 3: the conversion script, dry run (R7 in part)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** none in the repository; scripts and output in the scratchpad (not kept, spec 4.5).
 - **Test first:** the script's own check: a dry run over `docs/chunks/*/log.md` prints each entry it cannot place and each tag outside the five, and a second mode converts into a scratchpad copy of the tree; run `cargo xtask`'s `logfile::parse` on every result (through a throwaway test or a `check` flag), which must accept all of them.
 - **Change:** a script (Python run with `-I`, or shell) that follows spec 4.5: title, status, entries with continuation lines kept verbatim, review results into `agent`, `findings`, `text`, odd tags kept with a moved colon, and a second pass that rewrites every link, code path and comment naming a chunk's `log.md` (and `_template/log.md`) to `log.toml`, with the exclusions of 4.5. It prints the 10 entries with an unknown tag and every line it cannot place. The builder reports them; the main session settles each by hand rule added to the script and tells the maintainer in the pull request.
@@ -46,7 +46,7 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ### Step 4: wire the tools, add the template and convert (R1, R2, R4, R5, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/log.rs`, `chunk_status.rs`, `pr_body.rs`, `close_out.rs`, `metrics.rs` (the status-line reader), `doctor.rs` and `check_settings.rs` (comments only if they name the file as a path), `xtask/fixtures/log-template.txt` (replaced by `log-toml-template.txt`), `xtask/tests/log_concurrent.rs`, `xtask/tests/log_metrics_file.rs`, `docs/chunks/_template/log.toml` (new, written by hand) and `log.md` (removed), then the script's output: every `docs/chunks/*/log.toml` (with `git mv` so history follows) and every rewritten link.
 - **Test first** (fail before the change): `run_append`, `--attach`, `review` and `status` on a folder with `log.toml` and no `log.md` (symlinked file and folder refuse, target unchanged; xtask-18); `chunk status`, `pr-body` and `close-out` on a `log.toml` fixture (status read and set, review lines, a broken file is an error naming the path; R5); the old `log.md` tests move to the new text; the concurrency test appends from several processes and parses the result.
 - **Change:** as spec 4.2, 4.3 and 4.5. `cargo xtask log` calls `logfile`; every reader of `log.md` in `xtask/src` reads `log.toml` through it. The claim step is unchanged in code (it is in the skill, step 8).

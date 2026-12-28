@@ -1,7 +1,7 @@
 # 038 plan: Entry path on x86_64: a SYSCALL call into the core
 
 - **Status:** Historical: executed in PR #231 (2026-12-24); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 
@@ -57,7 +57,7 @@ Bottom-up so every step builds and passes host tests: pure `kernel` logic first 
 ### Step 6: live runs and the objdump check (R6, R9, R10)
 
 - [x] **Who:** builder runs, main session records
-- **Files:** `docs/chunks/038-entry-path-x86-64/log.md` (through `cargo xtask log`)
+- **Files:** `docs/chunks/038-entry-path-x86-64/log.toml` (through `cargo xtask log`)
 - **Test first:** n/a, this is evidence: run before fixing anything and log each result with the commit it ran on (specs-4).
 - **Change:** `cargo xtask run --arch x86_64 --entry`, then `--arch aarch64 --entry`, `--arch riscv64 --entry`, and `--fault`, `--panic`, the default boot on all three, and `--paging` on x86_64; the aarch64 `llvm-objdump -d` check of §8 R10. Fix failures through the step that caused them. If the live check shows F.1 wrong for x86_64, stop and ask.
 - **Verify:** every run exits 0 and its lines are as in spec §3; the objdump grep prints 0.

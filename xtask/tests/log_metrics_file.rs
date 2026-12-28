@@ -1,14 +1,14 @@
 #![forbid(unsafe_code)]
-//! 042-R2: `xtask log metrics ...` edits the chunk's `metrics.toml`, not `log.md`, and writes
+//! 042-R2: `xtask log metrics ...` edits the chunk's `metrics.toml`, not `log.toml`, and writes
 //! nothing when the file is missing or is a symlink.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const LOG: &str = "# 001 log: t\n\n- **Status:** Living (2026-12-18)\n\n- 2026-12-18 done first\n";
+const LOG: &str = "title = \"001 log: t\"\nstatus = \"Living (2026-12-18)\"\n\n[[entry]]\ntime = \"2026-12-18\"\ntag = \"done\"\ntext = \"first\"\n";
 const METRICS: &str = include_str!("../fixtures/metrics-template.txt");
 
-/// A git repository in a fresh temporary directory with `docs/chunks/001-t/log.md`; git's
+/// A git repository in a fresh temporary directory with `docs/chunks/001-t/log.toml`; git's
 /// repository variables are cleared (xtask-11).
 fn repo(name: &str) -> (PathBuf, PathBuf) {
     let dir =
@@ -16,7 +16,7 @@ fn repo(name: &str) -> (PathBuf, PathBuf) {
     let _ = std::fs::remove_dir_all(&dir);
     let folder = dir.join("docs/chunks/001-t");
     std::fs::create_dir_all(&folder).expect("create the chunk folder");
-    std::fs::write(folder.join("log.md"), LOG).expect("write the log");
+    std::fs::write(folder.join("log.toml"), LOG).expect("write the log");
     let init = clean(Command::new("git"))
         .current_dir(&dir)
         .args(["init", "-q"])
@@ -92,7 +92,7 @@ fn set_and_add_edit_metrics_toml_and_leave_the_log_alone() {
     let text = std::fs::read_to_string(folder.join("metrics.toml")).expect("read");
     assert_eq!(text, METRICS.replacen("code = 0\n", "code = 5\n", 1));
     assert_eq!(
-        std::fs::read_to_string(folder.join("log.md")).expect("read"),
+        std::fs::read_to_string(folder.join("log.toml")).expect("read"),
         LOG
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -117,7 +117,7 @@ fn a_missing_metrics_file_fails_and_nothing_is_written() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("metrics.toml"));
     assert!(!folder.join("metrics.toml").exists());
     assert_eq!(
-        std::fs::read_to_string(folder.join("log.md")).expect("read"),
+        std::fs::read_to_string(folder.join("log.toml")).expect("read"),
         LOG
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -158,9 +158,9 @@ fn a_log_entry_goes_to_log_md_and_not_to_metrics_toml() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let log = std::fs::read_to_string(folder.join("log.md")).expect("read");
+    let log = std::fs::read_to_string(folder.join("log.toml")).expect("read");
     assert!(
-        log.starts_with(LOG) && log.ends_with(" done second\n"),
+        log.starts_with(LOG) && log.ends_with("text = \"second\"\n"),
         "{log}"
     );
     assert_eq!(

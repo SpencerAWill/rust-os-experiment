@@ -2,7 +2,7 @@
 
 Status: Draft (2026-12-15). A part of [the workflow measurement note](README.md).
 
-Tokens per role and per chunk, the headline metric and why it was chosen, each chunk's changed lines against its issue's Size, and how the ordering of the chunks changes when cache reads are counted. The sample, the sources and the treatment of 013, 014 and 016 are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.md), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
+Tokens per role and per chunk, the headline metric and why it was chosen, each chunk's changed lines against its issue's Size, and how the ordering of the chunks changes when cache reads are counted. The sample, the sources and the treatment of 013, 014 and 016 are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.toml), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
 
 Definitions: **tok-main** and **tok-agents** are `metrics`' columns, "input + output + cache create tokens; cache reads are in the block only" (log, "RESULT step 1 metrics", the table's footer); **main** is the `main` role of the `[tokens."<role>"."<model>"]` tables, **agents** every other role (`builder`, `researcher`, the reviewers, `lessons-researcher`, ...). **Total** is tok-main plus tok-agents. **Changed lines** are the insertions plus deletions of the chunk's squash commit on `main` (`git show --shortstat`), every file included. **Size** is the issue's Size field in the Project, read today.
 
@@ -29,7 +29,7 @@ Source: tok-main and tok-agents as printed by `cargo xtask metrics --fetch` at c
 
 - **010**'s figures are a `tokens` run made for this note, as for 013: its Metrics block holds no token tables (`grep -c '^\[tokens'` on its `log.md` prints 0) and `metrics` prints `-` (log, "RESULT step 5 headline totals"), but its session logs remain (log, "RESULT fix tokens 010").
 - **013**'s figures are today's `tokens` run, not its Metrics block, which `metrics` cannot read (A.3). Its block holds main 543190 (the close-out snapshot); today's run gives 556083, and the agents' figures agree (log, "RESULT step 1 013's Metrics block"; "RESULT step 5 cache-read-inclusive ordering"). Why main grew is *unverified* (A.3).
-- **024**, this chunk, is not recorded: its token tables are pasted at close-out (the comment of `docs/chunks/_template/log.md`, `## Metrics`), after this note was written, and `metrics` prints `-` (log, "RESULT step 1 addendum").
+- **024**, this chunk, is not recorded: its token tables are pasted at close-out (the comment of `docs/chunks/_template/log.toml`, `## Metrics`), after this note was written, and `metrics` prints `-` (log, "RESULT step 1 addendum").
 - The token figures are a snapshot of the session logs when each command ran (A.5).
 
 Summed over all 14 chunks, the total is 45829390 (log, "RESULT fix token figures with 010"). Per Kind: build main 4476457 and agents 10067736 over 8 chunks; research main 5654346 and agents 25630851 over 6 chunks (same entry). Agents are therefore 69.2% of build tokens and 81.9% of research tokens (same entry).

@@ -1,7 +1,7 @@
 //! `cargo xtask pr-body <NNN>`: the mechanical parts of a pull request body (028-R6).
 //!
 //! It prints Markdown to standard output and writes nothing. Reviews come only from `review`
-//! entries of the chunk's `log.md`, Lessons only from `Lesson-outcome:` trailers of the commits
+//! entries of the chunk's `log.toml`, Lessons only from `Lesson-outcome:` trailers of the commits
 //! of `main..HEAD`, reduced to an ID or file and an outcome word (tooling-8). Everything read is
 //! data: anything outside a small allowlist is escaped, and no `@` mention or closing keyword is
 //! produced. It never calls `gh`.
@@ -9,10 +9,9 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use crate::chunk_status::{
-    git, header_line, is_chunk_number, issue_and_tier, read_optional, review_lines,
-};
+use crate::chunk_status::{git, header_line, is_chunk_number, issue_and_tier, read_optional};
 use crate::log::{find_chunk_folder, reject_symlink};
+use crate::logfile;
 use crate::metrics::repository_root;
 
 /// `pr-body <NNN>`.
@@ -89,15 +88,15 @@ fn header(folder: &str, spec: &str, has_plan: bool) -> Vec<String> {
 }
 
 /// One list line per `review` entry of the log.
-fn reviews(log: &str) -> Vec<String> {
-    review_lines(log)
+fn reviews(log: &str) -> Result<Vec<String>, String> {
+    Ok(logfile::review_lines(log)?
         .iter()
         .map(|text| match text.split_once(": ") {
-            // `review <agent> <counts>` was checked by `review_lines`; only the note is data.
+            // `review <agent> <counts>` was built by `review_lines`; only the note is data.
             Some((head, note)) => format!("- {head}: {}", defang(note)),
             None => format!("- {text}"),
         })
-        .collect()
+        .collect())
 }
 
 /// Whether `s` is a lesson ID (`tooling-22`) or a repository file path, by characters only.
@@ -155,14 +154,18 @@ fn render(root: &Path, chunk: &str) -> Result<Vec<String>, String> {
     let spec = read_optional(&folder.join("spec.md"))?
         .ok_or_else(|| format!("{} has no spec.md", folder.display()))?;
     let has_plan = read_optional(&folder.join("plan.md"))?.is_some();
-    let log = read_optional(&folder.join("log.md"))?.unwrap_or_default();
+    let log_path = folder.join(crate::log::LOG_FILE);
+    let reviews = match read_optional(&log_path)? {
+        Some(log) => reviews(&log).map_err(|e| format!("{}: {e}", log_path.display()))?,
+        None => Vec::new(),
+    };
     let commits = git(root, &["log", "--format=%H%x1f%B%x1e", "main..HEAD"])?;
 
     let mut out = header(&name, &spec, has_plan);
     out.push(String::new());
     out.push("## Reviews".to_string());
     out.push(String::new());
-    out.extend(reviews(&log));
+    out.extend(reviews);
     out.push(String::new());
     out.push("## Lessons".to_string());
     out.push(String::new());
@@ -210,17 +213,27 @@ mod tests {
         assert!(parse(&["--pr"]).unwrap_err().contains("unknown flag"));
     }
 
+    /// A log with one entry per `[[entry]]` body in `entries`.
+    fn log_of(entries: &[&str]) -> String {
+        let mut log = "title = \"9 log: x\"\nstatus = \"Living (2026-12-18)\"\n".to_string();
+        for e in entries {
+            log.push_str("\n[[entry]]\ntime = \"2026-12-18\"\n");
+            log.push_str(e);
+            log.push('\n');
+        }
+        log
+    }
+
     #[test]
     fn reviews_keeps_only_review_entries_and_escapes_text() {
-        let log = "\
-- 2026-12-18 done review review-code 0/1/2: bad \u{1b}[31m byte \u{202e} flip
-- 2026-12-18 done wrote the review of the thing
-- 2026-12-18 done review review-docs 0/0/0
-- 2026-12-18 surprise review review-code 9/9/9
-- 2026-12-18 done review nobody 0/0/0
-";
+        let log = log_of(&[
+            "tag = \"done\"\nagent = \"review-code\"\nfindings = { blocker = 0, should_fix = 1, nit = 2 }\ntext = \"bad \\u001b[31m byte \\u202e flip\"",
+            "tag = \"done\"\ntext = \"wrote the review of the thing\"",
+            "tag = \"done\"\nagent = \"review-docs\"\nfindings = { blocker = 0, should_fix = 0, nit = 0 }",
+            "tag = \"surprise\"\ntext = \"review review-code 9/9/9\"",
+        ]);
         assert_eq!(
-            reviews(log),
+            reviews(&log).expect("reads"),
             vec![
                 "- review review-code 0/1/2: bad \\u{001b}\\u{005b}31m byte \\u{202e} flip"
                     .to_string(),
@@ -230,9 +243,16 @@ mod tests {
     }
 
     #[test]
+    fn a_log_that_does_not_parse_is_an_error() {
+        assert!(reviews("title = \n").is_err());
+    }
+
+    #[test]
     fn reviews_never_print_a_mention_or_a_closing_keyword() {
-        let log = "- 2026-12-18 done review review-code 0/0/0: ping @someone, Closes #5\n";
-        let out = reviews(log).join("\n");
+        let log = log_of(&[
+            "tag = \"done\"\nagent = \"review-code\"\nfindings = { blocker = 0, should_fix = 0, nit = 0 }\ntext = \"ping @someone, Closes #5\"",
+        ]);
+        let out = reviews(&log).expect("reads").join("\n");
         assert!(!out.contains('@') && !out.contains('#'), "{out}");
     }
 
@@ -335,16 +355,20 @@ mod tests {
             "[a](https://h/x)",
             "fixes https://github.com/o/r/issues/5",
         ] {
-            let log = format!("- 2026-12-18 done review review-code 0/0/0: {note}\n");
-            let out = reviews(&log).join("\n");
+            let log = log_of(&[&format!(
+                "tag = \"done\"\nagent = \"review-code\"\nfindings = {{ blocker = 0, should_fix = 0, nit = 0 }}\ntext = {note:?}"
+            )]);
+            let out = reviews(&log).expect("reads").join("\n");
             for bad in ["<", "!", "[", "]", "://", "https:"] {
                 assert!(!out.contains(bad), "{note}: {out}");
             }
         }
         // The fixed prefix stays readable.
-        let log = "- 2026-12-18 done review review-code 0/1/2: ok\n";
+        let log = log_of(&[
+            "tag = \"done\"\nagent = \"review-code\"\nfindings = { blocker = 0, should_fix = 1, nit = 2 }\ntext = \"ok\"",
+        ]);
         assert_eq!(
-            reviews(log),
+            reviews(&log).expect("reads"),
             vec!["- review review-code 0/1/2: ok".to_string()]
         );
     }
@@ -405,11 +429,16 @@ mod tests {
     }
 
     const LOG: &str = "\
-# 009 log: thing
+# Chunk log.
+title = \"009 log: thing\"
+status = \"Living (2026-12-18)\"
 
-- **Status:** Living (2026-12-18)
-
-- 2026-12-18T10:00Z done review review-code 0/1/2: fixed
+[[entry]]
+time = \"2026-12-18T10:00Z\"
+tag = \"done\"
+agent = \"review-code\"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = \"fixed\"
 ";
 
     fn repo(name: &str) -> Scratch {
@@ -418,7 +447,7 @@ mod tests {
         commit(&dir, "README.md", "x\n", "base");
         git_in(&dir, &["checkout", "-q", "-b", "chunk/009-thing"]);
         commit(&dir, "docs/chunks/009-thing/spec.md", SPEC, "spec");
-        commit(&dir, "docs/chunks/009-thing/log.md", LOG, "log");
+        commit(&dir, "docs/chunks/009-thing/log.toml", LOG, "log");
         dir
     }
 
@@ -434,7 +463,7 @@ mod tests {
         );
         commit(
             &dir,
-            "docs/chunks/009-thing/log.md",
+            "docs/chunks/009-thing/log.toml",
             &LOG.replace('\n', "\r\n"),
             "crlf log",
         );
@@ -457,11 +486,11 @@ mod tests {
         assert!(err.contains("symlink"), "{err}");
 
         let dir = repo("link-file");
-        write(&other, "log.md", LOG);
-        std::fs::remove_file(dir.join("docs/chunks/009-thing/log.md")).expect("remove");
+        write(&other, "log.toml", LOG);
+        std::fs::remove_file(dir.join("docs/chunks/009-thing/log.toml")).expect("remove");
         std::os::unix::fs::symlink(
-            other.join("log.md"),
-            dir.join("docs/chunks/009-thing/log.md"),
+            other.join("log.toml"),
+            dir.join("docs/chunks/009-thing/log.toml"),
         )
         .expect("symlink");
         let err = render(&dir, "009").expect_err("file symlink");

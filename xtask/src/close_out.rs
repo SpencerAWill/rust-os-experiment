@@ -1,6 +1,6 @@
 //! `cargo xtask close-out <NNN> --pr <n>`: the mechanical edits of stage 7 step 3 (028-R4, R5).
 //!
-//! It sets the status line of the chunk's `spec.md`, `plan.md` and `log.md` and changes nothing
+//! It sets the status line of the chunk's `spec.md`, `plan.md` and `log.toml` and changes nothing
 //! else, then prints what still needs a hand as `todo:` lines (they do not change the exit
 //! status). It never calls `gh`, and it does not edit trial files (they are under
 //! `.claude/skills`, which the sandbox forbids).
@@ -13,6 +13,7 @@ use crate::chunk_status::{escape, git, is_chunk_number, issue_and_tier, status_l
 use crate::log::{
     edit_locked, find_chunk_folder, format_stamp, read_locked, reject_symlink, replace_status_line,
 };
+use crate::logfile;
 
 /// `close-out <NNN> --pr <n>`.
 #[derive(Debug, PartialEq, Eq)]
@@ -84,7 +85,7 @@ impl File {
         match self {
             File::Spec => "spec.md",
             File::Plan => "plan.md",
-            File::Log => "log.md",
+            File::Log => crate::log::LOG_FILE,
         }
     }
 
@@ -130,9 +131,26 @@ fn new_status(file: File, current: &str, pr: u32, date: &str) -> String {
     }
 }
 
-/// Replaces the text of the first `- **Status:**` line, keeping its line ending.
-fn set_status_line(text: &str, status: &str) -> Result<String, String> {
-    replace_status_line(text, status).ok_or_else(|| "it has no `- **Status:**` line".to_string())
+impl File {
+    /// The current status text of `text`, the Markdown `- **Status:**` line or the `status` of
+    /// the TOML log.
+    fn current_status(self, text: &str) -> Result<String, String> {
+        match self {
+            File::Log => logfile::parse(text).map(|log| log.status),
+            File::Spec | File::Plan => {
+                status_line(text).ok_or_else(|| "it has no `- **Status:**` line".to_string())
+            }
+        }
+    }
+
+    /// `text` with its status set to `status`, keeping its line ending.
+    fn set_status(self, text: &str, status: &str) -> Result<String, String> {
+        match self {
+            File::Log => logfile::set_status(text, status),
+            File::Spec | File::Plan => replace_status_line(text, status)
+                .ok_or_else(|| "it has no `- **Status:**` line".to_string()),
+        }
+    }
 }
 
 /// The lines of the first `## ` section whose heading contains `word`, up to the next `## `.
@@ -296,10 +314,12 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
         let path = folder.join(file.name());
         reject_symlink(&path)?;
         let text = read_locked(&path)?;
-        let current = status_line(&text)
-            .ok_or_else(|| format!("{}: it has no `- **Status:**` line", path.display()))?;
+        let current = file
+            .current_status(&text)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         let status = new_status(file, &current, args.pr, today);
-        set_status_line(&text, &status).map_err(|e| format!("{}: {e}", path.display()))?;
+        file.set_status(&text, &status)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         match file {
             File::Spec => spec = text,
             File::Plan => plan_text = text,
@@ -335,7 +355,7 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
         if current == status {
             out.push(format!("{}: unchanged ({})", file.name(), escape(status)));
         } else {
-            edit_locked(path, |text| set_status_line(text, status))?;
+            edit_locked(path, |text| file.set_status(text, status))?;
             out.push(format!("{}: set to {}", file.name(), escape(status)));
         }
     }
@@ -410,11 +430,14 @@ mod tests {
 ";
 
     const LOG: &str = "\
-# 009 log: thing
+# Chunk log.
+title = \"009 log: thing\"
+status = \"Living (2026-12-18)\"
 
-- **Status:** Living (2026-12-18)
-
-- 2026-12-18T10:00Z done something
+[[entry]]
+time = \"2026-12-18T10:00Z\"
+tag = \"done\"
+text = \"something\"
 ";
 
     // ---- the status texts ----
@@ -468,13 +491,17 @@ mod tests {
     }
 
     #[test]
-    fn set_status_line_changes_only_the_first_status_line_and_keeps_line_endings() {
+    fn set_status_changes_only_the_first_status_line_and_keeps_line_endings() {
         let text = "# t\r\n\r\n- **Status:** Accepted (x)\r\n- **Status:** second\r\n";
         assert_eq!(
-            set_status_line(text, "Implemented (PR #1, d)").expect("sets"),
+            File::Spec
+                .set_status(text, "Implemented (PR #1, d)")
+                .expect("sets"),
             "# t\r\n\r\n- **Status:** Implemented (PR #1, d)\r\n- **Status:** second\r\n"
         );
-        let err = set_status_line("# t\n\nno status\n", "x").expect_err("none");
+        let err = File::Plan
+            .set_status("# t\n\nno status\n", "x")
+            .expect_err("none");
         assert!(err.contains("Status"), "{err}");
     }
 
@@ -642,7 +669,7 @@ mod tests {
         git(&dir, &["checkout", "-q", "-b", "chunk/009-thing"]);
         commit(&dir, &format!("{FOLDER}/spec.md"), SPEC, "spec");
         commit(&dir, &format!("{FOLDER}/plan.md"), PLAN, "plan");
-        commit(&dir, &format!("{FOLDER}/log.md"), LOG, "log");
+        commit(&dir, &format!("{FOLDER}/log.toml"), LOG, "log");
         commit(&dir, "CHANGELOG.md", "- 009 (#77): thing\n", "changelog");
         dir
     }
@@ -664,7 +691,7 @@ mod tests {
     fn it_changes_one_line_in_each_of_the_three_files_and_a_second_run_changes_nothing() {
         let dir = repo("three");
         let out = close_out_in(&dir, &args(), "2026-12-19").expect("runs");
-        for (name, before) in [("spec.md", SPEC), ("plan.md", PLAN), ("log.md", LOG)] {
+        for (name, before) in [("spec.md", SPEC), ("plan.md", PLAN), ("log.toml", LOG)] {
             let after = read(&dir, &format!("{FOLDER}/{name}"));
             assert_eq!(changed_lines(before, &after), 1, "{name}");
         }
@@ -673,8 +700,9 @@ mod tests {
                 .contains("- **Status:** Implemented (PR #170, 2026-12-19)\n")
         );
         assert!(out.iter().any(|l| l.contains("spec.md")), "{out:?}");
-        let tree =
-            |d: &Path| ["spec.md", "plan.md", "log.md"].map(|n| read(d, &format!("{FOLDER}/{n}")));
+        let tree = |d: &Path| {
+            ["spec.md", "plan.md", "log.toml"].map(|n| read(d, &format!("{FOLDER}/{n}")))
+        };
         let first = tree(&dir);
         let again = close_out_in(&dir, &args(), "2027-01-05").expect("runs again");
         assert_eq!(
@@ -690,8 +718,8 @@ mod tests {
         };
         close_out_in(&dir, &other, "2027-01-05").expect("other pr");
         assert!(
-            read(&dir, &format!("{FOLDER}/log.md"))
-                .contains("- **Status:** Historical: PR #171 (2027-01-05)\n")
+            read(&dir, &format!("{FOLDER}/log.toml"))
+                .contains("status = \"Historical: PR #171 (2027-01-05)\"\n")
         );
     }
 
@@ -701,7 +729,7 @@ mod tests {
         let crlf = |s: &str| s.replace('\n', "\r\n");
         commit(&dir, &format!("{FOLDER}/spec.md"), &crlf(SPEC), "crlf spec");
         commit(&dir, &format!("{FOLDER}/plan.md"), &crlf(PLAN), "crlf plan");
-        commit(&dir, &format!("{FOLDER}/log.md"), &crlf(LOG), "crlf log");
+        commit(&dir, &format!("{FOLDER}/log.toml"), &crlf(LOG), "crlf log");
         close_out_in(&dir, &args(), "2026-12-19").expect("runs");
         let spec = read(&dir, &format!("{FOLDER}/spec.md"));
         assert!(spec.contains("- **Status:** Implemented (PR #170, 2026-12-19)\r\n"));
@@ -714,7 +742,7 @@ mod tests {
     #[test]
     fn a_symlinked_folder_or_file_is_refused_and_nothing_is_written() {
         let other = scratch("link-target");
-        for name in ["spec.md", "plan.md", "log.md"] {
+        for name in ["spec.md", "plan.md", "log.toml"] {
             write(
                 &other,
                 name,
@@ -722,7 +750,7 @@ mod tests {
             );
         }
         let before = |n: &str| read(&other, n);
-        let kept = ["spec.md", "plan.md", "log.md"].map(before);
+        let kept = ["spec.md", "plan.md", "log.toml"].map(before);
 
         // The folder is a symlink.
         let dir = repo("link-folder");
@@ -732,7 +760,7 @@ mod tests {
         assert!(err.contains("symlink"), "{err}");
 
         // One file is a symlink: the other two must stay as they were.
-        for victim in ["spec.md", "plan.md", "log.md"] {
+        for victim in ["spec.md", "plan.md", "log.toml"] {
             let dir = repo(&format!("link-{victim}"));
             let target = other.join(victim);
             std::fs::remove_file(dir.join(format!("{FOLDER}/{victim}"))).expect("remove");
@@ -740,7 +768,7 @@ mod tests {
                 .expect("symlink");
             let err = close_out_in(&dir, &args(), "2026-12-19").expect_err("file symlink");
             assert!(err.contains("symlink"), "{victim}: {err}");
-            for name in ["spec.md", "plan.md", "log.md"] {
+            for name in ["spec.md", "plan.md", "log.toml"] {
                 if name != victim {
                     let orig = match name {
                         "spec.md" => SPEC,
@@ -756,7 +784,17 @@ mod tests {
             }
         }
         // The targets of the symlinks were never written.
-        assert_eq!(["spec.md", "plan.md", "log.md"].map(before), kept);
+        assert_eq!(["spec.md", "plan.md", "log.toml"].map(before), kept);
+    }
+
+    #[test]
+    fn a_log_that_does_not_parse_fails_naming_the_path_and_writes_nothing() {
+        let dir = repo("brokenlog");
+        commit(&dir, &format!("{FOLDER}/log.toml"), "title = \n", "bad log");
+        let err = close_out_in(&dir, &args(), "2026-12-19").expect_err("fails");
+        assert!(err.contains("log.toml"), "{err}");
+        assert_eq!(read(&dir, &format!("{FOLDER}/spec.md")), SPEC);
+        assert_eq!(read(&dir, &format!("{FOLDER}/plan.md")), PLAN);
     }
 
     #[test]
@@ -771,12 +809,12 @@ mod tests {
         let err = close_out_in(&dir, &args(), "2026-12-19").expect_err("fails");
         assert!(err.contains("plan.md"), "{err}");
         assert_eq!(read(&dir, &format!("{FOLDER}/spec.md")), SPEC);
-        assert_eq!(read(&dir, &format!("{FOLDER}/log.md")), LOG);
+        assert_eq!(read(&dir, &format!("{FOLDER}/log.toml")), LOG);
         // A missing file fails the same way.
         let dir = repo("nolog");
-        std::fs::remove_file(dir.join(format!("{FOLDER}/log.md"))).expect("remove");
+        std::fs::remove_file(dir.join(format!("{FOLDER}/log.toml"))).expect("remove");
         let err = close_out_in(&dir, &args(), "2026-12-19").expect_err("fails");
-        assert!(err.contains("log.md"), "{err}");
+        assert!(err.contains("log.toml"), "{err}");
         assert_eq!(read(&dir, &format!("{FOLDER}/spec.md")), SPEC);
     }
 
@@ -878,7 +916,7 @@ mod tests {
         // The failure came before any write.
         assert_eq!(read(&dir, &format!("{FOLDER}/spec.md")), SPEC);
         assert_eq!(read(&dir, &format!("{FOLDER}/plan.md")), PLAN);
-        assert_eq!(read(&dir, &format!("{FOLDER}/log.md")), LOG);
+        assert_eq!(read(&dir, &format!("{FOLDER}/log.toml")), LOG);
     }
 
     #[test]
@@ -894,7 +932,7 @@ mod tests {
         );
         assert_eq!(read(&dir, &format!("{FOLDER}/spec.md")), SPEC);
         assert_eq!(read(&dir, &format!("{FOLDER}/plan.md")), PLAN);
-        assert_eq!(read(&dir, &format!("{FOLDER}/log.md")), LOG);
+        assert_eq!(read(&dir, &format!("{FOLDER}/log.toml")), LOG);
     }
 
     #[test]

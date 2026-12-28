@@ -2,7 +2,7 @@
 
 Status: Draft (2026-12-15). A part of [the workflow measurement note](README.md).
 
-Which chunks are measured, from which sources and by which commands, what the sources fail to record, and how the outliers and the sample's limits are treated. Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.md), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
+Which chunks are measured, from which sources and by which commands, what the sources fail to record, and how the outliers and the sample's limits are treated. Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.toml), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
 
 ## A.1 The sample
 
@@ -45,7 +45,7 @@ Source: log, "RESULT step 1 size and kind", at commit `96ed0dd8a7f620c4969a7b072
 | `cargo xtask ci` time | `/usr/bin/time -p cargo xtask ci`, then each step timed alone | `ac198545703750bb30d34bd1434b23fa0f00db16` | "RESULT step 3 `cargo xtask ci` time" |
 | Escapes | `git log --grep '^fix'`, `gh issue list --search ...`, `gh issue view` | `ac198545703750bb30d34bd1434b23fa0f00db16` | "RESULT step 3 escapes, commits", "RESULT step 3 escapes, issues", "RESULT step 3 escapes outside the bounded search" |
 
-The Metrics blocks are filled in during review "as each review reports", one count per reviewer kind summed over its runs, per the template's comment (`docs/chunks/_template/log.md`, `## Metrics`): they are the workflow's self-report, not an independent count (log, "RESULT step 4 can findings unique to a reviewer kind be derived").
+The Metrics blocks are filled in during review "as each review reports", one count per reviewer kind summed over its runs, per the template's comment (`docs/chunks/_template/log.toml`, `## Metrics`): they are the workflow's self-report, not an independent count (log, "RESULT step 4 can findings unique to a reviewer kind be derived").
 
 ## A.3 What the sources did not record
 

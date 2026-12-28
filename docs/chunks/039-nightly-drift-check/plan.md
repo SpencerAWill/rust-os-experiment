@@ -1,7 +1,7 @@
 # 039 plan: Nightly drift check and long-running checks
 
 - **Status:** Historical: executed in PR #235 (2026-12-25); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 

@@ -14,8 +14,8 @@ RISC-V has three base privilege modes, U (programs), S (the operating system) an
 
 **What it must ask the core for.**
 
-- *Memory and faults.* Every mapping is the core's. Measured here: the guest's load from an unmapped address trapped to the core with `scause=0xd` (load page fault) and `stval=0x80600000` ([this note's log](../../chunks/009-privilege-model/log.md) 2026-12-06, "riscv64-a-opensbi").
-- *Calling the core.* `ecall` from U-mode; measured here as `scause=0x8` (same entry). It reaches S-mode, not firmware, because M-mode delegated it: all traps go to M-mode unless `medeleg` delegates them (§3.1.8), and OpenSBI's `medeleg` value printed at boot, 0x0000000000f4b509, has bit 8 set ([this note's log](../../chunks/009-privilege-model/log.md) 2026-12-06, "realised machine"; that the bit is 8 is *reasoning* from the value).
+- *Memory and faults.* Every mapping is the core's. Measured here: the guest's load from an unmapped address trapped to the core with `scause=0xd` (load page fault) and `stval=0x80600000` ([this note's log](../../chunks/009-privilege-model/log.toml) 2026-12-06, "riscv64-a-opensbi").
+- *Calling the core.* `ecall` from U-mode; measured here as `scause=0x8` (same entry). It reaches S-mode, not firmware, because M-mode delegated it: all traps go to M-mode unless `medeleg` delegates them (§3.1.8), and OpenSBI's `medeleg` value printed at boot, 0x0000000000f4b509, has bit 8 set ([this note's log](../../chunks/009-privilege-model/log.toml) 2026-12-06, "realised machine"; that the bit is 8 is *reasoning* from the value).
 
 **Preemption.** Interrupts "for higher-privilege modes, y>x, are always globally enabled regardless of the setting of the global yIE bit" (`riscv-isa-manual` Vol. II §3.1.6.1), so a U-mode guest cannot mask the core's S-mode timer, and the core needs to clear no mask bit on entry, unlike `RFLAGS.IF` on x86_64 and `PSTATE.I` on aarch64 (§2, §3; *reasoning* from the quoted rule). Measured here: the supervisor timer interrupt (`scause=0x8000000000000005`) was taken from the guest ("riscv64-a-opensbi"). The core armed it through the SBI timer call (`riscv-sbi` §6.1); with Sstc, S-mode can arm `stimecmp` itself (§4.1.12), and OpenSBI reported `sstc` ("realised machine"). Which of the two OpenSBI used underneath was not examined: *unverified*.
 
@@ -25,7 +25,7 @@ RISC-V has three base privilege modes, U (programs), S (the operating system) an
 
 **Firmware calls the core can intercept (*authority at boot*).** A guest's `ecall` reaches the core (above), so a guest can call firmware only through it. Above the core, M-mode keeps real authority: it chooses what to delegate (§3.1.8; "Traps never transition from a more-privileged mode to a less-privileged mode", same section), can trap the core's `satp` writes, `SFENCE.VMA`, `WFI` and `SRET` through `mstatus.TVM`, `TW` and `TSR` (§3.1.6.6), and its physical memory protection (PMP, §3.7) limits what memory the core reaches. The core's own SBI calls (timer, IPIs, remote fences, starting harts with HSM, Chapter 9) are calls into that firmware.
 
-**Second-stage translation, delivered interrupts and exits.** None are used: they are H-extension features (§5.2), and A runs with H absent. On QEMU 11.1.3 that took `-cpu rv64,h=false`, because the default `rv64` CPU has H, and with it the core started in HS-mode and the core-mode check failed ([this note's log](../../chunks/009-privilege-model/log.md) 2026-12-06, surprise "`-M virt -bios default` with no `-cpu`").
+**Second-stage translation, delivered interrupts and exits.** None are used: they are H-extension features (§5.2), and A runs with H absent. On QEMU 11.1.3 that took `-cpu rv64,h=false`, because the default `rv64` CPU has H, and with it the core started in HS-mode and the core-mode check failed ([this note's log](../../chunks/009-privilege-model/log.toml) 2026-12-06, surprise "`-M virt -bios default` with no `-cpu`").
 
 ### Option B
 
@@ -39,7 +39,7 @@ RISC-V has three base privilege modes, U (programs), S (the operating system) an
 
 **What it must ask the core for.**
 
-- *Memory.* A guest-physical address the G-stage does not map is a guest-page fault to HS-mode, with the address shifted right by 2 in `htval` (§5.5.2, §5.2.8). Measured here: `scause=0x15` (21, load guest-page fault), `stval=0x80600000`, `htval=0x20180000`, which shifted left by 2 is 0x80600000 ([this note's log](../../chunks/009-privilege-model/log.md) 2026-12-06, "riscv64-b-opensbi"). Guest-page faults (20, 21, 23) and virtual-instruction exceptions (22) cannot be delegated to VS (read-only 0 in `hedeleg`, §5.2.2, Table 121).
+- *Memory.* A guest-physical address the G-stage does not map is a guest-page fault to HS-mode, with the address shifted right by 2 in `htval` (§5.5.2, §5.2.8). Measured here: `scause=0x15` (21, load guest-page fault), `stval=0x80600000`, `htval=0x20180000`, which shifted left by 2 is 0x80600000 ([this note's log](../../chunks/009-privilege-model/log.toml) 2026-12-06, "riscv64-b-opensbi"). Guest-page faults (20, 21, 23) and virtual-instruction exceptions (22) cannot be delegated to VS (read-only 0 in `hedeleg`, §5.2.2, Table 121).
 - *Calling the core, and firmware.* `ecall` from VS-mode has its own cause, 10, "so they can be delegated separately" (§5.6.1), and bit 10 of `hedeleg` is read-only 0, so it always reaches HS-mode. Measured here: `scause=0xa` ("riscv64-b-opensbi"). The specification draws the consequence: "An HS-mode hypervisor is expected to implement the SBI for its VS-mode guest" (Chapter 5, introduction); the SBI's implementation may be "some hypervisor executing in hypervisor-mode (HS-mode)", whose "virtual harts represent the VS-mode guest contexts" (`riscv-sbi` Chapter 1).
 - *Interrupts and the core's timer.* HS-mode is more privileged than VS-mode (§5.1), so by §3.1.6.1 its interrupts stay enabled while a guest runs (*reasoning* from the two). Measured here: the supervisor timer interrupt, `scause=0x8000000000000005`, was taken in HS-mode from the guest ("riscv64-b-opensbi"); `hideleg`'s S-level bits are read-only 0 (§5.2.2), so the core's own interrupts cannot be handed to a guest.
 - *Some instructions,* as virtual-instruction exceptions when the core sets them: `WFI` with `hstatus.VTW`, `SRET` with `VTSR` (§5.2.1).
@@ -63,7 +63,7 @@ RISC-V has three base privilege modes, U (programs), S (the operating system) an
 
 ### What QEMU shows
 
-QEMU 11.1.3 on the development Mac, TCG only, OpenSBI as firmware (`-bios default`), two runs with the same four checks. Both passed ([this note's log](../../chunks/009-privilege-model/log.md) 2026-12-06).
+QEMU 11.1.3 on the development Mac, TCG only, OpenSBI as firmware (`-bios default`), two runs with the same four checks. Both passed ([this note's log](../../chunks/009-privilege-model/log.toml) 2026-12-06).
 
 - **Option A** (`-M virt -cpu rv64,h=false`): core in S-mode, `ecall` from U (cause 8), load page fault (13), supervisor timer taken from U. "riscv64-a-opensbi".
 - **Option B** (`-M virt -cpu rv64,h=true`, feature `hext`): core in HS-mode, `ecall` from VS (10), load guest-page fault (21) with the address in `htval`, supervisor timer taken from VS. "riscv64-b-opensbi".

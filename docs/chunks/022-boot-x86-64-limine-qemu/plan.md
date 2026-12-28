@@ -1,7 +1,7 @@
 # 022 plan: boot x86_64 under QEMU through Limine with serial output and a panic handler
 
 - **Status:** Historical: executed in PR #133 (2026-12-15); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 

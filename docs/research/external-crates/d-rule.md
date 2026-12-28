@@ -2,7 +2,7 @@
 
 Status: Reference: not a decision (2026-12-14). A part of [the external-crates note](README.md); the decision is [ADR 0011](../../adr/0011-external-crate-dependencies.md).
 
-This part applies the decision criteria to each crate of part B, then proposes the rule: the admission criteria, the columns of `docs/dependencies.md`, the `deny.toml` shape and who applies it, how a dependency's `unsafe` is counted, how build-time code and dev-dependencies are treated, pinning and version bumps, `abi`, and what the rule leaves alone. Parts A to C are the evidence. "(log ...)" names an entry in [the log of chunk 018 (#109)](../../chunks/018-kernel-external-crates/log.md) by its first words; all are dated 2026-12-14. The design is *reasoning* throughout unless a sentence cites a measurement. The points it left to the maintainer are marked open below; D.11 records how they were settled.
+This part applies the decision criteria to each crate of part B, then proposes the rule: the admission criteria, the columns of `docs/dependencies.md`, the `deny.toml` shape and who applies it, how a dependency's `unsafe` is counted, how build-time code and dev-dependencies are treated, pinning and version bumps, `abi`, and what the rule leaves alone. Parts A to C are the evidence. "(log ...)" names an entry in [the log of chunk 018 (#109)](../../chunks/018-kernel-external-crates/log.toml) by its first words; all are dated 2026-12-14. The design is *reasoning* throughout unless a sentence cites a measurement. The points it left to the maintainer are marked open below; D.11 records how they were settled.
 
 **The shape the maintainer fixed** (2026-12-14), which this part fills in rather than reopens:
 

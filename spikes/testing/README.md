@@ -33,7 +33,7 @@ cargo xtask spike run testing    # from the repository root: the six QEMU exit r
 
 ## What it showed
 
-QEMU 11.1.3 on an Apple M4 Pro, TCG only, 2026-12-06. Commands and full output summaries are in the [chunk log](../../docs/chunks/013-test-strategy-unsafe-policy/log.md).
+QEMU 11.1.3 on an Apple M4 Pro, TCG only, 2026-12-06. Commands and full output summaries are in the [chunk log](../../docs/chunks/013-test-strategy-unsafe-policy/log.toml).
 
 | Run | QEMU arguments | Guest line | Runner |
 |---|---|---|---|

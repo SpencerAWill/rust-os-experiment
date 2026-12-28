@@ -35,7 +35,7 @@ A bare `cargo test` at the spike root fails with E0152 (duplicate lang item `pan
 
 ## What it showed
 
-Each line points to an entry in the chunk's [log.md](../../docs/chunks/017-crate-workspace-layout/log.md) (all dated 2026-12-13); the commands and output are there, not here.
+Each line points to an entry in the chunk's [log.toml](../../docs/chunks/017-crate-workspace-layout/log.toml) (all dated 2026-12-13); the commands and output are there, not here.
 
 - Item 1, a `no_main` member in the workspace: entries "RESULT item 1" and "surprise item 1".
 - Item 2, one binary per target, `--target` and crate-local config: "RESULT item 2" and "surprise item 2".

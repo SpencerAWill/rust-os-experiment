@@ -1,7 +1,7 @@
 # 020 plan: xtask build and run per architecture, first boot on riscv64
 
 - **Status:** Historical: executed in PR #128 (2026-12-15); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 Keep it short: a plan records the decisions a builder cannot make alone (files, names, signatures, the tests that prove each step). It does not restate the spec.
 
@@ -68,7 +68,7 @@ Choices the spec leaves to implementation:
 ### Step 6: first boots, and the evidence (R4, R5, R6)
 
 - [x] **Who:** main session announces, then builder runs
-- **Files:** `docs/chunks/020-xtask-build-run-riscv64-boot/log.md`
+- **Files:** `docs/chunks/020-xtask-build-run-riscv64-boot/log.toml`
 - **Test first:** none to write; the first run is the evidence, and its outcome is recorded whatever it is.
 - **Change:** after `cargo xtask ci --quick` passes and the main session has announced it in the session, the builder runs, once each: `cargo xtask run --arch riscv64` and `cargo xtask run --arch riscv64 --panic`, with `ulimit -v`-free defaults (the runner's caps are the limits; no other process is started). Log, naming the commit they ran on (specs-4): the full serial output, the exit codes, `target/run/riscv64.log` size, and `llvm-readelf -lhs` of the ELF (the layout and the `image at` address equal to `0x80200000`). A failure is logged and fixed in a `fix:` commit through the earlier step's files, then the run is repeated. After each run, confirm no `qemu-system-riscv64` process remains (`pgrep -lf qemu-system-riscv64`; if the sandbox hides it, say so).
 - **Verify:** both runs exit 0; the log entries hold the output.
@@ -77,7 +77,7 @@ Choices the spec leaves to implementation:
 ### Step 7: where `-kernel` places the image (R10)
 
 - [x] **Who:** builder
-- **Files:** `docs/chunks/020-xtask-build-run-riscv64-boot/log.md` (the experiment edits `crates/kernel-image/link/riscv64.ld` locally and `git checkout`s it afterward; nothing else is committed)
+- **Files:** `docs/chunks/020-xtask-build-run-riscv64-boot/log.toml` (the experiment edits `crates/kernel-image/link/riscv64.ld` locally and `git checkout`s it afterward; nothing else is committed)
 - **Test first:** n/a, an experiment. The expected observation to record first: with VMA ≠ LMA either the printed `image at` equals the LMA (QEMU loads by physical address, the code ran where it was loaded) or the image prints nothing.
 - **Change:** announce, then edit the link script so the segment's VMA is `0x8040_0000` and its LMA (`AT`) stays `0x8020_0000`, boot once with `cargo xtask run --arch riscv64` (the same limits), record the output and which of the two cases it was. If silent, redo with an entry that prints a pc-relative address from assembly alone (a throwaway local change, reverted). Then `git checkout crates/kernel-image/link/riscv64.ld` and confirm `git status` is clean. Log the result and the commit it ran on.
 - **Verify:** `git status --short` prints nothing for `crates/`; the log entry holds the command output.

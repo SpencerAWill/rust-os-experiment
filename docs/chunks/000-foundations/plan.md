@@ -1,7 +1,7 @@
 # M0.0 plan: repository foundations
 
 - **Status:** Historical: executed in PR #1 (2026-11-17); the spec and the code are authoritative.
-- **Spec:** [spec.md](spec.md) (from `bootstrap-design.md`, approved 2026-11-17). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md) (from `bootstrap-design.md`, approved 2026-11-17). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 > **For agentic workers:** executed by the chunk loop as ported here: the main session does documentation, configuration and GitHub steps; a `builder` does code steps (xtask, Pulumi TypeScript); reviewers in step 10. Steps use checkboxes, ticked in each step's commit.
 

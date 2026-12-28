@@ -6,9 +6,6 @@
 //! the `toml` crate: a result that does not parse, or does not read back with the same fields,
 //! is an error and nothing is written.
 
-// Nothing calls this module until the tools are wired to it (xtask-24).
-#![cfg_attr(not(test), expect(dead_code))]
-
 use std::fmt::Write as _;
 
 /// The five tags a new entry may carry.

@@ -1,7 +1,7 @@
 # 021 plan: boot aarch64 under QEMU with serial output and a panic handler
 
 - **Status:** Historical: executed in PR #130 (2026-12-15); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 Keep it short: a plan records the decisions a builder cannot make alone (files, names, signatures, the tests that prove each step). It does not restate the spec.
 
@@ -57,7 +57,7 @@ Choices the spec leaves to implementation:
 ### Step 5: first boots, FP check and layout (R1, R2, R4, R6, R9)
 
 - [x] **Who:** main session announces, then builder runs
-- **Files:** `docs/chunks/021-boot-aarch64-qemu-serial/log.md`
+- **Files:** `docs/chunks/021-boot-aarch64-qemu-serial/log.toml`
 - **Test first:** none to write; each run is the evidence, whatever it shows.
 - **Change:** after `cargo xtask ci --quick` passes and the announcement, run once each: `cargo xtask run --arch aarch64`, `... --panic`, then `cargo xtask run --arch riscv64` and `... --panic` (R9). Log, naming the commit they ran on (specs-4, docs-4: full hash): the serial output, exit codes, `llvm-readobj --elf-output-style=GNU -lhs` of the aarch64 ELF (layout, entry, the size of `.bss`; say "clearing unexercised" if empty, specs-9), and the R6 search of `llvm-objdump -d --no-show-raw-insn` on instruction text with its command, output and count. Afterwards `pgrep -lf qemu-system` (say if the sandbox hides it; spikes-1). A non-zero FP count or a failed boot is logged and escalated, not worked around.
 - **Verify:** all four runs exit 0; the log holds the output; the FP count is 0.
@@ -66,7 +66,7 @@ Choices the spec leaves to implementation:
 ### Step 6: where `-kernel` places the image (R10)
 
 - [x] **Who:** main session announces, then builder runs
-- **Files:** `docs/chunks/021-boot-aarch64-qemu-serial/log.md` (the experiment edits `crates/kernel-image/link/aarch64.ld` locally and `git checkout`s it afterwards; nothing else is committed)
+- **Files:** `docs/chunks/021-boot-aarch64-qemu-serial/log.toml` (the experiment edits `crates/kernel-image/link/aarch64.ld` locally and `git checkout`s it afterwards; nothing else is committed)
 - **Test first:** none; the observable is which link prints (spec §4.4).
 - **Change:** two throwaway links, each VMA `0x4040_0000` with `AT(0x4020_0000)`: (a) `ENTRY(_start)` as usual; (b) `ENTRY` a symbol set to `LOADADDR(.text)`. Boot each through `cargo xtask run --arch aarch64`, no extra flag. Log the edits, readobj of each, the output (or "no output") and the conclusion, naming the commit; confirm `git status` shows the link script restored.
 - **Verify:** `git diff --stat` empty for the link script; the log answers the question or says inconclusive.

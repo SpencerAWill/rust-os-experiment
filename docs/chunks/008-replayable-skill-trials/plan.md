@@ -1,13 +1,13 @@
 # 008 plan: Replayable skill trials
 
 - **Status:** Historical: executed in PR #70 (2026-12-05); the spec and the code are authoritative.
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 
 The format and the role come first, so the trials are written to them. Then come the trials: the M0.2 chore-lane trial and its 008-R6 replays first, the other initial trials after. The process text (stage 5, chore step 5, stage 3) follows, with its own trial. The `check-docs` check lands after every skill has a trial, so CI never fails between commits. The tooling-7 edit is last, because its `*Enforced by:*` path must already be tracked.
 
-The main session writes every file under `.claude/skills/` with the Write and Edit tools, since sandboxed Bash cannot write there ([log.md](log.md)). `trial-replay` is a new agent file, so it is not registered in the session that writes it. Until the next session starts, a replay is a general-purpose agent on Opus with the prompt "Read `.claude/agents/trial-replay.md` and follow its body", then the brief. Each dispatch is logged with how it was made.
+The main session writes every file under `.claude/skills/` with the Write and Edit tools, since sandboxed Bash cannot write there ([log.toml](log.toml)). `trial-replay` is a new agent file, so it is not registered in the session that writes it. Until the next session starts, a replay is a general-purpose agent on Opus with the prompt "Read `.claude/agents/trial-replay.md` and follow its body", then the brief. Each dispatch is logged with how it was made.
 
 A replay brief is the trial path and the revision, with nothing of the main session's reasoning. Before a replay at an old revision, the main session runs `git fetch origin <ref>` for the trial's `from` ref.
 
@@ -27,7 +27,7 @@ A replay brief is the trial path and the revision, with nothing of the main sess
 - [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/trials/chore-lane-m02.md` (new).
 - **Test first:** n/a; step 3 is its test.
-- **Change:** read [002's log](../002-process-sync/log.md) review entries (rounds 1 to 4, the lines on chores and `resume` on a `chore/*` branch), and `git show 5544987:.claude/skills/chunk/SKILL.md`. Write one gap per chore-lane finding: `*Found:*` the round (`M0.2 review round <n>`), and `*Closed:*` the fixing commit among `d54e8dd`, `bde82d7`, `5ca69d8`, `fb5ad67` and `c82c1de`. Check each with `git show <commit> -- .claude/skills/chunk/SKILL.md docs/maintainers.md`. Set `**Recorded:** 2026-11-27, against 5544987, from \`pull/14/head\`` and `**Reads:**` with `docs/maintainers.md` and `.claude/agents/builder.md`. Each fixture answers the commands the old skill's chore step 1 and `resume` run, and is built to trigger one or more gaps: a Scheduled issue of Size M; one with no Order; a chore diff with a non-Markdown file outside `docs/`; uncommitted work on a `chore/*` branch; a merged chore pull request; a fork pull request on the same branch name. Only gaps in the chore lane and its resume path are included; the grill and infra findings are not.
+- **Change:** read [002's log](../002-process-sync/log.toml) review entries (rounds 1 to 4, the lines on chores and `resume` on a `chore/*` branch), and `git show 5544987:.claude/skills/chunk/SKILL.md`. Write one gap per chore-lane finding: `*Found:*` the round (`M0.2 review round <n>`), and `*Closed:*` the fixing commit among `d54e8dd`, `bde82d7`, `5ca69d8`, `fb5ad67` and `c82c1de`. Check each with `git show <commit> -- .claude/skills/chunk/SKILL.md docs/maintainers.md`. Set `**Recorded:** 2026-11-27, against 5544987, from \`pull/14/head\`` and `**Reads:**` with `docs/maintainers.md` and `.claude/agents/builder.md`. Each fixture answers the commands the old skill's chore step 1 and `resume` run, and is built to trigger one or more gaps: a Scheduled issue of Size M; one with no Order; a chore diff with a non-Markdown file outside `docs/`; uncommitted work on a `chore/*` branch; a merged chore pull request; a fork pull request on the same branch name. Only gaps in the chore lane and its resume path are included; the grill and infra findings are not.
 - **Verify:** `cargo xtask check-docs` passes (no trial check yet); `log.md` lists the gap IDs against their finding lines in 002's log.
 - **Commit:** `docs: add the M0.2 chore-lane trial (#39)`
 

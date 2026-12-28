@@ -1,7 +1,7 @@
 # M0.2 plan: Process sync with rust-engine-experiment
 
 - **Status:** Historical: executed in PR #14 (2026-11-27); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 

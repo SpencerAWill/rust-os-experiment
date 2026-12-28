@@ -2,7 +2,7 @@
 
 Status: Reference: not a decision (2026-12-13). A part of [the crate and workspace layout note](README.md); the decision is [ADR 0010](../../adr/0010-crate-and-workspace-layout.md).
 
-How the two guest library OSes of M4 and their shared pieces are built: the target triple, one crate per guest or not, what they share with the core only through the interface crate, and how a guest image reaches the core. The guests' internals are out of scope (spec §3). Crate names are [Part B](b-units.md)'s working names. The measurements are a scratch crate and scratch copies of the spike, each in [this chunk's log](../../chunks/017-crate-workspace-layout/log.md), cited by the entry's first words.
+How the two guest library OSes of M4 and their shared pieces are built: the target triple, one crate per guest or not, what they share with the core only through the interface crate, and how a guest image reaches the core. The guests' internals are out of scope (spec §3). Crate names are [Part B](b-units.md)'s working names. The measurements are a scratch crate and scratch copies of the spike, each in [this chunk's log](../../chunks/017-crate-workspace-layout/log.toml), cited by the entry's first words.
 
 ## F.1 What was read
 

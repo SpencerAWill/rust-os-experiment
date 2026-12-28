@@ -1,7 +1,7 @@
 # 027 plan: cargo xtask log
 
 - **Status:** Historical: executed in PR #160 (2026-12-18); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 
@@ -42,7 +42,7 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 
 - [x] **Who:** builder
 - **Files:** `xtask/src/log.rs`
-- **Test first:** unit tests on `set_metric`, `add_metric`, `add_lesson_id`, `replace_tokens`, `set_status`, each against the template's block (`docs/chunks/_template/log.md`, read by the test): byte-for-byte unchanged outside the edited line; one test per rejection (absent key, non-integer, negative, overflow on `add`, duplicate lesson ID, malformed lesson ID, tokens input that is not `[tokens."r"."m"]` tables, status not starting `Living (` or `Historical: PR #`); `replace_tokens` replaces existing token tables and adds them at the end of the block when none exist, with the real output shape from `tokens::render`; the block's last fence line and trailing text survive. Keys with two and three segments (`rounds.code`, `findings.code.should_fix`).
+- **Test first:** unit tests on `set_metric`, `add_metric`, `add_lesson_id`, `replace_tokens`, `set_status`, each against the template's block (`docs/chunks/_template/log.toml`, read by the test): byte-for-byte unchanged outside the edited line; one test per rejection (absent key, non-integer, negative, overflow on `add`, duplicate lesson ID, malformed lesson ID, tokens input that is not `[tokens."r"."m"]` tables, status not starting `Living (` or `Historical: PR #`); `replace_tokens` replaces existing token tables and adds them at the end of the block when none exist, with the real output shape from `tokens::render`; the block's last fence line and trailing text survive. Keys with two and three segments (`rounds.code`, `findings.code.should_fix`).
 - **Change:** the five operations, reading standard input for `log metrics tokens`. Use `crate::metrics` helpers where they fit (`metrics_block`), without changing its behaviour; `parse_log` over the edited text must still parse (assert it in the tests).
 - **Verify:** `cargo xtask test log` and `cargo xtask test metrics` pass; `cargo xtask ci --quick` clean.
 - **Commit:** `feat(xtask): add log metrics and log status for the log's Metrics block and Status line (#147)`
@@ -59,8 +59,8 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 ### Step 6: docs (R8, in part)
 
 - [x] **Who:** main session
-- **Files:** `xtask/README.md` (one row in the commands table), `docs/workflow.md` (one description of the command, in the log paragraph; other places link), `docs/chunks/_template/log.md` (the comment: entry format with time, use `cargo xtask log`, never edit directly)
-- **Test first:** `grep -rn "xtask log" xtask/README.md docs/workflow.md docs/chunks/_template/log.md` prints nothing.
+- **Files:** `xtask/README.md` (one row in the commands table), `docs/workflow.md` (one description of the command, in the log paragraph; other places link), `docs/chunks/_template/log.toml` (the comment: entry format with time, use `cargo xtask log`, never edit directly)
+- **Test first:** `grep -rn "xtask log" xtask/README.md docs/workflow.md docs/chunks/_template/log.toml` prints nothing.
 - **Change:** as the files above; lesson docs-1 (one copy) and docs-9 (the README row lists every flag).
 - **Verify:** the grep prints the three files; `cargo xtask check-docs` and `cargo xtask typos` pass.
 - **Commit:** `docs: describe cargo xtask log in the README, workflow and log template (#147)`
@@ -77,7 +77,7 @@ Choices the spec leaves open: the lock is `File::lock` on the opened `log.md` ha
 ### Step 8: use it and measure the command on this chunk (R1 to R6 end to end)
 
 - [x] **Who:** main session
-- **Files:** `docs/chunks/027-xtask-log/log.md`, `docs/chunks/027-xtask-log/attachments/` (one real attachment)
+- **Files:** `docs/chunks/027-xtask-log/log.toml`, `docs/chunks/027-xtask-log/attachments/` (one real attachment)
 - **Test first:** `cargo xtask log show --tag decision --tail 3 --chunk 027` is run on this chunk's own log (which mixes date-only entries and, after the first append, timed ones); its output is the expected-before record, and an append with a 1001-byte text is run once and must be rejected with the `--attach` hint.
 - **Change:** log the step's lines with the command, attach one real output (`cargo xtask test log` summary), run `cargo xtask log show --tag decision --tail 3`, and `cargo xtask log metrics add rounds.code 0`; note any surprise.
 - **Verify:** the entries appear above `## Metrics`; `git diff` shows only added lines; `cargo xtask check-docs` and `cargo xtask typos` pass with the attachment present.

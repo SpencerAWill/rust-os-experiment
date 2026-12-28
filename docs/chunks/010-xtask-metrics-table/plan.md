@@ -1,7 +1,7 @@
 # 010 plan: cargo xtask metrics
 
 - **Status:** Historical: executed in PR #79 (2026-12-06); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 

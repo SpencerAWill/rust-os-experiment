@@ -1,7 +1,7 @@
 # 030 plan: Do ADR 0007's destroy, revoke, derive and notify rules hold under interleavings?
 
 - **Status:** Historical: executed in PR #185 (2026-12-22); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 

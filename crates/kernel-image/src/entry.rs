@@ -23,7 +23,7 @@ _start:
 
 // On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 (observed: the stub parks
 // otherwise, and the banner printed) with the MMU presumed off (not read back). `x0` was
-// measured as 0 for a bare ELF under `-M virt` in M0.4 (`docs/chunks/004-spike-runner/log.md`,
+// measured as 0 for a bare ELF under `-M virt` in M0.4 (`docs/chunks/004-spike-runner/log.toml`,
 // `-cpu max`); this image does not read it back. The device tree is expected at `0x4000_0000`
 // (unverified). Nothing dereferences `x0`; whoever first uses it must observe it first. The stub
 // parks, printing nothing, unless `CurrentEL` is EL1; passes `x0` on as the second argument;
