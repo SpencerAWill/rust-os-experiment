@@ -21,6 +21,20 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:38Z done step 4: triage skill and trial edited (patch applied by the maintainer; sandbox blocks .claude/skills); check-docs ok
 - 2026-12-28T15:38Z done step 5: chunk skill, stage 7 and nightly.yml set the issue type; ci --quick and check-workflows ok; trials to replay in stage 5: chore-lane-m02, light-tier, next, review-replay
 - 2026-12-28T15:40Z done step 6: backfilled 51 open issues (all maintainer-authored, one type label each) by the spec 4.1 mapping: Feature 5 (enhancement), Task 46 (34 infrastructure, 10 research, 2 documentation), Bug 0; verify: open issues with null type = 0
+- 2026-12-28T15:47Z done review review-code 0/2/4: round 1: forms/index.ts/nightly ok; should-fix: another-author chunk issue lacked --type (maintainers.md), area comment contradicted area:docs; nits: fixture type provenance, no contradiction fixture, 'every issue' wording, lessons-refresh --type
+- 2026-12-28T15:47Z done review review-security 0/2/0: round 1: no security findings; should-fix: trial fixtures do not reach the type-contradiction path or the chunk/stage-7 --type creation
+- 2026-12-28T15:47Z done review review-docs 0/2/3: round 1: should-fix: G6 *Closed:* still open; summary said decisions open; nits: log lacks command output, maintainers.md history, duplicated command
+- 2026-12-28T15:47Z done review review-spec 0/1/1: round 1: R1-R7 met or backed by log (gh not runnable in reviewer sandbox); G6 open; no replay entries yet
+- 2026-12-28T15:47Z done review review-conditional 0/0/0: n/a: none of interfaces/ABI, portability, concurrency, performance apply
+- 2026-12-28T15:47Z decision triage round 1: fix all should-fix; .claude/skills edits are blocked in the sandbox so a patch goes to the maintainer; G26 proposed unfixed with a follow-up issue for the maintainer to agree; grill G5 reword is out of scope
+- 2026-12-28T15:47Z done review trial-replay 0/1/0: milestone-pass.md at 62b2711: new G10 (--type for issues the pass opens); G4,G5 closed, others still open
+- 2026-12-28T15:47Z done review trial-replay 0/1/0: review-replay.md at 62b2711: G1-G25 closed, new G26 (fixture lacks the next replay after one fix)
+- 2026-12-28T15:47Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/chore-lane-m02.md at 62b2711: no new gap
+- 2026-12-28T15:47Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/light-tier.md at 62b2711: no new gap
+- 2026-12-28T15:47Z done review trial-replay 0/0/0: .claude/skills/chunk/trials/next.md at 62b2711: no new gap
+- 2026-12-28T15:47Z done review trial-replay 0/0/0: .claude/skills/grill/trials/draft-spec.md at 62b2711: no new gap
+- 2026-12-28T15:47Z done review trial-replay 0/0/0: .claude/skills/lessons-refresh/trials/memory-pass.md at 62b2711: no new gap
+- 2026-12-28T15:47Z done review trial-replay 0/0/0: .claude/skills/triage/trials/inbox.md at 62b2711: no new gap
 
 ## Metrics
 
