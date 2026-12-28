@@ -2,7 +2,7 @@
 
 ## What we are building
 
-A chunk's log becomes a [TOML](../../glossary.md) file, `log.toml`, with one table per entry (`time`, `tag`, `text`, and review counts for review results) and long text wrapped over several lines. The `cargo xtask log` commands keep their form. The 45 existing logs are converted by one-off scripts.
+A chunk's log becomes a [TOML](../../glossary.md) file, `log.toml`, with one table per entry (`time`, `tag`, `text`, and review counts for review results) and long text wrapped over several lines. The `cargo xtask log` commands keep their form. The 43 existing logs, and this chunk's own, are converted by one-off scripts.
 
 ## Why
 

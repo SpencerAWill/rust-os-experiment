@@ -83,7 +83,7 @@ text = "optional note"
 
 ### 4.3 Reading
 
-`log show` parses the file and prints each entry as `- <time> <tag> <text>` (a review result as `- <time> done review <agent> <b>/<s>/<n>[: <text>]`, `agent` printed without a changed name), the text unwrapped; a text with newlines prints its first line and, with `--full`, the rest after it, every line as stored (leading spaces kept, a `\r` dropped). `--tag` and `--tail` filter as today. Unlike `show` of `log.md`, which hides an entry whose tag is not one of the five and cuts `--full` at the first blank line, the new one prints every entry and the whole text (*main session's call*: the old cut was an accident of the line format, and the 12 old entries it hid are in the log on purpose). `chunk status`, `pr-body` and `close-out` read the status, the entries and the review results through one parse function; `metrics --fetch` and the status-line reader read `status`. A log that does not parse is an error naming the path and the TOML message, never an empty result.
+`log show` parses the file and prints each entry as `- <time> <tag> <text>` (a review result as `- <time> done review <agent> <b>/<s>/<n>[: <text>]`, `agent` printed without a changed name), the text unwrapped; a text with newlines prints its first line and, with `--full`, the rest after it, every line as stored (leading spaces kept, a `\r` dropped). `--tag` and `--tail` filter as today. Unlike `show` of `log.md`, which hides an entry whose tag is not one of the five and cuts `--full` at the first blank line, the new one prints every entry and the whole text (*main session's call*: the old cut was an accident of the line format, and the 11 old entries it hid are in the log on purpose). `chunk status`, `pr-body` and `close-out` read the status, the entries and the review results through one parse function; `metrics --fetch` and the status-line reader read `status`. A log that does not parse is an error naming the path and the TOML message, never an empty result.
 
 ### 4.4 `check-docs`
 
@@ -133,7 +133,7 @@ These describe the new file: `docs/workflow.md` (the log bullet), `docs/chunks/R
 
 ## 7. Alternatives considered
 
-- **Leave the 45 old logs as Markdown, read read-only:** no conversion risk, but two formats stay in the tools. The maintainer chose to convert.
+- **Leave the 43 old logs as Markdown, read read-only:** no conversion risk, but two formats stay in the tools. The maintainer chose to convert.
 - **One `[[entry]]` per entry with literal `'''` strings:** no escapes, but a text holding `'''` cannot be written. Rejected for basic strings.
 - **Datetime for `time`:** invalid for `HH:MMZ` without seconds and for date-only entries. Rejected for a string.
 - **Rewrite with `toml_edit` for appends:** a new dependency (cargo-deny, licences) for what a line append and a parse check do.
