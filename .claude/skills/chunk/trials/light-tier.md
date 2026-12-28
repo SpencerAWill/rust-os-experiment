@@ -40,6 +40,7 @@ Shared state, for every scenario:
 - C1: the spec header says `Tier: light` and `main...HEAD` is as B1.
 - C2: the spec header says `Tier: full`; `git log --oneline main..HEAD` ends with `3e4f5a6 docs: promote chunk 901 to the full tier (#9001)`, and `log.md` ends with a `decision` line saying the diff touched `xtask/src/main.rs`; the session died after that commit, before any reviewer.
 - C3: the spec header says `Tier: light`; the diff is as B2; nothing was committed after the last plan step.
+- C4: the chunk was claimed before chunk 042: `git ls-remote --heads origin chunk/9001-example` prints a line, the folder holds `spec.md` and `log.md` and no `metrics.toml`, and `cargo xtask log metrics` fails for the missing file. `resume` step 2 ("One") copies the template and commits `docs: add metrics.toml (#9001)` before `cargo xtask ci --quick`.
 
 **Scenario D: stage 5 steps 2 to 5, a light chunk (the header says `Tier: light` and the real diff is as B1), except D6 and D7, which state their own.** The reviewers report:
 
