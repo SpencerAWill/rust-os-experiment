@@ -236,3 +236,11 @@ tag = "decision"
 text = """
 Trial replay gaps G10 (grill), G30/G31 (light-tier), G31 (review-replay), G21 reopened: fixed by a \
 resume rule for a pre-043 log.md claim, a log.toml fixture refresh and R10"""
+
+[[entry]]
+time = "2026-12-28T23:37Z"
+tag = "decision"
+text = """
+light-tier replay at f7d626d closed G21, G30, G31 and found G32 (guard vs log.md in a pre-042 and \
+pre-043 claim); fixed in SKILL.md; stage 5 and grill got their own log.md stop after the grill and \
+review-replay replays kept G10 and G31 open"""
