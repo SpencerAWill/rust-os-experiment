@@ -610,8 +610,6 @@ mod tests {
 - 2026-12-18T10:05Z surprise review review-code 0/0/0
 - 2026-12-18T10:06Z done review review-security 0/0/0:x
 - 2026-12-18T10:07Z done review review-spec 0/0/0: ok
-
-## Metrics
 ";
         assert_eq!(
             review_lines(log),
@@ -825,8 +823,6 @@ mod tests {
 - **Status:** Living (2026-12-18)
 
 - 2026-12-18T10:00Z done review review-code 0/1/2: fixed
-
-## Metrics
 ";
 
     /// A repository on branch `branch` with `main` one commit behind, the spec committed.

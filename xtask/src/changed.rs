@@ -1,7 +1,7 @@
 //! `cargo xtask changed`: whether a change is documentation only (040-R1, R4).
 //!
-//! The docs-only set is defined here and nowhere else: the three lists below
-//! and [`is_docs_only`].
+//! The docs-only set is defined here and nowhere else: the three lists below,
+//! a chunk folder's `metrics.toml` (`is_chunk_metrics`) and [`is_docs_only`].
 
 use std::path::Path;
 
@@ -113,8 +113,31 @@ pub(crate) fn is_docs_only(paths: &[&str]) -> bool {
     !paths.is_empty() && paths.iter().all(|p| path_is_docs_only(p))
 }
 
+/// Whether `path` is `docs/chunks/<NNN>-<slug>/metrics.toml`: three or more digits, a hyphen,
+/// then a slug of lower-case letters, digits and hyphens. `_template` does not match.
+fn is_chunk_metrics(path: &str) -> bool {
+    let Some(dir) = path
+        .strip_prefix("docs/chunks/")
+        .and_then(|rest| rest.strip_suffix("/metrics.toml"))
+    else {
+        return false;
+    };
+    let Some((digits, slug)) = dir.split_once('-') else {
+        return false;
+    };
+    digits.len() >= 3
+        && digits.bytes().all(|b| b.is_ascii_digit())
+        && !slug.is_empty()
+        && slug
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
 /// Whether one path is in the set.
 fn path_is_docs_only(path: &str) -> bool {
+    if is_chunk_metrics(path) {
+        return true;
+    }
     if !is_markdown(path) {
         return false;
     }
@@ -423,6 +446,61 @@ mod tests {
             "README.md",
             ".claude/rules/x.md"
         ]));
+    }
+
+    #[test]
+    fn a_chunk_folders_metrics_toml_is_docs_only() {
+        for p in [
+            "docs/chunks/001-x/metrics.toml",
+            "docs/chunks/042-metrics-toml/metrics.toml",
+            "docs/chunks/1234-a-b-9/metrics.toml",
+        ] {
+            assert!(one(p), "{p}");
+        }
+    }
+
+    #[test]
+    fn other_metrics_toml_paths_are_not_docs_only() {
+        for p in [
+            "docs/chunks/_template/metrics.toml",
+            "docs/chunks/01-x/metrics.toml",
+            "docs/chunks/001-/metrics.toml",
+            "docs/chunks/001/metrics.toml",
+            "docs/chunks/001-X/metrics.toml",
+            "docs/chunks/001-x_y/metrics.toml",
+            "docs/chunks/00a-x/metrics.toml",
+            "docs/chunks/001-x/sub/metrics.toml",
+            "docs/chunks/001-x/metrics.toml.bak",
+            "docs/chunks/001-x/other.toml",
+            "docs/chunks/001-x/xmetrics.toml",
+            "docs/chunks/metrics.toml",
+            "docs/chunks/../001-x/metrics.toml",
+            "docs/chunks/001-x/../metrics.toml",
+            "docs/chunks/001-x/data.json",
+            "xdocs/chunks/001-x/metrics.toml",
+            "metrics.toml",
+        ] {
+            assert!(!one(p), "{p}");
+        }
+    }
+
+    #[test]
+    fn a_chunk_metrics_file_with_a_doc_is_docs_only() {
+        let repo = Repo::new("metrics-doc");
+        repo.write("docs/chunks/001-x/metrics.toml", "x = 1\n");
+        repo.write("docs/a.md", "y\n");
+        repo.commit("both");
+        assert_eq!(repo.classify(None), Ok("docs-only"));
+    }
+
+    #[test]
+    fn a_chunk_metrics_file_with_code_is_full() {
+        let repo = Repo::new("metrics-code");
+        repo.write("docs/chunks/001-x/metrics.toml", "x = 1\n");
+        repo.write("docs/a.md", "y\n");
+        repo.write("b.rs", "y\n");
+        repo.commit("all");
+        assert_eq!(repo.classify(None), Ok("full"));
     }
 
     #[test]

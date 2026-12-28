@@ -2,8 +2,9 @@
 //! used to be tests reading Markdown, which `cargo xtask test` must not do.
 //!
 //! - every `docs/chunks/*/log.md` with a dated entry yields a non-empty `log show`;
-//! - `docs/chunks/_template/log.md` can be edited by each operation of `cargo xtask log`
-//!   (§4.4.1), each failure reported by name;
+//! - `docs/chunks/_template/log.md` can be appended to, shown and given a status, and
+//!   `docs/chunks/_template/metrics.toml` can be read and edited by each metrics operation of
+//!   `cargo xtask log` (chunk 042 spec 4.4), each failure reported by name;
 //! - `docs/chunks/_template/summary.md` passes the summary shape check.
 //!
 //! Each rule takes text, not a path, so tests build their inputs from strings.
@@ -14,11 +15,19 @@ use super::{Problem, summary};
 use crate::{log, metrics};
 
 const LOG_TEMPLATE: &str = "docs/chunks/_template/log.md";
+/// The metrics template; read by [`super::check`] because it is not Markdown.
+pub(super) const METRICS_TEMPLATE: &str = "docs/chunks/_template/metrics.toml";
 const SUMMARY_TEMPLATE: &str = "docs/chunks/_template/summary.md";
 
 /// Every problem with the chunk logs and the two templates in the tree `files`, whose Markdown
-/// contents are `texts`. A template that is not in the tree is not checked here.
-pub(super) fn check(files: &BTreeSet<String>, texts: &BTreeMap<String, String>) -> Vec<Problem> {
+/// contents are `texts`. `metrics` is the read of [`METRICS_TEMPLATE`] when the tree lists it. A
+/// template that is not in the tree is not checked here, except that a tree with the log template
+/// must have the metrics template.
+pub(super) fn check(
+    files: &BTreeSet<String>,
+    texts: &BTreeMap<String, String>,
+    metrics: Option<&Result<String, String>>,
+) -> Vec<Problem> {
     let mut problems = Vec::new();
     for (path, text) in texts {
         let is_chunk_log = path
@@ -33,6 +42,21 @@ pub(super) fn check(files: &BTreeSet<String>, texts: &BTreeMap<String, String>) 
         && let Some(text) = texts.get(LOG_TEMPLATE)
     {
         problems.extend(check_log_template(LOG_TEMPLATE, text));
+    }
+    if files.contains(LOG_TEMPLATE) {
+        match metrics {
+            None => problems.push(Problem::new(
+                METRICS_TEMPLATE,
+                None,
+                "is missing; every chunk folder copies it when the chunk is claimed",
+            )),
+            Some(Err(reason)) => problems.push(Problem::new(
+                METRICS_TEMPLATE,
+                None,
+                &format!("cannot read the file ({reason}); check that it exists and is readable"),
+            )),
+            Some(Ok(text)) => problems.extend(check_metrics_template(METRICS_TEMPLATE, text)),
+        }
     }
     if files.contains(SUMMARY_TEMPLATE)
         && let Some(text) = texts.get(SUMMARY_TEMPLATE)
@@ -63,7 +87,7 @@ fn check_show(path: &str, text: &str) -> Vec<Problem> {
         return vec![Problem::new(
             path,
             None,
-            "has dated entries but `cargo xtask log show` prints none; check each entry's tag is one of `done`, `decision`, `surprise`, `dead-end`, `lesson?` and that the entries are above `## Metrics`",
+            "has dated entries but `cargo xtask log show` prints none; check each entry's tag is one of `done`, `decision`, `surprise`, `dead-end`, `lesson?` and that no line before them opens a comment that is never closed",
         )];
     }
     Vec::new()
@@ -91,12 +115,43 @@ fn integer_keys(block: &toml::Table) -> Vec<String> {
     out
 }
 
-/// The six operations of spec §4.4.1 on the log template's text, each failure named.
+/// The operations of chunk 042 spec 4.4 on the log template's text, each failure named.
 fn check_log_template(path: &str, text: &str) -> Vec<Problem> {
     let mut problems = Vec::new();
     let mut fail = |message: String| problems.push(Problem::new(path, None, &message));
 
-    let parsed = metrics::parse_log(text);
+    if text
+        .lines()
+        .map(str::trim_end)
+        .any(|l| l == "## Metrics" || l == "```toml")
+    {
+        fail(
+            "holds a `## Metrics` heading or a toml fence; the metrics live in `metrics.toml`"
+                .to_string(),
+        );
+    }
+    let entry = "- 2000-01-01T00:00Z done template check";
+    let appended = log::append_entry(text, entry);
+    if log::show(&appended, &[], None, false) != [entry] {
+        fail(
+            "`log::append_entry` then `log::show` do not give back one entry; keep the `<!-- ... -->` comment closed and no dated entry in the template"
+                .to_string(),
+        );
+    }
+    if let Err(why) = log::set_status(text, "Living (2000-01-01)") {
+        fail(format!(
+            "`log::set_status` fails on the template ({why}); keep the `- **Status:**` line"
+        ));
+    }
+    problems
+}
+
+/// The metrics operations on the metrics template's text, each failure named.
+fn check_metrics_template(path: &str, text: &str) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    let mut fail = |message: String| problems.push(Problem::new(path, None, &message));
+
+    let parsed = metrics::parse_metrics(text);
     let unread = [
         parsed.rounds,
         parsed.blocker,
@@ -109,7 +164,7 @@ fn check_log_template(path: &str, text: &str) -> Vec<Problem> {
     .any(Option::is_none);
     if unread || !parsed.notes.is_empty() {
         fail(format!(
-            "`metrics::parse_log` cannot read the Metrics block ({}); keep a `## Metrics` heading and a toml block with every count as an integer",
+            "`metrics::parse_metrics` cannot read the file ({}); keep the tables with every count as an integer",
             if parsed.notes.is_empty() {
                 "a count is missing".to_string()
             } else {
@@ -118,10 +173,10 @@ fn check_log_template(path: &str, text: &str) -> Vec<Problem> {
         ));
     }
 
-    let keys = metrics::metrics_block(text)
+    let keys = text
+        .parse::<toml::Table>()
         .ok()
-        .and_then(|block| block.parse::<toml::Table>().ok())
-        .map_or_else(Vec::new, |block| integer_keys(&block));
+        .map_or_else(Vec::new, |table| integer_keys(&table));
     for key in &keys {
         for (name, op) in [
             ("set_metric", log::set_metric as fn(&str, &str, &str) -> _),
@@ -139,15 +194,10 @@ fn check_log_template(path: &str, text: &str) -> Vec<Problem> {
             "`log::add_lesson_id` fails on the template ({why}); keep `ids = []` under `[lesson_covered]`"
         ));
     }
-    if let Err(why) = log::set_status(text, "Living (2000-01-01)") {
-        fail(format!(
-            "`log::set_status` fails on the template ({why}); keep the `- **Status:**` line"
-        ));
-    }
     let tokens = "[tokens.\"r\".\"m\"]\ninput = 1\noutput = 2\ncache_read = 3\ncache_create = 4\n";
     if let Err(why) = log::replace_tokens(text, tokens) {
         fail(format!(
-            "`log::replace_tokens` fails on the template ({why}); keep the toml block under `## Metrics`"
+            "`log::replace_tokens` fails on the template ({why}); keep the tables as `docs/chunks/_template/metrics.toml` has them"
         ));
     }
     problems
@@ -158,6 +208,7 @@ mod tests {
     use super::*;
 
     const LOG: &str = include_str!("../../fixtures/log-template.txt");
+    const METRICS: &str = include_str!("../../fixtures/metrics-template.txt");
     const SUMMARY: &str = include_str!("../../fixtures/summary-template.txt");
 
     fn crlf(text: &str) -> String {
@@ -181,10 +232,17 @@ mod tests {
         messages(&check_log_template(LOG_TEMPLATE, text))
     }
 
+    fn metrics_problems(text: &str) -> String {
+        messages(&check_metrics_template(METRICS_TEMPLATE, text))
+    }
+
     #[test]
     fn the_template_fixtures_pass() {
         for log in both(LOG) {
             assert_eq!(template_problems(&log), "");
+        }
+        for metrics in both(METRICS) {
+            assert_eq!(metrics_problems(&metrics), "");
         }
         for summary in both(SUMMARY) {
             let p = summary::check_text(SUMMARY_TEMPLATE, &summary);
@@ -193,32 +251,53 @@ mod tests {
     }
 
     #[test]
-    fn a_template_without_a_metrics_key_fails_parse_log() {
-        for log in both(&LOG.replace("lines = 0\n", "").replace("lines = 0\r\n", "")) {
-            let m = template_problems(&log);
-            assert!(m.contains("parse_log"), "{m}");
+    fn the_log_template_has_no_metrics_heading_and_no_toml_fence() {
+        // 042-R1.
+        assert!(!LOG.lines().any(|l| l.trim_end() == "## Metrics"));
+        assert!(!LOG.lines().any(|l| l.trim_end() == "```toml"));
+        for log in both(&format!("{LOG}\n## Metrics\n")) {
+            assert!(template_problems(&log).contains("## Metrics"));
+        }
+        for log in both(&format!("{LOG}\n```toml\n```\n")) {
+            assert!(template_problems(&log).contains("toml fence"));
         }
     }
 
     #[test]
-    fn a_template_with_a_non_integer_value_fails_parse_log() {
-        for log in both(&LOG.replace("code = 0\n", "code = \"x\"\n")) {
+    fn a_log_template_with_a_dated_entry_or_an_open_comment_fails_append_and_show() {
+        for log in both(&LOG.replace("-->", "")) {
             let m = template_problems(&log);
-            assert!(m.contains("parse_log"), "{m}");
+            assert!(m.contains("append_entry"), "{m}");
+        }
+    }
+
+    #[test]
+    fn a_template_without_a_metrics_key_fails_parse_metrics() {
+        for m in both(&METRICS.replace("lines = 0\n", "")) {
+            let m = metrics_problems(&m.replace("lines = 0\r\n", ""));
+            assert!(m.contains("parse_metrics"), "{m}");
+        }
+    }
+
+    #[test]
+    fn a_template_with_a_non_integer_value_fails_parse_metrics() {
+        for m in both(&METRICS.replace("code = 0\n", "code = \"x\"\n")) {
+            let m = metrics_problems(&m);
+            assert!(m.contains("parse_metrics"), "{m}");
         }
     }
 
     #[test]
     fn an_integer_key_a_command_rejects_is_named() {
         // `0x10` is a TOML integer that `set` and `add` do not edit.
-        for log in both(&LOG.replacen("code = 0\n", "code = 0x10\n", 1)) {
-            let m = template_problems(&log);
+        for m in both(&METRICS.replacen("code = 0\n", "code = 0x10\n", 1)) {
+            let m = metrics_problems(&m);
             assert!(
                 m.contains("set_metric") && m.contains("`rounds.code`"),
                 "{m}"
             );
             assert!(m.contains("add_metric"), "{m}");
-            assert!(!m.contains("parse_log"), "{m}");
+            assert!(!m.contains("parse_metrics"), "{m}");
         }
     }
 
@@ -227,32 +306,22 @@ mod tests {
         for log in both(&LOG.replace("- **Status:**", "- Status:")) {
             let m = template_problems(&log);
             assert!(m.contains("set_status"), "{m}");
-            assert!(!m.contains("replace_tokens"), "{m}");
-        }
-    }
-
-    #[test]
-    fn a_template_without_a_tokens_home_fails_replace_tokens() {
-        // No toml block under `## Metrics`: nowhere to put a tokens table.
-        for log in both(&LOG.replace("```toml", "```text")) {
-            let m = template_problems(&log);
-            assert!(m.contains("replace_tokens"), "{m}");
-            assert!(m.contains("add_lesson_id"), "{m}");
+            assert!(!m.contains("append_entry"), "{m}");
         }
     }
 
     #[test]
     fn a_template_without_lesson_ids_fails_add_lesson_id() {
-        for log in both(&LOG.replace("ids = []\n", "")) {
-            let m = template_problems(&log);
+        for m in both(&METRICS.replace("ids = []\n", "")) {
+            let m = metrics_problems(&m);
             assert!(m.contains("add_lesson_id"), "{m}");
         }
     }
 
     #[test]
     fn a_log_with_dated_entries_but_an_empty_show_is_reported() {
-        let bad = "# 1 log\n\n- 2026-12-01T10:00Z bogus text\n\n## Metrics\n";
-        let good = "# 1 log\n\n- 2026-12-01T10:00Z done text\n\n## Metrics\n";
+        let bad = "# 1 log\n\n- 2026-12-01T10:00Z bogus text\n";
+        let good = "# 1 log\n\n- 2026-12-01T10:00Z done text\n";
         for text in both(bad) {
             let p = check_show("docs/chunks/001-x/log.md", &text);
             assert_eq!(p.len(), 1, "{}", messages(&p));
@@ -269,13 +338,13 @@ mod tests {
     fn a_template_summary_without_its_mermaid_fence_is_reported() {
         for summary in both(&SUMMARY.replace("```mermaid", "```text")) {
             let (files, texts) = crate::check_docs::fixture(&[(SUMMARY_TEMPLATE, &summary)]);
-            let m = messages(&check(&files, &texts));
+            let m = messages(&check(&files, &texts, None));
             assert!(m.contains("mermaid") && m.contains(SUMMARY_TEMPLATE), "{m}");
         }
     }
 
     #[test]
-    fn check_reads_the_chunk_logs_and_both_templates_from_the_tree() {
+    fn check_reads_the_chunk_logs_and_the_three_templates_from_the_tree() {
         let bad = "- 2026-12-01 bogus x\n";
         let (files, texts) = crate::check_docs::fixture(&[
             ("docs/chunks/001-x/log.md", bad),
@@ -288,9 +357,27 @@ mod tests {
                 &SUMMARY.replace("```mermaid", "```"),
             ),
         ]);
-        let m = messages(&check(&files, &texts));
+        let metrics = Ok(METRICS.replace("ids = []\n", ""));
+        let m = messages(&check(&files, &texts, Some(&metrics)));
         assert!(m.contains("docs/chunks/001-x/log.md"), "{m}");
         assert!(m.contains("set_status"), "{m}");
         assert!(m.contains("mermaid"), "{m}");
+        assert!(m.contains("add_lesson_id"), "{m}");
+    }
+
+    #[test]
+    fn a_missing_or_unreadable_metrics_template_is_a_problem() {
+        // 042-R7: with the log template in the tree, the metrics template must be there too.
+        let (files, texts) = crate::check_docs::fixture(&[("docs/chunks/_template/log.md", LOG)]);
+        let m = messages(&check(&files, &texts, None));
+        assert!(m.contains(METRICS_TEMPLATE) && m.contains("missing"), "{m}");
+        let unreadable = Err("denied".to_string());
+        let m = messages(&check(&files, &texts, Some(&unreadable)));
+        assert!(m.contains("cannot read") && m.contains("denied"), "{m}");
+        let fine = Ok(METRICS.to_string());
+        assert_eq!(messages(&check(&files, &texts, Some(&fine))), "");
+        // A tree with no chunk templates at all is not checked.
+        let (none, texts) = crate::check_docs::fixture(&[]);
+        assert_eq!(messages(&check(&none, &texts, None)), "");
     }
 }

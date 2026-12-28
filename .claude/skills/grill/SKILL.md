@@ -23,8 +23,6 @@ While it reads, if the document declares Rust API (signatures, trait shapes or u
 
 ## 2. Sort
 
-First check that the chunk's `log.md` has a `## Metrics` heading: `cargo xtask log` fails without it, and step 2 logs. If it has none (a chunk older than the template), stop and ask the maintainer, recommending that they add the heading; do not edit the log by hand.
-
 For each question, and anything you noticed yourself:
 
 - **Answered already** by the repository or the conversation: write the answer into the document.
@@ -44,7 +42,7 @@ Before the first question, commit the document and `log.md` with step 2's edits,
 
 ## 4. Record as it goes
 
-Before the next question, write every answer into the document (as decided, in the section the decision belongs to, not as a transcript; the Open questions section holds only what is still open, so move an item out when it is decided) and add one `decision` line per answer, or one line per batch, with `cargo xtask log decision '<text>'` (single-quoted, each `'` in the text written as `'\''`, as step 5.3 does). The `## Metrics` heading is checked at the start of step 2. Commit the document and log. A killed session must lose nothing.
+Before the next question, write every answer into the document (as decided, in the section the decision belongs to, not as a transcript; the Open questions section holds only what is still open, so move an item out when it is decided) and add one `decision` line per answer, or one line per batch, with `cargo xtask log decision '<text>'` (single-quoted, each `'` in the text written as `'\''`, as step 5.3 does). Commit the document and log. A killed session must lose nothing.
 
 ## 5. End
 

@@ -1,0 +1,37 @@
+# Chunk metrics. Fill in with `cargo xtask log metrics ...` (stage 5), check in stage 7.
+# A missing key means not recorded; never guess one. Definitions: docs/chunks/README.md#metrics
+
+# Backfilled. Source: PR #11 Reviews section and this log. Counts are those the PR states; the code review's 4 test gaps are not severity-classed and not counted.
+backfilled = true
+
+[rounds]
+code = 2
+security = 2
+spec = 2
+conditional = 2
+sources = 3
+trial_replay = 0
+
+[findings.code]
+blocker = 1
+should_fix = 1
+nit = 5
+
+[findings.security]
+should_fix = 1
+nit = 3
+
+[findings.docs]
+nit = 3
+
+[findings.conditional]
+should_fix = 1
+nit = 3
+
+[findings.sources]
+should_fix = 2
+nit = 6
+
+[simplify]
+files = 0
+lines = 0

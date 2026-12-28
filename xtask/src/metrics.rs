@@ -1,13 +1,13 @@
 //! `cargo xtask metrics`: review counts and stage times per chunk.
 //!
-//! This part reads the `## Metrics` block of a chunk's `log.md` (010 spec
-//! section 4.2). Everything here is a pure function over a string.
+//! This part reads a chunk's `metrics.toml` (010 spec section 4.2; the file
+//! replaced the `## Metrics` block of `log.md` in chunk 042). Everything here is a pure function over a string.
 
 use std::path::{Path, PathBuf};
 
 use toml::{Table, Value};
 
-/// What one chunk's `## Metrics` block says. `None` prints as `-`: it was not
+/// What one chunk's `metrics.toml` says. `None` prints as `-`: it was not
 /// recorded or could not be read, and is never guessed.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct LogMetrics {
@@ -23,26 +23,6 @@ pub(crate) struct LogMetrics {
     pub(crate) tok_agents: Option<u64>,
     pub(crate) backfilled: bool,
     pub(crate) notes: Vec<String>,
-}
-
-/// The text of the first fenced `toml` block after the `## Metrics` heading.
-pub(crate) fn metrics_block(text: &str) -> Result<String, String> {
-    let mut lines = text.lines();
-    if !lines.any(|l| l.trim_end() == "## Metrics") {
-        return Err("no `## Metrics` heading".to_string());
-    }
-    if !lines.any(|l| l.trim_end() == "```toml") {
-        return Err("no toml block under `## Metrics`".to_string());
-    }
-    let mut block = String::new();
-    for line in lines {
-        if line.trim_end() == "```" {
-            return Ok(block);
-        }
-        block.push_str(line);
-        block.push('\n');
-    }
-    Err("the toml block under `## Metrics` is not closed".to_string())
 }
 
 fn count(value: &Value) -> Option<u32> {
@@ -88,21 +68,14 @@ fn table<'a>(parent: &'a Table, key: &str) -> Option<&'a Table> {
     parent.get(key).and_then(Value::as_table)
 }
 
-/// Read the review counts from a chunk's `log.md` text.
-pub(crate) fn parse_log(text: &str) -> LogMetrics {
+/// Read the review counts from a chunk's `metrics.toml` text.
+pub(crate) fn parse_metrics(text: &str) -> LogMetrics {
     let mut out = LogMetrics::default();
-    let block = match metrics_block(text) {
-        Ok(block) => block,
-        Err(why) => {
-            out.notes.push(why);
-            return out;
-        }
-    };
-    let root: Table = match block.parse() {
+    let root: Table = match text.parse() {
         Ok(root) => root,
         Err(e) => {
             out.notes
-                .push(format!("the metrics block does not parse: {}", e.message()));
+                .push(format!("the metrics file does not parse: {}", e.message()));
             return out;
         }
     };
@@ -647,7 +620,7 @@ work+review runs from the plan commit to the commit before the lessons commit.
 The plan pause (plan commit to the first step commit) is part of work, not extra time.
 The spec-approval wait is inside spec; the pause before review is inside review.
 go-ahead runs from the close-out commit to the merge on origin/main.
-tok-main and tok-agents are input + output + cache create tokens; cache reads are in the block only.";
+tok-main and tok-agents are input + output + cache create tokens; cache reads are in metrics.toml only.";
 
 fn count_cell<T: ToString>(n: Option<T>) -> String {
     n.map_or_else(|| "-".to_string(), |n| n.to_string())
@@ -663,12 +636,23 @@ fn chunk_row(
 ) -> Result<(String, Vec<String>), String> {
     let mut note = |text: String| notes.push(format!("{}: {text}", chunk.id));
     let log = std::fs::read_to_string(chunk.dir.join("log.md"));
-    let (metrics, source) = match &log {
-        Ok(text) => (parse_log(text), status_source(text)),
+    let source = match &log {
+        Ok(text) => status_source(text),
         Err(e) => {
             note(format!("no log.md ({e})"));
-            (LogMetrics::default(), None)
+            None
         }
+    };
+    let metrics = match std::fs::read_to_string(chunk.dir.join("metrics.toml")) {
+        Ok(text) => parse_metrics(&text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => LogMetrics {
+            notes: vec!["no metrics.toml".to_string()],
+            ..LogMetrics::default()
+        },
+        Err(e) => LogMetrics {
+            notes: vec![format!("cannot read metrics.toml ({e})")],
+            ..LogMetrics::default()
+        },
     };
     for n in &metrics.notes {
         note(n.clone());
@@ -818,8 +802,8 @@ mod tests {
 
     /// Run `check` on the LF text and on a CRLF copy (xtask-2).
     fn both(text: &str, check: impl Fn(LogMetrics)) {
-        check(parse_log(text));
-        check(parse_log(&text.replace('\n', "\r\n")));
+        check(parse_metrics(text));
+        check(parse_metrics(&text.replace('\n', "\r\n")));
     }
 
     /// `kind = 0` lines for every fixed kind not in `except` (010-R2a).
@@ -832,12 +816,12 @@ mod tests {
 
     fn full() -> String {
         format!(
-            "# log\n\n- entry\n\n## Metrics\n\n<!-- comment -->\n\n```toml\n\
+            "# comment\n\n\
 [rounds]\ncode = 2\nsecurity = 1\n{}\n\
 [findings.code]\nblocker = 1\nshould_fix = 3\nnit = 5\n\n\
 [findings.security]\nblocker = 0\nshould_fix = 2\nnit = 7\n\n\
 [lesson_covered]\ncount = 4\nids = [\"xtask-1\"]\n\n\
-[simplify]\nfiles = 2\nlines = 31\n```\n",
+[simplify]\nfiles = 2\nlines = 31\n",
             zeros(&["code", "security"])
         )
     }
@@ -856,7 +840,7 @@ mod tests {
     }
 
     fn with_tokens(tokens: &str) -> String {
-        format!("## Metrics\n\n```toml\n[simplify]\nlines = 1\n\n{tokens}```\n")
+        format!("[simplify]\nlines = 1\n\n{tokens}")
     }
 
     const TOKENS: &str = "\
@@ -901,15 +885,6 @@ mod tests {
                 );
             });
         }
-        both(&with_tokens(""), |m| {
-            assert_eq!(m.tok_main, None);
-            assert_eq!(m.tok_agents, None);
-            assert!(
-                !m.notes.iter().any(|n| n.contains("token")),
-                "{:?}",
-                m.notes
-            );
-        });
     }
 
     #[test]
@@ -929,7 +904,7 @@ mod tests {
 
     #[test]
     fn a_tokens_key_that_is_not_a_table_is_unreadable() {
-        let text = "## Metrics\n\n```toml\ntokens = 5\n```\n";
+        let text = "tokens = 5\n";
         both(text, |m| {
             assert_eq!(m.tok_main, None);
             assert_eq!(m.tok_agents, None);
@@ -952,55 +927,55 @@ mod tests {
     }
 
     #[test]
-    fn no_metrics_heading_gives_dashes_and_a_note() {
-        both("# log\n\n```toml\n[rounds]\ncode = 1\n```\n", |m| {
+    fn an_empty_file_gives_dashes_and_the_rounds_note() {
+        both("", |m| {
+            assert_eq!(m.notes[0], "rounds are missing or unreadable");
             assert_eq!(
-                m,
                 LogMetrics {
-                    notes: vec!["no `## Metrics` heading".to_string()],
-                    ..LogMetrics::default()
-                }
+                    notes: Vec::new(),
+                    ..m
+                },
+                LogMetrics::default()
             );
         });
     }
 
     #[test]
-    fn block_before_the_heading_is_not_used() {
-        let text = "```toml\n[rounds]\ncode = 1\n```\n## Metrics\n\nnothing\n";
+    fn a_log_with_a_stale_block_is_not_read_as_metrics() {
+        // 042-R4: the reader takes the metrics file, not a log; a block in a log is not toml.
+        let text = "# log\n\n## Metrics\n\n```toml\n[rounds]\ncode = 1\n```\n";
         both(text, |m| {
             assert_eq!(m.rounds, None);
-            assert_eq!(m.notes, vec!["no toml block under `## Metrics`"]);
+            assert_eq!(m.notes.len(), 1);
+            assert!(m.notes[0].starts_with("the metrics file does not parse"));
+        });
+    }
+
+    #[test]
+    fn a_table_with_a_wrong_type_gives_dashes_and_a_note() {
+        both("[rounds]\ncode = \"x\"\n", |m| {
+            assert_eq!(m.rounds, None);
+            assert_eq!(m.notes[0], "rounds are missing or unreadable");
         });
     }
 
     #[test]
     fn syntax_error_gives_dashes_and_a_note() {
-        both("## Metrics\n\n```toml\n[rounds\ncode = 1\n```\n", |m| {
+        both("[rounds\ncode = 1\n", |m| {
             assert_eq!(m.rounds, None);
             assert_eq!(m.blocker, None);
             assert_eq!(m.lesson_covered, None);
             assert_eq!(m.simplify_lines, None);
             assert_eq!(m.notes.len(), 1);
-            assert!(m.notes[0].starts_with("the metrics block does not parse"));
-        });
-    }
-
-    #[test]
-    fn unclosed_block_gives_a_note() {
-        both("## Metrics\n\n```toml\n[rounds]\ncode = 1\n", |m| {
-            assert_eq!(m.rounds, None);
-            assert_eq!(
-                m.notes,
-                vec!["the toml block under `## Metrics` is not closed"]
-            );
+            assert!(m.notes[0].starts_with("the metrics file does not parse"));
         });
     }
 
     #[test]
     fn missing_findings_table_with_zero_rounds_counts_zero() {
         let text = format!(
-            "## Metrics\n\n```toml\n[rounds]\ncode = 0\nsecurity = 1\n{}\n\
-[findings.security]\nblocker = 1\nshould_fix = 2\nnit = 3\n```\n",
+            "[rounds]\ncode = 0\nsecurity = 1\n{}\n\
+[findings.security]\nblocker = 1\nshould_fix = 2\nnit = 3\n",
             zeros(&["code", "security"])
         );
         both(&text, |m| {
@@ -1015,9 +990,9 @@ mod tests {
     #[test]
     fn missing_findings_table_with_rounds_makes_findings_dashes() {
         let text = format!(
-            "## Metrics\n\n```toml\n[rounds]\ncode = 2\nsecurity = 1\n{}\n\
+            "[rounds]\ncode = 2\nsecurity = 1\n{}\n\
 [findings.security]\nblocker = 1\nshould_fix = 2\nnit = 3\n\n\
-[simplify]\nlines = 9\n```\n",
+[simplify]\nlines = 9\n",
             zeros(&["code", "security"])
         );
         both(&text, |m| {
@@ -1033,9 +1008,9 @@ mod tests {
     #[test]
     fn findings_table_for_a_kind_not_in_rounds_still_counts() {
         let text = format!(
-            "## Metrics\n\n```toml\n[rounds]\ncode = 1\n{}\n\
+            "[rounds]\ncode = 1\n{}\n\
 [findings.code]\nblocker = 1\nshould_fix = 0\nnit = 0\n\n\
-[findings.docs]\nblocker = 0\nshould_fix = 4\nnit = 0\n```\n",
+[findings.docs]\nblocker = 0\nshould_fix = 4\nnit = 0\n",
             zeros(&["code"])
         );
         both(&text, |m| {
@@ -1047,8 +1022,8 @@ mod tests {
     #[test]
     fn missing_count_key_makes_that_column_a_dash() {
         let text = format!(
-            "## Metrics\n\n```toml\n[rounds]\ncode = 1\n{}\n\
-[findings.code]\nblocker = 2\nnit = 6\n```\n",
+            "[rounds]\ncode = 1\n{}\n\
+[findings.code]\nblocker = 2\nnit = 6\n",
             zeros(&["code"])
         );
         both(&text, |m| {
@@ -1063,19 +1038,13 @@ mod tests {
 
     #[test]
     fn backfilled_sets_the_mark() {
-        let text = format!(
-            "## Metrics\n\n```toml\nbackfilled = true\n\n[rounds]\n{}```\n",
-            zeros(&[])
-        );
+        let text = format!("backfilled = true\n\n[rounds]\n{}", zeros(&[]));
         both(&text, |m| {
             assert!(m.backfilled);
             assert_eq!(m.rounds, Some(0));
             assert_eq!(m.blocker, Some(0));
         });
-        let text = format!(
-            "## Metrics\n\n```toml\nbackfilled = false\n[rounds]\n{}```\n",
-            zeros(&[])
-        );
+        let text = format!("backfilled = false\n[rounds]\n{}", zeros(&[]));
         both(&text, |m| assert!(!m.backfilled));
     }
 
@@ -1083,9 +1052,8 @@ mod tests {
     fn fixed_kind_absent_everywhere_makes_findings_dashes_and_is_named() {
         // Like chunk 002's block: no rounds.spec and no findings.spec.
         let rounds = zeros(&["spec"]);
-        let text = format!(
-            "## Metrics\n\n```toml\n[rounds]\n{rounds}\n[findings.code]\nblocker = 1\nshould_fix = 1\nnit = 1\n```\n"
-        );
+        let text =
+            format!("[rounds]\n{rounds}\n[findings.code]\nblocker = 1\nshould_fix = 1\nnit = 1\n");
         both(&text, |m| {
             assert_eq!((m.blocker, m.should_fix, m.nit), (None, None, None));
             assert_eq!(m.notes, vec!["no findings table for: spec"]);
@@ -1095,7 +1063,7 @@ mod tests {
     #[test]
     fn extra_findings_kind_outside_the_fixed_list_still_counts() {
         let text = format!(
-            "## Metrics\n\n```toml\n[rounds]\n{}\n[findings.extra]\nblocker = 0\nshould_fix = 0\nnit = 3\n```\n",
+            "[rounds]\n{}\n[findings.extra]\nblocker = 0\nshould_fix = 0\nnit = 3\n",
             zeros(&[])
         );
         both(&text, |m| assert_eq!(m.nit, Some(3)));
@@ -1117,7 +1085,7 @@ mod tests {
             (1_100, "docs: add a column to the xtask metrics spec (#40)"),
             (1_700, "docs: accept the xtask metrics spec (#40)"),
             (2_000, "docs: add the xtask metrics plan (#40)"),
-            (3_000, "feat(xtask): read a chunk's metrics block (#40)"),
+            (3_000, "feat(xtask): read a chunk's metrics (#40)"),
             (4_000, "feat(xtask): compute stage times (#40)"),
             (5_000, "refactor: simplify (#40)"),
             (6_000, "fix: review findings (#40)"),
@@ -1498,9 +1466,9 @@ mod tests {
 
     fn ok_block() -> String {
         format!(
-            "## Metrics\n\n```toml\n[rounds]\ncode = 1\n{}\n\
+            "[rounds]\ncode = 1\n{}\n\
 [findings.code]\nblocker = 1\nshould_fix = 2\nnit = 3\n\n\
-[lesson_covered]\ncount = 4\n\n[simplify]\nlines = 5\n```\n",
+[lesson_covered]\ncount = 4\n\n[simplify]\nlines = 5\n",
             zeros(&["code"])
         )
     }
@@ -1542,21 +1510,25 @@ mod tests {
         write(
             &root,
             "docs/chunks/001-build/log.md",
-            &format!("- **Status:** Historical: PR #2 (d)\n\n{}", ok_block()),
+            "- **Status:** Historical: PR #2 (d)\n",
         );
+        write(&root, "docs/chunks/001-build/metrics.toml", &ok_block());
         write(
             &root,
             "docs/chunks/000-research/log.md",
-            &format!(
-                "- **Status:** Historical: PR #1 (d)\n\n{}",
-                ok_block().replace("[rounds]", "backfilled = true\n\n[rounds]")
-            ),
+            "- **Status:** Historical: PR #1 (d)\n",
+        );
+        write(
+            &root,
+            "docs/chunks/000-research/metrics.toml",
+            &ok_block().replace("[rounds]", "backfilled = true\n\n[rounds]"),
         );
         write(
             &root,
             "docs/chunks/002-open/log.md",
-            "- **Status:** Living (d)\n\n## Metrics\n\n```toml\n[rounds\n```\n",
+            "- **Status:** Living (d)\n",
         );
+        write(&root, "docs/chunks/002-open/metrics.toml", "[rounds\n");
 
         let b = 100_000;
         commit(&root, "init", b - 1);
@@ -1628,8 +1600,9 @@ mod tests {
         write(
             root,
             "docs/chunks/004-nostart/log.md",
-            &format!("- **Status:** Historical: PR #3 (d)\n\n{}", ok_block()),
+            "- **Status:** Historical: PR #3 (d)\n",
         );
+        write(root, "docs/chunks/004-nostart/metrics.toml", &ok_block());
         let d = 3_000_000;
         git(root, &["checkout", "-q", "main"], None);
         git(root, &["checkout", "-q", "-b", "pr3"], None);
@@ -1726,14 +1699,29 @@ mod tests {
     }
 
     #[test]
+    fn a_chunk_without_metrics_toml_prints_dashes_even_with_a_stale_block_in_its_log() {
+        let root = fixture("stale");
+        write(
+            &root,
+            "docs/chunks/003-gone/log.md",
+            "- **Status:** Living (d)\n\n## Metrics\n\n```toml\n[rounds]\ncode = 1\n```\n",
+        );
+        let text = report(&root).unwrap();
+        let rows = rows(&text);
+        assert_eq!(row(&rows, "003-gone")[1..9], ["-"; 8]);
+        assert!(text.contains("003-gone: no metrics.toml"), "{text}");
+    }
+
+    #[test]
     fn report_notes_unreadable_data_and_explains_the_waits() {
         let root = fixture("notes");
         let text = report(&root).unwrap();
         assert!(
-            text.contains("002-open: the metrics block does not parse"),
+            text.contains("002-open: the metrics file does not parse"),
             "{text}"
         );
         assert!(text.contains("003-gone: no log.md"), "{text}");
+        assert!(text.contains("003-gone: no metrics.toml"), "{text}");
         assert!(text.contains("spec-approval wait is inside spec"), "{text}");
         assert!(
             text.contains("pause before review is inside review"),

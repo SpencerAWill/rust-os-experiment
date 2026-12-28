@@ -410,8 +410,6 @@ mod tests {
 - **Status:** Living (2026-12-18)
 
 - 2026-12-18T10:00Z done review review-code 0/1/2: fixed
-
-## Metrics
 ";
 
     fn repo(name: &str) -> Scratch {

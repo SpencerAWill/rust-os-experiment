@@ -415,8 +415,6 @@ mod tests {
 - **Status:** Living (2026-12-18)
 
 - 2026-12-18T10:00Z done something
-
-## Metrics
 ";
 
     // ---- the status texts ----

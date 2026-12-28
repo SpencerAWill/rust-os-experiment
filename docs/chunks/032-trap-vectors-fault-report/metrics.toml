@@ -1,0 +1,54 @@
+# Chunk metrics. Fill in with `cargo xtask log metrics ...` (stage 5), check in stage 7.
+# A missing key means not recorded; never guess one. Definitions: docs/chunks/README.md#metrics
+
+[rounds]
+code = 3
+security = 3
+docs = 3
+spec = 3
+conditional = 3
+sources = 0
+trial_replay = 0
+
+[findings.code]
+blocker = 0
+should_fix = 4
+nit = 8
+
+[findings.security]
+blocker = 0
+should_fix = 1
+nit = 7
+
+[findings.docs]
+blocker = 0
+should_fix = 3
+nit = 8
+
+[findings.spec]
+blocker = 0
+should_fix = 2
+nit = 8
+
+[findings.conditional]
+blocker = 0
+should_fix = 8
+nit = 6
+
+[findings.sources]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[findings.trial_replay]
+blocker = 0
+should_fix = 0
+nit = 0
+
+[lesson_covered]
+count = 4
+ids = ["xtask-14", "xtask-10", "specs-3", "docs-9"]
+
+[simplify]
+files = 0
+lines = 0
