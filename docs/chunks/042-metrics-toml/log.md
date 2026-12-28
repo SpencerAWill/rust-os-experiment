@@ -1,11 +1,16 @@
-# <NNN> log: <title>
+# 042 log: metrics in metrics.toml
 
-- **Status:** Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out.
+- **Status:** Living (2026-12-28)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
 Tags: done, decision, surprise, dead-end, lesson? (a candidate lesson for stage 6; see docs/lessons/README.md).
 A review result is a done line written with `cargo xtask log review <agent> <b>/<s>/<n> ["<text>"]`: `review <agent> <b>/<s>/<n>[: <text>]`, counts of blockers, should-fix and nits. -->
+- 2026-12-28T20:04Z decision scope: metrics.toml per chunk folder; chunks 000, 006-009 (no block today) get an empty (zero-byte) metrics.toml so their values stay "-"; the maintainer picked "add an empty metrics.toml" and the zero-count reading would print zeros, so the empty-file reading is the call to confirm in the grill
+- 2026-12-28T20:04Z decision scope: claim copies _template/metrics.toml; log metrics errors when the file is absent (keys fixed, none created); no create-on-first-use
+- 2026-12-28T20:04Z decision scope: the grill skill heading check goes away and G7 of #249 is closed here with a replay; G8/G9 stay for #249 (comment on it); #138 and #169 are out of scope
+- 2026-12-28T20:04Z done lessons: xtask/src/{log,metrics,close_out,chunk_status,pr_body}.rs, xtask/src/check_docs/templates.rs, xtask/fixtures/*, docs/chunks/**, docs/workflow.md, docs/maintainers.md, xtask/README.md, .claude/skills/{chunk,grill}/** -> docs-2, docs-9, specs-6, specs-11, tooling-7, tooling-22, tooling-23, xtask-1, xtask-2, xtask-18, xtask-20, xtask-26
+- 2026-12-28T20:04Z decision tier: full, condition 2 fails (xtask code and skills are not docs-only)
 
 ## Metrics
 
