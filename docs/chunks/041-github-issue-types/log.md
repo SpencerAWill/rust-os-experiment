@@ -51,6 +51,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:57Z done review trial-replay 0/0/0: round 5 at 23a51cd: next G1-G17, review-replay G1-G28, chore-lane G1-G23, light-tier G1-G20 all closed; no new gaps
 - 2026-12-28T16:00Z done review review-security 0/0/1: round 6 on 24b85bf: no findings; nit: G17 and G18 still open (set after the replay)
 - 2026-12-28T16:00Z done review trial-replay 0/1/0: round 6 at 24b85bf: chore-lane, light-tier, review-replay all closed; next G1-G18 closed, new G19 (checks on a created issue run before it exists); fix in 041-fixes5
+- 2026-12-28T16:01Z done review review-security 0/0/0: round 7 on 174b6fe: no findings
+- 2026-12-28T16:01Z done review trial-replay 0/0/0: round 7 at 174b6fe: next G1-G19, review-replay G1-G28, chore-lane G1-G23, light-tier G1-G20 all closed; no new gaps
 
 ## Metrics
 
