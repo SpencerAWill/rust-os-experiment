@@ -73,7 +73,7 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ### Step 7: the documents (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/workflow.md` (the log bullet), `docs/chunks/README.md` (a "Log" section, anchor `#log`, holding once what the old template comment said; docs-2), `docs/README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `xtask/README.md` (the `log`, `chunk status`, `pr-body`, `close-out` and `metrics` rows and the `fixtures/` line; docs-9), `docs/chunks/_template/plan.md` and `docs/chunks/_template/spec.md` if they name `log.md`, `docs/maintainers.md`.
 - **Test first:** `grep -n 'log\.md' <these files>` lists the lines to change.
 - **Change:** each names `log.toml` and the TOML format; `AGENTS.md` stays under 80 lines.

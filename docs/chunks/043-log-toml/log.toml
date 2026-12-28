@@ -177,3 +177,16 @@ tag = "decision"
 text = """
 step 3 hand rules: colon on a known tag moves into the text; unknown tags keep their word; trials \
 and git show forms stay unrewritten; no other hand fix"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "done"
+text = """
+step 7: AGENTS.md, CONTRIBUTING.md, docs/README.md, docs/workflow.md, docs/chunks/README.md (new \
+Log section, #log), template plan.md and xtask/README.md describe log.toml; check-docs 0 problems, \
+typos clean, AGENTS.md 64 lines"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "decision"
+text = "docs/maintainers.md and the template spec.md name no log.md, so they are unchanged"
