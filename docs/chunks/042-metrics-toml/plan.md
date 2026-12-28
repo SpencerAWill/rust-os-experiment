@@ -56,7 +56,7 @@ Choices the spec leaves to implementation: the writers keep their line-based rul
 
 ### Step 5: replay the trials and close G7 (R9)
 
-- [ ] **Who:** main session (the replays are `trial-replay` agents)
+- [x] **Who:** main session (the replays are `trial-replay` agents)
 - **Files:** `.claude/skills/grill/trials/draft-spec.md`, `.claude/skills/chunk/trials/chore-lane-m02.md` and any other trial `cargo xtask trials` prints for the changed skill files, gaps appended as `.claude/README.md` says
 - **Test first:** `cargo xtask trials '<each changed skill path>'` lists the trials; a replay at step 4's commit reports G7 `closed` or a gap with the reason.
 - **Change:** record each result; set G7's `*Closed:*` to step 4's commit (reachable once on `main`; the `from` ref as stage 7 step 3 says); gaps found go to the trial file and are fixed in the skill text.
