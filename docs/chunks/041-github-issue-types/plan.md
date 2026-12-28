@@ -47,7 +47,7 @@ No product code, so every step is the main session's (documentation, skills, con
 
 ### Step 5: issue creators and the nightly workflow (R7)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/SKILL.md`, `.claude/skills/chunk/stages/7-close-out.md`, `.github/workflows/nightly.yml`
 - **Test first:** `grep -n 'issue create' .github/workflows/nightly.yml .claude/skills/chunk/SKILL.md .claude/skills/chunk/stages/7-close-out.md`; none passes `--type`.
 - **Change:** `--type Task` (or `Bug`/`Feature` where the work is one) in the chunk skill's issue creation and stage 7's follow-ups; in nightly.yml a `gh issue edit "$number" --type Task || echo "::warning::..."` after creation, with the number read back from the create output.

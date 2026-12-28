@@ -19,6 +19,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:36Z done step 2: forms set type (Bug, Feature, Task, Task), type labels dropped from forms and index.ts; ci --quick exit 0
 - 2026-12-28T15:36Z done step 3: CONTRIBUTING, maintainers, workflow describe issue types; check-docs 0 problems
 - 2026-12-28T15:38Z done step 4: triage skill and trial edited (patch applied by the maintainer; sandbox blocks .claude/skills); check-docs ok
+- 2026-12-28T15:38Z done step 5: chunk skill, stage 7 and nightly.yml set the issue type; ci --quick and check-workflows ok; trials to replay in stage 5: chore-lane-m02, light-tier, next, review-replay
 
 ## Metrics
 
