@@ -13,16 +13,16 @@ Thanks for your interest. This is an experiment in operating-system design: noth
 
 Blank issues are off. Pick the template that fits:
 
-| You want to | Template | Label |
+| You want to | Template | Issue type |
 | --- | --- | --- |
-| Report behaviour that differs from the documentation | Bug report | `bug` |
-| Propose a feature, a design change, or an unmeasured performance idea | Feature request | `enhancement` |
-| Ask a question that needs research before anything can be decided | Research question | `research` |
-| Propose work on CI, tooling, the repository layout or settings, or this process | Infrastructure or chore | `infrastructure` |
+| Report behaviour that differs from the documentation | Bug report | `Bug` |
+| Propose a feature, a design change, or an unmeasured performance idea | Feature request | `Feature` |
+| Ask a question that needs research before anything can be decided | Research question | `Task`, label `research` |
+| Propose work on CI, tooling, the repository layout or settings, or this process | Infrastructure or chore | `Task` |
 | Ask a question about the project | none: use Discussions | |
 | Report a vulnerability | none: report it privately ([SECURITY.md](SECURITY.md)) | |
 
-The templates are issue forms in `.github/ISSUE_TEMPLATE/`; the labels they assign are declared in `infra/github/index.ts`, so a new label goes there too. How an issue becomes a chunk is in [docs/workflow.md](docs/workflow.md#from-issue-to-chunk). An issue filed with `gh issue create` (by a person or an assistant) uses the headings of the matching form. An assistant-drafted issue also says "An assistant drafted this issue." and is created with `--label ai-assisted`. To work on an open issue, assign yourself or comment first, so the work is not done twice.
+The templates are issue forms in `.github/ISSUE_TEMPLATE/`; each sets the issue's native type (`type:` in the form), and the research form also assigns the `research` label, which is declared in `infra/github/index.ts` (a new label goes there too). How an issue becomes a chunk is in [docs/workflow.md](docs/workflow.md#from-issue-to-chunk). An issue filed with `gh issue create` (by a person or an assistant) uses the headings of the matching form and sets the type with `--type Bug`, `--type Feature` or `--type Task` (`gh issue create`; `gh issue edit <n> --type <type>` for an existing issue). An assistant-drafted issue also says "An assistant drafted this issue." and is created with `--label ai-assisted`. To work on an open issue, assign yourself or comment first, so the work is not done twice.
 
 ## Licence and originality
 

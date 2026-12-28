@@ -29,7 +29,7 @@ No product code, so every step is the main session's (documentation, skills, con
 
 ### Step 3: docs (R4)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `CONTRIBUTING.md`, `docs/maintainers.md`, `docs/workflow.md`
 - **Test first:** `grep -rnE 'type label|`(bug|enhancement|infrastructure|documentation)`' CONTRIBUTING.md docs/maintainers.md docs/workflow.md` lists the lines to change.
 - **Change:** the template table and `--type` advice in CONTRIBUTING.md; "Issue tracking" in maintainers.md (the type is native, `research` a label, the 2026-12-28 rollout order: backfill, merge, `pulumi up`); vocabulary and "Classification" in workflow.md.

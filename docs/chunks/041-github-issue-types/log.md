@@ -17,6 +17,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:35Z done step 1: issue form key is top-level 'type: <name>' (optional string, sibling of name/labels/body; example 'type: bug'), Top-level syntax table, https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms ; page marks forms public preview; fragment #top-level-syntax inferred; not run here
 - 2026-12-28T15:35Z surprise docs say issue types are org-level, but the gh --type flag worked on this user-owned repo; form key behaviour on a user-owned repo is unverified until the first issue made from a form
 - 2026-12-28T15:36Z done step 2: forms set type (Bug, Feature, Task, Task), type labels dropped from forms and index.ts; ci --quick exit 0
+- 2026-12-28T15:36Z done step 3: CONTRIBUTING, maintainers, workflow describe issue types; check-docs 0 problems
 
 ## Metrics
 
