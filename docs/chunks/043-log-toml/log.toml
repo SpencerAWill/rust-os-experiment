@@ -244,3 +244,18 @@ text = """
 light-tier replay at f7d626d closed G21, G30, G31 and found G32 (guard vs log.md in a pre-042 and \
 pre-043 claim); fixed in SKILL.md; stage 5 and grill got their own log.md stop after the grill and \
 review-replay replays kept G10 and G31 open"""
+
+[[entry]]
+time = "2026-12-28T23:37Z"
+tag = "surprise"
+text = """
+grill draft-spec trial now stops at the log.md check before step 1, so it no longer replays steps \
+1 to 5 (G8, G9 stay open, checkable only by reading); its fixture needs a post-043 draft spec, a \
+fixture follow-up"""
+
+[[entry]]
+time = "2026-12-28T23:37Z"
+tag = "decision"
+text = """
+review-replay fixture: chunk 012 now holds log.toml so the trial still replays stage 5 steps 0a to \
+7; the log.md stop is covered by light-tier C4 and G31"""
