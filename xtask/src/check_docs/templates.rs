@@ -87,7 +87,7 @@ fn check_show(path: &str, text: &str) -> Vec<Problem> {
         return vec![Problem::new(
             path,
             None,
-            "has dated entries but `cargo xtask log show` prints none; check each entry's tag is one of `done`, `decision`, `surprise`, `dead-end`, `lesson?` and and that no line before them opens a comment that is never closed",
+            "has dated entries but `cargo xtask log show` prints none; check each entry's tag is one of `done`, `decision`, `surprise`, `dead-end`, `lesson?` and that no line before them opens a comment that is never closed",
         )];
     }
     Vec::new()
@@ -122,7 +122,8 @@ fn check_log_template(path: &str, text: &str) -> Vec<Problem> {
 
     if text
         .lines()
-        .any(|l| l.trim_end() == "## Metrics" || l.trim_end() == "```toml")
+        .map(str::trim_end)
+        .any(|l| l == "## Metrics" || l == "```toml")
     {
         fail(
             "holds a `## Metrics` heading or a toml fence; the metrics live in `metrics.toml`"

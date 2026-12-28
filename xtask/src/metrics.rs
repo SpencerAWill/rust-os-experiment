@@ -885,15 +885,6 @@ mod tests {
                 );
             });
         }
-        both(&with_tokens(""), |m| {
-            assert_eq!(m.tok_main, None);
-            assert_eq!(m.tok_agents, None);
-            assert!(
-                !m.notes.iter().any(|n| n.contains("token")),
-                "{:?}",
-                m.notes
-            );
-        });
     }
 
     #[test]

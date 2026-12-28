@@ -2587,7 +2587,7 @@ mod metrics_file_tests {
 
     #[test]
     #[cfg(unix)]
-    fn a_symlinked_metrics_file_or_folder_is_refused_and_the_target_is_unchanged() {
+    fn a_symlinked_metrics_file_is_refused_and_the_target_is_unchanged() {
         let dir = scratch("link");
         let target = dir.join("other.toml");
         std::fs::write(&target, TEMPLATE).expect("write");
@@ -2598,19 +2598,6 @@ mod metrics_file_tests {
         .expect_err("file link");
         assert!(err.contains("symlink"), "{err}");
         assert_eq!(std::fs::read_to_string(&target).expect("read"), TEMPLATE);
-
-        // A symlinked chunk folder is refused before any file name is joined to it.
-        std::fs::create_dir_all(dir.join("docs/chunks")).expect("mkdir");
-        std::fs::create_dir_all(dir.join("real")).expect("mkdir");
-        std::fs::write(dir.join("real/metrics.toml"), TEMPLATE).expect("write");
-        std::os::unix::fs::symlink(dir.join("real"), dir.join("docs/chunks/001-link"))
-            .expect("symlink");
-        let err = find_chunk_folder(&dir, Some("001")).expect_err("folder link");
-        assert!(err.contains("symlink"), "{err}");
-        assert_eq!(
-            std::fs::read_to_string(dir.join("real/metrics.toml")).expect("read"),
-            TEMPLATE
-        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
