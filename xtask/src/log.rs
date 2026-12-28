@@ -391,20 +391,6 @@ pub(crate) fn format_stamp(secs: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}Z")
 }
 
-/// Adds `line` (no line break) after the last line of the log and returns the new text
-/// (027-R1). A line break is added first when the text does not end with one; the new line uses
-/// the line ending of the last line (CRLF stays CRLF). A line `## Metrics` is ordinary text.
-pub(crate) fn append_entry(log: &str, line: &str) -> String {
-    let crlf = log.rfind('\n').is_some_and(|i| log[..i].ends_with('\r'));
-    let eol = if crlf { "\r\n" } else { "\n" };
-    let lead = if log.is_empty() || log.ends_with('\n') {
-        ""
-    } else {
-        eol
-    };
-    format!("{log}{lead}{line}{eol}")
-}
-
 /// The chunk folder: the one whose `spec.md` this branch added, or `docs/chunks/<chunk>-*` when
 /// `chunk` is given (027-R7, spec 4.1).
 pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<PathBuf, String> {
@@ -1083,31 +1069,6 @@ pub(crate) fn replace_tokens(log: &str, input: &str) -> Result<String, String> {
     Ok(out)
 }
 
-/// Replaces the text of the first `- **Status:**` line.
-pub(crate) fn set_status(log: &str, text: &str) -> Result<String, String> {
-    let text = strip_cr(text);
-    if !(text.starts_with("Living (") || text.starts_with("Historical: PR #")) {
-        return Err("the status text must start `Living (` or `Historical: PR #`".to_string());
-    }
-    // Not `validate_entry`: its errors point to `--attach`, which `log status` does not have.
-    if text.contains('\n') {
-        return Err("the status text must be one line".to_string());
-    }
-    if let Some(c) = text.chars().find(|c| c.is_control() && *c != '\t') {
-        return Err(format!(
-            "the status text has a control character (U+{:04X})",
-            u32::from(c)
-        ));
-    }
-    if text.len() > MAX_TEXT {
-        return Err(format!(
-            "the status text is {} bytes, over {MAX_TEXT}; shorten it",
-            text.len()
-        ));
-    }
-    replace_status_line(log, text).ok_or_else(|| "the log has no `- **Status:**` line".to_string())
-}
-
 /// `text` with the first `- **Status:**` line set to `status`, keeping its line ending; `None`
 /// when there is no such line.
 pub(crate) fn replace_status_line(text: &str, status: &str) -> Option<String> {
@@ -1124,73 +1085,6 @@ pub(crate) fn replace_status_line(text: &str, status: &str) -> Option<String> {
         offset += raw.len();
     }
     None
-}
-
-/// The tag word of an entry line `- <date> <tag> <text>`, the date being `YYYY-MM-DD` or
-/// `YYYY-MM-DDTHH:MMZ`; `None` for any other line. The tag may be unknown.
-fn entry_tag(line: &str) -> Option<&str> {
-    let rest = line.strip_prefix("- ")?;
-    let bytes = rest.as_bytes();
-    let digits = |range: std::ops::Range<usize>| {
-        bytes
-            .get(range)
-            .is_some_and(|b| b.iter().all(u8::is_ascii_digit))
-    };
-    if !(digits(0..4)
-        && bytes.get(4) == Some(&b'-')
-        && digits(5..7)
-        && bytes.get(7) == Some(&b'-')
-        && digits(8..10))
-    {
-        return None;
-    }
-    let after = if bytes.get(10) == Some(&b'T') {
-        if !(digits(11..13)
-            && bytes.get(13) == Some(&b':')
-            && digits(14..16)
-            && bytes.get(16) == Some(&b'Z'))
-        {
-            return None;
-        }
-        17
-    } else {
-        10
-    };
-    let tag = rest.get(after..)?.strip_prefix(' ')?;
-    Some(tag.split(' ').next().unwrap_or(tag))
-}
-
-/// The entries of `log` for `log show` (027-R5): lines with a date and a known tag, outside
-/// comments, kept when `tags` is empty or names their tag, the last `tail` of them. With `full`, an entry's continuation lines follow it, up to a blank line,
-/// a heading or the next entry. Line endings are dropped.
-pub(crate) fn show(log: &str, tags: &[String], tail: Option<usize>, full: bool) -> Vec<String> {
-    let mut entries: Vec<Vec<String>> = Vec::new();
-    let mut in_comment = false;
-    let mut open = false;
-    for raw in log.lines() {
-        let line = strip_cr(raw);
-        if in_comment {
-            in_comment = !line.contains("-->");
-            continue;
-        }
-        if line.trim_start().starts_with("<!--") {
-            in_comment = !line.contains("-->");
-            open = false;
-            continue;
-        }
-        if let Some(tag) = entry_tag(line) {
-            open = TAGS.contains(&tag) && (tags.is_empty() || tags.iter().any(|t| t == tag));
-            if open {
-                entries.push(vec![line.to_string()]);
-            }
-        } else if line.trim().is_empty() || line.starts_with('#') {
-            open = false;
-        } else if let (true, Some(entry)) = (open && full, entries.last_mut()) {
-            entry.push(line.to_string());
-        }
-    }
-    let skip = tail.map_or(0, |n| entries.len().saturating_sub(n));
-    entries.into_iter().skip(skip).flatten().collect()
 }
 
 #[cfg(test)]
@@ -1260,8 +1154,6 @@ mod tests {
         // Only one trailing CR is stripped.
         assert!(rejected("done", "text\r\r").contains("control character"));
     }
-
-    // ---- append_entry (027-R1, R2; 042-R3) ----
 
     fn tags(list: &[&str]) -> Vec<String> {
         list.iter().map(|t| (*t).to_string()).collect()

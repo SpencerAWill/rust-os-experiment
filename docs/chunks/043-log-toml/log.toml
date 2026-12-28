@@ -139,3 +139,24 @@ tag = "surprise"
 text = """
 step 4 builder saw a red run only for pr_body tests; kept the old Markdown log helpers and fixture \
 for check_docs/templates.rs, step 5 removes them"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "done"
+text = """
+step 5: check-docs reads every log.toml and reports the 4.4 problems; Markdown log helpers and \
+log-template.txt removed; test, check-docs (0 problems), ci --quick pass"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "decision"
+text = """
+replace_status_line stays in log.rs (close_out uses it for spec and plan Status); the old '## \
+Metrics' heading rule is dropped, as 4.4 does not list it"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "surprise"
+text = """
+step 5: tests for leftover log.md and missing template were never seen red (the check code was in \
+place when they ran)"""

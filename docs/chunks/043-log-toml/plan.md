@@ -55,7 +55,7 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ### Step 5: the check-docs rules (R6, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_docs.rs` and `xtask/src/check_docs/templates.rs`, `xtask/src/check_docs/links.rs` only if it needs to read `.toml` link targets.
 - **Test first:** `check-docs` unit tests, one per problem of 4.4: a log that does not parse, a missing `title`, a missing `status`, an entry missing a field, an unknown key, `agent` without `findings`, a malformed time, a leftover `log.md` in a chunk folder and in the template, a missing `_template/log.toml`, and a failing template operation (xtask-26: a key deleted from the template is caught by the parser's `None` fields).
 - **Change:** as spec 4.4; the checks read every tracked `docs/chunks/*/log.toml` directly (not Markdown), as the `metrics.toml` template read does.
