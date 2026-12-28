@@ -15,7 +15,7 @@ Choices the spec leaves to implementation: the pure functions live in a new `xta
 
 ### Step 1: save the before output (R4)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** none in the repository; scratchpad `before/<NNN>.txt` for each chunk folder `000` to `043`, and `before/metrics.txt`.
 - **Test first:** n/a; this records the baseline.
 - **Change:** on this branch at the accepted-plan commit, for each chunk run `cargo xtask log show --full --chunk <NNN>` (and `cargo xtask metrics`) into the scratchpad. Log one `done` line with the commit it ran on (specs-4).
