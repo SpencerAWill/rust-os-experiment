@@ -1,6 +1,6 @@
 name: Feature request
 description: Propose a feature, an unmeasured performance idea, or a change to an API or a design decision
-labels: ["enhancement"]
+type: Feature
 body:
   - type: markdown
     attributes:

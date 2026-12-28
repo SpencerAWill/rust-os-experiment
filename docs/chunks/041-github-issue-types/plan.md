@@ -20,7 +20,7 @@ No product code, so every step is the main session's (documentation, skills, con
 
 ### Step 2: labels and templates (R1, R2)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/ISSUE_TEMPLATE/{bug_report,feature_request,infrastructure,research_question}.yml`, `infra/github/index.ts`
 - **Test first:** `grep -c '^type:' .github/ISSUE_TEMPLATE/*.yml` prints 0 for the four forms today; `grep -nE 'name: "(bug|enhancement|infrastructure|documentation)"' infra/github/index.ts` finds four lines.
 - **Change:** per spec §4.3; update the two comments in `index.ts` that name the removed labels; `research_question.yml` keeps `labels: ["research"]`.
