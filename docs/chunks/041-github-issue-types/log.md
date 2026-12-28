@@ -53,6 +53,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T16:00Z done review trial-replay 0/1/0: round 6 at 24b85bf: chore-lane, light-tier, review-replay all closed; next G1-G18 closed, new G19 (checks on a created issue run before it exists); fix in 041-fixes5
 - 2026-12-28T16:01Z done review review-security 0/0/0: round 7 on 174b6fe: no findings
 - 2026-12-28T16:01Z done review trial-replay 0/0/0: round 7 at 174b6fe: next G1-G19, review-replay G1-G28, chore-lane G1-G23, light-tier G1-G20 all closed; no new gaps
+- 2026-12-28T16:03Z decision lesson?: fixture states facts not answers; command change updates trial Fixtures; keep-unless-Y needs a Y case: kept, edited tooling-7 (not a recurrence: new points)
+- 2026-12-28T16:03Z decision trace: every should-fix from review-code/docs/spec/security and each trial-replay gap: none: recorded as G<k> in its trial, or fixed in the round's commit; wording gaps in text added by the prior round, covered by tooling-7 edit
 
 ## Metrics
 
