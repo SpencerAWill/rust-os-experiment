@@ -12,6 +12,7 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:32Z decision grill round 1 (maintainer): all issue creators set type; type: key cited + checked after merge, gh flags run; triage checks set type vs mapping; nightly sets type in separate allowed-to-fail edit
 - 2026-12-28T15:33Z decision comprehension (spec approval): maintainer approved without answering the three questions; recorded as skipped
 - 2026-12-28T15:33Z decision spec approved by the maintainer: continue the grill if needed, otherwise approve (no further grill needed)
+- 2026-12-28T15:33Z decision plan: six main-session steps, backfill last; type: key cited from GitHub docs
 
 ## Metrics
 
