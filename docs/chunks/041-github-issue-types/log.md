@@ -45,6 +45,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T15:53Z done review review-security 0/2/3: round 3 on 66a60ea: next search lane untested (C7), closed matches ignored (now --state open), body line and label unnamed, apostrophe in search terms; nit on G9 not taken (G9 stays: replay reports it open, follow-up #62)
 - 2026-12-28T15:53Z done review trial-replay 0/0/0: round 3 at 66a60ea: next G1-G15 closed; review-replay G1-G28 closed; chore-lane G1-G23 closed; light-tier G1-G20 closed; inbox G6, G8 closed, G9 open (#62); no new gaps
 - 2026-12-28T15:53Z decision Round 3 fix 041-fixes2: chunk SKILL.md search uses --state open, plain-word terms, names body line and ai-assisted label; next.md gains C7 (open match by the maintainer). Touches .claude: fresh review-security and replays again
+- 2026-12-28T15:55Z done review review-security 0/1/1: round 4 on b750993: C6 fixture still answered the old --state all command; C7 answered one exact query; fixed in 041-fixes3 (closed matches by design: for the maintainer)
+- 2026-12-28T15:55Z done review trial-replay 0/2/0: round 4 at b750993: chore-lane G1-G23, light-tier G1-G20 closed; review-replay G1-G26, G28 closed, G27 open (fixture lacks review-security for fourth variant); next G1-G15 closed, new G16 (fixture search terms), G17 (--type on named issues); fixes in 041-fixes3
 
 ## Metrics
 
