@@ -22,4 +22,4 @@ The four issue forms set `type:`; the chunk skill, stage 7 and the nightly workf
 
 ## What the maintainer needs to decide or understand
 
-Pulumi deletes undeclared labels, which also strips them from closed issues; decide whether to accept that or retype closed issues first. Also whether the nightly workflow sets a type now.
+Decided: closed issues lose the four labels when `pulumi up` runs after the merge, and keep no type. Unverified until the first real use: the nightly workflow's type step and the forms' `type:` key.
