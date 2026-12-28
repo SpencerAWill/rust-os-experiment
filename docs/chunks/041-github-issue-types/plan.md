@@ -77,4 +77,4 @@ No product code, so every step is the main session's (documentation, skills, con
 
 ## 5. Deviations
 
-None.
+- Review round 1 found two issue creators the spec's §4.3 list left out: the lessons-refresh skill ("open an issue to bring the code in line") and the route for another author's issue in `docs/maintainers.md`. Both now name `--type`, in the same direction as the spec's rule that every issue creator sets a type.
