@@ -28,4 +28,4 @@ flowchart LR
 
 ## What the maintainer needs to decide or understand
 
-Five old chunks (000, 006 to 009) had no block; they get an empty `metrics.toml` so their table cells stay `-`. The check that matters: `cargo xtask metrics` prints the same cells before and after. One thing to be able to explain: metrics are data in a TOML file, the log is prose, and neither needs to know where the other ends.
+Five old chunks (000, 006 to 009) had no block; they get an empty `metrics.toml` so their table cells stay `-`. Chunk 013 has data but no heading, so its cells change from `-` to real values: the one exception. For every other chunk, `cargo xtask metrics` prints the same cells before and after. One thing to be able to explain: metrics are data in a TOML file, the log is prose, and neither needs to know where the other ends.

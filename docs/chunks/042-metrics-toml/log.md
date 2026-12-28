@@ -11,6 +11,8 @@ A review result is a done line written with `cargo xtask log review <agent> <b>/
 - 2026-12-28T20:04Z decision scope: the grill skill heading check goes away and G7 of #249 is closed here with a replay; G8/G9 stay for #249 (comment on it); #138 and #169 are out of scope
 - 2026-12-28T20:04Z done lessons: xtask/src/{log,metrics,close_out,chunk_status,pr_body}.rs, xtask/src/check_docs/templates.rs, xtask/fixtures/*, docs/chunks/**, docs/workflow.md, docs/maintainers.md, xtask/README.md, .claude/skills/{chunk,grill}/** -> docs-2, docs-9, specs-6, specs-11, tooling-7, tooling-22, tooling-23, xtask-1, xtask-2, xtask-18, xtask-20, xtask-26
 - 2026-12-28T20:04Z decision tier: full, condition 2 fails (xtask code and skills are not docs-only)
+- 2026-12-28T20:07Z decision grill: chunk 013 has a filled block but no heading line, so metrics prints "-" today; the maintainer chose to move its data, making 013 the one named exception to R6 (4.5, R6, summary)
+- 2026-12-28T20:07Z decision grill calls (main session): R7 drops the fixture byte-copy check (040 decided fixtures are not compared; I had written it without checking, specs-6) and check-docs reads _template/metrics.toml directly; the conversion is a one-off script run in the code commit, handles a block with entries after it (042 itself), and gives converted files the new template comment, not the old ones; unit-test fixtures embedding the block are updated; lock is on metrics.toml itself; trials to replay named in R9
 
 ## Metrics
 

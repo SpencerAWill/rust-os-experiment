@@ -40,7 +40,7 @@ They now change `docs/chunks/042-metrics-toml/metrics.toml`. `cargo xtask log de
 
 ### 4.1 The file
 
-`docs/chunks/<NNN>-<slug>/metrics.toml` is a TOML document, not Markdown: the keys and tables of today's block (`[rounds]`, `[findings.<kind>]`, `[lesson_covered]`, `[simplify]`, optional `backfilled` and `[tokens."<role>"."<model>"]`), with the template's explanatory comment as a leading `#` comment. The template is `docs/chunks/_template/metrics.toml`; `xtask/fixtures/metrics-template.txt` is its byte copy for tests, as `log-template.txt` is for the log. The template's `log.md` keeps its status line and its `<!-- Append-only ... -->` comment, loses the `## Metrics` section, and its comment no longer says the section is last.
+`docs/chunks/<NNN>-<slug>/metrics.toml` is a TOML document, not Markdown: the keys and tables of today's block (`[rounds]`, `[findings.<kind>]`, `[lesson_covered]`, `[simplify]`, optional `backfilled` and `[tokens."<role>"."<model>"]`), with the template's explanatory comment as a leading `#` comment. The template is `docs/chunks/_template/metrics.toml`; `xtask/fixtures/metrics-template.txt` is its copy for tests, as `log-template.txt` is for the log. The template's `log.md` keeps its status line and its `<!-- Append-only ... -->` comment, loses the `## Metrics` section, and its comment no longer says the section is last.
 
 ### 4.2 `log.md` without the block
 
@@ -57,11 +57,13 @@ They now change `docs/chunks/042-metrics-toml/metrics.toml`. `cargo xtask log de
 
 ### 4.4 `check-docs`
 
-`templates.rs` runs the six operations of its log check on the right files: `append_entry`, `show`, `set_status` on the log template; `parse_metrics`, `set_metric`, `add_metric` (each integer key of the template), `add_lesson_id` and `replace_tokens` on the metrics template. A key deleted from the template is still caught by the parser's `None` fields (xtask-26).
+`check-docs` reads `docs/chunks/_template/metrics.toml` itself (it loads only Markdown today, so this is a direct read of that one path; a missing file is a problem) and `templates.rs` runs the operations of its log check on the right texts: `append_entry`, `show` and `set_status` on the log template; `parse_metrics`, `set_metric` and `add_metric` (each integer key of the template), `add_lesson_id` and `replace_tokens` on the metrics template. A key deleted from the template is still caught by the parser's `None` fields (xtask-26). As in chunk 040, the fixtures are copies for unit tests and nothing compares them with the templates.
+
+Unit-test fixtures that embed a `## Metrics` block (`close_out.rs`, `pr_body.rs`, `chunk_status.rs`, `xtask/tests/log_concurrent.rs`, `log.rs`, `metrics.rs`) are updated to the new layout.
 
 ### 4.5 The conversion
 
-Every `docs/chunks/<NNN>-*/log.md` that has a `## Metrics` block is converted: the block's body (without fences) moves to `metrics.toml` with the block's comment as a leading `#` comment, and the heading, the comment, the fence and the blank lines that preceded the section are removed from `log.md` (one trailing line break stays). Chunks 000 and 006 to 009 have no block: each gets an empty (zero-byte) `metrics.toml`, so their cells stay `-` and nothing is invented. Chunk 013 has a toml block without the heading, and chunk 024 mentions the heading in text: both are checked by hand. `cargo xtask metrics` run before the change and after prints the same cells; only the notes may differ.
+A one-off script, run once in the same commit as the code change and not kept (*main session's call*), converts every `docs/chunks/<NNN>-*` folder, this chunk's included. For a `log.md` with a `## Metrics` block, the block's toml body (without fences) moves to `metrics.toml` under the new template's comment (*main session's call*: the old comments say "keep this section last" and differ between chunks, so they are not copied), and the heading, the block's comment, the fence and the blank lines before the section are removed from `log.md`, wherever the block sits: entries written after it (this chunk's, claimed from the old template) stay in order, and one trailing line break stays. Chunks 000 and 006 to 009 have no block: each gets an empty (zero-byte) `metrics.toml`, so their cells stay `-` and nothing is invented. Chunk 024 mentions the heading in entry text, not as a heading line; it is not changed. Chunk 013 has a filled toml block without the heading line (its `log.md` records this as a defect), so `cargo xtask metrics` prints `-` for its metrics cells today; the maintainer chose to move its data, so after the change its cells show the recorded values. That is the one named exception to R6. `cargo xtask metrics` run before the change and after prints the same cells for every other chunk; only the notes may differ.
 
 ### 4.6 Documents and skills
 
@@ -73,9 +75,9 @@ These name the new file and lose "last section", "heading" and "fence" wording: 
 - **042-R2** `cargo xtask log metrics set`, `add`, `ids add` and `tokens` MUST edit the chunk's `metrics.toml` with the behaviour they have today on the block, and MUST fail without writing when the file is missing, is a symlink, or its folder is.
 - **042-R3** `cargo xtask log <tag> "<text>"` (and `--attach`, `review`) MUST append to a `log.md` that has no `## Metrics` heading, keeping the file's line endings, and `log show` MUST NOT treat a `## Metrics` line as the end of the entries.
 - **042-R4** `cargo xtask metrics` MUST read the counts and tokens from `metrics.toml`, print `-` for a chunk without it, and MUST NOT read a block from `log.md`.
-- **042-R5** After the change, no `log.md` under `docs/chunks/` (other than a historical mention in prose) MUST have a `## Metrics` heading line or a toml fence, and every chunk folder that had a `log.md` MUST have a `metrics.toml`.
-- **042-R6** `cargo xtask metrics` MUST print the same cells for every existing chunk before and after the conversion; notes MAY name the new file.
-- **042-R7** `cargo xtask check-docs` MUST check the templates as 4.4 says, and MUST fail when `_template/metrics.toml` loses a key, when a template operation fails, and when the fixture is not a byte copy of the template.
+- **042-R5** After the change, no `log.md` under `docs/chunks/` MUST have a `## Metrics` heading line or a toml fence line (a mention in entry text is not one), and every chunk folder that had a `log.md` MUST have a `metrics.toml`.
+- **042-R6** `cargo xtask metrics` MUST print the same cells for every existing chunk before and after the conversion, except chunk 013, whose metrics cells show its recorded values instead of `-` (4.5); notes MAY name the new file.
+- **042-R7** `cargo xtask check-docs` MUST check the templates as 4.4 says, and MUST fail when `_template/metrics.toml` is missing or loses a key, or when a template operation fails.
 - **042-R8** The documents and skills of 4.6 MUST describe the new file, and no document or skill MUST still describe the `## Metrics` block, except the historical chunk folders and research notes.
 - **042-R9** The `chunk` and `grill` skill trials affected MUST be replayed at the fixing commit, and G7 of the grill trial MUST be closed.
 
@@ -84,7 +86,7 @@ These name the new file and lose "last section", "heading" and "fence" wording: 
 - **`unsafe`:** none; `xtask` is safe Rust.
 - **Privilege and trust boundaries:** the writers refuse symlinks at the file and its folder before any write (042-R2); `metrics.toml` text from a branch is data parsed by `toml`; no new input path.
 - **Architecture portability:** n/a, host tooling only.
-- **Concurrency and memory ordering:** the edit commands take the same file lock as `log.md` edits (xtask-18); two edits of the two files are independent.
+- **Concurrency and memory ordering:** the edit commands lock `metrics.toml` itself the way `log.md` edits lock the log (xtask-18); edits of the two files are independent.
 - **Interfaces and ABI:** the command line is unchanged; the file layout of a chunk folder gains `metrics.toml`. There are no other consumers (maintainer's note: API breaks are fine).
 - **Goals and scenarios (ADR 0003):** no effect: workflow tooling.
 - **Hardware and specification assumptions:** none.
@@ -109,10 +111,10 @@ These name the new file and lose "last section", "heading" and "fence" wording: 
 | 042-R3 | unit tests of `append_entry` and `show` with LF and CRLF text, no heading, and a stray `## Metrics` line |
 | 042-R4 | unit tests of `parse_metrics`, a folder without the file, and a log carrying a stale block |
 | 042-R5 | `grep -r` over `docs/chunks/*/log.md` for the heading and fence lines (naming the paths it covers, specs-1), and a listing of the chunk folders without `metrics.toml` |
-| 042-R6 | `cargo xtask metrics` output saved before (`metrics-before.txt`, scratchpad) and after the conversion, compared cell by cell; the diff of notes is listed in `log.md` with the commit it ran on |
-| 042-R7 | `check-docs` unit tests of a template with a missing key, a failing operation and a changed fixture |
+| 042-R6 | `cargo xtask metrics` output saved before (`metrics-before.txt`, scratchpad, from `main`) and after the conversion, compared cell by cell; the diff (013's cells and the notes) is listed in `log.md` with the commit it ran on (its own plan step, specs-11) |
+| 042-R7 | `check-docs` unit tests of a template with a missing key, a missing file and a failing operation |
 | 042-R8 | `grep -rn 'Metrics block\|## Metrics'` over the files of 4.6, and review-docs |
-| 042-R9 | `trial-replay` results at the fixing commit, in the pull request's Reviews section |
+| 042-R9 | `trial-replay` of each trial `cargo xtask trials` selects for the changed skill files (at least the grill `draft-spec` trial and `chore-lane-m02`, which mention the block) at the fixing commit, in the pull request's Reviews section (its own plan step, specs-11) |
 
 ## 9. Done when
 
