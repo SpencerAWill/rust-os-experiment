@@ -229,3 +229,10 @@ text = """
 043-R10: changed.rs is_chunk_metrics generalized to is_chunk_data_file over CHUNK_FILES \
 (metrics.toml, log.toml); tests added, red first (accepted-path test failed), now green; \
 workflow.md condition 2 names log.toml; xtask/README links to workflow so unchanged"""
+
+[[entry]]
+time = "2026-12-28T23:35Z"
+tag = "decision"
+text = """
+Trial replay gaps G10 (grill), G30/G31 (light-tier), G31 (review-replay), G21 reopened: fixed by a \
+resume rule for a pre-043 log.md claim, a log.toml fixture refresh and R10"""
