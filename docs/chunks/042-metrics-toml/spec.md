@@ -1,6 +1,6 @@
 # 042: move the chunk metrics out of log.md into metrics.toml
 
-- **Status:** Accepted (2026-12-28)
+- **Status:** Implemented (PR #254, 2026-12-28)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #252
 - **Estimated size:** about 350 changed lines, excluding tests, lockfiles and generated files (the conversion of the chunk folders is generated and sits in the chunk folders' own files)
@@ -118,11 +118,11 @@ These name the new file and lose "last section", "heading" and "fence" wording: 
 
 ## 9. Done when
 
-- [ ] A new chunk has `metrics.toml`, and `log metrics` and `log metrics tokens` edit it.
-- [ ] No `log.md` under `docs/chunks/` has a `## Metrics` block, and appending an entry does not need one.
-- [ ] `cargo xtask metrics` prints the same values for existing chunks before and after the conversion.
-- [ ] The documents and skills of 4.6 describe the new file; G7 of the grill trial is closed.
-- [ ] `cargo xtask ci` passes.
+- [x] A new chunk has `metrics.toml`, and `log metrics` and `log metrics tokens` edit it. Done: `xtask/tests/log_metrics_file.rs`, run in `cargo xtask test`.
+- [x] No `log.md` under `docs/chunks/` has a `## Metrics` block, and appending an entry does not need one. Done: `cargo xtask check-docs` finds no `## Metrics` block and the log tests append without one.
+- [x] `cargo xtask metrics` prints the same values for existing chunks before and after the conversion. Done: `cargo xtask metrics` printed the same values before and after the conversion, differing only for chunk 013 (the named exception, R6) and chunk 042's own plan-pause cell (step 2 of the plan).
+- [x] The documents and skills of 4.6 describe the new file; G7 of the grill trial is closed. Done: documents and skills updated; G7 of the grill trial closed.
+- [x] `cargo xtask ci` passes. Done: full `cargo xtask ci` exited 0 at 642293a; CI on the pull request is pending.
 
 ## 10. Open questions
 

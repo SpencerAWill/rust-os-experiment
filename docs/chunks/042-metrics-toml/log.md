@@ -1,6 +1,6 @@
 # 042 log: metrics in metrics.toml
 
-- **Status:** Living (2026-12-28)
+- **Status:** Historical: PR #254 (2026-12-28)
 
 <!-- Append-only. One or two lines per entry, written when it happens, not at the end, with `cargo xtask log <tag> "<text>"`; never read or edit this file directly (docs/workflow.md):
 - <date>T<HH:MM>Z <tag> <text>
