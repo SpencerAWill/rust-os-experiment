@@ -47,7 +47,7 @@ Choices the spec leaves to implementation: the writers keep their line-based rul
 
 ### Step 4: the skills (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.claude/skills/chunk/SKILL.md` (claim step 3 copies three files; `resume`'s claim checks), `.claude/skills/chunk/stages/5-review.md`, `.claude/skills/chunk/stages/7-close-out.md`, `.claude/skills/grill/SKILL.md` (the step 2 heading check and the step 4 sentence about it go)
 - **Test first:** `grep -rn -i 'metrics' .claude/skills/chunk/SKILL.md .claude/skills/chunk/stages .claude/skills/grill/SKILL.md` lists the lines (tooling-23: each step that reads or names the block).
 - **Change:** as above. `.claude/settings.json` is not edited.
