@@ -206,3 +206,18 @@ tag = "surprise"
 text = """
 a sandboxed shell cannot write .claude/agents or .claude/skills (denyWithinAllow); the Edit tool \
 made the step 8 edits there"""
+
+[[entry]]
+time = "2026-12-28T23:33Z"
+tag = "decision"
+text = """
+Review found changed.rs counts a chunk's metrics.toml as docs-only but not log.toml, so every \
+claim after 043 would promote a light chunk; maintainer chose to amend the spec (R10) and fix \
+here; amendment awaiting approval"""
+
+[[entry]]
+time = "2026-12-28T23:33Z"
+tag = "decision"
+text = """
+Maintainer approved amendment R10 and the two skill and fixture fixes (resume rule for a pre-043 \
+log.md claim; light-tier fixture uses log.toml except C4 to C6)"""

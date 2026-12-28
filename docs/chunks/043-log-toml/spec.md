@@ -115,6 +115,7 @@ These describe the new file: `docs/workflow.md` (the log bullet), `docs/chunks/R
 - **043-R7** After the change no `log.md` MUST exist under `docs/chunks/`, every chunk folder that had one MUST hold a `log.toml` that `check-docs` accepts, and no link in the tree MUST point at a removed `log.md`.
 - **043-R8** The documents and skills of 4.6 MUST describe the new file, and none MUST still describe `log.md` as the log, except historical chunk folders and research notes.
 - **043-R9** The skill trials of the changed skill files MUST be replayed at the fixing commit.
+- **043-R10** *(amendment of 2026-12-28, found by the `light-tier` trial replay; awaiting approval)* `cargo xtask changed` MUST count `docs/chunks/<NNN>-<slug>/log.toml` as docs-only, under the same strict path rule as a chunk folder's `metrics.toml` (three or more digits, a hyphen, a slug of lower-case letters, digits and hyphens; not `_template`, no further path segment), so a light chunk's claim, which copies `log.toml`, is not promoted and CI skips the same jobs as before. `docs/workflow.md` (the docs-only condition) MUST say so.
 
 ## 6. Cross-cutting concerns
 
@@ -150,6 +151,7 @@ These describe the new file: `docs/workflow.md` (the log bullet), `docs/chunks/R
 | 043-R7 | a listing of `docs/chunks/*/log.md` (none) and of each chunk folder without `log.toml` (none), `grep -rn` of the tree for `log.md` naming the paths covered (specs-1), and `check-docs` links |
 | 043-R8 | `grep -rn 'log\.md'` over the files of 4.6, and review-docs |
 | 043-R9 | `trial-replay` of each trial `cargo xtask trials` selects for the changed skill files, in the pull request's Reviews section (its own plan step, specs-11) |
+| 043-R10 | unit tests in `xtask/src/changed.rs` beside the `metrics.toml` ones (accepted and rejected paths), `cargo xtask changed --base main` on this branch's claim-only diff, and the `light-tier` and `review-replay` trials replayed |
 
 ## 9. Done when
 
@@ -158,6 +160,7 @@ These describe the new file: `docs/workflow.md` (the log bullet), `docs/chunks/R
 - [ ] A text holding quotes, backslashes, a newline or three single quotes round-trips unchanged.
 - [ ] `check-docs` fails on a `log.toml` that does not parse, and no link to a moved log is broken.
 - [ ] The documents and skills of 4.6 describe the new file.
+- [ ] A chunk folder's `log.toml` is docs-only for `cargo xtask changed` (R10).
 - [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
