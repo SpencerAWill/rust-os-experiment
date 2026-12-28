@@ -221,3 +221,11 @@ tag = "decision"
 text = """
 Maintainer approved amendment R10 and the two skill and fixture fixes (resume rule for a pre-043 \
 log.md claim; light-tier fixture uses log.toml except C4 to C6)"""
+
+[[entry]]
+time = "2026-12-28T23:35Z"
+tag = "done"
+text = """
+043-R10: changed.rs is_chunk_metrics generalized to is_chunk_data_file over CHUNK_FILES \
+(metrics.toml, log.toml); tests added, red first (accepted-path test failed), now green; \
+workflow.md condition 2 names log.toml; xtask/README links to workflow so unchanged"""
