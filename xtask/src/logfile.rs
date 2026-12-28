@@ -9,10 +9,10 @@
 use std::fmt::Write as _;
 
 /// The five tags a new entry may carry.
-const TAGS: [&str; 5] = ["done", "decision", "surprise", "dead-end", "lesson?"];
+pub(crate) const TAGS: [&str; 5] = ["done", "decision", "surprise", "dead-end", "lesson?"];
 
 /// The longest entry text, in bytes.
-const MAX_TEXT: usize = 1000;
+pub(crate) const MAX_TEXT: usize = 1000;
 
 /// The column a text line is wrapped at (spec 4.2); a wrap adds the `\`, so a wrapped line has at
 /// most this many columns.
@@ -241,7 +241,7 @@ fn encode_string(text: &str, eol: &str) -> String {
 }
 
 /// The line ending of `text`: CRLF when it holds one, else LF.
-fn eol_of(text: &str) -> &'static str {
+pub(crate) fn eol_of(text: &str) -> &'static str {
     if text.contains("\r\n") { "\r\n" } else { "\n" }
 }
 

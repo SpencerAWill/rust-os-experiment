@@ -11,7 +11,8 @@ use std::path::Path;
 use crate::check_docs::trials::{check_trial, is_kebab, recorded};
 use crate::chunk_status::{escape, git, is_chunk_number, issue_and_tier, status_line};
 use crate::log::{
-    edit_locked, find_chunk_folder, format_stamp, read_locked, reject_symlink, replace_status_line,
+    edit_locked, find_chunk_folder, format_stamp, now_secs, read_locked, reject_symlink,
+    replace_status_line,
 };
 use crate::logfile;
 
@@ -100,6 +101,26 @@ impl File {
             File::Log => (format!("Historical: PR #{pr} ("), ")"),
         }
     }
+
+    /// The current status text of `text`, the Markdown `- **Status:**` line or the `status` of
+    /// the TOML log.
+    fn current_status(self, text: &str) -> Result<String, String> {
+        match self {
+            File::Log => logfile::parse(text).map(|log| log.status),
+            File::Spec | File::Plan => {
+                status_line(text).ok_or_else(|| "it has no `- **Status:**` line".to_string())
+            }
+        }
+    }
+
+    /// `text` with its status set to `status`, keeping its line ending.
+    fn set_status(self, text: &str, status: &str) -> Result<String, String> {
+        match self {
+            File::Log => logfile::set_status(text, status),
+            File::Spec | File::Plan => replace_status_line(text, status)
+                .ok_or_else(|| "it has no `- **Status:**` line".to_string()),
+        }
+    }
 }
 
 /// The status text of `file` for `pr` on `date`.
@@ -128,28 +149,6 @@ fn new_status(file: File, current: &str, pr: u32, date: &str) -> String {
         current.to_string()
     } else {
         status_text(file, pr, date)
-    }
-}
-
-impl File {
-    /// The current status text of `text`, the Markdown `- **Status:**` line or the `status` of
-    /// the TOML log.
-    fn current_status(self, text: &str) -> Result<String, String> {
-        match self {
-            File::Log => logfile::parse(text).map(|log| log.status),
-            File::Spec | File::Plan => {
-                status_line(text).ok_or_else(|| "it has no `- **Status:**` line".to_string())
-            }
-        }
-    }
-
-    /// `text` with its status set to `status`, keeping its line ending.
-    fn set_status(self, text: &str, status: &str) -> Result<String, String> {
-        match self {
-            File::Log => logfile::set_status(text, status),
-            File::Spec | File::Plan => replace_status_line(text, status)
-                .ok_or_else(|| "it has no `- **Status:**` line".to_string()),
-        }
     }
 }
 
@@ -384,12 +383,7 @@ fn close_out_in(root: &Path, args: &Args, today: &str) -> Result<Vec<String>, St
 /// Runs `close-out`.
 pub(crate) fn run(args: &Args) -> Result<(), String> {
     let root = crate::metrics::repository_root()?;
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_err(|e| format!("the clock is before 1970: {e}"))?
-        .as_secs();
-    let secs = i64::try_from(secs).map_err(|_| "the clock is out of range".to_string())?;
-    let today = format_stamp(secs);
+    let today = format_stamp(now_secs()?);
     for line in close_out_in(&root, args, &today[..10])? {
         println!("{line}");
     }

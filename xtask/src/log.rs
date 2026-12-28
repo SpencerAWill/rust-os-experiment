@@ -7,14 +7,8 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use crate::chunk_status::is_chunk_number;
-use crate::logfile;
+use crate::logfile::{self, MAX_TEXT, TAGS};
 use crate::metrics::git_command;
-
-/// The tags an entry may carry.
-const TAGS: [&str; 5] = ["done", "decision", "surprise", "dead-end", "lesson?"];
-
-/// The longest entry text, in bytes.
-const MAX_TEXT: usize = 1000;
 
 /// A parsed `cargo xtask log ...`.
 #[derive(Debug, PartialEq, Eq)]
@@ -706,7 +700,7 @@ fn run_review(args: &Review) -> Result<(), String> {
 }
 
 /// Seconds since the Unix epoch.
-fn now_secs() -> Result<i64, String> {
+pub(crate) fn now_secs() -> Result<i64, String> {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|e| format!("the clock is before 1970: {e}"))?
@@ -1030,7 +1024,7 @@ fn check_tokens(input: &str) -> Result<Vec<&str>, String> {
 /// them at the end of the file when there are none.
 pub(crate) fn replace_tokens(log: &str, input: &str) -> Result<String, String> {
     let new_lines = check_tokens(input)?;
-    let eol = if log.contains("\r\n") { "\r\n" } else { "\n" };
+    let eol = logfile::eol_of(log);
     let mut rendered = new_lines.join(eol);
     rendered.push_str(eol);
     let mut kept: Vec<&str> = Vec::new();
