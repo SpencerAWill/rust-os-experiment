@@ -3,11 +3,11 @@
 - **Status:** Draft (2026-12-28)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** #252 (done, chunk 042) · **Decides:** no ADR
 - **Issue:** #253
-- **Estimated size:** about 600 changed lines, excluding tests, lockfiles and generated files (the conversion of the 45 existing logs is generated and sits in the chunk folders' own files)
+- **Estimated size:** about 600 changed lines, excluding tests, lockfiles and generated files (the conversion of the existing logs is generated and sits in the chunk folders' own files)
 
 ## 1. Summary
 
-A chunk's log moves from `log.md`, one long unbroken line per entry, to `log.toml`: one `[[entry]]` table per entry with `time`, `tag` and `text`, and `agent` and `findings` on a review result, with long text wrapped across lines. `cargo xtask log`, `chunk status`, `pr-body` and `close-out` read and write the new file through the same commands, and `log show` prints the same lines it prints today. The 45 existing logs are converted by one-off scripts in the same change, so one format remains.
+A chunk's log moves from `log.md`, one long unbroken line per entry, to `log.toml`: one `[[entry]]` table per entry with `time`, `tag` and `text`, and `agent` and `findings` on a review result, with long text wrapped across lines. `cargo xtask log`, `chunk status`, `pr-body` and `close-out` read and write the new file through the same commands, and `log show` prints the same lines it prints today. The 43 existing chunk logs (000 to 042) and this chunk's own are converted by one-off scripts in the same change, and the template by hand, so one format remains.
 
 ## 2. Goals and non-goals
 
@@ -64,7 +64,7 @@ text = "..."
 [[entry]]
 time = "2026-12-28T21:10Z"
 tag = "done"
-agent = "code"
+agent = "review-code"
 findings = { blocker = 0, should_fix = 1, nit = 2 }
 text = "optional note"
 ```
@@ -77,12 +77,13 @@ text = "optional note"
 ### 4.2 Writing
 
 - An append adds one blank line, the `[[entry]]` table and a trailing line break after the last line of the file, in the file's line ending (CRLF stays CRLF). It checks the same rules as today (tag, 1000 bytes, no control characters) and parses the result with `toml`; if that fails or the entry did not come back with the same fields and text, nothing is written and the error says so.
-- Text is written as a basic string (`"..."`), escaping `\`, `"` and control characters. Text longer than 100 columns, or with a newline (from `--attach`), is a multi-line basic string `"""`: a newline in the text is a newline in the string, and a wrap is a `\` at the end of a line, placed only after a single space that is followed by a non-space, so the parser trims nothing it should keep.
+- The rules for new text are those of today: one line, no control character other than a tab, at most 1000 bytes (`--attach` appends the pointer `(see attachments/<name>)` to a one-line text; it puts no newline in an entry). The encoder still handles a newline, because a converted entry holds some and the tests feed it one.
+- Text is written as a basic string (`"..."`), escaping `\`, `"` and control characters. Text longer than 100 columns, or with a newline, is a multi-line basic string `"""`: a newline in the text is a newline in the string, and a wrap is a `\` at the end of a line, placed only after a single space that is followed by a non-space, so the parser trims nothing it should keep.
 - `log status` replaces the value of the `status` line in place; the other edits are appends. The lock, the refusal of a symlink at the file or its folder, and the `--attach` rules are those of `log.md` today (xtask-18).
 
 ### 4.3 Reading
 
-`log show` parses the file and prints each entry as `- <time> <tag> <text>` (a review result as `- <time> done review <agent> <b>/<s>/<n>[: <text>]`), the text unwrapped and, with `--full`, its further lines after it: the same lines as the converted `log.md` printed. `--tag` and `--tail` filter as today. `chunk status`, `pr-body` and `close-out` read the status, the entries and the review results through one parse function; `metrics --fetch` and the status-line reader read `status`. A log that does not parse is an error naming the path and the TOML message, never an empty result.
+`log show` parses the file and prints each entry as `- <time> <tag> <text>` (a review result as `- <time> done review <agent> <b>/<s>/<n>[: <text>]`, `agent` printed without a changed name), the text unwrapped; a text with newlines prints its first line and, with `--full`, the rest after it, every line as stored (leading spaces kept, a `\r` dropped). `--tag` and `--tail` filter as today. Unlike `show` of `log.md`, which hides an entry whose tag is not one of the five and cuts `--full` at the first blank line, the new one prints every entry and the whole text (*main session's call*: the old cut was an accident of the line format, and the 12 old entries it hid are in the log on purpose). `chunk status`, `pr-body` and `close-out` read the status, the entries and the review results through one parse function; `metrics --fetch` and the status-line reader read `status`. A log that does not parse is an error naming the path and the TOML message, never an empty result.
 
 ### 4.4 `check-docs`
 
@@ -96,7 +97,8 @@ One-off scripts, run once in the same commit as the code change and not kept, co
 - An entry line `- <date>[T<time>Z] <word> <text>` starts an entry; every following line up to the next entry line, joined with newlines, trailing blank lines removed, is part of its text (sub-bullets, tables and indented blocks are text, which keeps `show --full` equal).
 - A review result `review <agent> <b>/<s>/<n>[: <text>]` becomes `agent`, `findings` and `text`.
 - A word that is not a known tag (`note`, `lesson-outcome`, `decision:` with a colon) keeps its word as `tag`, with a colon moved from the tag to the text; the script prints each such entry and each line it cannot place (before the first entry, or after a heading), and these are settled by hand, one by one, with the maintainer informed (*main session's call*, "do them manually if they are touchy").
-- Every document, skill, agent file, lesson and `xtask` string that links or names `log.md` is rewritten to `log.toml` by script, except historical chunk folders' prose that cites a past state and research notes (they keep `log.md` as a name of what existed then); links to a chunk's log are fixed so `check-docs` finds none broken.
+- A continuation line keeps its leading spaces and its text as written.
+- Every Markdown link, code path or comment that points at a chunk's `log.md` or at `_template/log.md` is rewritten to `log.toml` by script, in any file, including research notes, ADRs (the two links of ADR 0005 and ADR 0011, nothing else of an ADR changes), `CHANGELOG.md` links and the comment in `crates/kernel-image/src/entry.rs` (*main session's call*: R7 needs every link to resolve, and the spec names these files, so no ADR rule is broken). Prose that names the file without a path ("the log.md entry", a lesson's *Why*), and the `git show <rev>:<path>/log.md` fixtures of skill trials, stay: they describe the past or a pinned revision. The documents that describe how the log works are rewritten by hand (4.6).
 
 ### 4.6 Documents and skills
 
@@ -104,10 +106,10 @@ These describe the new file: `docs/workflow.md` (the log bullet), `docs/chunks/R
 
 ## 5. Requirements
 
-- **043-R1** A new chunk folder MUST hold `log.toml` copied from `docs/chunks/_template/log.toml`, and `docs/chunks/_template/` MUST NOT hold a `log.md`.
+- **043-R1** A new chunk folder MUST hold `log.toml` copied from `docs/chunks/_template/log.toml`, and `docs/chunks/_template/` MUST NOT hold a `log.md` (the template is written by hand, not converted).
 - **043-R2** `cargo xtask log <tag> "<text>"`, `--attach` and `review` MUST append an `[[entry]]` in the form of 4.1 and 4.2 to `log.toml`, keeping the file's line endings, and MUST refuse, writing nothing, an append whose result does not parse or does not read back with the same text.
-- **043-R3** A text with quotes, backslashes, newlines (from `--attach`), a run of spaces, three single quotes, a line over 100 columns and a non-ASCII character MUST read back unchanged from `log.toml` (round trip, xtask-20).
-- **043-R4** `cargo xtask log show` MUST print each entry in the line form of 4.3, with `--tag`, `--tail` and `--full` as today, and for every converted chunk its output MUST equal the output the old `log.md` gave before the conversion, entry for entry.
+- **043-R3** The encoder MUST write, and `show` MUST read back unchanged, a text with quotes, backslashes, a newline, a run of spaces, three single quotes, a line over 100 columns and a non-ASCII character, in an LF file and in a CRLF copy of it (the `\r` of a CRLF line end is not part of the text; round trip, xtask-20, xtask-2).
+- **043-R4** `cargo xtask log show` MUST print each entry in the line form of 4.3, with `--tag`, `--tail` and `--full` as today, and for every converted chunk its output MUST equal the output the old `log.md` gave before the conversion, except the differences 4.3 names (entries with an unknown tag, text after a blank line under `--full`, and the colon of the converted tags `decision:` and `surprise:`), which the log lists entry by entry.
 - **043-R5** `cargo xtask log status` MUST set `status`; `chunk status`, `pr-body` and `close-out` MUST read and set what they read and set in `log.md` today, from `log.toml`, and fail with the path when it does not parse.
 - **043-R6** `cargo xtask check-docs` MUST report each problem of 4.4 and MUST fail when `_template/log.toml` is missing or a template operation fails.
 - **043-R7** After the change no `log.md` MUST exist under `docs/chunks/`, every chunk folder that had one MUST hold a `log.toml` that `check-docs` accepts, and no link in the tree MUST point at a removed `log.md`.
@@ -141,7 +143,7 @@ These describe the new file: `docs/workflow.md` (the log bullet), `docs/chunks/R
 |---|---|
 | 043-R1 | `check-docs` on the template; a test that the template folder has no `log.md` |
 | 043-R2 | unit tests of the append with LF and CRLF text, a refused unparsable result, a symlinked file and folder with the target unchanged |
-| 043-R3 | a round-trip test over the texts of R3 (xtask-20), each read back through `show --full` |
+| 043-R3 | a round-trip test over the texts of R3 (xtask-20) in LF and CRLF, each read back through `show --full` |
 | 043-R4 | `cargo xtask log show --full --chunk <NNN>` saved from `main` before the conversion for each chunk (scratchpad, the commit it ran on logged, specs-4) and after, compared; the comparison is its own plan step (specs-11) |
 | 043-R5 | unit tests of `chunk status`, `pr-body` and `close-out` on a `log.toml`, and a test that a broken file is an error naming the path |
 | 043-R6 | `check-docs` unit tests: one per problem of 4.4, a missing template, a failing operation |
@@ -153,14 +155,14 @@ These describe the new file: `docs/workflow.md` (the log bullet), `docs/chunks/R
 
 - [ ] A new chunk has `log.toml`, and every `cargo xtask log` command, `chunk status`, `pr-body` and `close-out` work on it.
 - [ ] `log show` prints each entry unwrapped, with the same tag and tail filters, and prints for every old chunk what it printed before.
-- [ ] A text holding quotes, backslashes, newlines from `--attach` or three single quotes round-trips unchanged.
+- [ ] A text holding quotes, backslashes, a newline or three single quotes round-trips unchanged.
 - [ ] `check-docs` fails on a `log.toml` that does not parse, and no link to a moved log is broken.
 - [ ] The documents and skills of 4.6 describe the new file.
 - [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-None yet; the grill settles the open points of 4.5 (what the script does with a line it cannot place) and whether the list in 4.4 is complete.
+None yet; the grill settles whether the lists in 4.4 and 4.5 are complete.
 
 ## 11. Prior art and sources
 
