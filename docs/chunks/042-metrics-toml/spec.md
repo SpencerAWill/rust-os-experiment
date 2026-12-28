@@ -40,7 +40,7 @@ They now change `docs/chunks/042-metrics-toml/metrics.toml`. `cargo xtask log de
 
 ### 4.1 The file
 
-`docs/chunks/<NNN>-<slug>/metrics.toml` is a TOML document, not Markdown: the keys and tables of today's block (`[rounds]`, `[findings.<kind>]`, `[lesson_covered]`, `[simplify]`, optional `backfilled` and `[tokens."<role>"."<model>"]`), with a two-line leading `#` comment (amended at the maintainer's request after approval, to keep the format's definitions in one place, docs-2): `# Chunk metrics. Fill in with `cargo xtask log metrics ...` (stage 5), check in stage 7.` and `# A missing key means not recorded; never guess one. Definitions: docs/chunks/README.md#metrics`. The long explanation of the old comment (what a count is, `lesson_covered`, `[simplify]`, the `[tokens]` tables) moves, once, to a "Metrics" section of `docs/chunks/README.md` (step 3 of the plan). The template is `docs/chunks/_template/metrics.toml`; `xtask/fixtures/metrics-template.txt` is its copy for tests, as `log-template.txt` is for the log. The template's `log.md` keeps its status line and its `<!-- Append-only ... -->` comment, loses the `## Metrics` section, and its comment no longer says the section is last.
+`docs/chunks/<NNN>-<slug>/metrics.toml` is a TOML document, not Markdown: the keys and tables of today's block (`[rounds]`, `[findings.<kind>]`, `[lesson_covered]`, `[simplify]`, optional `backfilled` and `[tokens."<role>"."<model>"]`), with a two-line leading `#` comment (amended at the maintainer's request after approval, to keep the format's definitions in one place, docs-2): `# Chunk metrics. Fill in with `cargo xtask log metrics ...` (stage 5), check in stage 7.` and `# A missing key means not recorded; never guess one. Definitions: docs/chunks/README.md#metrics`. The long explanation of the old comment (what a count is, `lesson_covered`, `[simplify]`, the `[tokens]` tables) moves, once, to a "Metrics" section of `docs/chunks/README.md`. The template is `docs/chunks/_template/metrics.toml`; `xtask/fixtures/metrics-template.txt` is its copy for tests, as `log-template.txt` is for the log. The template's `log.md` keeps its status line and its `<!-- Append-only ... -->` comment, loses the `## Metrics` section, and its comment no longer says the section is last.
 
 ### 4.2 `log.md` without the block
 
@@ -93,7 +93,7 @@ These name the new file and lose "last section", "heading" and "fence" wording: 
 - **Testing level:** host unit tests (round trips of each writer through the reader, xtask-20; CRLF copies, xtask-2), `check-docs` on the real tree, and the before/after `cargo xtask metrics` comparison.
 - **Performance:** n/a.
 - **Documentation:** 4.6.
-- **Policy changes:** `check-docs` template checks change (4.4); the spec names it, so it is not a stop-and-ask. No ADR, CI-enforced rule text or `.claude/settings.json` change.
+- **Policy changes:** `check-docs` template checks change (4.4). Added after approval, at the maintainer's request, when the step 5 replays of `light-tier` (G21) and `review-replay` (G29) found two gaps: `xtask/src/changed.rs` counts a chunk folder's `metrics.toml` as docs-only, so a chunk that adds one can stay in the light tier and skip the jobs a docs-only change skips (`docs/workflow.md` condition 2 says so); and `resume` copies the template into a claimed folder that lacks `metrics.toml`. The spec names them, so they are not a stop-and-ask. No ADR, CI-enforced rule text or `.claude/settings.json` change.
 
 ## 7. Alternatives considered
 
