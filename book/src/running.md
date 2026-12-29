@@ -1,6 +1,6 @@
 # Running and checking it
 
-Status: Living (2026-12-24)
+Status: Living (2026-12-29)
 
 ## What this is
 
@@ -25,6 +25,7 @@ Commands, from the repository root:
 | Command | Does |
 |---|---|
 | `cargo xtask run --arch riscv64` | boots the image under QEMU and writes `target/run/riscv64.log` |
+| `... --release` | builds and boots the release-profile (optimized) image; combines with the flags below |
 | `... --fault` | adds a deliberate fault and expects a trap report |
 | `... --paging` | x86_64 only: runs the memory sequence |
 | `... --entry` | drops to user mode and makes two calls into the core; aarch64 and riscv64 expect `entry: all checks passed`, x86_64 expects the ring-3 page-fault report |
@@ -35,6 +36,8 @@ Commands, from the repository root:
 | `cargo xtask book` | builds this book into `target/book/` |
 
 `cargo xtask doctor` checks that the host has the tools and firmware, and smoke-boots each architecture.
+
+CI runs every boot twice, with the dev image and with the release image. Integer overflow checks are on in both profiles: arithmetic on addresses and sizes next to `unsafe` code must panic, not wrap. The cost is a compare and branch per checked operation, unmeasured; the setting is revisited when a benchmark shows a cost. Code that wants wrapping says so (`wrapping_*`, `overflowing_*`, `Wrapping`). `xtask` drops every `CARGO_PROFILE_*` variable from the image build, so a shell setting does not change the booted image.
 
 ## Terms
 

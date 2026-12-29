@@ -89,3 +89,10 @@ tag = "done"
 text = """
 047 step 3: five release boot steps in the boot job, grep prints 6, check-workflows ok, no job or \
 needs change"""
+
+[[entry]]
+time = "2026-12-29T17:49Z"
+tag = "done"
+text = """
+047 step 4: --release in running.md, xtask README rows, kernel-image README; CONTRIBUTING boot \
+bullet lists scenarios and both profiles; check-docs and book pass; CHANGELOG at close-out"""

@@ -38,7 +38,7 @@ A `release: bool` is threaded from `parse_flags` through `Command::Build`/`Comma
 
 ### Step 4: documentation (R7)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `book/src/running.md`, `xtask/README.md` (the `build` and `run` rows), `crates/kernel-image/README.md`, `CONTRIBUTING.md` ("Boot" bullet)
 - **Test first:** `grep -c -- '--release' book/src/running.md crates/kernel-image/README.md` prints 0 for both.
 - **Change:** the flag in each list; the overflow-check decision in `running.md`; the "Boot" bullet lists the scenarios booted and both profiles. `CHANGELOG.md` is written at close-out.
