@@ -323,3 +323,12 @@ review triage round 1: 0 blockers; 1 should-fix (xtask/image.rs:447 stale boot.r
 amendment, asked maintainer); nits: start.rs:122 comment and spec 'Three details' fixed, arena.rs \
 double space left (rustfmt-owned), limine::executable_address caller precondition left as spec \
 4.1/R5 chose, follow-up offered; kernel-9 text goes to stage 6"""
+
+[[entry]]
+time = "2026-12-29T03:22Z"
+tag = "decision"
+text = """
+amendment (maintainer approved, review round 1): R3 also allows the one doc-comment line above the \
+PAGING_* constants in xtask/src/image.rs to name boot/paging_checks.rs. limine::executable_address \
+caller precondition: not fixed here (spec 4.1/R5 chose it, a fix needs a new unsafe block or a \
+body change); follow-up issue to be opened at close-out"""
