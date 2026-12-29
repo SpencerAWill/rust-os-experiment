@@ -33,3 +33,10 @@ boot/paging_checks wholly x86 with the park fallback in boot.rs; user_mode keeps
 target_arch; TEST_PAGE and FRAMES/ImageMapper/ImageLayout stay in entry::paging; facade re-exports \
 only used names; scenario rename in R7 residue; kernel-9 text edited in stage 6; image size = ELF \
 bytes + size totals"""
+
+[[entry]]
+time = "2026-12-29T02:56Z"
+tag = "decision"
+text = """
+maintainer: keep the layout as is (entry/{start,arch,arena,limine,paging}, \
+boot/{paging_checks,user_mode}); no top-level modules, no merge of arch into start"""
