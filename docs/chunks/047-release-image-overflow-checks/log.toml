@@ -206,3 +206,37 @@ findings = { blocker = 0, should_fix = 0, nit = 3 }
 text = """
 round 1 at 40b7a48, architecture portability and performance: stale ci.yml x86_64 comment and \
 overflow-check cost wording (fixed faddbfe); log title (left)"""
+
+[[entry]]
+time = "2026-12-29T18:02Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2 at 2f3e22a: fix confirmed; nit: the accepted spec keeps the older wording (recorded in the \
+plan's Deviations)"""
+
+[[entry]]
+time = "2026-12-29T18:02Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2 at 2f3e22a: fix confirmed; nit: --panic named but not in the book's command table (row \
+added)"""
+
+[[entry]]
+time = "2026-12-29T18:02Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2 at 2f3e22a: both fixes confirmed; nit: deviation not yet committed (covered specs-7, \
+committed)"""
+
+[[entry]]
+time = "2026-12-29T18:02Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "fix commit range 40b7a48..faddbfe: no findings"
