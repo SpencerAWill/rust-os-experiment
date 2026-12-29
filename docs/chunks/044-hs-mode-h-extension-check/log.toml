@@ -39,3 +39,14 @@ text = """
 my call: negative run checks cause illegal instruction and pc == probe address; hgatp probe writes \
 MODE 8, 9, 10 and restores 0; host-side QEMU device-tree dump as evidence, no kernel parser; no \
 S-mode trap resume (trap stub resumes to user mode only)"""
+
+[[entry]]
+time = "2026-12-29T00:57Z"
+tag = "decision"
+text = """
+grill round 1, my calls: negative verdict lists banner, cap line, probe line, trap with addr=none \
+and pc = probe address, no hext: hstatus anywhere and no hext: line after the report; both \
+verdicts require cap: all checks passed (as fault_verdict); cause name in a table fact hext_cause \
+(None = refused on other arches); boot-hext yields to boot-fault, boot-panic and boot-entry; QEMU \
+version from a separate --version command at the same commit; dtb dump uses the table machine args \
+plus the chunk 020 limits"""
