@@ -1,3 +1,24 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
-title = "<NNN> log: <title>"
-status = "Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out."
+title = "046 log: split entry and boot of kernel-image into modules"
+status = "Living (2026-12-28)"
+
+[[entry]]
+time = "2026-12-29T02:53Z"
+tag = "decision"
+text = """
+layout: entry.rs facade + entry/{start,arch,arena,limine,paging}.rs; \
+boot/{paging_checks,user_mode}.rs; callers keep crate::entry::X via pub(crate) use. Maintainer \
+delegated the choice ('most correct, idiomatic'); alternatives in spec 7"""
+
+[[entry]]
+time = "2026-12-29T02:53Z"
+tag = "done"
+text = """
+lessons: crates/kernel-image/src/{entry,boot,main}.rs, kernel-image README, \
+book/src/{boot,memory}.md, CHANGELOG.md, docs/chunks/** -> kernel-4, kernel-9, specs-10, specs-11, \
+specs-8"""
+
+[[entry]]
+time = "2026-12-29T02:53Z"
+tag = "decision"
+text = "tier: full, condition 1-4: touches non-docs Rust code"
