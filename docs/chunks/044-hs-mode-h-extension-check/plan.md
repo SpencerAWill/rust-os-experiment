@@ -67,7 +67,7 @@ Choices the spec leaves open: the formatter is `kernel::hext::report(out, hstatu
 
 ### Step 7: the ADR annotation (R9)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/adr/0005-boot-path-and-toolchain.md`
 - **Test first:** `grep -n '#127' docs/adr/0005-boot-path-and-toolchain.md` prints nothing.
 - **Change:** annotate decision 7 with the answer for both runs, the commands, the observed lines, the `riscv,isa` strings, and what is not shown (QEMU not hardware, no guest ran, minimum CPU unchanged, the manual gives no sentence making Sv39x4 mandatory with H). Point the "Open" bullet at it. Change nothing in decisions 1 to 6, in ADR 0003 or any status line beyond the date.
