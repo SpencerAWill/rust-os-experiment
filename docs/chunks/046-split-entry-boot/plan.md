@@ -45,7 +45,7 @@ Choices the spec leaves to implementation:
 
 ### Step 4: `boot/paging_checks.rs` and `boot/user_mode.rs` (R2, R4, R7)
 
-- [ ] **Who:** builder.
+- [x] **Who:** builder.
 - **Files:** `crates/kernel-image/src/boot.rs`, `boot/paging_checks.rs`, `boot/user_mode.rs` (new).
 - **Test first:** `git grep -c 'fn image_frame_checks\|fn enter_user_x86' crates/kernel-image/src/boot.rs` prints 2 now and MUST print 0 after; `wc -l` of `boot.rs` is 486 now and MUST be under 150.
 - **Change:** spec 4.2. `paging_checks.rs`: `scenario` (the x86_64 `paging_scenario`, renamed), `fail`, `image_frame_checks`, `user_text_checks`, `paging`, `TEST_VALUE`; `mod paging_checks;` carries `#[cfg(target_arch = "x86_64")]`. `boot.rs` keeps `kmain`, `fault`, `hext_scenario`, the test-fault helpers, and a `#[cfg(not(target_arch = "x86_64"))] fn paging_scenario` that parks; the `match` calls `paging_checks::scenario` on x86_64 and `paging_scenario` elsewhere through the two same-named-per-arch functions, as the builder finds simplest without a `cfg` outside `target_arch`. `user_mode.rs`: `scenario` (renamed from `entry_scenario`, both variants), `enter_user` (riscv64, aarch64), `entry_fail`, `entry_tables`, `enter_user_x86` (x86_64), with their per-item `target_arch` gates. `boot.rs`'s doc comment "see the comment on the aarch64 stub in `entry`" becomes `entry::start`. No message string changes (R6 compares them).
@@ -58,7 +58,7 @@ Choices the spec leaves to implementation:
 - **Files:** `attachments/after-<arch>-<mode>.txt` (new), `log.toml`.
 - **Test first:** n/a (it compares with step 1's baseline). It runs on the commit of step 4, with a clean tree (`git status`), whose hash is logged.
 - **Change:** the 15 runs of step 1 on the new tree; per architecture the ELF size and `size` totals; the unsafe-line count of step 1. Compare each pair with every `0x` hex value and the panic's `boot.rs:<line>:<col>` masked: `sed -E 's/0x[0-9a-fA-F]+/0x#/g; s/boot\.rs:[0-9]+:[0-9]+/boot.rs:L:C/'` on both files, then `diff`; `frames=255` is compared unmasked (it has no `0x`). Attach the masked diffs (empty) and log the sizes and the unsafe-line counts. Read `git diff --color-moved=dimmed-zebra <baseline commit>..HEAD -- crates/kernel-image/src` once and list the residue (R7).
-- **Verify:** every run exits 0; every masked diff is empty; the unsafe-line count equals step 1's; `git diff <baseline commit>..HEAD --stat -- xtask` is empty (R3).
+- **Verify:** every run exits 0; every masked diff is empty; the unsafe-line count equals step 1's; `git diff <baseline commit>..HEAD --stat -- xtask` shows only `xtask/src/image.rs`, and its diff only the one test of the R3 amendment.
 - **Commit:** `docs: record the entry and boot split comparison (#266)`
 
 ### Step 6: documents (R9)
@@ -92,5 +92,6 @@ Choices the spec leaves to implementation:
 
 ## 5. Deviations
 
+- Step 4: the xtask test `paging_markers_are_the_literals_the_kernel_prints` reads `boot.rs` and fails once the paging strings move. Spec R3 and its verification row amended (maintainer approved, 2026-12-28) to allow that one test edit in `xtask/src/image.rs`; the builder makes it in step 4.
 - Step 1: the unsafe-line count uses `git grep -hwE 'unsafe'` (BSD grep has no `\b`; the plan's form prints 0), and sizes come from the toolchain's `llvm-size` (macOS `size` cannot read ELF). Step 5 uses the same commands.
 - Step 3: `base_revision_supported` stays `pub(crate)` in `limine.rs` (a `pub(super)` item cannot be re-exported `pub(crate)`); only `executable_address` is `pub(super)`. A comment in `entry/start.rs` names `executable_address` (prose, not a call), so the R5 grep lists it too.

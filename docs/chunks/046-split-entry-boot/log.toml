@@ -192,3 +192,40 @@ tag = "lesson?"
 text = """
 a pub(super) item cannot be re-exported pub(crate) from the facade; \
 limine::base_revision_supported stays pub(crate) while executable_address is pub(super)"""
+
+[[entry]]
+time = "2026-12-29T03:10Z"
+tag = "done"
+text = """
+step 4: boot split into boot.rs (105 lines), boot/paging_checks.rs, boot/user_mode.rs; paging via \
+'use paging_checks::scenario as paging_scenario' under cfg x86_64 plus a non-x86 parking fn"""
+
+[[entry]]
+time = "2026-12-29T03:10Z"
+tag = "surprise"
+text = """
+xtask image::tests::paging_markers_are_the_literals_the_kernel_prints include_str!s boot.rs and \
+now fails: the paging strings moved to boot/paging_checks.rs; xtask is out of scope for step 4, \
+main session must decide"""
+
+[[entry]]
+time = "2026-12-29T03:10Z"
+tag = "lesson?"
+text = """
+a test that include_str!s a source file (xtask image.rs paging markers) breaks when code moves \
+files; grep xtask for include_str! of the file before a split"""
+
+[[entry]]
+time = "2026-12-29T03:11Z"
+tag = "decision"
+text = """
+amendment (maintainer approved): R3 allows one test-only edit in xtask/src/image.rs \
+(paging_markers_are_the_literals_the_kernel_prints must also read boot/paging_checks.rs); found in \
+step 4"""
+
+[[entry]]
+time = "2026-12-29T03:12Z"
+tag = "surprise"
+text = """
+xtask/src/image.rs:447 doc comment still says the paging sequence is in boot.rs; left unedited \
+(the amendment allows the one test only). Ask the maintainer in the close-out or fix in review"""
