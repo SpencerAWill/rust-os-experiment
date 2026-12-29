@@ -332,3 +332,19 @@ amendment (maintainer approved, review round 1): R3 also allows the one doc-comm
 PAGING_* constants in xtask/src/image.rs to name boot/paging_checks.rs. limine::executable_address \
 caller precondition: not fixed here (spec 4.1/R5 chose it, a fix needs a new unsafe block or a \
 body change); follow-up issue to be opened at close-out"""
+
+[[entry]]
+time = "2026-12-29T03:23Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2 (fix range 6380834..d0b66cb): no findings; the xtask/image.rs:447 should-fix is closed"
+
+[[entry]]
+time = "2026-12-29T03:23Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 2 (4ae4756..d0b66cb): no findings; comment-only edits in xtask/image.rs and entry/start.rs, \
+spec R3 amendment in scope"""
