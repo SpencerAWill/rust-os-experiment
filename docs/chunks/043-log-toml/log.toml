@@ -439,3 +439,10 @@ tag = "decision"
 text = """
 close-out: PR #259 opened; spec items ticked with review-spec evidence; ci item left pending until \
 the PR checks"""
+
+[[entry]]
+time = "2026-12-29T00:12Z"
+tag = "decision"
+text = """
+comprehension (merge): maintainer agreed to leave the listed unfixed items (#255 to #258) and gave \
+the go-ahead; the three questions were not answered"""
