@@ -1,4 +1,4 @@
-//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging|--entry|--repeat <N>]`: build the kernel
+//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>]`: build the kernel
 //! image and boot it under QEMU.
 
 use std::ffi::OsString;
@@ -30,6 +30,13 @@ pub(crate) enum Mode {
     /// The image enters user mode, makes two calls and judges the answers (`boot-entry`,
     /// `aarch64` and `riscv64`; spec 036 R8).
     Entry,
+    /// The image reads `hstatus` and `hgatp` in S-mode and reports (`boot-hext`, `riscv64`; spec
+    /// 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
+    /// must end in an illegal-instruction trap.
+    Hext {
+        /// Whether the H extension is turned off.
+        no_h: bool,
+    },
 }
 
 /// Fails for an architecture with no row in the table: `Ok` exactly when the table has run facts for `arch`.
@@ -74,6 +81,7 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
         Mode::Fault => args.extend(["--features", "boot-fault"].map(OsString::from)),
         Mode::Paging => args.extend(["--features", "boot-paging"].map(OsString::from)),
         Mode::Entry => args.extend(["--features", "boot-entry"].map(OsString::from)),
+        Mode::Hext { .. } => args.extend(["--features", "boot-hext"].map(OsString::from)),
     }
     let mut link = OsString::from("link-arg=-T");
     link.push(script_path(root, arch));
@@ -338,6 +346,14 @@ fn log_path(root: &Path, arch: Arch) -> PathBuf {
         .join(format!("{}.log", arch.name()))
 }
 
+/// The QEMU arguments a mode adds after the machine's: `-cpu rv64,h=off` for `--hext --no-h`.
+fn mode_args(mode: Mode) -> &'static [&'static str] {
+    match mode {
+        Mode::Hext { no_h: true } => &["-cpu", "rv64,h=off"],
+        _ => &[],
+    }
+}
+
 /// What `run` waits for. `Normal`: `cap: all checks passed` (index 0), `cap: FAIL` (1) and
 /// the whole lines `trap: stopped` (2) and `trap: nested` (3): an unexpected exception, waited for
 /// to its last line so the log holds the whole report. `Panic`: the panic marker and the same two
@@ -383,12 +399,28 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
             "cap: FAIL".to_string(),
             "trap: nested".to_string(),
         ],
+        // The positive run ends on `hext: present` (0); a trap in it is a failure. The negative
+        // run ends on the trap report (0); `hext: present` in it is a failure.
+        Mode::Hext { no_h: false } => vec![
+            HEXT_PRESENT.to_string(),
+            "cap: FAIL".to_string(),
+            TRAP_NESTED.to_string(),
+            TRAP_STOPPED.to_string(),
+        ],
+        Mode::Hext { no_h: true } => vec![
+            TRAP_STOPPED.to_string(),
+            "cap: FAIL".to_string(),
+            TRAP_NESTED.to_string(),
+            HEXT_PRESENT.to_string(),
+        ],
     }
 }
 
 /// The last line of a fault report, with its newline; matching it whole (no leading newline, so a
 /// report that is the first output matches too) keeps QEMU running until the report is complete.
 const TRAP_STOPPED: &str = "trap: stopped\n";
+/// The last line of a positive `--hext` report, with its newline.
+const HEXT_PRESENT: &str = "hext: present\n";
 /// The nested-trap line: an unexpected exception whose report itself trapped.
 const TRAP_NESTED: &str = "trap: nested\n";
 
@@ -574,6 +606,11 @@ fn fault_verdict(
         ));
     }
     Ok(())
+}
+
+/// Judges a `--hext` run. A placeholder until the verdicts are written (spec 044 R1, R3, R4).
+fn hext_verdict() -> Result<(), String> {
+    Err("hext verdict not written yet".to_string())
 }
 
 /// Judges a `--paging` run (spec 033 R11). `found` indexes [`wait_markers`] for `Mode::Paging`.
@@ -881,7 +918,7 @@ fn prepare(arch: Arch, mode: Mode) -> Result<Prepared, String> {
         stage_volume(&volume, limine, &elf)?;
     }
     let firmware = uefi_inputs.map_or_else(PathBuf::new, |(_, fw)| fw);
-    let args = qemu_args(
+    let mut args = qemu_args(
         &facts,
         &elf,
         &Uefi {
@@ -889,6 +926,7 @@ fn prepare(arch: Arch, mode: Mode) -> Result<Prepared, String> {
             volume: &volume,
         },
     )?;
+    args.extend(mode_args(mode).iter().map(ToString::to_string));
     let log = log_path(&root, arch);
     let markers = wait_markers(&facts, mode);
     let banner = marker(&facts, false);
@@ -925,6 +963,7 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
         }
         Mode::Entry => entry_verdict(found, banner, &text),
         Mode::Fault => fault_verdict(found, facts, arch.name(), banner, &text),
+        Mode::Hext { .. } => hext_verdict(),
         Mode::Paging => paging_verdict(found, banner, &text),
         Mode::Normal | Mode::Panic => {
             let panic = mode == Mode::Panic;
@@ -1000,6 +1039,7 @@ pub(crate) fn parse_flags(
     let allow_mode = command == "run";
     let mut arch = None;
     let mut repeat = None;
+    let mut no_h = false;
     let mut mode = Mode::Normal;
     let mut rest = args.iter();
     while let Some(&arg) = rest.next() {
@@ -1031,11 +1071,18 @@ pub(crate) fn parse_flags(
                     }
                 };
             }
-            "--panic" | "--fault" | "--paging" | "--entry" if allow_mode => {
+            "--no-h" if allow_mode => {
+                if no_h {
+                    return Err("`--no-h` given twice".to_string());
+                }
+                no_h = true;
+            }
+            "--panic" | "--fault" | "--paging" | "--entry" | "--hext" if allow_mode => {
                 let this = match arg {
                     "--panic" => Mode::Panic,
                     "--fault" => Mode::Fault,
                     "--entry" => Mode::Entry,
+                    "--hext" => Mode::Hext { no_h: false },
                     _ => Mode::Paging,
                 };
                 if mode == this {
@@ -1043,7 +1090,7 @@ pub(crate) fn parse_flags(
                 }
                 if mode != Mode::Normal {
                     return Err(
-                        "`--panic`, `--fault`, `--paging` and `--entry` cannot be combined"
+                        "`--panic`, `--fault`, `--paging`, `--entry` and `--hext` cannot be combined"
                             .to_string(),
                     );
                 }
@@ -1059,7 +1106,7 @@ pub(crate) fn parse_flags(
         arch.ok_or_else(|| format!("`{command}` needs `--arch <x86_64|aarch64|riscv64>`"))?;
     if repeat.is_some() && mode != Mode::Normal {
         return Err(
-            "`--repeat` cannot be combined with `--panic`, `--fault`, `--paging` or `--entry`"
+            "`--repeat` cannot be combined with `--panic`, `--fault`, `--paging`, `--entry` or `--hext`"
                 .to_string(),
         );
     }
@@ -1068,6 +1115,19 @@ pub(crate) fn parse_flags(
     {
         return Err(format!(
             "`--paging` is not available on {}: {why}",
+            arch.name()
+        ));
+    }
+    if no_h {
+        if mode != (Mode::Hext { no_h: false }) {
+            return Err("`--no-h` needs `--hext`".to_string());
+        }
+        mode = Mode::Hext { no_h: true };
+    }
+    if matches!(mode, Mode::Hext { .. }) && arch.run_facts().is_some_and(|f| f.hext_cause.is_none())
+    {
+        return Err(format!(
+            "`--hext` is not available on {}: the H extension is a RISC-V extension",
             arch.name()
         ));
     }
@@ -2844,5 +2904,128 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let dir = crate::qemu::tests::temp("repeat-ok");
         let log = dir.join("riscv64.log");
         assert_eq!(super::repeat_boots("riscv64", 3, &log, |_| Ok(())), Ok(()));
+    }
+
+    #[test]
+    fn hext_flags_parse_in_either_order_and_only_for_run() {
+        let hext = |no_h| {
+            Ok(Command::Run {
+                arch: Arch::Riscv64,
+                mode: Mode::Hext { no_h },
+                repeat: None,
+            })
+        };
+        assert_eq!(parse(&["run", "--arch", "riscv64", "--hext"]), hext(false));
+        assert_eq!(parse(&["run", "--hext", "--arch", "riscv64"]), hext(false));
+        assert_eq!(
+            parse(&["run", "--arch", "riscv64", "--hext", "--no-h"]),
+            hext(true)
+        );
+        assert_eq!(
+            parse(&["run", "--no-h", "--hext", "--arch", "riscv64"]),
+            hext(true)
+        );
+        for args in [
+            &["build", "--arch", "riscv64", "--hext"][..],
+            &["run", "--arch", "riscv64", "--no-h"],
+            &["run", "--arch", "riscv64", "--hext", "--hext"],
+            &["run", "--arch", "riscv64", "--hext", "--no-h", "--no-h"],
+        ] {
+            assert!(parse(args).is_err(), "{args:?}");
+        }
+        let err = parse(&["run", "--arch", "riscv64", "--no-h"]).unwrap_err();
+        assert!(err.contains("--no-h") && err.contains("--hext"), "{err}");
+    }
+
+    #[test]
+    fn hext_is_refused_where_the_table_has_no_cause() {
+        for (arch, name) in [(Arch::Aarch64, "aarch64"), (Arch::X86_64, "x86_64")] {
+            assert_eq!(arch.run_facts().unwrap().hext_cause, None);
+            let err = parse(&["run", "--arch", name, "--hext"]).unwrap_err();
+            assert!(err.contains("`--hext` is not available on"), "{err}");
+        }
+        assert_eq!(
+            Arch::Riscv64.run_facts().unwrap().hext_cause,
+            Some("illegal instruction")
+        );
+    }
+
+    #[test]
+    fn hext_cannot_be_combined_with_another_mode_or_repeat() {
+        for other in ["--panic", "--fault", "--paging", "--entry"] {
+            for args in [["--hext", other], [other, "--hext"]] {
+                let mut all = vec!["run", "--arch", "riscv64"];
+                all.extend_from_slice(&args);
+                assert!(parse(&all).is_err(), "{args:?}");
+            }
+        }
+        let err = parse(&["run", "--arch", "riscv64", "--hext", "--repeat", "2"]).unwrap_err();
+        assert!(err.contains("--repeat"), "{err}");
+    }
+
+    #[test]
+    fn build_args_for_hext_add_the_boot_hext_feature() {
+        for no_h in [false, true] {
+            let args = super::build_args(
+                std::path::Path::new("/r"),
+                Arch::Riscv64,
+                Mode::Hext { no_h },
+                "h",
+            );
+            let at = args.iter().position(|a| a == "--features").unwrap();
+            assert_eq!(args[at + 1], "boot-hext");
+        }
+    }
+
+    #[test]
+    fn only_the_no_h_run_gets_a_cpu_argument() {
+        assert_eq!(
+            super::mode_args(Mode::Hext { no_h: true }),
+            ["-cpu", "rv64,h=off"]
+        );
+        for mode in [
+            Mode::Hext { no_h: false },
+            Mode::Normal,
+            Mode::Panic,
+            Mode::Fault,
+            Mode::Paging,
+            Mode::Entry,
+        ] {
+            assert!(super::mode_args(mode).is_empty(), "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn hext_wait_markers_end_on_present_or_stopped_and_only_they_name_hext() {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        let pos = super::wait_markers(&facts, Mode::Hext { no_h: false });
+        assert_eq!(pos[0], "hext: present\n");
+        assert!(pos.contains(&"cap: FAIL".to_string()));
+        assert!(pos.contains(&"trap: nested\n".to_string()));
+        assert!(pos.contains(&"trap: stopped\n".to_string()));
+        let neg = super::wait_markers(&facts, Mode::Hext { no_h: true });
+        assert_eq!(neg[0], "trap: stopped\n");
+        assert!(neg.contains(&"cap: FAIL".to_string()));
+        assert!(neg.contains(&"trap: nested\n".to_string()));
+        for mode in [
+            Mode::Normal,
+            Mode::Panic,
+            Mode::Fault,
+            Mode::Paging,
+            Mode::Entry,
+        ] {
+            for arch in [Arch::Riscv64, Arch::Aarch64, Arch::X86_64] {
+                let m = super::wait_markers(&arch.run_facts().unwrap(), mode);
+                assert!(m.iter().all(|l| !l.contains("hext:")), "{mode:?}: {m:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn hext_verdict_is_a_placeholder_until_step_four() {
+        assert_eq!(
+            super::hext_verdict(),
+            Err("hext verdict not written yet".to_string())
+        );
     }
 }

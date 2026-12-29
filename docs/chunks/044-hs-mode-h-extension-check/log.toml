@@ -100,3 +100,27 @@ tag = "decision"
 text = """
 HextProbe lives in kernel::hext (hw depends on kernel); the asm stores five u64 into a buffer in \
 a0 via a C-ABI call, so no asm! clobber list is needed; probe_line is a separate fn from report"""
+
+[[entry]]
+time = "2026-12-29T01:16Z"
+tag = "done"
+text = """
+step 2: Mode::Hext{no_h}, --hext/--no-h, RunFacts.hext_cause, boot-hext feature, wait markers, \
+placeholder verdict; ci --quick exit 0; clippy --all-features and --features boot-hext clean on 3 \
+targets; smoke --hext --no-h log shows trap illegal instruction pc=0x80201824 == probe address"""
+
+[[entry]]
+time = "2026-12-29T01:16Z"
+tag = "decision"
+text = """
+boot.rs may not hold unsafe (kernel-image denies it, only entry.rs allows it): added safe wrapper \
+entry::hext_probe in entry.rs, a file the step did not name. Mode carries no_h as Mode::Hext{no_h: \
+bool}; --no-h is handled in parse_flags after the loop."""
+
+[[entry]]
+time = "2026-12-29T01:16Z"
+tag = "lesson?"
+text = """
+A cfg-gated unsafe call in kernel-image/boot.rs passes clippy --all-features \
+(boot-entry/fault/panic shadow the block) and only fails under the feature alone: lint each new \
+boot-* feature on its own per target, and put the unsafe call in entry.rs."""

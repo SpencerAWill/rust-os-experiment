@@ -22,7 +22,7 @@ Choices the spec leaves open: the formatter is `kernel::hext::report(out, hstatu
 
 ### Step 2: image step and flag plumbing (R5, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/Cargo.toml` (`boot-hext = ["hw/test-hext"]`), `crates/kernel-image/src/boot.rs`, `xtask/src/image.rs`, `xtask/src/targets.rs`
 - **Test first:** host tests in `xtask/src/image.rs`: `--hext` parses to `Mode::Hext`; `--no-h` without `--hext` is refused; `--hext --no-h` appends `-cpu rv64,h=off` and plain `--hext` adds no `-cpu`; `--hext` on aarch64 and x86_64 is refused with the table sentence (`hext_cause` `None`); `--hext` cannot combine with `--panic`, `--fault`, `--paging`, `--entry` or `--repeat`; `build_args` for `Mode::Hext` has `--features boot-hext`; no other mode's wait markers name `hext:`. They fail first because the flag is unknown.
 - **Change:** `Mode::Hext`, `RunFacts.hext_cause`, the flag, the build feature, the wait markers of §4.5 and a verdict that returns an error "hext verdict not written yet" (replaced in step 4). In `boot.rs`, on riscv64 under `boot-hext` and not `boot-fault`, `boot-panic` or `boot-entry`: print `hext: probe at 0x<addr>`, call the probe, print the report, park. On aarch64 and x86_64 the feature compiles to nothing.
@@ -93,4 +93,4 @@ Choices the spec leaves open: the formatter is `kernel::hext::report(out, hstatu
 
 ## 5. Deviations
 
-None
+- Step 2: `crates/kernel-image/src/entry.rs` is also changed (a safe `hext_probe()` wrapper), because `kernel-image` denies `unsafe_code` outside `entry.rs`, so `boot.rs` cannot make the call.

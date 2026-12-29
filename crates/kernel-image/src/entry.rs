@@ -167,6 +167,19 @@ pub(crate) fn park() -> ! {
     }
 }
 
+/// Runs the H-extension probe (spec 044 section 4.2) and returns what it read. Without the H
+/// extension the first instruction traps and this does not return; the trap report is the result.
+#[cfg(all(
+    feature = "boot-hext",
+    target_arch = "riscv64",
+    not(any(feature = "boot-panic", feature = "boot-fault", feature = "boot-entry"))
+))]
+pub(crate) fn hext_probe() -> kernel::hext::HextProbe {
+    // SAFETY: called once from `kmain` after `install_traps`, on the boot hart, in S-mode (the
+    // mode the stub's hand-off gives); the probe's contract is the only thing it requires.
+    unsafe { hw::riscv64::hext_probe() }
+}
+
 /// The console of the QEMU `virt` machine, for the boot path and the panic handler.
 #[cfg(target_arch = "aarch64")]
 pub(crate) fn console() -> impl core::fmt::Write {
