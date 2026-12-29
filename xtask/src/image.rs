@@ -3692,4 +3692,19 @@ trap: stopped
         ));
         hext_fails(true, &log, "appeared after the trap report");
     }
+
+    #[test]
+    fn manifest_sets_overflow_checks_in_release_only() {
+        // Mutation: the release key dropped or false, or `overflow-checks` set under dev.
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../Cargo.toml");
+        let manifest: toml::Table = std::fs::read_to_string(path).unwrap().parse().unwrap();
+        let key = |profile: &str| {
+            manifest
+                .get("profile")?
+                .get(profile)?
+                .get("overflow-checks")
+        };
+        assert_eq!(key("release").and_then(toml::Value::as_bool), Some(true));
+        assert_eq!(key("dev"), None);
+    }
 }

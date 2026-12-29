@@ -20,7 +20,7 @@ A `release: bool` is threaded from `parse_flags` through `Command::Build`/`Comma
 
 ### Step 2: overflow checks in release (R3, R4, R7 comment)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `Cargo.toml`, `crates/kernel/src/lib.rs` (tests), `xtask/src/image.rs` or `main.rs` (manifest test)
 - **Test first:** in `kernel`, a `#[should_panic(expected = "attempt to add with overflow")]` test adding 1 to `black_box(u8::MAX)`; `cargo xtask test --release --include-ignored` fails on it before the manifest change. In `xtask`, a test that parses the root `Cargo.toml` with the `toml` crate and asserts `profile.release.overflow-checks == true` and no `profile.dev.overflow-checks`; it fails before the change.
 - **Change:** add `[profile.release]` with `overflow-checks = true` and the comment of spec §4.2 (reason, revisit trigger).

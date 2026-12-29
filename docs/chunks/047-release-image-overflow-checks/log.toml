@@ -75,3 +75,10 @@ tag = "decision"
 text = """
 047 step 1: added set_once() helper for --release/--no-h to keep parse_flags under clippy \
 too_many_lines; docs-10 lists (book, READMEs) left to plan step 4"""
+
+[[entry]]
+time = "2026-12-29T17:47Z"
+tag = "done"
+text = """
+step 2: [profile.release] overflow-checks=true; kernel u8 overflow should_panic test and xtask \
+manifest test (both seen failing first); test and test --release --include-ignored pass (1328/1334)"""
