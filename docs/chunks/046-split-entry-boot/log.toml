@@ -260,3 +260,10 @@ else differs"""
 time = "2026-12-29T03:14Z"
 tag = "done"
 text = "step 7: full cargo xtask ci exit 0 on 29c6e00"
+
+[[entry]]
+time = "2026-12-29T03:16Z"
+tag = "done"
+text = """
+simplify pass found no behaviour-preserving cleanups in the entry and boot split; tree unchanged, \
+ci --quick green"""
