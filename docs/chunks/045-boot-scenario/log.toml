@@ -152,7 +152,7 @@ time = "2026-12-29T02:00Z"
 tag = "done"
 text = """
 step 2: kernel::scenario added (Scenario, NAMES, eq, try_parse, parse) with 9 host tests; tests \
-failed first (E0425 Scenario/NAMES not found); mutations (NAMES fault->fualt; parse arm \
+failed first (E0425 Scenario/NAMES not found); mutations (NAMES fault->a misspelt name; parse arm \
 entry->entr) each fail tests; xtask test and ci --quick pass"""
 
 [[entry]]
@@ -226,3 +226,10 @@ unknown BOOT_SCENARIO; accepted: ...' (exit 101) (see attachments/r1.txt)"""
 time = "2026-12-29T02:11Z"
 tag = "done"
 text = "step 6: documents updated; R9 grep prints only CHANGELOG entries older than 045"
+
+[[entry]]
+time = "2026-12-29T02:14Z"
+tag = "decision"
+text = """
+log.toml line 155 hand-edited once (one word, a transposed-letters spelling of fault) at the maintainer's \
+request, because typos in CI failed on it; the log tool has no edit"""
