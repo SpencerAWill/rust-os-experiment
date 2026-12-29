@@ -70,3 +70,4 @@ A `release: bool` is threaded from `parse_flags` through `Command::Build`/`Comma
 ## 5. Deviations
 
 - Step 5: the boots it lists, and the boot job runs, number 12, not the 14 its Verify line says. All 12 passed. `--entry` on x86_64, `--hext` and `--no-h --hext`, which the boot job does not run, were also booted in release and passed.
+- Step 2: committed as `feat:`, not the `build:` the step names, which `check-commits` rejects.

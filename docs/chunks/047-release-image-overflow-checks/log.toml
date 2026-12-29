@@ -112,3 +112,17 @@ text = """
 plan step 5 said 14 boots; the list is 12. ci.yml comment 'x86_64 has no user call path yet' is \
 stale (chunk 038 added it) and the boot job does not boot x86_64 --entry or --hext in either \
 profile; outside this chunk's spec"""
+
+[[entry]]
+time = "2026-12-29T17:50Z"
+tag = "surprise"
+text = """
+full ci failed: plan step 2 named a build: commit, a type check-commits rejects; reworded the \
+unpushed commits to feat:, tree unchanged; the boots logged at d13b245 are the same tree as 29a62fd"""
+
+[[entry]]
+time = "2026-12-29T17:50Z"
+tag = "lesson?"
+text = """
+a plan's commit messages are not checked until the full ci: build: is not an accepted type, and ci \
+--quick does not run check-commits"""
