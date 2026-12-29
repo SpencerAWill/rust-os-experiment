@@ -365,3 +365,63 @@ text = "round 2 at de31d59: no findings, agent allowlist closes the blocker"
 time = "2026-12-28T23:58Z"
 tag = "done"
 text = "review round 1 and 2 done; fixes in de31d59 and 853a377; metrics recorded; running full ci"
+
+[[entry]]
+time = "2026-12-28T23:59Z"
+tag = "done"
+text = "stage 5 re-verify: full cargo xtask ci exit 0 at 565e57b (code unchanged since de31d59)"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+lesson? (wrap test double space at the break column): edited xtask-6, a new point on mutation \
+checks, not a recurrence"""
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = "lesson? (converted tree needs a copied xtask): dropped; one-off to this conversion, will not recur"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+trace code#1 parse_entry agent/tag unchecked: recurred: xtask-20 is not it; covered by tooling-8 \
+(allowlist of outside text); recurred: tooling-8"""
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+trace code#2 set_status on multi-line value: none: new edge of the writer, round-trip test added \
+(xtask-20 followed)"""
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = "trace code#3 attach copied before append could fail: recurred: xtask-18"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = "trace security#1 agent allowlist reaches pr-body: recurred: tooling-8 (same finding as code#1)"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+trace security#2 and #3 (no review-replay scenario for log.md stop; grill fixture holds log.md): \
+recurred: tooling-7; follow-up issues at close-out"""
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = "trace docs#1 stale count in spec: recurred: specs-6"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+trace trial-replay gaps G11, G12, G6: none: recorded as G11, G12 in grill/draft-spec and G6 in \
+lessons-refresh/memory-pass"""
