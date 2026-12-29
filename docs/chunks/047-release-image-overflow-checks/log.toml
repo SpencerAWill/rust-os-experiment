@@ -56,3 +56,8 @@ tag = "decision"
 text = """
 spec approved by the maintainer (reply: approved); the two comprehension questions were asked and \
 not answered"""
+
+[[entry]]
+time = "2026-12-29T17:41Z"
+tag = "done"
+text = "plan accepted: 5 steps"
