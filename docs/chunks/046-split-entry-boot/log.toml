@@ -348,3 +348,28 @@ findings = { blocker = 0, should_fix = 0, nit = 0 }
 text = """
 round 2 (4ae4756..d0b66cb): no findings; comment-only edits in xtask/image.rs and entry/start.rs, \
 spec R3 amendment in scope"""
+
+[[entry]]
+time = "2026-12-29T03:24Z"
+tag = "decision"
+text = """
+lessons: 'rustfmt double space' dropped (fmt owns it, cosmetic, not costly); 'pub(super) cannot be \
+re-exported pub(crate)' dropped (the compiler refuses it); 'include_str! of a moved file breaks' \
+dropped (the xtask test failed in step 4 and is its own enforcement); 'safe fn with a caller \
+precondition guarded by a grep' dropped as a lesson (one deliberate spec choice, follow-up issue \
+instead)"""
+
+[[entry]]
+time = "2026-12-29T03:24Z"
+tag = "decision"
+text = """
+recurred: docs-5 (the spec's R9 grep listed book README.md crates docs/glossary.md CHANGELOG.md, \
+not every tracked file; review-docs, its Enforced by path, caught xtask/src/image.rs:447, so the \
+enforcement worked); added 046 to its Recurred"""
+
+[[entry]]
+time = "2026-12-29T03:24Z"
+tag = "decision"
+text = """
+trace: review-docs should-fix (xtask/image.rs:447 stale path) -> recurred: docs-5; edited: \
+kernel-9 text (entry.rs -> entry module) per spec 4.3"""
