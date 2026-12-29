@@ -267,3 +267,59 @@ tag = "done"
 text = """
 simplify pass found no behaviour-preserving cleanups in the entry and boot split; tree unchanged, \
 ci --quick green"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 4 }
+text = """
+round 1: xtask/image.rs:447 stale path comment (R3 blocks the edit), arena.rs double space \
+(rustfmt output), limine::executable_address safe fn relies on the R5 grep (spec's choice), \
+start.rs:122 self-pointing comment"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 1: limine::executable_address safe fn with a caller precondition (covered: kernel-4; spec \
+4.1 chose it); unsafe count 22 = 22, check-unsafe 0 problems"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 3 }
+text = """
+round 1: should-fix xtask/image.rs:447 stale boot.rs path (needs R3 amendment); nits: kernel-9 \
+text (stage 6), spec 'Two details' vs three, metrics.toml still empty (filled in this stage)"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 1: R1-R9 met; stale xtask/image.rs:447 comment reported as a candidate fix (counted under \
+review-docs); kernel-9 edit due in stage 6"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 1, perspectives: interfaces and ABI, architecture portability; nits: \
+limine::executable_address caller precondition (covered: kernel-4), arena.rs double space; symbols \
+and cfg gating verified on all triples"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "decision"
+text = """
+review triage round 1: 0 blockers; 1 should-fix (xtask/image.rs:447 stale boot.rs path, needs R3 \
+amendment, asked maintainer); nits: start.rs:122 comment and spec 'Three details' fixed, arena.rs \
+double space left (rustfmt-owned), limine::executable_address caller precondition left as spec \
+4.1/R5 chose, follow-up offered; kernel-9 text goes to stage 6"""

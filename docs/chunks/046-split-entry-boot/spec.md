@@ -41,7 +41,7 @@ Non-goals:
 | `entry/arena.rs` | `Arena`, `ARENA` and `ARENA_SIZE`: the `.arena` section is in every image, as now. Items are `pub(super)` so `paging` can use them | all |
 | `entry/paging.rs` | `DATA_FRAME_OFFSET`, `TEST_PAGE` (it stays here: `read_test_page` uses it; its doc comment is reworded), `FRAMES`, `ImageMapper`, `ImageLayout`, the link symbols and `image_layout`, the physical-range statics, `arena_tables`, `image_tables`, `switch_tables`, `ImageTables`, `ActiveTables`, `BuildError`, `ActiveMapError`, `write_data_word` and the accessors | x86_64 |
 
-Two details are the author's calls:
+Three details are the author's calls:
 
 - `limine::executable_address` is `pub(super)` and returns Limine's answer raw (it no longer checks `ACTIVE_ROOT`; its `SAFETY` comment says the caller must have checked that the Limine tables are still the active ones, instead of claiming it itself, kernel-4). Rust has no visibility for "this one sibling", so the raw function is reachable from all of `entry`; the rule is that only `paging` calls it, checked by grep (R5). `paging` has a private `executable_address()` with today's signature and result that returns `None` once `ACTIVE_ROOT` is set and otherwise calls the raw one, so the guard "never dereference the response after the switch" (spec 033 §4.2) sits at the one call site every caller uses. This is the one change to a function body in the chunk (R7).
 - The arena's type and static are in their own ungated file because they are the one part of this code that every architecture builds; that is what lets `limine` and `paging` be wholly x86_64, with one `cfg` on each `mod` line. Only visibility changes (`pub(super)`); the `unsafe impl Sync` and its `SAFETY` comment move with the type.
