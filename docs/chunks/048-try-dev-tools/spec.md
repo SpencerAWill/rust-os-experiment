@@ -43,15 +43,17 @@ cargo xtask install-hooks                            # the maintainer, once per 
 
 - `cargo xtask mutants` MUST take `--file <glob>` or `--diff <base>` and refuse to run with neither (my call: 4,362 mutants).
 - It MUST run cargo-mutants (pinned, 27.1.0) only inside a Docker container with: a memory limit of 4 GiB and the same swap limit, a process limit, `-j 1`, no network during the run, and the repository mounted read-only and copied inside. It never falls back to the host.
-- A host-side watchdog MUST kill the container by name after a wall-clock limit (default 30 minutes, `--minutes <n>`), and on every exit path.
-- Results go to `target/mutants/`. Missed mutants are reported, not gated.
-- The image definition is tracked, with the base image pinned by digest.
+- A host-side watchdog MUST kill the container by name after a wall-clock limit (default 30 minutes, `--minutes <n>`), and `xtask` MUST remove it on every path it handles. Because `xtask` cannot clean up after Ctrl-C or SIGKILL, the container's own command also runs under the same limit, and the next run first removes leftover containers by label (my call: no signal-handling dependency).
+- The image definition is tracked, with the base image pinned by digest. `xtask` builds it (cached); dependencies are fetched in a separate container that has network access and sees only the manifests and lockfile, into a volume. Neither step counts towards the limit (my call).
+- Results are copied out of the stopped container into `target/mutants/`, so mutated code has no writable host path; `xtask` refuses a symlink at `target` or `target/mutants` (my call).
+- `--diff <base>` mutates the lines changed between the merge base of `<base>` and the working tree (my call).
+- Exit status: missed mutants are reported and exit 0; a failing unmutated baseline or a watchdog kill fails; a diff with no mutants succeeds (my call).
 
 ### 4.4 commit-msg hook
 
 - A tracked POSIX script, LF by `.gitattributes`, runs `cargo xtask check-commits --message-file <path>`.
-- `--message-file` MUST check the first non-blank, non-comment line with the same parser as `--range`, except that it accepts `fixup!`, `squash!` and `Merge ` subjects, which git writes and CI judges later (my call). It fails closed if `xtask` does not build; `git commit --no-verify` skips it.
-- `cargo xtask install-hooks` MUST copy only `commit-msg` into the repository's hooks directory, MUST NOT set `core.hooksPath`, and MUST refuse if `core.hooksPath` is set, if the target is a symlink, or if a different hook is already there. Re-running over its own unchanged or older copy succeeds (an older copy is one with its marker line).
+- `--message-file` MUST check the first non-blank, non-comment line with the same parser as `--range`, except that it accepts `fixup!`, `squash!`, `amend!` and `Merge ` subjects: the first three are squashed away before a merge and CI skips merge commits. A `Revert "..."` subject is rejected, as CI rejects it, and is reworded at commit time (my call). It fails closed if `xtask` does not build; `git commit --no-verify` skips it.
+- `cargo xtask install-hooks` MUST copy only `commit-msg` into the repository's hooks directory, MUST NOT set `core.hooksPath`, and MUST refuse if `core.hooksPath` is set, if the target is a symlink, or if a different hook is already there. A file with its marker line is replaced, hand edits included, and the command says so (my call).
 - Agents cannot run the install (`.git/hooks` is denied to them). CI's `check-commits` stays the gate.
 
 ## 5. Requirements
@@ -63,7 +65,7 @@ cargo xtask install-hooks                            # the maintainer, once per 
 - **048-R5** `cargo xtask mutants` MUST meet §4.3 and report a deliberately untested mutation as missed.
 - **048-R6** The hook and `install-hooks` MUST meet §4.4; a non-conventional subject MUST be rejected at commit time.
 - **048-R7** The log MUST record, for each `check-workflows` rule, whether zizmor's default persona flags a workflow that breaks it (input to #270).
-- **048-R8** `CONTRIBUTING.md`, `xtask/README.md`, `CHANGELOG.md` and `doctor` MUST describe or check the new tools.
+- **048-R8** `CONTRIBUTING.md`, `xtask/README.md` and `CHANGELOG.md` MUST describe the new tools. `doctor` MUST report a missing or wrong-version zizmor as `FAIL`, and a missing cargo-llvm-cov, Docker or `commit-msg` hook as a warning (my call).
 
 ## 6. Cross-cutting concerns
 

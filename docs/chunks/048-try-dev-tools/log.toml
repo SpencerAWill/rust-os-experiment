@@ -68,3 +68,12 @@ tooling-6 tooling-17 tooling-28 xtask-1 xtask-4 xtask-6 xtask-8 xtask-9 xtask-10
 time = "2026-12-29T19:24Z"
 tag = "decision"
 text = "tier: full, condition 2 fails (xtask and workflow files are not docs-only)"
+
+[[entry]]
+time = "2026-12-29T19:25Z"
+tag = "decision"
+text = """
+cold read, main session calls: container cleanup by in-container time limit and label sweep; \
+dependencies fetched into a volume from manifests only; results copied out of the stopped \
+container; --diff is merge base to working tree; missed mutants exit 0; hook accepts fixup!, \
+squash!, amend!, Merge and rejects Revert; marked hook is overwritten; doctor FAILs only on zizmor"""
