@@ -52,3 +52,51 @@ ids = ["tooling-8", "xtask-18", "specs-6", "tooling-7"]
 [simplify]
 files = 3
 lines = 70
+
+[tokens."builder"."claude-sonnet-5-5"]
+input = 326
+output = 131048
+cache_read = 13691595
+cache_create = 776819
+
+[tokens."main"."claude-sonnet-5-5"]
+input = 508
+output = 121837
+cache_read = 25808166
+cache_create = 795622
+
+[tokens."review-code"."claude-opus-5-5"]
+input = 90
+output = 27998
+cache_read = 3085995
+cache_create = 166185
+
+[tokens."review-docs"."claude-sonnet-5-5"]
+input = 34
+output = 6508
+cache_read = 574091
+cache_create = 56997
+
+[tokens."review-security"."claude-opus-5-5"]
+input = 76
+output = 16453
+cache_read = 1927899
+cache_create = 143274
+
+[tokens."review-spec"."claude-sonnet-5-5"]
+input = 30
+output = 9101
+cache_read = 596534
+cache_create = 51965
+
+[tokens."spec-reader"."claude-opus-5-5"]
+input = 32
+output = 7594
+cache_read = 483441
+cache_create = 50286
+
+[tokens."trial-replay"."claude-opus-5-5"]
+input = 284
+output = 117155
+cache_read = 3796359
+cache_create = 925022

@@ -1,6 +1,6 @@
 # 043: convert the chunk log from log.md to log.toml
 
-- **Status:** Accepted (2026-12-28)
+- **Status:** Implemented (PR #259, 2026-12-29)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** #252 (done, chunk 042) · **Decides:** no ADR
 - **Issue:** #253
 - **Estimated size:** about 600 changed lines, excluding tests, lockfiles and generated files (the conversion of the existing logs is generated and sits in the chunk folders' own files)
@@ -155,13 +155,13 @@ These describe the new file: `docs/workflow.md` (the log bullet), `docs/chunks/R
 
 ## 9. Done when
 
-- [ ] A new chunk has `log.toml`, and every `cargo xtask log` command, `chunk status`, `pr-body` and `close-out` work on it.
-- [ ] `log show` prints each entry unwrapped, with the same tag and tail filters, and prints for every old chunk what it printed before.
-- [ ] A text holding quotes, backslashes, a newline or three single quotes round-trips unchanged.
-- [ ] `check-docs` fails on a `log.toml` that does not parse, and no link to a moved log is broken.
-- [ ] The documents and skills of 4.6 describe the new file.
+- [x] A new chunk has `log.toml`, and every `cargo xtask log` command, `chunk status`, `pr-body` and `close-out` work on it. (evidence: `review-spec` round 1, all ten requirements met)
+- [x] `log show` prints each entry unwrapped, with the same tag and tail filters, and prints for every old chunk what it printed before. (evidence: `review-spec` round 1, all ten requirements met)
+- [x] A text holding quotes, backslashes, a newline or three single quotes round-trips unchanged. (evidence: `review-spec` round 1, all ten requirements met)
+- [x] `check-docs` fails on a `log.toml` that does not parse, and no link to a moved log is broken. (evidence: `review-spec` round 1, all ten requirements met)
+- [x] The documents and skills of 4.6 describe the new file. (evidence: `review-spec` round 1, all ten requirements met)
 - [ ] A chunk folder's `log.toml` is docs-only for `cargo xtask changed` (R10).
-- [ ] `cargo xtask ci` passes.
+- [ ] `cargo xtask ci` passes. (local full `cargo xtask ci` exit 0 at 565e57b; the pull request checks are pending, so left unticked)
 
 ## 10. Open questions
 

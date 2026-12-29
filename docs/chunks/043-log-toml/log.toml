@@ -1,6 +1,6 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
 title = "043 log: log.toml"
-status = "Living (2026-12-28)"
+status = "Historical: PR #259 (2026-12-29)"
 
 [[entry]]
 time = "2026-12-28T21:06Z"
@@ -432,3 +432,10 @@ tag = "decision"
 text = """
 follow-ups opened: #255 grill G11/G12, #256 lessons-refresh G6, #257 review-replay scenario and \
 grill fixture (security 2 and 3), #258 two review-code nits"""
+
+[[entry]]
+time = "2026-12-29T00:03Z"
+tag = "decision"
+text = """
+close-out: PR #259 opened; spec items ticked with review-spec evidence; ci item left pending until \
+the PR checks"""
