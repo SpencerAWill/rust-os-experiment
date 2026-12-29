@@ -1,6 +1,6 @@
 # 044 plan: check HS-mode and the H extension on the riscv64 boot hart
 
-- **Status:** Accepted (2026-12-28)
+- **Status:** Historical: executed in PR #273 (2026-12-29); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach

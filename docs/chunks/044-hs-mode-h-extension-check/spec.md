@@ -1,6 +1,6 @@
 # 044: check HS-mode and the H extension on the riscv64 boot hart
 
-- **Status:** Accepted (2026-12-28).
+- **Status:** Implemented (PR #273, 2026-12-29)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the exokernel core) · **Depends on:** none (#112, chunk 020, is merged) · **Decides:** no ADR; annotates [ADR 0005](../../adr/0005-boot-path-and-toolchain.md) decision 7
 - **Issue:** #127
 - **Estimated size:** about 220 changed lines, excluding tests, lockfiles and generated files (`hw` probe about 50, `kernel` formatter about 40, `kernel-image` step about 30, `xtask` mode, flag and verdict about 100), plus about 40 lines of documents
@@ -123,10 +123,10 @@ Run on the final commit, each announced first, with the limits of [chunk 020 §4
 
 ## 9. Done when
 
-- [ ] `cargo xtask ci` passes.
-- [ ] The positive and negative runs and the device-tree dump are in `log.toml` with commit hashes.
-- [ ] ADR 0005's annotation on decision 7 states the answer and cites #127.
-- [ ] The three documents of R10 list the new flags.
+- [x] `cargo xtask ci` passes. Local run exit 0 on `3a1356a`; the PR's CI is pending.
+- [x] The positive and negative runs and the device-tree dump are in `log.toml` with commit hashes. The final runs are on `020a3f4`.
+- [x] ADR 0005's annotation on decision 7 states the answer and cites #127.
+- [x] The three documents of R10 list the new flags. Review also added `hw` and `kernel` READMEs, `book/src/index.md` and the CHANGELOG.
 
 ## 10. Open questions
 
