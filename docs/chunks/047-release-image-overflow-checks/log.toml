@@ -163,3 +163,46 @@ tag = "done"
 text = """
 Review fixes: --release in book index list; ci.yml boot and --entry comments corrected; Cargo.toml \
 overflow-check cost wording. check-docs, check-workflows, ci --quick pass (uncommitted tree)"""
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 1 at 40b7a48: book overstates what CI boots (fixed faddbfe); nits: ci.yml job comment \
+(fixed), log.toml title (left)"""
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 1 at 40b7a48: book claim that no shell setting changes the image is too broad (fixed faddbfe)"
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 3 }
+text = """
+round 1 at 40b7a48: book overstates what CI boots (fixed faddbfe); nits: ci.yml comment (fixed), \
+log title (left), full ci and hash not logged (covered specs-4)"""
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 2, nit = 2 }
+text = """
+round 1 at 40b7a48: index.md lacks --release (covered docs-10) and every-boot claims (both fixed \
+faddbfe); nits: simplify metrics (fixed), hashes and full ci not logged (covered specs-4)"""
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 3 }
+text = """
+round 1 at 40b7a48, architecture portability and performance: stale ci.yml x86_64 comment and \
+overflow-check cost wording (fixed faddbfe); log title (left)"""
