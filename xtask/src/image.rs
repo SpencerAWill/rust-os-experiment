@@ -622,33 +622,20 @@ fn hext_verdict(
     no_h: bool,
     log: &str,
 ) -> Result<(), String> {
-    match found {
-        Ok(Some(1)) => {
-            return Err(format!(
-                "the kernel reported `cap: FAIL`; last lines of the log:\n{}",
-                log_tail(log)
-            ));
-        }
-        Ok(Some(2)) => {
-            return Err(format!(
-                "a trap while reporting a trap (`trap: nested`); last lines of the log:\n{}",
-                log_tail(log)
-            ));
-        }
+    let unexpected = match found {
+        Ok(Some(1)) => Some("the kernel reported `cap: FAIL`"),
+        Ok(Some(2)) => Some("a trap while reporting a trap (`trap: nested`)"),
         Ok(Some(3)) if no_h => {
-            return Err(format!(
-                "`hext: present` appeared although the H extension was turned off; last lines of \
-                 the log:\n{}",
-                log_tail(log)
-            ));
+            Some("`hext: present` appeared although the H extension was turned off")
         }
-        Ok(Some(3)) => {
-            return Err(format!(
-                "a trap in the positive run (`trap: stopped`); last lines of the log:\n{}",
-                log_tail(log)
-            ));
+        Ok(Some(3)) => Some("a trap in the positive run (`trap: stopped`)"),
+        other => {
+            outcome(other.map(|f| f.is_some()), log)?;
+            None
         }
-        other => outcome(other.map(|f| f.is_some()), log)?,
+    };
+    if let Some(what) = unexpected {
+        return Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
     }
     let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
     if !log.contains(banner) {
@@ -673,30 +660,16 @@ fn hext_verdict(
     let Some((hstatus, _)) = find_line(log, probe + 1, "hext: hstatus=0x") else {
         return fail("the `hext: hstatus=0x<h>` line is missing after the probe line".to_string());
     };
-    let hgatp_ok = |l: &str| {
-        l.strip_prefix("hext: hgatp ").is_some_and(|r| {
-            let words: Vec<&str> = r.split(' ').collect();
-            words.contains(&"sv39x4=yes") && words.contains(&"bare=yes")
-        })
+    let hgatp_head = "hext: hgatp ";
+    let Some((_, hgatp)) = find_line(log, hstatus + 1, hgatp_head) else {
+        return fail("the `hext: hgatp ...` line is missing after the hstatus line".to_string());
     };
-    let hgatp = log
-        .lines()
-        .enumerate()
-        .skip(hstatus + 1)
-        .find(|(_, l)| l.starts_with("hext: hgatp "));
-    match hgatp {
-        None => {
-            return fail(
-                "the `hext: hgatp ...` line is missing after the hstatus line".to_string(),
-            );
-        }
-        Some((_, l)) if !hgatp_ok(l) => {
-            return fail(format!(
-                "the hgatp line `{}` lacks `sv39x4=yes` or `bare=yes`",
-                escape_control(l)
-            ));
-        }
-        Some(_) => {}
+    let has = |word: &str| hgatp[hgatp_head.len()..].split(' ').any(|w| w == word);
+    if !(has("sv39x4=yes") && has("bare=yes")) {
+        return fail(format!(
+            "the hgatp line `{}` lacks `sv39x4=yes` or `bare=yes`",
+            escape_control(hgatp)
+        ));
     }
     let last = log.lines().rev().find(|l| !l.trim().is_empty());
     if last.map(str::trim_end) != Some("hext: present") {
@@ -1133,7 +1106,7 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
     }
 }
 
-/// `cargo xtask run --arch <arch> [--panic|--fault|--paging|--entry]`, and with
+/// `cargo xtask run --arch <arch> [--panic|--fault|--paging|--entry|--hext [--no-h]]`, and with
 /// `--repeat <N>` (Normal mode only) the same image booted `N` times after one build.
 pub(crate) fn run(arch: Arch, mode: Mode, repeat: Option<u32>) -> Result<(), String> {
     let prepared = prepare(arch, mode)?;
