@@ -1,0 +1,382 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "046 log: split entry and boot of kernel-image into modules"
+status = "Historical: PR #279 (2026-12-29)"
+
+[[entry]]
+time = "2026-12-29T02:53Z"
+tag = "decision"
+text = """
+layout: entry.rs facade + entry/{start,arch,arena,limine,paging}.rs; \
+boot/{paging_checks,user_mode}.rs; callers keep crate::entry::X via pub(crate) use. Maintainer \
+delegated the choice ('most correct, idiomatic'); alternatives in spec 7"""
+
+[[entry]]
+time = "2026-12-29T02:53Z"
+tag = "done"
+text = """
+lessons: crates/kernel-image/src/{entry,boot,main}.rs, kernel-image README, \
+book/src/{boot,memory}.md, CHANGELOG.md, docs/chunks/** -> kernel-4, kernel-9, specs-10, specs-11, \
+specs-8"""
+
+[[entry]]
+time = "2026-12-29T02:53Z"
+tag = "decision"
+text = "tier: full, condition 1-4: touches non-docs Rust code"
+
+[[entry]]
+time = "2026-12-29T02:55Z"
+tag = "decision"
+text = """
+grill calls (cold read, main session): limine::executable_address raw+pub(super), guard in paging \
+wrapper (the one body change, R7 exception); R5 relaxed to \"only paging calls it, by grep\"; \
+boot/paging_checks wholly x86 with the park fallback in boot.rs; user_mode keeps per-item \
+target_arch; TEST_PAGE and FRAMES/ImageMapper/ImageLayout stay in entry::paging; facade re-exports \
+only used names; scenario rename in R7 residue; kernel-9 text edited in stage 6; image size = ELF \
+bytes + size totals"""
+
+[[entry]]
+time = "2026-12-29T02:56Z"
+tag = "decision"
+text = """
+maintainer: keep the layout as is (entry/{start,arch,arena,limine,paging}, \
+boot/{paging_checks,user_mode}); no top-level modules, no merge of arch into start"""
+
+[[entry]]
+time = "2026-12-29T02:59Z"
+tag = "decision"
+text = """
+spec approved by the maintainer (2026-12-28); layout and unchanged approved-unsafe list confirmed; \
+follow-up issue on a finer check-unsafe approval requested. Comprehension questions were asked; \
+the maintainer approved without answering them"""
+
+[[entry]]
+time = "2026-12-29T03:00Z"
+tag = "decision"
+text = """
+plan written: 7 steps (baseline, entry ungated, entry x86_64 + guard wrapper, boot split, \
+comparison, docs, final ci)"""
+
+[[entry]]
+time = "2026-12-29T03:02Z"
+tag = "done"
+text = """
+baseline riscv64 normal exit 0, on 2248e4f (main code, no change since the plan) (see \
+attachments/base-riscv64-normal.txt)"""
+
+[[entry]]
+time = "2026-12-29T03:02Z"
+tag = "done"
+text = "baseline aarch64-entry exit 0, on 2248e4f (see attachments/base-aarch64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T03:02Z"
+tag = "done"
+text = "baseline aarch64-fault exit 0, on 2248e4f (see attachments/base-aarch64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline aarch64-normal exit 0, on 2248e4f (see attachments/base-aarch64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline aarch64-panic exit 0, on 2248e4f (see attachments/base-aarch64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-entry exit 0, on 2248e4f (see attachments/base-riscv64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-fault exit 0, on 2248e4f (see attachments/base-riscv64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-hext-no-h exit 0, on 2248e4f (see attachments/base-riscv64-hext-no-h.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-hext exit 0, on 2248e4f (see attachments/base-riscv64-hext.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-panic exit 0, on 2248e4f (see attachments/base-riscv64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline sizes exit 0, on 2248e4f (see attachments/base-sizes.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-entry exit 0, on 2248e4f (see attachments/base-x86_64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-fault exit 0, on 2248e4f (see attachments/base-x86_64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-normal exit 0, on 2248e4f (see attachments/base-x86_64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-paging exit 0, on 2248e4f (see attachments/base-x86_64-paging.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-panic exit 0, on 2248e4f (see attachments/base-x86_64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = """
+baseline sizes (ELF bytes; llvm-size text/data/bss): riscv64 1207080 32113/0/1064992; aarch64 \
+1106088 47785/0/1064992; x86_64 1288528 57056/2792/1147608. unsafe-line count 22"""
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "surprise"
+text = """
+plan step 1's unsafe count command uses \\b, which BSD grep on macOS does not support (prints 0); \
+used git grep -hwE unsafe instead (22). macOS size cannot read ELF: used the toolchain's \
+llvm-size. Step 5 must use the same two commands"""
+
+[[entry]]
+time = "2026-12-29T03:04Z"
+tag = "done"
+text = """
+046 step 2: split entry.rs into entry/start.rs, arch.rs, arena.rs; ci --quick, clippy, \
+check-unsafe pass; greps print 0 (before 3,3,1,1)"""
+
+[[entry]]
+time = "2026-12-29T03:04Z"
+tag = "surprise"
+text = """
+rustfmt reflowed the ArenaTables::new call in entry.rs after arena:: prefix made the line over 100 \
+columns"""
+
+[[entry]]
+time = "2026-12-29T03:05Z"
+tag = "lesson?"
+text = """
+rustfmt writes 'pub(super)  core::cell...' with two spaces for a visibility-qualified tuple field \
+after an attribute; run cargo fmt rather than fixing it by hand"""
+
+[[entry]]
+time = "2026-12-29T03:07Z"
+tag = "done"
+text = """
+step 3: entry/limine.rs and entry/paging.rs created, entry.rs 25 lines; ci --quick, clippy, \
+check-unsafe, run --paging and --entry pass"""
+
+[[entry]]
+time = "2026-12-29T03:07Z"
+tag = "surprise"
+text = "start.rs line 83 comment names executable_address, so the R5 grep lists start.rs too (comment only)"
+
+[[entry]]
+time = "2026-12-29T03:07Z"
+tag = "lesson?"
+text = """
+a pub(super) item cannot be re-exported pub(crate) from the facade; \
+limine::base_revision_supported stays pub(crate) while executable_address is pub(super)"""
+
+[[entry]]
+time = "2026-12-29T03:10Z"
+tag = "done"
+text = """
+step 4: boot split into boot.rs (105 lines), boot/paging_checks.rs, boot/user_mode.rs; paging via \
+'use paging_checks::scenario as paging_scenario' under cfg x86_64 plus a non-x86 parking fn"""
+
+[[entry]]
+time = "2026-12-29T03:10Z"
+tag = "surprise"
+text = """
+xtask image::tests::paging_markers_are_the_literals_the_kernel_prints include_str!s boot.rs and \
+now fails: the paging strings moved to boot/paging_checks.rs; xtask is out of scope for step 4, \
+main session must decide"""
+
+[[entry]]
+time = "2026-12-29T03:10Z"
+tag = "lesson?"
+text = """
+a test that include_str!s a source file (xtask image.rs paging markers) breaks when code moves \
+files; grep xtask for include_str! of the file before a split"""
+
+[[entry]]
+time = "2026-12-29T03:11Z"
+tag = "decision"
+text = """
+amendment (maintainer approved): R3 allows one test-only edit in xtask/src/image.rs \
+(paging_markers_are_the_literals_the_kernel_prints must also read boot/paging_checks.rs); found in \
+step 4"""
+
+[[entry]]
+time = "2026-12-29T03:12Z"
+tag = "surprise"
+text = """
+xtask/src/image.rs:447 doc comment still says the paging sequence is in boot.rs; left unedited \
+(the amendment allows the one test only). Ask the maintainer in the close-out or fix in review"""
+
+[[entry]]
+time = "2026-12-29T03:13Z"
+tag = "done"
+text = """
+after runs: 15 scenario runs exit 0 on 46f0090 (clean tree), serial logs in \
+attachments/after-<arch>-<mode>.txt; masked diffs vs base (0x and boot.rs:L:C masked, final \
+newline normalised: QEMU is killed at the marker, so the log's last newline varies) are empty, \
+attachments/masked-diffs.txt; frames=255 equal"""
+
+[[entry]]
+time = "2026-12-29T03:13Z"
+tag = "done"
+text = """
+after sizes: ELF bytes riscv64 1209456 (+2376), aarch64 1107824 (+1736), x86_64 1296448 (+7920); \
+text equal on riscv64 and aarch64, x86_64 text 57064 (+8); data/bss equal; unsafe-line count 22 = \
+baseline; git diff xtask: only the one amended test hunk (see attachments/after-sizes.txt)"""
+
+[[entry]]
+time = "2026-12-29T03:13Z"
+tag = "done"
+text = """
+R7 residue (read per step via sorted-line comparison of old vs new files): paths and visibility, \
+use/mod lines, module headers, entry::start comment, scenario renames, the executable_address \
+split, TEST_PAGE doc, a rustfmt reflow of ArenaTables::new and the paging re-export list; nothing \
+else differs"""
+
+[[entry]]
+time = "2026-12-29T03:14Z"
+tag = "done"
+text = "step 7: full cargo xtask ci exit 0 on 29c6e00"
+
+[[entry]]
+time = "2026-12-29T03:16Z"
+tag = "done"
+text = """
+simplify pass found no behaviour-preserving cleanups in the entry and boot split; tree unchanged, \
+ci --quick green"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 4 }
+text = """
+round 1: xtask/image.rs:447 stale path comment (R3 blocks the edit), arena.rs double space \
+(rustfmt output), limine::executable_address safe fn relies on the R5 grep (spec's choice), \
+start.rs:122 self-pointing comment"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 1: limine::executable_address safe fn with a caller precondition (covered: kernel-4; spec \
+4.1 chose it); unsafe count 22 = 22, check-unsafe 0 problems"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 3 }
+text = """
+round 1: should-fix xtask/image.rs:447 stale boot.rs path (needs R3 amendment); nits: kernel-9 \
+text (stage 6), spec 'Two details' vs three, metrics.toml still empty (filled in this stage)"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 1: R1-R9 met; stale xtask/image.rs:447 comment reported as a candidate fix (counted under \
+review-docs); kernel-9 edit due in stage 6"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 1, perspectives: interfaces and ABI, architecture portability; nits: \
+limine::executable_address caller precondition (covered: kernel-4), arena.rs double space; symbols \
+and cfg gating verified on all triples"""
+
+[[entry]]
+time = "2026-12-29T03:20Z"
+tag = "decision"
+text = """
+review triage round 1: 0 blockers; 1 should-fix (xtask/image.rs:447 stale boot.rs path, needs R3 \
+amendment, asked maintainer); nits: start.rs:122 comment and spec 'Three details' fixed, arena.rs \
+double space left (rustfmt-owned), limine::executable_address caller precondition left as spec \
+4.1/R5 chose, follow-up offered; kernel-9 text goes to stage 6"""
+
+[[entry]]
+time = "2026-12-29T03:22Z"
+tag = "decision"
+text = """
+amendment (maintainer approved, review round 1): R3 also allows the one doc-comment line above the \
+PAGING_* constants in xtask/src/image.rs to name boot/paging_checks.rs. limine::executable_address \
+caller precondition: not fixed here (spec 4.1/R5 chose it, a fix needs a new unsafe block or a \
+body change); follow-up issue to be opened at close-out"""
+
+[[entry]]
+time = "2026-12-29T03:23Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2 (fix range 6380834..d0b66cb): no findings; the xtask/image.rs:447 should-fix is closed"
+
+[[entry]]
+time = "2026-12-29T03:23Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 2 (4ae4756..d0b66cb): no findings; comment-only edits in xtask/image.rs and entry/start.rs, \
+spec R3 amendment in scope"""
+
+[[entry]]
+time = "2026-12-29T03:24Z"
+tag = "decision"
+text = """
+lessons: 'rustfmt double space' dropped (fmt owns it, cosmetic, not costly); 'pub(super) cannot be \
+re-exported pub(crate)' dropped (the compiler refuses it); 'include_str! of a moved file breaks' \
+dropped (the xtask test failed in step 4 and is its own enforcement); 'safe fn with a caller \
+precondition guarded by a grep' dropped as a lesson (one deliberate spec choice, follow-up issue \
+instead)"""
+
+[[entry]]
+time = "2026-12-29T03:24Z"
+tag = "decision"
+text = """
+recurred: docs-5 (the spec's R9 grep listed book README.md crates docs/glossary.md CHANGELOG.md, \
+not every tracked file; review-docs, its Enforced by path, caught xtask/src/image.rs:447, so the \
+enforcement worked); added 046 to its Recurred"""
+
+[[entry]]
+time = "2026-12-29T03:24Z"
+tag = "decision"
+text = """
+trace: review-docs should-fix (xtask/image.rs:447 stale path) -> recurred: docs-5; edited: \
+kernel-9 text (entry.rs -> entry module) per spec 4.3"""
+
+[[entry]]
+time = "2026-12-29T03:25Z"
+tag = "decision"
+text = """
+follow-up issues: #278 (limine::executable_address caller precondition); #277 already covers the \
+finer check-unsafe approval the maintainer asked for"""

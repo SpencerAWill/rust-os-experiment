@@ -444,7 +444,7 @@ const HEXT_HGATP_HEAD: &str = "hext: hgatp ";
 const TRAP_NESTED: &str = "trap: nested\n";
 
 /// The lines of a `--paging` run (spec 033 section 4.7), printed by the `paging` scenario's
-/// sequence in `crates/kernel-image/src/boot.rs`; `{:#018x}` is the width of every address and value.
+/// sequence in `crates/kernel-image/src/boot/paging_checks.rs`; `{:#018x}` is the width of every address and value.
 ///
 /// ```text
 /// mm: tables switched cr3=0x<phys>
@@ -2469,7 +2469,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
 
     #[test]
     fn paging_markers_are_the_literals_the_kernel_prints() {
-        let src = include_str!("../../crates/kernel-image/src/boot.rs");
+        let src = include_str!("../../crates/kernel-image/src/boot/paging_checks.rs");
         for needle in [
             PAGING_SWITCHED,
             PAGING_USER,
@@ -2482,13 +2482,13 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             "{upper:#018x}",
             "{read:#018x}",
         ] {
-            assert!(src.contains(needle), "boot.rs lacks `{needle}`");
+            assert!(src.contains(needle), "paging_checks.rs lacks `{needle}`");
         }
         // The test value, written with the underscores Rust source uses.
         let hex = format!("{PAGING_VALUE:016x}");
         let grouped: Vec<&str> = (0..4).map(|i| &hex[i * 4..i * 4 + 4]).collect();
         let literal = format!("0x{}", grouped.join("_"));
-        assert!(src.contains(&literal), "boot.rs lacks `{literal}`");
+        assert!(src.contains(&literal), "paging_checks.rs lacks `{literal}`");
     }
 
     #[test]

@@ -1,0 +1,16 @@
+== riscv64imac-unknown-none-elf
+-rwxr-xr-x@ 1 spencer  staff  1209456 Dec 28 22:12 target/riscv64imac-unknown-none-elf/debug/kernel-image
+   text	   data	    bss	    dec	    hex	filename
+  32113	      0	1064992	1097105	 10bd91	target/riscv64imac-unknown-none-elf/debug/kernel-image
+== aarch64-unknown-none-softfloat
+-rwxr-xr-x@ 1 spencer  staff  1107824 Dec 28 22:12 target/aarch64-unknown-none-softfloat/debug/kernel-image
+   text	   data	    bss	    dec	    hex	filename
+  47785	      0	1064992	1112777	 10fac9	target/aarch64-unknown-none-softfloat/debug/kernel-image
+== x86_64-unknown-none
+-rwxr-xr-x@ 1 spencer  staff  1296448 Dec 28 22:12 target/x86_64-unknown-none/debug/kernel-image
+   text	   data	    bss	    dec	    hex	filename
+  57064	   2792	1147608	1207464	 126ca8	target/x86_64-unknown-none/debug/kernel-image
+== unsafe lines
+      22
+== commit
+46f0090e2ddd1e613fe7f30def32959cfd9a9b0b

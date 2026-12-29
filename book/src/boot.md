@@ -65,8 +65,10 @@ The build variable `BOOT_SCENARIO` picks one behaviour after the demo: `normal` 
 
 | Path | Holds |
 |---|---|
-| `crates/kernel-image/src/entry.rs` | one stub per architecture, `rust_entry` |
-| `crates/kernel-image/src/boot.rs` | `kmain` and the boot scenarios |
+| `crates/kernel-image/src/entry/start.rs` | one stub per architecture, `rust_entry` |
+| `crates/kernel-image/src/entry/arch.rs` | the per-architecture console, park and user-mode glue |
+| `crates/kernel-image/src/boot.rs` | `kmain` and the small boot scenarios |
+| `crates/kernel-image/src/boot/` | the `paging` checks and the user-mode setup |
 | `crates/kernel-image/link/*.ld` | where each image is linked |
 | `crates/kernel/src/report.rs` | the banner and panic report |
 

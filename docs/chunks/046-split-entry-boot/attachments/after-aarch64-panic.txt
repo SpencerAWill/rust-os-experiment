@@ -1,0 +1,12 @@
+kernel-image: aarch64 booted, hart 0, image at 0x40200000
+cap: insert root 0x1000+0x1000 -> ok
+cap: derive offset 0+0x400 rw+derive -> ok
+cap: derive offset 0x200+0x100 (overlap) -> range outside the source
+cap: derive offset 0+0x100 execute (rights) -> rights exceed source
+cap: delete root -> capability has children
+cap: inspect root -> carved 1024
+cap: delete child -> ok
+cap: inspect child (stale) -> stale reference
+cap: inspect root -> carved 0
+cap: all checks passed
+panicked at crates/kernel-image/src/boot.rs:43:32: deliberate

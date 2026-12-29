@@ -1,0 +1,17 @@
+tool: /Users/spencer/.rustup/toolchains/1.100.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-size
+== riscv64imac-unknown-none-elf
+-rwxr-xr-x@ 1 spencer  staff  1207080 Dec 28 22:02 target/riscv64imac-unknown-none-elf/debug/kernel-image
+   text	   data	    bss	    dec	    hex	filename
+  32113	      0	1064992	1097105	 10bd91	target/riscv64imac-unknown-none-elf/debug/kernel-image
+== aarch64-unknown-none-softfloat
+-rwxr-xr-x@ 1 spencer  staff  1106088 Dec 28 22:02 target/aarch64-unknown-none-softfloat/debug/kernel-image
+   text	   data	    bss	    dec	    hex	filename
+  47785	      0	1064992	1112777	 10fac9	target/aarch64-unknown-none-softfloat/debug/kernel-image
+== x86_64-unknown-none
+-rwxr-xr-x@ 1 spencer  staff  1288528 Dec 28 22:02 target/x86_64-unknown-none/debug/kernel-image
+   text	   data	    bss	    dec	    hex	filename
+  57056	   2792	1147608	1207456	 126ca0	target/x86_64-unknown-none/debug/kernel-image
+== unsafe lines (git grep -hwE unsafe | grep -vE '^[[:space:]]*(//|\*)' | wc -l)
+      22
+== commit
+2248e4fdbe1f63a7c9a7c7dadc92507965c5fddd
