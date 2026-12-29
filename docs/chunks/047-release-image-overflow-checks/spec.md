@@ -1,77 +1,96 @@
-# <NNN>: <title>
+# 047: Boot a release-profile image and decide on overflow checks
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
-
-Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+- **Status:** Draft (2026-12-29)
+- **Kind:** build · **Tier:** full · **Milestone:** M3 (see [roadmap](../../roadmap.md)) · **Depends on:** #127 (done) · **Decides:** no ADR (reversible; recorded in `Cargo.toml` and the book, §4.2)
+- **Issue:** #264
+- **Estimated size:** about 120 changed lines, excluding tests, lockfiles and generated files
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+`xtask` builds only the dev-profile kernel image, and CI's release step runs host tests, so no optimized kernel is ever booted: a fault that appears only under optimization, likely in the `unsafe` and assembly code, goes unseen. This chunk adds `--release` to `cargo xtask build` and `run`, repeats every boot the `boot` job runs in release on all three architectures, and records that integer overflow checks stay on in both profiles. At the end `cargo xtask run --arch <a> --release` boots an optimized image and CI does it for every scenario.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- An optimized image can be built and booted locally and in CI, in every scenario CI already boots.
+- The overflow-check setting of each profile is stated in one place and tested.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- Changing the optimization level, LTO, codegen units or `debug-assertions` of any profile (release keeps `debug-assertions` off).
+- Release boots in the nightly workflow (`--repeat N`) or in `doctor`'s smoke boots; the `--repeat` and `--release` flags combine, but no caller is added.
+- Any benchmark or measurement of the cost of the checks. The decision is revisited when one exists (§4.2).
+- A boot scenario that proves the booted image has overflow checks on (§6, Testing level).
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 The `--release` flag
+
+`build` and `run` accept `--release` once, in any position. It combines with every mode flag and with `--repeat`; `--release` twice is an error like `--arch` twice. `build_args` (`xtask/src/image.rs`) adds `--release` to the `cargo rustc` arguments before the `--` separator when it is set and not otherwise. The ELF path is read from cargo's `compiler-artifact` message as now (lesson xtask-14), so it is the `release` directory's. The `-C metadata` hash is unchanged: cargo already keeps the profiles apart. `run` writes its log to `target/run/<arch>.log` for both profiles (my call: CI removes the file before each boot, and a local boot overwrites it as today).
+
+### 4.2 Overflow checks
+
+The workspace `Cargo.toml` gains `[profile.release]` with `overflow-checks = true`, with a comment giving the reason (arithmetic on addresses and sizes in `unsafe`-adjacent code must panic, not wrap; the cost is a compare and branch per checked operation, unmeasured) and the trigger to revisit it (a benchmark that shows a cost). `[profile.dev]` is left at rustc's default, which is on. Code that wants wrapping says so with `wrapping_*`, `overflowing_*` or `Wrapping`. The decision is also stated in `book/src/running.md`. It applies to `xtask` and the host tests (`cargo xtask test --release`) as well, since the profile is workspace-wide.
+
+### 4.3 CI
+
+In the `boot` job of `.github/workflows/ci.yml`, after the existing steps and before the failure-log step, each boot the job runs for the architecture is run again with `--release`, with the same `if:` condition, the same `rm -f "target/run/$ARCH.log"` and the same pass criteria: normal, `--panic`, `--fault`, `--entry` on aarch64 and riscv64, `--paging` on x86_64. No job is added, renamed or removed, `ci-pass`'s `needs` is unchanged, and no new required check appears. If the job's time with the extra builds comes within a third of its `timeout-minutes` (15), the timeout is raised in the same commit, to a few times the measured time (lesson ci-2).
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **047-R1** `cargo xtask build` and `run` MUST accept `--release` once, and MUST reject it twice.
+- **047-R2** `build_args` MUST contain `--release` before `--` when the flag is set and MUST NOT otherwise; the image `run` boots MUST be the one that build produced.
+- **047-R3** The workspace MUST set `overflow-checks = true` under `[profile.release]` and MUST NOT set `overflow-checks` under `[profile.dev]`.
+- **047-R4** A host test MUST fail if an unchecked `u8` addition that overflows wraps instead of panicking, in both profiles.
+- **047-R5** The `boot` job MUST boot, in release, every scenario it boots in dev on that architecture, with the same expected output.
+- **047-R6** The CI change MUST NOT add, rename or remove a job or a required check.
+- **047-R7** The reason for the overflow-check setting and the trigger to revisit it MUST be written beside the setting, and the book, the `xtask` README row for `build` and `run`, and the changelog MUST describe `--release`.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none added. The release image runs the existing `unsafe` code under optimization, which is the purpose.
+- **Privilege and trust boundaries:** n/a, no input is added; `--release` is a local flag.
+- **Architecture portability:** all three architectures get the same flag and the same boots; nothing is per-architecture.
+- **Concurrency and memory ordering:** n/a, no code changes. Optimization may expose an ordering assumption; that is a finding to fix, not part of this chunk.
+- **Interfaces and ABI:** `xtask` gains a flag; nothing else depends on it. The `Cargo.toml` profile is not an interface.
+- **Goals and scenarios (ADR 0003):** no effect: the change adds a test configuration and a checked-arithmetic setting.
+- **Hardware and specification assumptions:** QEMU as in the existing boot job; no new mechanism is relied on.
+- **Testing level:** host unit tests (R1, R2, R4), the boot job (R5). The booted image's own overflow-check state is not observed: it follows from the profile, and R4 checks the same profile on the host. This is stated here rather than hidden.
+- **Performance:** not measured (non-goal); CI time is read from the PR's run (R5, §4.3).
+- **Documentation:** book `running.md`, `xtask/README.md`, `CHANGELOG.md`, the comment in `Cargo.toml` (docs-9, docs-10).
+- **Policy changes:** none. No ADR or CI-enforced policy text changes.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **Overflow checks off in release, or off in both profiles (the maintainer's first lean):** rejected after the tradeoff was laid out. Off in dev stops host tests and dev boots from catching overflow, to save instructions nobody has measured; off in release makes an optimized kernel wrap silently in address and size arithmetic.
+- **Normal boot only in release, or the full set on one architecture:** rejected: the trap, entry and paging code is the likeliest place for an optimization-only fault, and an uneven matrix is harder to read.
+- **A `--profile <name>` flag:** rejected: only `release` is needed; a named profile can replace the flag when a second one exists.
+- **Per-crate overflow settings:** rejected: every crate is kernel-side or tooling, so a split adds configuration for no gain.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1 | `xtask` parser tests: `--release` accepted for `build` and `run`, with a mode flag and with `--repeat`; twice is an error |
+| R2 | `build_args` tests: present before `--` when set, absent otherwise; a release `build --arch riscv64 --release` run by hand prints a path under `release/` |
+| R3 | A test that reads the root `Cargo.toml` and checks both keys |
+| R4 | `#[should_panic]` test of `u8::MAX + 1` through `black_box`, run by `cargo xtask test` and `cargo xtask test --release --include-ignored` |
+| R5 | The PR's `boot` job logs: each release step passes on the three architectures (commit hash noted in `log.toml`, specs-4) |
+| R6 | `cargo xtask check-workflows` passes; `ci-pass`'s `needs` list unchanged in the diff |
+| R7 | `git grep -- '--release' book/src/running.md xtask/README.md CHANGELOG.md`; the `Cargo.toml` comment read in review |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] `cargo xtask run --arch <a> --release` boots on each architecture locally where QEMU runs.
+- [ ] The PR's `boot` job runs and passes every release boot (R5).
+- [ ] The overflow-check decision is recorded (R3, R7).
+- [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+Cargo reference, "Profiles" (`overflow-checks`, `debug-assertions`): the defaults of the dev and release profiles. Not fetched in this draft; the grill checks the defaults against the manual or a command (specs-6).
