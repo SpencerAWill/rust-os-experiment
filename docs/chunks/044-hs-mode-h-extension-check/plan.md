@@ -49,7 +49,7 @@ Choices the spec leaves open: the formatter is `kernel::hext::report(out, hstatu
 
 ### Step 5: documents (R10)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md`, `crates/kernel-image/README.md`, `book/src/running.md`, `docs/chunks/044-hs-mode-h-extension-check/summary.md`
 - **Test first:** `grep -rn 'hext' xtask/README.md crates/kernel-image/README.md book/src/running.md` prints nothing before (specs-8: run it after staging).
 - **Change:** list `--hext`, `--no-h` and `boot-hext` beside their siblings; fill `summary.md`.
