@@ -20,7 +20,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ### Step 2: CI, nightly, the rule and lesson ci-3 (R2, R3)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/ci.yml`, `.github/workflows/nightly.yml`, `CONTRIBUTING.md`, `docs/lessons/ci.md`
 - **Test first:** with a `zizmor` job added but left out of `ci-pass`'s `needs`, `cargo xtask check-workflows` fails.
 - **Change:** a `zizmor` job with no `needs: changes`, installing `zizmor@1.31.1` with the pinned `taiki-e/install-action` and running `cargo xtask zizmor`; it goes in `ci-pass`'s `needs`. The nightly `drift` job installs the same version before `cargo xtask ci`. `CONTRIBUTING.md`: a zizmor bullet in "What CI enforces", the job in the tier table. ci-3 gets `*Enforced by:* `xtask/src/zizmor.rs``. Check that the pinned install action offers this version (its manifest at the pinned commit); if not, use `cargo install` as `drift` does for mdbook.

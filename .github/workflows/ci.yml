@@ -138,6 +138,23 @@ jobs:
       - run: cargo xtask check-workflows
       - run: cargo xtask check-settings
 
+  # zizmor audits the workflows (ci-3); the version is pinned in `xtask/src/zizmor.rs`. It runs on
+  # every pull request, docs-only ones included.
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: zizmor@1.31.1
+        timeout-minutes: 10
+      - run: cargo xtask zizmor
+
   check-docs:
     runs-on: ubuntu-latest
     steps:
@@ -269,7 +286,7 @@ jobs:
   # The one required check for this file. always() is what lets it run, and
   # fail, when a needed job failed; a skipped job would count as passing.
   ci-pass:
-    needs: [changes, fmt, clippy, test, doc, book, check-workflows, check-docs, typos, deny, boot, macos]
+    needs: [changes, fmt, clippy, test, doc, book, check-workflows, zizmor, check-docs, typos, deny, boot, macos]
     if: always()
     runs-on: ubuntu-latest
     steps:

@@ -122,3 +122,11 @@ tag = "lesson?"
 text = """
 zizmor honours .gitignore when collecting a directory, so a force-added ignored workflow is run by \
 GitHub but not audited; pass --collect=all"""
+
+[[entry]]
+time = "2026-12-29T19:31Z"
+tag = "done"
+text = """
+step 2: zizmor job in ci-pass, pinned install in nightly drift, CONTRIBUTING, ci-3 Enforced by; \
+check-workflows failed first with the job absent from ci-pass needs; pinned install-action \
+manifest offers 1.31.1"""
