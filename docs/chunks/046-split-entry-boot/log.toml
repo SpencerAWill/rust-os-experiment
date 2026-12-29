@@ -229,3 +229,29 @@ tag = "surprise"
 text = """
 xtask/src/image.rs:447 doc comment still says the paging sequence is in boot.rs; left unedited \
 (the amendment allows the one test only). Ask the maintainer in the close-out or fix in review"""
+
+[[entry]]
+time = "2026-12-29T03:13Z"
+tag = "done"
+text = """
+after runs: 15 scenario runs exit 0 on 46f0090 (clean tree), serial logs in \
+attachments/after-<arch>-<mode>.txt; masked diffs vs base (0x and boot.rs:L:C masked, final \
+newline normalised: QEMU is killed at the marker, so the log's last newline varies) are empty, \
+attachments/masked-diffs.txt; frames=255 equal"""
+
+[[entry]]
+time = "2026-12-29T03:13Z"
+tag = "done"
+text = """
+after sizes: ELF bytes riscv64 1209456 (+2376), aarch64 1107824 (+1736), x86_64 1296448 (+7920); \
+text equal on riscv64 and aarch64, x86_64 text 57064 (+8); data/bss equal; unsafe-line count 22 = \
+baseline; git diff xtask: only the one amended test hunk (see attachments/after-sizes.txt)"""
+
+[[entry]]
+time = "2026-12-29T03:13Z"
+tag = "done"
+text = """
+R7 residue (read per step via sorted-line comparison of old vs new files): paths and visibility, \
+use/mod lines, module headers, entry::start comment, scenario renames, the executable_address \
+split, TEST_PAGE doc, a rustfmt reflow of ArenaTables::new and the paging re-export list; nothing \
+else differs"""

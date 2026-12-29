@@ -54,7 +54,7 @@ Choices the spec leaves to implementation:
 
 ### Step 5: run every scenario again and compare (R3, R6, R7)
 
-- [ ] **Who:** main session (commands only).
+- [x] **Who:** main session (commands only).
 - **Files:** `attachments/after-<arch>-<mode>.txt` (new), `log.toml`.
 - **Test first:** n/a (it compares with step 1's baseline). It runs on the commit of step 4, with a clean tree (`git status`), whose hash is logged.
 - **Change:** the 15 runs of step 1 on the new tree; per architecture the ELF size and `size` totals; the unsafe-line count of step 1. Compare each pair with every `0x` hex value and the panic's `boot.rs:<line>:<col>` masked: `sed -E 's/0x[0-9a-fA-F]+/0x#/g; s/boot\.rs:[0-9]+:[0-9]+/boot.rs:L:C/'` on both files, then `diff`; `frames=255` is compared unmasked (it has no `0x`). Attach the masked diffs (empty) and log the sizes and the unsafe-line counts. Read `git diff --color-moved=dimmed-zebra <baseline commit>..HEAD -- crates/kernel-image/src` once and list the residue (R7).

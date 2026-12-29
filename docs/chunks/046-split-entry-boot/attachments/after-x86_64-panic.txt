@@ -1,0 +1,14 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+BdsDxe: starting Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+[01;01H[01;01Hkernel-image: x86_64 booted, hart 0, image at 0xffffffff80200000
+cap: insert root 0x1000+0x1000 -> ok
+cap: derive offset 0+0x400 rw+derive -> ok
+cap: derive offset 0x200+0x100 (overlap) -> range outside the source
+cap: derive offset 0+0x100 execute (rights) -> rights exceed source
+cap: delete root -> capability has children
+cap: inspect root -> carved 1024
+cap: delete child -> ok
+cap: inspect child (stale) -> stale reference
+cap: inspect root -> carved 0
+cap: all checks passed
+panicked at crates/kernel-image/src/boot.rs:43:32: deliberate
