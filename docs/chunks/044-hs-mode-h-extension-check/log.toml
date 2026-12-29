@@ -50,3 +50,11 @@ verdicts require cap: all checks passed (as fault_verdict); cause name in a tabl
 (None = refused on other arches); boot-hext yields to boot-fault, boot-panic and boot-entry; QEMU \
 version from a separate --version command at the same commit; dtb dump uses the table machine args \
 plus the chunk 020 limits"""
+
+[[entry]]
+time = "2026-12-29T01:06Z"
+tag = "decision"
+text = """
+maintainer: A for grill question 1: the plan's first step measures the three unverified \
+assumptions (default CPU has H, OpenSBI passes cause 2 to stvec, mstatus.TVM clear) before verdict \
+code; a false one stops the chunk for an amendment"""
