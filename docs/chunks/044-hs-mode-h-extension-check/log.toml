@@ -197,3 +197,11 @@ step 6 dtb, commit c7ae283: qemu-system-riscv64 -M virt,dumpdtb=<f> -smp 1 -bios
 rv64imafdch_zic64b_zicbom_zicbop_zicboz_ziccamoa_ziccif_zicclsm_ziccrse_zicntr_zicsr_zifencei_zihintntl_zihintpause_zihpm_zmmul_za64rs_zaamo_zalrsc_zawrs_zfa_zca_zcd_zba_zbb_zbc_zbs_sdtrig_shcounterenw_shgatpa_shtvala_shvsatpa_shvstvala_shvstvecd_ssccptr_sscounterenw_ssstrict_sstc_sstvala_sstvecd_ssu64xl_svadu_svvptc \
 ; riscv,isa-extensions includes \"h\", \"shgatpa\", \"shtvala\", \"shvsatpa\"; mmu-type \
 riscv,sv57; known from the dtc output"""
+
+[[entry]]
+time = "2026-12-29T01:26Z"
+tag = "decision"
+text = """
+simplify pass: one builder round sent back for partial reads; last ~318 lines of \
+xtask/src/image.rs (hext tests) not read in full by the builder; only the verdict fn was changed, \
+1299 tests pass"""
