@@ -22,3 +22,14 @@ specs-8"""
 time = "2026-12-29T02:53Z"
 tag = "decision"
 text = "tier: full, condition 1-4: touches non-docs Rust code"
+
+[[entry]]
+time = "2026-12-29T02:55Z"
+tag = "decision"
+text = """
+grill calls (cold read, main session): limine::executable_address raw+pub(super), guard in paging \
+wrapper (the one body change, R7 exception); R5 relaxed to \"only paging calls it, by grep\"; \
+boot/paging_checks wholly x86 with the park fallback in boot.rs; user_mode keeps per-item \
+target_arch; TEST_PAGE and FRAMES/ImageMapper/ImageLayout stay in entry::paging; facade re-exports \
+only used names; scenario rename in R7 residue; kernel-9 text edited in stage 6; image size = ELF \
+bytes + size totals"""
