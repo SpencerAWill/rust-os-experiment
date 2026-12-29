@@ -3,7 +3,7 @@
 - **Status:** Accepted (2026-12-28)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the exokernel core) · **Depends on:** none (#127, chunk 044, is merged) · **Decides:** no ADR
 - **Issue:** #265
-- **Estimated size:** about 350 changed lines, excluding tests, lockfiles and generated files (`kernel-image` `boot.rs`, `entry.rs` and `trap.rs` about 200, `hw` gates about 30, `xtask` `image.rs` about 60, a new `kernel::scenario` module about 60), plus about 60 lines of documents
+- **Estimated size:** about 350 changed lines, excluding tests, lockfiles and generated files (`kernel-image` `boot.rs`, `entry.rs` and `trap.rs` about 200, `hw` gates about 30, `xtask` `image.rs` about 60, a new `kernel::boot_scenario` module about 60), plus about 60 lines of documents
 
 ## 1. Summary
 
@@ -28,11 +28,11 @@ Non-goals:
 
 ### 4.1 The value and its parser
 
-`kernel::scenario` (new, `no_std`, safe, host-tested) holds `enum Scenario { Normal, Panic, Fault, Paging, Entry, Hext }`, `const NAMES`, one lowercase name per variant (`"normal"`, `"panic"`, ...), and `const fn Scenario::parse(name: Option<&str>) -> Self`: `None` is `Normal`, a listed name is its variant, anything else is a const-evaluation panic, which is a compile error. The message is a fixed literal that lists the accepted names: on rustc 1.100.0 a const `panic!` takes only a literal or exactly `panic!("{}", s)`, and `panic!("unknown {}; accepted: ...", s)` fails with E0015 (checked in a stub crate, 2026-12-28), so it cannot also show the bad value *(main session's call)*. `&str` equality is not callable in a `const fn`, so `parse` compares bytes in a `while` loop. A test (R7) checks that `NAMES` and the variants correspond: a `match` with no wildcard over every variant, and every name parses to a distinct variant. `kernel-image` has `const SCENARIO: Scenario = Scenario::parse(option_env!("BOOT_SCENARIO"));` in `main.rs`.
+`kernel::boot_scenario` (new, `no_std`, safe, host-tested) holds `enum BootScenario { Normal, Panic, Fault, Paging, Entry, Hext }`, `const NAMES`, one lowercase name per variant (`"normal"`, `"panic"`, ...), and `const fn BootScenario::parse(name: Option<&str>) -> Self`: `None` is `Normal`, a listed name is its variant, anything else is a const-evaluation panic, which is a compile error. The message is a fixed literal that lists the accepted names: on rustc 1.100.0 a const `panic!` takes only a literal or exactly `panic!("{}", s)`, and `panic!("unknown {}; accepted: ...", s)` fails with E0015 (checked in a stub crate, 2026-12-28), so it cannot also show the bad value *(main session's call)*. `&str` equality is not callable in a `const fn`, so `parse` compares bytes in a `while` loop. A test (R7) checks that `NAMES` and the variants correspond: a `match` with no wildcard over every variant, and every name parses to a distinct variant. `kernel-image` has `const SCENARIO: BootScenario = BootScenario::parse(option_env!("BOOT_SCENARIO"));` in `main.rs`.
 
 ### 4.2 Selecting code
 
-`kmain` is one `match SCENARIO`. A scenario step that exists on some architectures only (`paging`, `entry` and `hext` here) keeps a `cfg(target_arch = ...)` on the step, never on the scenario; on the other architectures it does what the features did (`paging` and `hext`: nothing and park, as today; `entry`: its own per-architecture step). The `Scenario` value never appears in a `cfg`. The helpers in `entry.rs` that were gated by `any(boot-paging, boot-entry without panic or fault)` lose that gate and carry only the `target_arch` they need.
+`kmain` is one `match SCENARIO`. A scenario step that exists on some architectures only (`paging`, `entry` and `hext` here) keeps a `cfg(target_arch = ...)` on the step, never on the scenario; on the other architectures it does what the features did (`paging` and `hext`: nothing and park, as today; `entry`: its own per-architecture step). The `BootScenario` value never appears in a `cfg`. The helpers in `entry.rs` that were gated by `any(boot-paging, boot-entry without panic or fault)` lose that gate and carry only the `target_arch` they need.
 
 ### 4.3 `hw` features
 
@@ -40,7 +40,7 @@ Non-goals:
 
 ### 4.4 `xtask`
 
-`image::build_args` no longer adds `--features`; the build gets `BOOT_SCENARIO=<name>` in its environment (set where the environment is built, after `build_env` strips the parent's, so a value in the maintainer's shell cannot leak into another mode), with `Normal` leaving it unset. The `-C metadata` value is `<script hash>-<scenario name>`, so each scenario has its own artifact path and two runs of different scenarios cannot overwrite one file ([xtask-14](../../lessons/xtask.md)); cargo already rebuilds when `option_env!`'s variable changes, so the metadata is for separate artifacts, not for freshness *(main session's call)*. The mode-to-name table has one copy in `xtask`. `xtask` does not depend on `kernel` (no change to the dependency graph or `cargo deny`); a test reads `crates/kernel/src/scenario.rs` as text and checks that each quoted name of `NAMES` is in the table and the counts are equal ([xtask-15](../../lessons/xtask.md), [kernel-5](../../lessons/kernel.md): two lists from different sources) *(main session's call)*. Every other `cargo` run of `xtask` that can build `kernel-image` (the `ci` clippy, test, doc and build steps) also removes `BOOT_SCENARIO` from its environment, so a value in the maintainer's shell neither fails `ci` nor changes which scenario it lints *(main session's call)*.
+`image::build_args` no longer adds `--features`; the build gets `BOOT_SCENARIO=<name>` in its environment (set where the environment is built, after `build_env` strips the parent's, so a value in the maintainer's shell cannot leak into another mode), with `Normal` leaving it unset. The `-C metadata` value is `<script hash>-<scenario name>`, so each scenario has its own artifact path and two runs of different scenarios cannot overwrite one file ([xtask-14](../../lessons/xtask.md)); cargo already rebuilds when `option_env!`'s variable changes, so the metadata is for separate artifacts, not for freshness *(main session's call)*. The mode-to-name table has one copy in `xtask`. `xtask` does not depend on `kernel` (no change to the dependency graph or `cargo deny`); a test reads `crates/kernel/src/boot_scenario.rs` as text and checks that each quoted name of `NAMES` is in the table and the counts are equal ([xtask-15](../../lessons/xtask.md), [kernel-5](../../lessons/kernel.md): two lists from different sources) *(main session's call)*. Every other `cargo` run of `xtask` that can build `kernel-image` (the `ci` clippy, test, doc and build steps) also removes `BOOT_SCENARIO` from its environment, so a value in the maintainer's shell neither fails `ci` nor changes which scenario it lints *(main session's call)*.
 
 ## 5. Requirements
 
@@ -50,7 +50,7 @@ Non-goals:
 - **045-R4** Each scenario MUST give the same result as on `main` before the change: for `normal`, `panic`, `fault` and `entry` on riscv64, aarch64 and x86_64, `paging` on x86_64, and `hext` (with and without `--no-h`) on riscv64, `cargo xtask run` MUST pass with the same verdict, and the serial lines MUST be equal to the baseline's except for addresses that depend on the image's size.
 - **045-R5** `xtask` MUST pass the scenario through `BOOT_SCENARIO` only, MUST include its name in the build's `-C metadata`, and MUST NOT let `BOOT_SCENARIO` from its own environment reach any build it starts (images and `ci` steps).
 - **045-R6** Changing only the scenario MUST rebuild the image (no stale artifact), checked by building two scenarios in turn and reading each ELF; a unit test MUST show that two scenarios give different `-C metadata` values (the R6 build check alone passes even without the metadata, since cargo tracks the variable).
-- **045-R7** `Scenario::parse` MUST have a host test per variant, one for `None`, and one for an unknown name; `xtask`'s names MUST equal `kernel::scenario::NAMES`.
+- **045-R7** `BootScenario::parse` MUST have a host test per variant, one for `None`, and one for an unknown name; `xtask`'s names MUST equal `kernel::boot_scenario::NAMES`.
 - **045-R8** The change MUST add no `unsafe` outside the modules `check-unsafe` approves, and `cargo xtask ci` MUST pass, including clippy with warnings denied on all three triples.
 - **045-R9** Every live document or comment that lists the `boot-*` features or the `hw` `test-*` features MUST say `BOOT_SCENARIO` instead: `book/src/`, every README under `crates/`, `xtask/README.md`, the comment in `crates/kernel-image/link/x86_64.ld` and the `Mode` doc comments in `xtask/src/image.rs` (docs-10). `CHANGELOG.md` gets a new 045 entry; its earlier entries and the folders under `docs/chunks/` are history and are not rewritten. Lessons kernel-9 and docs-10 are edited at close-out.
 
@@ -78,7 +78,7 @@ Non-goals:
 
 | Requirement | Verified by |
 |---|---|
-| R1 | host tests of `Scenario::parse` (R7); a build with `BOOT_SCENARIO=nope` fails with the message (output in `log.toml`) |
+| R1 | host tests of `BootScenario::parse` (R7); a build with `BOOT_SCENARIO=nope` fails with the message (output in `log.toml`) |
 | R2, R3 | `git grep -nE 'feature = "(boot\|test)-' crates/kernel-image crates/hw` and `git grep -n 'features\]' crates/kernel-image/Cargo.toml` find nothing; the diff of `boot.rs`, `entry.rs`, `trap.rs` is read for `cfg` on anything but `target_arch` |
 | R4 | baseline: on `main` before the first code step, `cargo xtask run` for every scenario/architecture pair of R4, serial lines saved with `--attach`; the same runs after the change; `diff` of the two (specs-10, specs-11: its own plan step) |
 | R5 | `xtask` unit tests of `build_args` and the environment; a test with `BOOT_SCENARIO` set in the parent environment |

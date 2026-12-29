@@ -22,12 +22,12 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 - **Verify:** every run exits 0 (`xtask` judges its own verdict); the list of runs in the log equals R4's list (15 runs, with `--no-h`).
 - **Commit:** `docs: record the boot scenario baseline (#265)`
 
-### Step 2: `kernel::scenario` (R1, R7)
+### Step 2: `kernel::boot_scenario` (R1, R7)
 
-- [ ] **Who:** builder.
-- **Files:** `crates/kernel/src/scenario.rs` (new), `crates/kernel/src/lib.rs` (`pub mod scenario;`), `crates/kernel/README.md`.
-- **Test first:** host tests in the module: `parse(None)` is `Normal`; one test per variant (`parse(Some(name))` for each of the six names, so six asserts, not a loop over `NAMES`; specs-3); an unknown name (`"Panic"`, `""`, `"panic "`) is rejected, checked through a `const fn try_parse(Option<&str>) -> Option<Scenario>` that `parse` wraps (a const `panic!` cannot be caught in a test); `NAMES.len()` equals the variant count, taken from a wildcard-free `match` that gives each variant an index; every `NAMES[i]` parses to a distinct variant. Fails first because the module does not exist.
-- **Change:** as spec 4.1: `enum Scenario`, `pub const NAMES: [&str; 6]`, byte-wise `const fn eq`, `try_parse`, `parse` with the fixed literal panic message listing the names. Derive `Clone, Copy, PartialEq, Eq, Debug`. Doc comments on every public item.
+- [x] **Who:** builder.
+- **Files:** `crates/kernel/src/boot_scenario.rs` (new), `crates/kernel/src/lib.rs` (`pub mod boot_scenario;`), `crates/kernel/README.md`.
+- **Test first:** host tests in the module: `parse(None)` is `Normal`; one test per variant (`parse(Some(name))` for each of the six names, so six asserts, not a loop over `NAMES`; specs-3); an unknown name (`"Panic"`, `""`, `"panic "`) is rejected, checked through a `const fn try_parse(Option<&str>) -> Option<BootScenario>` that `parse` wraps (a const `panic!` cannot be caught in a test); `NAMES.len()` equals the variant count, taken from a wildcard-free `match` that gives each variant an index; every `NAMES[i]` parses to a distinct variant. Fails first because the module does not exist.
+- **Change:** as spec 4.1: `enum BootScenario`, `pub const NAMES: [&str; 6]`, byte-wise `const fn eq`, `try_parse`, `parse` with the fixed literal panic message listing the names. Derive `Clone, Copy, PartialEq, Eq, Debug`. Doc comments on every public item.
 - **Verify:** `cargo xtask test` passes with the new tests; `cargo xtask ci --quick` passes. Mutation (specs/xtask-6): change one name in `NAMES` and one `parse` arm; a test fails for each.
 - **Commit:** `feat(kernel): add the boot scenario value and its parser (#265)`
 
@@ -35,7 +35,7 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 
 - [ ] **Who:** builder.
 - **Files:** `xtask/src/image.rs`, `xtask/src/cmd.rs`.
-- **Test first:** in `image.rs` tests: `build_args` for `Panic` and `Fault` give different `-C metadata` values, each `<hash>-<name>`; `build_env` drops a parent `BOOT_SCENARIO` and adds the mode's own for every mode but `Normal`, which has none; the name table equals the names quoted in `crates/kernel/src/scenario.rs` (read as text, compare as sets, counts equal; xtask-15, kernel-5); in `cmd.rs`, `run_with` clears `BOOT_SCENARIO` (test through a helper that builds the `Command` and reads `get_envs`, so a child need not run). They fail first because none of it exists.
+- **Test first:** in `image.rs` tests: `build_args` for `Panic` and `Fault` give different `-C metadata` values, each `<hash>-<name>`; `build_env` drops a parent `BOOT_SCENARIO` and adds the mode's own for every mode but `Normal`, which has none; the name table equals the names quoted in `crates/kernel/src/boot_scenario.rs` (read as text, compare as sets, counts equal; xtask-15, kernel-5); in `cmd.rs`, `run_with` clears `BOOT_SCENARIO` (test through a helper that builds the `Command` and reads `get_envs`, so a child need not run). They fail first because none of it exists.
 - **Change:** `Mode::scenario_name`, the metadata format, the env handling in `build_env`/`build_elf`, `env_remove("BOOT_SCENARIO")` in `cmd`. `--features` stays in `build_args` for this step: the image still reads the features (step 4 removes them). Update the `build_args_are_exactly_the_cargo_rustc_line` expectations.
 - **Verify:** `cargo xtask test`; `cargo xtask ci --quick`; `cargo xtask run --arch riscv64 --panic` still passes (image still uses the feature); mutation: drop the `env_remove` and a test fails.
 - **Commit:** `feat(xtask): pass the boot scenario in BOOT_SCENARIO and its metadata (#265)`
@@ -86,3 +86,5 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 ## 5. Deviations
 
 - Steps 1 and 5 said 14 runs; R4's list is 15 (12 for normal, panic, fault, entry on three architectures, paging, and two hext). Corrected to 15.
+- Module is `kernel::boot_scenario` and the type `BootScenario` (maintainer's renames, 2026-12-28), so neither is confused with ADR 0003's scenarios.
+- Step 2: the test's variant count is a constant (`VARIANTS = 6`) next to the wildcard-free `match`, not taken from the match itself; a new variant stops the match compiling, and the constant is then updated by hand.

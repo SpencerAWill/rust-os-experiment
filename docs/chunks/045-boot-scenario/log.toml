@@ -131,3 +131,31 @@ text = """
 baseline normal ELF sizes at 5b5dae882d52c7ce3a700a0e6bc189646a5b05b9: riscv64 1196224, aarch64 \
 1100352, x86_64 1067520 bytes; 15 runs (R4's list is 15, the plan's '14' was a miscount: 12 + \
 paging + 2 hext)"""
+
+[[entry]]
+time = "2026-12-29T01:59Z"
+tag = "decision"
+text = """
+scenario test count: the wildcard-free index() match plus a seen[] array over NAMES guards \
+variant/name correspondence; VARIANTS const is the only hand count"""
+
+[[entry]]
+time = "2026-12-29T02:00Z"
+tag = "decision"
+text = """
+rename: module is kernel::boot_scenario (file boot_scenario.rs), not kernel::scenario, so it is \
+not confused with ADR 0003's scenarios; maintainer's call 2026-12-28; spec and plan updated, \
+builder renames after step 2 lands"""
+
+[[entry]]
+time = "2026-12-29T02:00Z"
+tag = "done"
+text = """
+step 2: kernel::scenario added (Scenario, NAMES, eq, try_parse, parse) with 9 host tests; tests \
+failed first (E0425 Scenario/NAMES not found); mutations (NAMES fault->fualt; parse arm \
+entry->entr) each fail tests; xtask test and ci --quick pass"""
+
+[[entry]]
+time = "2026-12-29T02:01Z"
+tag = "decision"
+text = "rename: type is BootScenario (was Scenario), maintainer's call 2026-12-28; spec and plan updated"
