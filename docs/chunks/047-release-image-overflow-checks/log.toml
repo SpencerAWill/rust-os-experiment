@@ -133,3 +133,33 @@ tag = "done"
 text = """
 simplify pass (single-pass, no Agent tool): one doc-comment wording fix on image::parse_flags; ci \
 --quick passed (1328 passed, 6 skipped)"""
+
+[[entry]]
+time = "2026-12-29T17:58Z"
+tag = "decision"
+text = """
+review triage: fix both should-fix (book and ci.yml overstate what CI boots; book/src/index.md \
+flag list lacks --release, covered docs-10) and the wording nits; log.toml title placeholder left: \
+no log command sets it and the log is not edited by hand"""
+
+[[entry]]
+time = "2026-12-29T17:58Z"
+tag = "surprise"
+text = """
+spec review: one x86_64 --release --fault boot failed with --paging output while other reviewers \
+were booting; 5 of 5 passed alone. Likely the shared target/run/x86_64-esp volume (stage_volume \
+deletes and refills it); not reproduced"""
+
+[[entry]]
+time = "2026-12-29T17:58Z"
+tag = "lesson?"
+text = """
+reviewers dispatched in parallel boot in the same target/, so one run's staged volume or log can \
+replace another's and give a false boot failure"""
+
+[[entry]]
+time = "2026-12-29T17:59Z"
+tag = "done"
+text = """
+Review fixes: --release in book index list; ci.yml boot and --entry comments corrected; Cargo.toml \
+overflow-check cost wording. check-docs, check-workflows, ci --quick pass (uncommitted tree)"""

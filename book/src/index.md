@@ -40,6 +40,7 @@ cap: all checks passed
 4. On x86_64, `--paging` adds `mm:` lines from the [memory](memory.md) code.
 5. With `--entry`, the run adds `entry:` lines from the first user-mode call; see [privilege](privilege.md).
 6. On riscv64, `--hext` adds `hext:` lines from a probe of the H extension; see [running](running.md).
+7. `--release` boots the optimized (release-profile) image instead of the dev one; see [running](running.md).
 
 The code is four crates. An arrow means "depends on", so a crate may use only what is below it:
 

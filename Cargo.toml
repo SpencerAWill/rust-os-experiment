@@ -44,8 +44,9 @@ broken_intra_doc_links = "deny"
 private_intra_doc_links = "warn"
 
 [profile.release]
-# Arithmetic on addresses and sizes next to `unsafe` code must panic, not wrap. The cost is a
-# compare and branch per checked operation, unmeasured; revisit when a benchmark shows a cost.
+# Arithmetic on addresses and sizes next to `unsafe` code must panic, not wrap. The cost is at
+# least a branch per checked operation (more for multiplication), unmeasured; revisit when a
+# benchmark shows a cost.
 # Dev is left at rustc's default, which is on. Code that wants wrapping says so (`wrapping_*`,
 # `overflowing_*`, `Wrapping`).
 overflow-checks = true

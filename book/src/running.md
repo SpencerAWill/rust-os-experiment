@@ -37,7 +37,7 @@ Commands, from the repository root:
 
 `cargo xtask doctor` checks that the host has the tools and firmware, and smoke-boots each architecture.
 
-CI runs every boot twice, with the dev image and with the release image. Integer overflow checks are on in both profiles: arithmetic on addresses and sizes next to `unsafe` code must panic, not wrap. The cost is a compare and branch per checked operation, unmeasured; the setting is revisited when a benchmark shows a cost. Code that wants wrapping says so (`wrapping_*`, `overflowing_*`, `Wrapping`). `xtask` drops every `CARGO_PROFILE_*` variable from the image build, so a shell setting does not change the booted image.
+CI's `boot` job runs each of its boots (plain, `--panic`, `--fault`, `--entry` on aarch64 and riscv64, `--paging` on x86_64) twice, with the dev image and with the release image. Integer overflow checks are on in both profiles: arithmetic on addresses and sizes next to `unsafe` code must panic, not wrap. The cost is at least a branch per checked operation (more for multiplication), unmeasured; the setting is revisited when a benchmark shows a cost. Code that wants wrapping says so (`wrapping_*`, `overflowing_*`, `Wrapping`). `xtask` drops every `CARGO_PROFILE_*` variable from the image build, so such a variable in the shell does not change the booted image; a cargo config file still can.
 
 ## Terms
 
