@@ -2124,7 +2124,8 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     fn the_hext_cause_is_a_literal_in_the_kernel_trap_table() {
         let src = include_str!("../../crates/kernel/src/trap.rs");
         let cause = Arch::Riscv64.run_facts().unwrap().hext_cause.unwrap();
-        assert!(src.contains(&format!("\"{cause}\"")), "{cause}");
+        // The verdict wants cause code 2; the name must be the riscv64 table's arm for 2.
+        assert!(src.contains(&format!("2 => \"{cause}\",")), "{cause}");
     }
 
     #[test]
@@ -3399,14 +3400,14 @@ trap: stopped
         // its numbers, so the source holds `{:#x}` where the log holds `0x<hex>`.
         let src = include_str!("../../crates/kernel/src/hext.rs");
         let hstatus = super::HEXT_HSTATUS_HEAD.strip_suffix("0x").unwrap();
-        for literal in [
-            super::HEXT_PROBE_HEAD,
-            hstatus,
-            super::HEXT_HGATP_HEAD,
-            super::HEXT_PRESENT.trim_end(),
-        ] {
+        // The three heads start a line that goes on, so only the opening quote is checked.
+        for literal in [super::HEXT_PROBE_HEAD, hstatus, super::HEXT_HGATP_HEAD] {
             assert!(src.contains(&format!("\"{literal}")), "{literal:?}");
         }
+        // `hext: present` is a whole line (the wait marker and the verdict compare it whole), so
+        // the closing quote is checked too.
+        let present = super::HEXT_PRESENT.trim_end();
+        assert!(src.contains(&format!("\"{present}\"")), "{present:?}");
         assert!(src.contains(&format!("{hstatus}{{:#x}}")));
         // The verdict reads `sv39x4=yes` and `bare=yes`: the words and the `yes` come from here.
         assert!(src.contains("sv39x4={}") && src.contains("bare={}") && src.contains("\"yes\""));
