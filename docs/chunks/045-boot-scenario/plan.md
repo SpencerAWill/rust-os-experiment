@@ -80,7 +80,7 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 - specs-11: followed (steps 1 and 5 are the live runs, on named commits).
 - kernel-5: followed (the `NAMES` test takes its count from a wildcard-free `match`, and `xtask`'s table is checked against the kernel's file).
 - xtask-24: followed (`Mode::scenario_name` is used by `build_elf` in the step that adds it, so no `dead_code` allowance is needed).
-- xtask-14: followed (artifact path from cargo's message, unchanged; metadata carries the scenario).
+- xtask-14: followed (artifact path from cargo's message, unchanged; the metadata keeps a cached build per scenario, it does not give a separate output file).
 - xtask-15: followed (one name table in `xtask`, tested against the kernel's file).
 
 ## 5. Deviations

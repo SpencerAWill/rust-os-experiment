@@ -13,14 +13,14 @@ The five features are meant to add up, but they do not: each one says "unless pa
 ```mermaid
 flowchart LR
   X[xtask run --fault] -->|BOOT_SCENARIO=fault| B[cargo build]
-  B --> C["const SCENARIO (kernel::scenario)"]
+  B --> C["const SCENARIO (kernel::boot_scenario)"]
   C --> M["kmain: match SCENARIO"]
   M --> S[normal / panic / fault / paging / entry / hext]
 ```
 
 ## What changes for a reader of the code
 
-- `kernel::scenario`: the enum, its names and the parser, tested on the host.
+- `kernel::boot_scenario`: the enum, its names and the parser, tested on the host.
 - `kernel-image` `boot.rs`, `entry.rs`, `trap.rs`: `cfg` on features becomes `match` on the constant; only `target_arch` stays a `cfg`.
 - `hw`: the `test-*` features are gone, so the test routines are always built.
 - `xtask` `image.rs`: sets `BOOT_SCENARIO` and puts the name in the build's hash.
