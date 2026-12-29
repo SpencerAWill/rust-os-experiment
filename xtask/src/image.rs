@@ -1515,8 +1515,9 @@ mod tests {
             .find(|l| l.starts_with("pub const NAMES"))
             .expect("NAMES line");
         let list = &line[line.find('=').unwrap()..];
-        let kernel: std::collections::BTreeSet<&str> = list.split('"').skip(1).step_by(2).collect();
-        let quoted = list.split('"').skip(1).step_by(2).count();
+        let names: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
+        let quoted = names.len();
+        let kernel: std::collections::BTreeSet<&str> = names.into_iter().collect();
         let ours: std::collections::BTreeSet<&str> =
             ALL_MODES.iter().map(|m| m.scenario_name()).collect();
         assert_eq!(kernel, ours);
@@ -2174,16 +2175,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     #[test]
     fn build_args_never_pass_features() {
         // The scenario goes in `BOOT_SCENARIO`, not in a Cargo feature (spec 045 R2, R5).
-        let modes = [
-            Mode::Normal,
-            Mode::Panic,
-            Mode::Fault,
-            Mode::Paging,
-            Mode::Entry,
-            Mode::Hext { no_h: false },
-            Mode::Hext { no_h: true },
-        ];
-        for mode in modes {
+        for mode in ALL_MODES {
             let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, mode, "h");
             assert!(
                 !args.iter().any(|a| a.to_string_lossy().contains("feature")),
