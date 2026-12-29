@@ -85,6 +85,7 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 
 ## 5. Deviations
 
+- R4's "except for addresses that depend on the image's size" was applied as a mask of every `0x` hex value (addresses and register values, which hold addresses) and of the panic's `boot.rs:<line>:<col>`; no other line may differ, and `frames=255` is compared unmasked (found in review; `attachments/r4-serial.txt`).
 - Steps 1 and 5 said 14 runs; R4's list is 15 (12 for normal, panic, fault, entry on three architectures, paging, and two hext). Corrected to 15.
 - Module is `kernel::boot_scenario` and the type `BootScenario` (maintainer's renames, 2026-12-28), so neither is confused with ADR 0003's scenarios.
 - Step 2: the test's variant count is a constant (`VARIANTS = 6`) next to the wildcard-free `match`, not taken from the match itself; a new variant stops the match compiling, and the constant is then updated by hand.
