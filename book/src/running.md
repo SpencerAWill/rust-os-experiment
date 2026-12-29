@@ -26,6 +26,7 @@ Commands, from the repository root:
 |---|---|
 | `cargo xtask run --arch riscv64` | boots the image under QEMU and writes `target/run/riscv64.log` |
 | `... --release` | builds and boots the release-profile (optimized) image; combines with the flags below |
+| `... --panic` | the image panics on purpose after its banner, and the run expects the panic message |
 | `... --fault` | adds a deliberate fault and expects a trap report |
 | `... --paging` | x86_64 only: runs the memory sequence |
 | `... --entry` | drops to user mode and makes two calls into the core; aarch64 and riscv64 expect `entry: all checks passed`, x86_64 expects the ring-3 page-fault report |

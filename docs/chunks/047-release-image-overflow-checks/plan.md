@@ -71,3 +71,4 @@ A `release: bool` is threaded from `parse_flags` through `Command::Build`/`Comma
 
 - Step 5: the boots it lists, and the boot job runs, number 12, not the 14 its Verify line says. All 12 passed. `--entry` on x86_64, `--hext` and `--no-h --hext`, which the boot job does not run, were also booted in release and passed.
 - Step 2: committed as `feat:`, not the `build:` the step names, which `check-commits` rejects.
+- Review: the spec's §4.1 and §4.2 wording is narrower in the code and book. A cargo config file can still override the profile (only `CARGO_PROFILE_*` variables are dropped), and the cost of a check is at least a branch (more for multiplication), not "a compare and branch".
