@@ -240,3 +240,34 @@ tag = "done"
 agent = "review-security"
 findings = { blocker = 0, should_fix = 0, nit = 0 }
 text = "fix commit range 40b7a48..faddbfe: no findings"
+
+[[entry]]
+time = "2026-12-29T18:03Z"
+tag = "done"
+text = """
+at 9bf530a: full cargo xtask ci passed (1328 tests, 1334 in release); 12 release boots passed, run \
+one at a time (riscv64, aarch64: plain, panic, fault, entry; x86_64: plain, panic, fault, paging)"""
+
+[[entry]]
+time = "2026-12-29T18:05Z"
+tag = "decision"
+text = """
+recurred: docs-10 (book/src/index.md lacked --release, spec review): Recurred 047 added; the \
+reviewer checklist item could not be written (sandbox denies .claude/agents), so not yet, \
+follow-up #283"""
+
+[[entry]]
+time = "2026-12-29T18:05Z"
+tag = "decision"
+text = """
+trace, book and ci.yml overstated what CI boots (should-fix): none: AGENTS.md 'Verify before \
+claiming' and CONTRIBUTING's documentation review already require it, and three reviewers caught it"""
+
+[[entry]]
+time = "2026-12-29T18:05Z"
+tag = "decision"
+text = """
+lesson? on 'every scenario' claims: dropped, the same instructions cover it. lesson? on commit \
+types: added specs-13. lesson? on parallel boots: added xtask-27 (reproduced, 6 of 6 rounds \
+failed). lesson? on the template log title: a check is better, follow-up #284. x86_64 --entry in \
+CI is already #262"""
