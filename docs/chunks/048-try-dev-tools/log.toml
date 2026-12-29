@@ -168,3 +168,27 @@ tag = "lesson?"
 text = """
 'cargo-llvm-cov --version' fails ('expected subcommand llvm-cov'), so require_tool cannot probe \
 it; use 'cargo llvm-cov --version'. Step 8 doctor needs the same"""
+
+[[entry]]
+time = "2026-12-29T19:39Z"
+tag = "done"
+text = """
+step 5 (048-R6) bad input, on 11f4d7d plus the uncommitted step 5 change: a file holding 'update \
+stuff' given to check-commits --message-file printed: commit message \"update stuff\": no \
+`<type>:` at the start; exit 1"""
+
+[[entry]]
+time = "2026-12-29T19:39Z"
+tag = "done"
+text = """
+step 5 on 11f4d7d plus uncommitted change: red first (31 run, 6 failed against a stub), then \
+nextest check_commits 31 passed, cargo xtask test 1356 passed 6 skipped, ci --quick exit 0; 6 \
+temporary mutations each caught"""
+
+[[entry]]
+time = "2026-12-29T19:39Z"
+tag = "decision"
+text = """
+step 5: --message-file also takes --number-optional (only --range and --title-env are refused); \
+the subject is not trimmed before parsing, so trailing space is rejected although git's cleanup \
+would strip it before CI sees it (same parser, spec 4.4)"""

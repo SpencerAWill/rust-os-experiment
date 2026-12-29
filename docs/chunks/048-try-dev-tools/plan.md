@@ -47,7 +47,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ### Step 5: `check-commits --message-file` (R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/check_commits.rs`, `xtask/src/main.rs`
 - **Test first:** table rows: first non-blank non-`#` line is the subject; CRLF; `fixup!`, `squash!`, `amend!`, `Merge ` accepted; `Revert "x"` and `update stuff` rejected; a comment-only file is rejected; `--message-file` with `--range` or `--title-env` is refused.
 - **Change:** `Args::message_file: Option<String>`; a relative path is taken from the current directory.

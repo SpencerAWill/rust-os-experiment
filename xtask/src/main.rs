@@ -153,7 +153,8 @@ fn parse_spike(args: &[&str]) -> Result<SpikeCommand, String> {
     }
 }
 
-/// Parses what follows `check-commits`: `[--range <r>] [--title-env <VAR>] [--number-optional]`.
+/// Parses what follows `check-commits`: `[--range <r>] [--title-env <VAR>] [--number-optional]`,
+/// or `--message-file <path> [--number-optional]`.
 fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
     let mut parsed = check_commits::Args::default();
     let mut rest = args.iter();
@@ -161,6 +162,7 @@ fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
         let slot = match arg {
             "--range" => &mut parsed.range,
             "--title-env" => &mut parsed.title_env,
+            "--message-file" => &mut parsed.message_file,
             "--number-optional" => {
                 if parsed.number_optional {
                     return Err("`--number-optional` given twice".to_string());
@@ -179,6 +181,9 @@ fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
             }
             _ => return Err(format!("`{arg}` needs a value")),
         }
+    }
+    if parsed.message_file.is_some() && (parsed.range.is_some() || parsed.title_env.is_some()) {
+        return Err("`--message-file` cannot be used with `--range` or `--title-env`".to_string());
     }
     Ok(Command::CheckCommits(parsed))
 }
@@ -246,7 +251,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, coverage, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, coverage, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], check-commits --message-file <path>, changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -1188,6 +1193,14 @@ mod tests {
                 range: Some("a..b".into()),
                 title_env: Some("T".into()),
                 number_optional: true,
+                message_file: None,
+            }))
+        );
+        assert_eq!(
+            parse(&["check-commits", "--message-file", "M"]),
+            Ok(Command::CheckCommits(Args {
+                message_file: Some("M".into()),
+                ..Args::default()
             }))
         );
         for bad in [
@@ -1198,6 +1211,18 @@ mod tests {
             &["check-commits", "--number-optional", "--number-optional"],
             &["check-commits", "extra"],
             &["check-commits", "--nope"],
+            &["check-commits", "--message-file"],
+            &[
+                "check-commits",
+                "--message-file",
+                "a",
+                "--message-file",
+                "b",
+            ],
+            &["check-commits", "--message-file", "a", "--range", "b"],
+            &["check-commits", "--range", "b", "--message-file", "a"],
+            &["check-commits", "--message-file", "a", "--title-env", "T"],
+            &["check-commits", "--title-env", "T", "--message-file", "a"],
         ] {
             assert!(parse(bad).is_err(), "{bad:?}");
         }
