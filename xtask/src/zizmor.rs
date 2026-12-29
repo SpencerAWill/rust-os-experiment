@@ -17,12 +17,12 @@ pub(crate) const ZIZMOR_PIN: &str = "1.31.1";
 const WORKFLOW_DIR: &str = ".github/workflows";
 
 /// The command that installs the pinned version.
-fn install_line() -> String {
+pub(crate) fn install_line() -> String {
     format!("cargo install --locked --version {ZIZMOR_PIN} zizmor")
 }
 
 /// Whether the output of `zizmor --version` is the pinned version.
-fn is_pinned(version_output: &str) -> bool {
+pub(crate) fn is_pinned(version_output: &str) -> bool {
     version_output.trim().strip_prefix("zizmor ") == Some(ZIZMOR_PIN)
 }
 

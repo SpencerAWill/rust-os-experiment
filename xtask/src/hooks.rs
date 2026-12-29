@@ -2,7 +2,7 @@
 //! (spec 048 §4.4).
 
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::chunk_status::escape;
 use crate::metrics;
@@ -33,8 +33,31 @@ fn git(root: &Path, env: &[(&str, &str)], args: &[&str]) -> Result<(Option<i32>,
     Ok((code, text.strip_suffix('\r').unwrap_or(text).to_string()))
 }
 
-fn shown(path: &Path) -> String {
+pub(crate) fn shown(path: &Path) -> String {
     escape(&path.display().to_string())
+}
+
+/// The value of `core.hooksPath`, when it is set.
+pub(crate) fn hooks_path(root: &Path, env: &[(&str, &str)]) -> Result<Option<String>, String> {
+    let (set, value) = git(root, env, &["config", "--get", "core.hooksPath"])?;
+    Ok((set == Some(0)).then_some(value))
+}
+
+/// Where the `commit-msg` hook goes: `hooks/` of the repository's common git directory.
+pub(crate) fn hook_target(root: &Path, env: &[(&str, &str)]) -> Result<PathBuf, String> {
+    let (code, common) = git(root, env, &["rev-parse", "--git-common-dir"])?;
+    if code != Some(0) || common.is_empty() {
+        return Err("cannot find the git directory".to_string());
+    }
+    Ok(root.join(common).join("hooks").join("commit-msg"))
+}
+
+/// Whether the file at `path` holds our marker line.
+pub(crate) fn is_ours(path: &Path) -> Result<bool, String> {
+    Ok(std::fs::read(path)
+        .map_err(|e| format!("cannot read {}: {e}", shown(path)))?
+        .split(|&b| b == b'\n')
+        .any(|line| line == MARKER.as_bytes()))
 }
 
 /// What is at `path`, not following a symlink, which is refused (xtask-18).
@@ -73,29 +96,20 @@ fn write_hook(target: &Path) -> std::io::Result<()> {
 /// Installs the hook in the repository at `root`, with `env` added to each git call. Returns
 /// what to tell the user.
 fn install(root: &Path, env: &[(&str, &str)]) -> Result<String, String> {
-    let (set, value) = git(root, env, &["config", "--get", "core.hooksPath"])?;
-    if set == Some(0) {
+    if let Some(value) = hooks_path(root, env)? {
         return Err(format!(
             "core.hooksPath is set to \"{}\", so git would not run a hook installed here: unset \
              it first; nothing was installed",
             escape(&value)
         ));
     }
-    let (code, common) = git(root, env, &["rev-parse", "--git-common-dir"])?;
-    if code != Some(0) || common.is_empty() {
-        return Err("cannot find the git directory".to_string());
-    }
-    let hooks = root.join(common).join("hooks");
-    let target = hooks.join("commit-msg");
-    inspect(&hooks)?;
+    let target = hook_target(root, env)?;
+    let hooks = target.parent().ok_or("the hook path has no directory")?;
+    inspect(hooks)?;
     let replaced = match inspect(&target)? {
         None => false,
         Some(meta) => {
-            let ours = meta.is_file()
-                && std::fs::read(&target)
-                    .map_err(|e| format!("cannot read {}: {e}", shown(&target)))?
-                    .split(|&b| b == b'\n')
-                    .any(|line| line == MARKER.as_bytes());
+            let ours = meta.is_file() && is_ours(&target)?;
             if !ours {
                 return Err(format!(
                     "another hook is already at {}: nothing was installed",
@@ -105,7 +119,7 @@ fn install(root: &Path, env: &[(&str, &str)]) -> Result<String, String> {
             true
         }
     };
-    std::fs::create_dir_all(&hooks).map_err(|e| format!("cannot make {}: {e}", shown(&hooks)))?;
+    std::fs::create_dir_all(hooks).map_err(|e| format!("cannot make {}: {e}", shown(hooks)))?;
     write_hook(&target).map_err(|e| format!("cannot write {}: {e}", shown(&target)))?;
     Ok(if replaced {
         format!(
@@ -124,7 +138,6 @@ pub(crate) fn run() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::{Path, PathBuf};
     use std::process::{Command, Output};
 
     use super::*;

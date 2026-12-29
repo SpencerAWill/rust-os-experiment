@@ -74,7 +74,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ### Step 8: `doctor` (R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/doctor.rs`
 - **Test first:** zizmor missing or at another version is `FAIL` with the install line; cargo-llvm-cov, Docker and the hook missing are each `Warn`, one state per item (xtask-6).
 - **Change:** one `dev-tools` check; the hook is found as step 6 finds it.
@@ -112,3 +112,4 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 - Step 4: `cargo llvm-cov clean --workspace` runs first, since `--no-report` merges old profile data. The tests run as `cargo xtask test` does (`--all-features`, without `kernel-image`), so its files are listed as not measured. `coverage` left the `dropped_commands_are_unknown` test, now that it is a command.
 - Step 6: `xtask/README.md` needed `hooks/` in Contents for `check-docs`; added with step 7's `mutants/`.
 - Step 7: `--in-place` conflicts with `-j`, so cargo-mutants copies `/work` again (`--copy-vcs=true`). Added: `--all-features`, `kernel-image` excluded, `NEXTEST_NO_TESTS=pass`, toolchain components and targets and `procps` in the image, a non-root user, dropped capabilities, and removal of links from the results. `--diff` includes untracked `.rs` files; `--file` with `--diff` is refused. A mutant timeout (cargo-mutants exit 3) succeeds with a note, like a missed mutant.
+- Step 8: `zizmor.rs` and `hooks.rs` changed too, so `doctor` reuses the pin and the hook lookup. The hook also warns when `core.hooksPath` is set or the hook is foreign, a symlink or not executable.

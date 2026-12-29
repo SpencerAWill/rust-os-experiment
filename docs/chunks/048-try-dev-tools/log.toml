@@ -244,3 +244,26 @@ tag = "done"
 text = """
 step 7: cargo xtask mutants; nextest mutants 33/33, ci --quick 1408 passed; real run is the \
 maintainer's"""
+
+[[entry]]
+time = "2026-12-29T19:51Z"
+tag = "done"
+text = """
+048 step 8: doctor dev-tools check; 'cargo xtask doctor' exit 0 on 2f2daec plus uncommitted step 8 \
+(sandboxed: zizmor ok, llvm-cov ok, docker warn, hook warn); output attached (see \
+attachments/doctor.log)"""
+
+[[entry]]
+time = "2026-12-29T19:51Z"
+tag = "decision"
+text = """
+step 8 also edits zizmor.rs (two fns pub(crate)) and hooks.rs (hooks_path, hook_target, is_ours \
+shared with install) so doctor reuses them; hook warns also for foreign, symlink, non-executable, \
+core.hooksPath"""
+
+[[entry]]
+time = "2026-12-29T19:51Z"
+tag = "surprise"
+text = """
+doctor's docker warn in the sandbox does not show whether Docker runs on the machine: the line \
+cannot tell 'sandbox blocked' from 'not running'"""
