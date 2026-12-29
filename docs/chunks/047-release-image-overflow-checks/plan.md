@@ -29,7 +29,7 @@ A `release: bool` is threaded from `parse_flags` through `Command::Build`/`Comma
 
 ### Step 3: release boots in CI (R5, R6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/ci.yml`
 - **Test first:** `grep -c -- '--release' .github/workflows/ci.yml` prints 1 (the existing `test` step) before the change.
 - **Change:** after the dev boot steps and before the `if: failure()` step, five steps mirroring them with `--release` added (normal, `--panic`, `--fault`, `--entry` with `if: matrix.arch != 'x86_64'`, `--paging` with `if: matrix.arch == 'x86_64'`), each removing the log first. The job comment says both profiles boot.

@@ -82,3 +82,10 @@ tag = "done"
 text = """
 step 2: [profile.release] overflow-checks=true; kernel u8 overflow should_panic test and xtask \
 manifest test (both seen failing first); test and test --release --include-ignored pass (1328/1334)"""
+
+[[entry]]
+time = "2026-12-29T17:48Z"
+tag = "done"
+text = """
+047 step 3: five release boot steps in the boot job, grep prints 6, check-workflows ok, no job or \
+needs change"""
