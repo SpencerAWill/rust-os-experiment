@@ -1,6 +1,6 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
 title = "046 log: split entry and boot of kernel-image into modules"
-status = "Living (2026-12-28)"
+status = "Historical: PR #279 (2026-12-29)"
 
 [[entry]]
 time = "2026-12-29T02:53Z"
@@ -373,3 +373,10 @@ tag = "decision"
 text = """
 trace: review-docs should-fix (xtask/image.rs:447 stale path) -> recurred: docs-5; edited: \
 kernel-9 text (entry.rs -> entry module) per spec 4.3"""
+
+[[entry]]
+time = "2026-12-29T03:25Z"
+tag = "decision"
+text = """
+follow-up issues: #278 (limine::executable_address caller precondition); #277 already covers the \
+finer check-unsafe approval the maintainer asked for"""

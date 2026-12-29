@@ -1,6 +1,6 @@
 # 046: split `entry` and `boot` of `kernel-image` into modules
 
-- **Status:** Accepted (2026-12-28)
+- **Status:** Implemented (PR #279, 2026-12-29)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the exokernel core) · **Depends on:** none (#265, chunk 045, is merged) · **Decides:** no ADR
 - **Issue:** #266
 - **Estimated size:** about 150 changed lines, excluding tests, lockfiles and generated files: about 1,250 lines of `entry.rs` and `boot.rs` move unchanged, and about 150 lines are new (module declarations, re-exports, module headers); plus about 40 lines of documents
@@ -110,9 +110,9 @@ Each file's entry function is `pub(super) fn scenario(console: &mut impl core::f
 
 ## 9. Done when
 
-- [ ] R1 to R9 hold, with the baseline and after-change runs logged
-- [ ] `cargo xtask ci` passes
-- [ ] The ELF file size and the `size` section totals of each architecture's image (the profile `cargo xtask run` builds), before and after, are in `log.toml`
+- [x] R1 to R9 hold, with the baseline and after-change runs logged (`attachments/`, `masked-diffs.txt`; `review-spec` round 1: all met)
+- [x] `cargo xtask ci` passes (full run, exit 0, on the last code commit d0b66cb; the pull request's checks are pending)
+- [x] The ELF file size and the `size` section totals of each architecture's image (the profile `cargo xtask run` builds), before and after, are in `log.toml`
 
 ## 10. Open questions
 
