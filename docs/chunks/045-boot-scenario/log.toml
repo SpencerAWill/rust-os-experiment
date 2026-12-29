@@ -40,3 +40,11 @@ tag = "decision"
 text = """
 spec approved by the maintainer with the reply \"continue\" (2026-12-28); comprehension (spec \
 approval): no answers given to the 3 questions"""
+
+[[entry]]
+time = "2026-12-29T01:56Z"
+tag = "done"
+text = """
+plan lessons: added kernel-5, xtask-24 to docs-10, kernel-9, specs-3, specs-10, specs-11, \
+xtask-14, xtask-15 (paths: crates/kernel, crates/kernel-image, crates/hw, xtask/src/cmd.rs, \
+xtask/src/image.rs, book/src, CHANGELOG.md, xtask/README.md)"""
