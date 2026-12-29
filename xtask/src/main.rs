@@ -25,6 +25,7 @@ mod limine;
 mod log;
 mod logfile;
 mod metrics;
+mod mutants;
 mod pr_body;
 mod qemu;
 mod refs;
@@ -59,6 +60,7 @@ enum Command {
     CheckDocs,
     CheckUnsafe,
     Coverage,
+    Mutants(mutants::Args),
     InstallHooks,
     CheckCommits(check_commits::Args),
     Changed(changed::Args),
@@ -190,6 +192,44 @@ fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
     Ok(Command::CheckCommits(parsed))
 }
 
+/// Parses what follows `mutants`: `(--file <glob> | --diff <base>) [--minutes <n>]`.
+fn parse_mutants(args: &[&str]) -> Result<Command, String> {
+    let (mut file, mut diff, mut minutes) = (None, None, None);
+    let mut rest = args.iter();
+    while let Some(&arg) = rest.next() {
+        let slot = match arg {
+            "--file" => &mut file,
+            "--diff" => &mut diff,
+            "--minutes" => &mut minutes,
+            _ => return Err(format!("unknown argument `{arg}` for `mutants`")),
+        };
+        if slot.is_some() {
+            return Err(format!("`{arg}` given twice"));
+        }
+        match rest.next() {
+            Some(&value) if !value.starts_with('-') && !value.is_empty() => {
+                *slot = Some(value.to_string());
+            }
+            _ => return Err(format!("`{arg}` needs a value")),
+        }
+    }
+    let minutes = match minutes {
+        None => mutants::DEFAULT_MINUTES,
+        Some(text) => text
+            .parse()
+            .ok()
+            .filter(|&n| n > 0)
+            .ok_or("`--minutes` needs a whole number above 0")?,
+    };
+    let select = match (file, diff) {
+        (Some(glob), None) => mutants::Select::File(glob),
+        (None, Some(base)) => mutants::Select::Diff(base),
+        (None, None) => return Err("`mutants` needs --file <glob> or --diff <base>".to_string()),
+        (Some(_), Some(_)) => return Err("`mutants` takes --file or --diff, not both".to_string()),
+    };
+    Ok(Command::Mutants(mutants::Args { select, minutes }))
+}
+
 /// Parses what follows `changed`: `[--base <rev>]`.
 fn parse_changed(args: &[&str]) -> Result<Command, String> {
     let mut parsed = changed::Args::default();
@@ -253,7 +293,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, coverage, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], check-commits --message-file <path>, install-hooks, changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, coverage, mutants (--file <glob> | --diff <base>) [--minutes <n>], check-commits [--range <r>] [--title-env <VAR>] [--number-optional], check-commits --message-file <path>, install-hooks, changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -283,6 +323,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
         "coverage" => only(&[]).map(|()| Command::Coverage),
         "install-hooks" => only(&[]).map(|()| Command::InstallHooks),
+        "mutants" => parse_mutants(flags),
         "check-commits" => parse_check_commits(flags),
         "changed" => parse_changed(flags),
         "lessons" => Ok(Command::Lessons {
@@ -528,6 +569,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckDocs => check_docs::run(),
         Command::CheckUnsafe => check_unsafe::run(),
         Command::Coverage => coverage::run(),
+        Command::Mutants(args) => mutants::run(args),
         Command::InstallHooks => hooks::run(),
         Command::CheckCommits(args) => check_commits::run(args),
         Command::Changed(args) => changed::run(args),
@@ -1069,9 +1111,64 @@ mod tests {
 
     #[test]
     fn dropped_commands_are_unknown() {
-        for name in ["bench", "mutants", "no-std", "fuzz"] {
+        for name in ["bench", "no-std", "fuzz"] {
             assert!(parse(&[name]).is_err(), "{name} should be unknown");
         }
+    }
+
+    fn mutants(select: mutants::Select, minutes: u32) -> Command {
+        Command::Mutants(mutants::Args { select, minutes })
+    }
+
+    #[test]
+    fn mutants_takes_a_file_or_a_diff_base() {
+        assert_eq!(
+            parse(&["mutants", "--file", "a/*.rs"]),
+            Ok(mutants(mutants::Select::File("a/*.rs".to_string()), 30))
+        );
+        assert_eq!(
+            parse(&["mutants", "--minutes", "5", "--diff", "origin/main"]),
+            Ok(mutants(mutants::Select::Diff("origin/main".to_string()), 5))
+        );
+    }
+
+    fn mutants_refuses(args: &[&str], part: &str) {
+        let args: Vec<&str> = std::iter::once("mutants")
+            .chain(args.iter().copied())
+            .collect();
+        let err = parse(&args).unwrap_err();
+        assert!(err.contains(part), "{args:?}: {err}");
+    }
+
+    #[test]
+    fn mutants_with_neither_file_nor_diff_is_refused() {
+        mutants_refuses(&[], "--file <glob> or --diff <base>");
+        mutants_refuses(&["--minutes", "5"], "--file <glob> or --diff <base>");
+    }
+
+    #[test]
+    fn mutants_with_both_file_and_diff_is_refused() {
+        mutants_refuses(&["--file", "a", "--diff", "main"], "not both");
+    }
+
+    #[test]
+    fn mutants_values_that_look_like_flags_are_refused() {
+        mutants_refuses(&["--file", "-x"], "needs a value");
+        mutants_refuses(&["--diff", "--output=/x"], "needs a value");
+        mutants_refuses(&["--file", ""], "needs a value");
+    }
+
+    #[test]
+    fn mutants_zero_or_bad_minutes_are_refused() {
+        mutants_refuses(&["--file", "a", "--minutes", "0"], "whole number above 0");
+        mutants_refuses(&["--file", "a", "--minutes", "1.5"], "whole number above 0");
+        mutants_refuses(&["--file", "a", "--minutes"], "needs a value");
+    }
+
+    #[test]
+    fn mutants_repeated_or_unknown_arguments_are_refused() {
+        mutants_refuses(&["--file", "a", "--file", "b"], "given twice");
+        mutants_refuses(&["--file", "a", "--in-place"], "unknown argument");
     }
 
     #[test]

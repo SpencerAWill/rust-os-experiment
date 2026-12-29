@@ -65,7 +65,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ### Step 7: `cargo xtask mutants` (R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/mutants.rs` (new), `xtask/mutants/Dockerfile` (new), `xtask/src/main.rs`
 - **Test first:** neither `--file` nor `--diff` is refused, as are a value starting with `-` and `--minutes 0`; the run's `docker` arguments hold `--memory 4g`, `--memory-swap 4g`, `--pids-limit`, `--network none`, the repository bind `readonly`, a label, a name, no `--privileged`, no other bind and no `--rm`; the in-container command starts with `timeout`; exit-status mapping for missed mutants (success), failed baseline and timeout (failure), no mutants (success); a symlinked `target` or `target/mutants` is refused.
 - **Change:** the steps of spec §4.3 in order: refuse, remove labelled leftovers, build the image from `rust:1.100.0-slim-bookworm@sha256:bb875b0f8ce726053e259034848c471840e96bfe591fd52556178ae9a05e6126` with `cargo-mutants` 27.1.0, `cargo-nextest` and git; fetch dependencies into a volume in a container that sees only manifests and `Cargo.lock`; run; watchdog; `docker cp`; remove the container. The pin test ties the image's tag to `rust-toolchain.toml`. The run does `cargo mutants --test-tool nextest -j 1`. For `--diff`, `xtask` writes the diff of the merge base against the working tree and passes `--in-diff`. Docker missing or not running: say so. No host fallback. Docker is not available to agents: the builder does not run it.
@@ -110,3 +110,5 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 - Step 1: the zizmor arguments add `--collect=all`. By default zizmor skips files a `.gitignore` matches, so a tracked but ignored workflow would not be audited.
 - Step 4: `cargo llvm-cov clean --workspace` runs first, since `--no-report` merges old profile data. The tests run as `cargo xtask test` does (`--all-features`, without `kernel-image`), so its files are listed as not measured. `coverage` left the `dropped_commands_are_unknown` test, now that it is a command.
+- Step 6: `xtask/README.md` needed `hooks/` in Contents for `check-docs`; added with step 7's `mutants/`.
+- Step 7: `--in-place` conflicts with `-j`, so cargo-mutants copies `/work` again (`--copy-vcs=true`). Added: `--all-features`, `kernel-image` excluded, `NEXTEST_NO_TESTS=pass`, toolchain components and targets and `procps` in the image, a non-root user, dropped capabilities, and removal of links from the results. `--diff` includes untracked `.rs` files; `--file` with `--diff` is refused. A mutant timeout (cargo-mutants exit 3) succeeds with a note, like a missed mutant.

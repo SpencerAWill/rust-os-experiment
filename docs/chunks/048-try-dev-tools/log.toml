@@ -207,3 +207,40 @@ tag = "decision"
 text = """
 048 step 6: install-hooks also refuses a symlinked hooks directory (xtask-18) and writes by \
 create_new temp file + rename, so a symlink planted after the check is replaced, not followed"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "decision"
+text = """
+step 7: cargo-mutants --in-place conflicts with -j (27.1.0 main.rs), so the run copies /work with \
+--copy-vcs=true; adds --all-features, excludes kernel-image, NEXTEST_NO_TESTS=pass (hw has no host \
+tests); image adds toolchain components/targets, procps, non-root user"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "decision"
+text = """
+step 7: exit 3 (mutant timeouts) succeeds with a note, spec silent; 'timeout fails' read as the \
+watchdog/inner timeout. --file with --diff is refused. --diff includes untracked .rs files. Links \
+in copied results are removed"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "surprise"
+text = """
+step 7: check-docs fails on xtask/README.md Contents missing hooks/ (step 6) and mutants/; step 9 \
+must add them. No Docker run yet: image build, fetch, run and docker cp are unverified"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "lesson?"
+text = """
+a host check of a container script can fail for host reasons: macOS 'find' here is bfs and refuses \
+-execdir because the host PATH has a relative entry"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "done"
+text = """
+step 7: cargo xtask mutants; nextest mutants 33/33, ci --quick 1408 passed; real run is the \
+maintainer's"""
