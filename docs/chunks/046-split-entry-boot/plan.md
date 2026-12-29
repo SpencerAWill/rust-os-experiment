@@ -63,7 +63,7 @@ Choices the spec leaves to implementation:
 
 ### Step 6: documents (R9)
 
-- [ ] **Who:** main session.
+- [x] **Who:** main session.
 - **Files:** `crates/kernel-image/README.md`, `book/src/boot.md`, `book/src/memory.md`, `CHANGELOG.md`, the comment of `crates/kernel-image/src/main.rs` if it names a moved item.
 - **Test first:** `git grep -n 'entry\.rs\|boot\.rs' -- book README.md crates/kernel-image/README.md CHANGELOG.md` run after the code steps lists the hits that now name the wrong file (record them); it fails the R9 read.
 - **Change:** the README's Contents and `src/` paragraph describe the new files (what each holds, that `entry` is the one approved module and its submodules inherit it); the two book tables list the new files; a CHANGELOG entry in the style of 045's (chunk, issue, one sentence). `docs-10` does not apply (no scenario or flag changes).

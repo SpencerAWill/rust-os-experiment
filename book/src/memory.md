@@ -85,7 +85,9 @@ The intermediate tables are permissive, and the leaf page carries the real permi
 | `crates/kernel/src/mem/frame/` | the allocator |
 | `crates/kernel/src/mem/paging.rs` | the mapper and its checks |
 | `crates/hw/src/x86_64.rs` | `CR3` load, table memory |
-| `crates/kernel-image/src/entry.rs` | image tables, switch, test page |
+| `crates/kernel-image/src/entry/paging.rs` | image tables, switch, test page |
+| `crates/kernel-image/src/entry/limine.rs` | the Limine request for the image's base address |
+| `crates/kernel-image/src/boot/paging_checks.rs` | the `paging` scenario's checks |
 
 ## Governing documents
 
