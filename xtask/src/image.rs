@@ -444,7 +444,7 @@ const HEXT_HGATP_HEAD: &str = "hext: hgatp ";
 const TRAP_NESTED: &str = "trap: nested\n";
 
 /// The lines of a `--paging` run (spec 033 section 4.7), printed by the `paging` scenario's
-/// sequence in `crates/kernel-image/src/boot.rs`; `{:#018x}` is the width of every address and value.
+/// sequence in `crates/kernel-image/src/boot/paging_checks.rs`; `{:#018x}` is the width of every address and value.
 ///
 /// ```text
 /// mm: tables switched cr3=0x<phys>
