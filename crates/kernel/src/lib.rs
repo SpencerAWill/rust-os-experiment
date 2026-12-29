@@ -7,6 +7,7 @@
 
 pub mod call;
 pub mod cap;
+pub mod hext;
 pub mod hook;
 pub mod mem;
 pub mod poll;

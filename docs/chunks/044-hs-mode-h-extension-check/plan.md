@@ -13,7 +13,7 @@ Choices the spec leaves open: the formatter is `kernel::hext::report(out, hstatu
 
 ### Step 1: probe and formatter (R2, R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/Cargo.toml` (feature `test-hext`), `crates/hw/src/riscv64.rs`, `crates/kernel/src/hext.rs` (new), `crates/kernel/src/lib.rs`
 - **Test first:** `kernel::hext` host tests: each of the four lines for a typical read-back set; `no` for a mode whose read-back differs; `bare=no` when the last read is nonzero; a writer that fails (`fmt::Error` is returned, not swallowed). They fail first because the module does not exist.
 - **Change:** `global_asm!` routine with `norvc`: `csrr hstatus`, then for MODE 8, 9, 10 `csrw hgatp` of `MODE << 60`, `csrr hgatp`; `csrw hgatp, zero`; `csrr hgatp`. `pub fn hext_probe_address() -> usize` and `pub unsafe fn hext_probe() -> HextProbe` behind `test-hext`, with a `SAFETY` comment (runs once, boot hart, S-mode, `hgatp` is 0 on return). Nothing is written to `hgatp` but the three MODE values and 0.

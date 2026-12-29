@@ -85,3 +85,18 @@ tag = "decision"
 text = """
 plan written: 7 steps; step 3 measures the three unverified assumptions before verdict code (step \
 4); evidence runs and the ADR annotation come last"""
+
+[[entry]]
+time = "2026-12-29T01:12Z"
+tag = "done"
+text = """
+step 1: kernel::hext (HextProbe, probe_line, report; 5 host tests, failed first against stubbed \
+bodies) and hw test-hext probe (global_asm hw_test_hext, hext_probe_address, hext_probe) built; \
+check-unsafe 0 problems"""
+
+[[entry]]
+time = "2026-12-29T01:12Z"
+tag = "decision"
+text = """
+HextProbe lives in kernel::hext (hw depends on kernel); the asm stores five u64 into a buffer in \
+a0 via a C-ABI call, so no asm! clobber list is needed; probe_line is a separate fn from report"""
