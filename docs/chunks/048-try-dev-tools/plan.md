@@ -56,7 +56,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ### Step 6: the hook and `install-hooks` (R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/hooks/commit-msg.sh` (new), `xtask/src/hooks.rs` (new), `xtask/src/main.rs`
 - **Test first:** in temporary repositories with git's variables cleared (xtask-11): installs an executable `commit-msg` and nothing else; refuses with `core.hooksPath` set, a symlinked target and a foreign hook, leaving each unchanged; replaces a marked one and says so; the installed script, run by a real `git commit` with a stub `cargo` first on `PATH`, gets the message-file path as an absolute path and passes its exit status through.
 - **Change:** the script is `#!/bin/sh` with a marker line, `exec cargo xtask check-commits --message-file "$path"`, `$1` made absolute. The hooks directory comes from `git rev-parse --git-common-dir` plus `hooks`, and `core.hooksPath` from `git config --get`. `*.sh` in `.gitattributes` already keeps LF.

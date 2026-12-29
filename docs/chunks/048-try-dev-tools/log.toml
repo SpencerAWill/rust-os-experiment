@@ -192,3 +192,18 @@ text = """
 step 5: --message-file also takes --number-optional (only --range and --title-env are refused); \
 the subject is not trimmed before parsing, so trailing space is rejected although git's cleanup \
 would strip it before CI sees it (same parser, spec 4.4)"""
+
+[[entry]]
+time = "2026-12-29T19:41Z"
+tag = "done"
+text = """
+048 step 6: hooks.rs + hooks/commit-msg.sh + install-hooks; nextest -p xtask hooks 21 passed; \
+scratch clone of b844176 plus the uncommitted step 6 rejects 'update stuff' (commit exit 1), \
+accepts a conventional subject (see attachments/hook-clone.txt)"""
+
+[[entry]]
+time = "2026-12-29T19:41Z"
+tag = "decision"
+text = """
+048 step 6: install-hooks also refuses a symlinked hooks directory (xtask-18) and writes by \
+create_new temp file + rename, so a symlink planted after the check is replaced, not followed"""

@@ -1,0 +1,51 @@
+base b844176 plus uncommitted step 6
+clone /tmp/claude-501/hookclone-82111
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+   Compiling winnow v1.0.5
+   Compiling const-oid v0.10.3
+   Compiling serde v1.0.230
+   Compiling pulldown-cmark v0.13.6
+   Compiling memchr v2.8.3
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling hybrid-array v0.4.15
+   Compiling bitflags v2.13.2
+   Compiling itoa v1.0.19
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling unicase v2.10.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling cfg-if v1.0.5
+   Compiling digest v0.11.3
+   Compiling syn v3.0.10
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling cpufeatures v0.3.1
+   Compiling sha2 v0.11.3
+   Compiling serde_derive v1.0.230
+   Compiling xtask v0.1.0 (/private/tmp/claude-501/hookclone-82111/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.75s
+     Running `target/debug/xtask install-hooks`
+installed /private/tmp/claude-501/hookclone-82111/.git/hooks/commit-msg
+exit 0
+replaced /private/tmp/claude-501/hookclone-82111/.git/hooks/commit-msg (an earlier copy of this hook; any edits to it are gone)
+total 136
+-rwxr-xr-x@ 1 spencer  wheel   264 Dec 29 14:41 commit-msg
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running `target/debug/xtask check-commits --message-file /tmp/claude-501/hookclone-82111/.git/COMMIT_EDITMSG`
+commit message "update stuff": no `<type>:` at the start
+xtask: 1 subject(s) do not follow `<type>[(<scope>)][!]: <description> (#<n>)`
+commit exit 1
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running `target/debug/xtask check-commits --message-file /tmp/claude-501/hookclone-82111/.git/COMMIT_EDITMSG`
+[chunk/286-try-dev-tools 3ba0cf8] test: try the hook (#286)
+good commit exit 0
+3ba0cf8 test: try the hook (#286)
+b844176 feat(xtask): check one commit message file (#286)

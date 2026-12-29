@@ -19,6 +19,7 @@ mod coverage;
 mod deny_tests;
 mod doctor;
 mod guard_push;
+mod hooks;
 mod image;
 mod limine;
 mod log;
@@ -58,6 +59,7 @@ enum Command {
     CheckDocs,
     CheckUnsafe,
     Coverage,
+    InstallHooks,
     CheckCommits(check_commits::Args),
     Changed(changed::Args),
     Lessons {
@@ -251,7 +253,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, coverage, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], check-commits --message-file <path>, changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, coverage, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], check-commits --message-file <path>, install-hooks, changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -280,6 +282,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
         "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
         "coverage" => only(&[]).map(|()| Command::Coverage),
+        "install-hooks" => only(&[]).map(|()| Command::InstallHooks),
         "check-commits" => parse_check_commits(flags),
         "changed" => parse_changed(flags),
         "lessons" => Ok(Command::Lessons {
@@ -525,6 +528,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckDocs => check_docs::run(),
         Command::CheckUnsafe => check_unsafe::run(),
         Command::Coverage => coverage::run(),
+        Command::InstallHooks => hooks::run(),
         Command::CheckCommits(args) => check_commits::run(args),
         Command::Changed(args) => changed::run(args),
         Command::Lessons { paths } => select::run(paths),
@@ -642,6 +646,8 @@ mod tests {
         assert_eq!(parse(&["check-docs"]), Ok(Command::CheckDocs));
         assert_eq!(parse(&["check-settings"]), Ok(Command::CheckSettings));
         assert_eq!(parse(&["check-unsafe"]), Ok(Command::CheckUnsafe));
+        assert_eq!(parse(&["install-hooks"]), Ok(Command::InstallHooks));
+        assert!(parse(&["install-hooks", "--x"]).is_err());
         assert!(parse(&["check-unsafe", "--x"]).is_err());
         assert!(parse(&["check-settings", "--x"]).is_err());
         assert_eq!(parse(&["guard-push"]), Ok(Command::GuardPush));
