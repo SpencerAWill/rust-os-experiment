@@ -258,3 +258,24 @@ rationale wording (conditional should-fix; spec 4.4, plan, test comment), summar
 (docs should-fix), the panic-message test, README and comment nits, long comment lines. Not fixed, \
 nit: the NAMES test finds its line with starts_with (fails loudly if rustfmt wraps it). Security: \
 no findings (two evidence weak spots, closed by the R4 and R6 reruns)"""
+
+[[entry]]
+time = "2026-12-29T02:27Z"
+tag = "lesson?"
+text = """
+cargo's compiler-artifact executable for a bin is the same uplifted path whatever -C metadata is; \
+metadata gives a cached build per value, not a separate file: check the reported path before \
+claiming variants are isolated (candidate addition to xtask-14)"""
+
+[[entry]]
+time = "2026-12-29T02:27Z"
+tag = "lesson?"
+text = """
+a spec that requires full serial equality needs the plan to check the harness can capture it \
+before the baseline is taken; xtask run output alone holds only verdict and marker \
+(target/run/<arch>.log has the serial)"""
+
+[[entry]]
+time = "2026-12-29T02:27Z"
+tag = "done"
+text = "full cargo xtask ci passed (exit 0) on e08a362 after review round 1 fixes"
