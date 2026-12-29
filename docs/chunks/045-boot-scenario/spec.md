@@ -1,77 +1,102 @@
-# <NNN>: <title>
+# 045: one build-time boot scenario in place of the `boot-*` features
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
-
-Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+- **Status:** Draft (2026-12-28)
+- **Kind:** build · **Tier:** full · **Milestone:** M3 (the exokernel core) · **Depends on:** none (#127, chunk 044, is merged) · **Decides:** no ADR
+- **Issue:** #265
+- **Estimated size:** about 350 changed lines, excluding tests, lockfiles and generated files (`kernel-image` `boot.rs`, `entry.rs` and `trap.rs` about 200, `hw` gates about 30, `xtask` `image.rs` about 60, a new `kernel::scenario` module about 60), plus about 60 lines of documents
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+`kernel-image` has five Cargo features (`boot-panic`, `boot-fault`, `boot-entry`, `boot-paging`, `boot-hext`) that choose what the image does after its banner. Features are additive, but these five override each other, so about 40 `cfg` predicates in `boot.rs`, `entry.rs` and `trap.rs` repeat "not panic, not fault, ..." and grow with each scenario. This chunk replaces them with one build-time value, `BOOT_SCENARIO`, read with `option_env!` into a `const`, and selects scenario code with ordinary `match` and `if`. `cargo xtask run` takes the same flags as before and passes the value to the build.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- One value selects the scenario; scenarios cannot be combined, and an unknown value does not compile.
+- Every scenario's code is type-checked and linted in every build, so a scenario cannot rot behind a feature that no CI run builds alone ([kernel-9](../../lessons/kernel.md)).
+- Each scenario boots to the same result as before, on each architecture that supports it.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- No new scenario and no change to what a scenario prints or checks.
+- No change to the `xtask run` flags, and no `--scenario` flag.
+- Combinations the features allowed but `xtask` never built (`boot-paging` with `boot-entry` on x86_64) are not kept; `entry` builds its own tables there already.
+- No change to `kernel`'s or `abi`'s own features, or to `hw`'s non-scenario code.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 The value and its parser
+
+`kernel::scenario` (new, `no_std`, safe, host-tested) holds `enum Scenario { Normal, Panic, Fault, Paging, Entry, Hext }`, `const NAMES`, one lowercase name per variant (`"normal"`, `"panic"`, ...), and `const fn Scenario::parse(name: Option<&str>) -> Self`: `None` is `Normal`, a listed name is its variant, anything else is a const-evaluation panic, which is a compile error naming the value and the accepted names. `kernel-image` has `const SCENARIO: Scenario = Scenario::parse(option_env!("BOOT_SCENARIO"));` in `main.rs`.
+
+### 4.2 Selecting code
+
+`kmain` is one `match SCENARIO`. A scenario step that exists on some architectures only (`paging`, `entry` and `hext` here) keeps a `cfg(target_arch = ...)` on the step, never on the scenario; on the other architectures it does what the features did (`paging` and `hext`: nothing and park, as today; `entry`: its own per-architecture step). The `Scenario` value never appears in a `cfg`. The helpers in `entry.rs` that were gated by `any(boot-paging, boot-entry without panic or fault)` lose that gate and carry only the `target_arch` they need.
+
+### 4.3 `hw` features
+
+`hw`'s `test-fault`, `test-entry` and `test-hext` features, and the `boot-*` features that turned them on, are removed; the test routines they gated are always built. `kernel-image`'s `Cargo.toml` has no `[features]` table afterwards.
+
+### 4.4 `xtask`
+
+`image::build_args` no longer adds `--features`; the build gets `BOOT_SCENARIO=<name>` in its environment (set where the environment is built, after `build_env` strips the parent's, so a value in the maintainer's shell cannot leak into another mode), with `Normal` leaving it unset. The scenario's name is part of the `-C metadata` hash, so each scenario has its own artifact and a build never reuses another's ([xtask-14](../../lessons/xtask.md)). The mode-to-name table has one copy in `xtask`, and a test compares it with `kernel::scenario::NAMES` ([xtask-15](../../lessons/xtask.md), [kernel-5](../../lessons/kernel.md): the two lists come from different sources).
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **045-R1** The image MUST take its scenario from `BOOT_SCENARIO`, one of `normal`, `panic`, `fault`, `paging`, `entry`, `hext`; unset MUST mean `normal`; any other value MUST fail the build with a message that names the accepted values.
+- **045-R2** `kernel-image` MUST have no Cargo features, `hw` MUST have no `test-*` features, and no `cfg` in either crate MUST test a scenario or a `boot-*` or `test-*` feature.
+- **045-R3** `kmain` and the helpers it calls MUST choose scenario code by `match` or `if` on the `SCENARIO` constant; `cfg` MAY test `target_arch` only.
+- **045-R4** Each scenario MUST give the same result as on `main` before the change: for `normal`, `panic`, `fault` and `entry` on riscv64, aarch64 and x86_64, `paging` on x86_64, and `hext` (with and without `--no-h`) on riscv64, `cargo xtask run` MUST pass with the same verdict, and the serial lines MUST be equal to the baseline's except for addresses that depend on the image's size.
+- **045-R5** `xtask` MUST pass the scenario through `BOOT_SCENARIO` only, MUST include its name in the build's `-C metadata`, and MUST NOT let `BOOT_SCENARIO` from its own environment reach a build.
+- **045-R6** Changing only the scenario MUST rebuild the image (no stale artifact), checked by building two scenarios in turn and reading each ELF.
+- **045-R7** `Scenario::parse` MUST have a host test per variant, one for `None`, and one for an unknown name; `xtask`'s names MUST equal `kernel::scenario::NAMES`.
+- **045-R8** The change MUST add no `unsafe` outside the modules `check-unsafe` approves, and `cargo xtask ci` MUST pass, including clippy with warnings denied on all three triples.
+- **045-R9** Every document that lists the `boot-*` features or the `hw` `test-*` features MUST say `BOOT_SCENARIO` instead (grep over `book/src/`, every README under `crates/`, `xtask/README.md`, `CHANGELOG.md`: docs-10).
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none added. The test routines (`hw` fault routine, user program, H-extension probe, the `entry.rs` stubs) are the same `unsafe` as before, now always compiled; they stay in the approved modules.
+- **Privilege and trust boundaries:** the normal image now contains the user-mode test program and the deliberate-fault routine, which it did not before. Nothing calls them unless the scenario is built in. `BOOT_SCENARIO` is read at build time only; no runtime input.
+- **Architecture portability:** the scenario enum and the match are shared; per-architecture steps keep their `target_arch` gates (4.2). A new architecture adds its arms.
+- **Concurrency and memory ordering:** n/a, because the change selects code at build time and adds no shared state.
+- **Interfaces and ABI:** `xtask run` flags are unchanged. Anyone building by hand with `--features boot-panic` must use `BOOT_SCENARIO=panic`; no other code builds the image. The `.user_text` section and the test routines are now in every image, so the normal image's layout changes; R4 compares output, and the size change is recorded.
+- **Goals and scenarios (ADR 0003):** no effect: it changes how the boot harness is configured, not the kernel's design.
+- **Hardware and specification assumptions:** none new.
+- **Testing level:** host unit tests for the parser and the `xtask` table; QEMU runs of every scenario on every supported architecture against a baseline captured on `main` first.
+- **Performance:** the normal image grows by the test routines' size; recorded (`size` of the ELF before and after), not gated.
+- **Documentation:** `book/src/`, READMEs, `CHANGELOG.md` (R9); lessons kernel-9 and docs-10 describe features and are edited at close-out.
+- **Policy changes:** none. `check-unsafe`, clippy flags and CI steps are unchanged.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **`build.rs` emitting `cfg(boot_scenario = "...")`.** Exclusive by construction and keeps test code out of the normal image, but `hw` cannot read it (it needs its own `build.rs` or keeps its features), and `--all-features` no longer reaches the other scenarios, so CI needs a clippy run per scenario per triple (about 15) to keep today's coverage. Rejected: it keeps the lint gap that kernel-9 records.
+- **Keep the features and name the predicates once** (a `cfg_aliases` macro or a build-script cfg). Shorter predicates, same override semantics and same linting gap. Rejected for the same reason; it is the fallback only if 4.3 fails to build on a target, which is a stop-and-ask.
+- **A `--scenario <name>` flag in `xtask`.** Not needed: the existing flags already name the scenarios.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1 | host tests of `Scenario::parse` (R7); a build with `BOOT_SCENARIO=nope` fails with the message (output in `log.toml`) |
+| R2, R3 | `git grep -nE 'feature = "(boot\|test)-' crates/kernel-image crates/hw` and `git grep -n 'features\]' crates/kernel-image/Cargo.toml` find nothing; the diff of `boot.rs`, `entry.rs`, `trap.rs` is read for `cfg` on anything but `target_arch` |
+| R4 | baseline: on `main` before the first code step, `cargo xtask run` for every scenario/architecture pair of R4, serial lines saved with `--attach`; the same runs after the change; `diff` of the two (specs-10, specs-11: its own plan step) |
+| R5 | `xtask` unit tests of `build_args` and the environment; a test with `BOOT_SCENARIO` set in the parent environment |
+| R6 | build `panic` then `normal`, then `normal` then `panic`, in one target directory, run each; output matches the scenario |
+| R7 | the host tests |
+| R8 | `cargo xtask ci`, and `cargo xtask check-unsafe` |
+| R9 | the grep of R9 over the paths listed, after the last doc edit |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] R1 to R9 hold, with the baseline and after-change runs logged
+- [ ] `cargo xtask ci` passes
+- [ ] The size of each architecture's normal image before and after is in `log.toml`
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+None studied; a build-time constant in place of features is standard Rust, and no code is taken from elsewhere (ADR 0001).

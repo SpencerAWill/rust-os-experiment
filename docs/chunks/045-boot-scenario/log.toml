@@ -1,3 +1,25 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
-title = "<NNN> log: <title>"
-status = "Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out."
+title = "045 log: one build-time boot scenario"
+status = "Living (2026-12-28)"
+
+[[entry]]
+time = "2026-12-29T01:51Z"
+tag = "decision"
+text = """
+mechanism (my call, maintainer asked for the most correct option): const SCENARIO parsed from \
+option_env!(\"BOOT_SCENARIO\") + plain if/match, not build.rs cfg and not keep-features. Reason: \
+every scenario is linted in every build (kernel-9: --all-features shadowed a boot-hext bug in \
+044); cost: hw test-* features go, test code ships in the normal image. Fallback if \
+always-compiling hw test code breaks a target: stop and ask."""
+
+[[entry]]
+time = "2026-12-29T01:51Z"
+tag = "done"
+text = """
+lessons: crates/kernel-image/** crates/hw/** xtask/src/image.rs xtask/src/targets.rs \
+docs/chunks/** -> docs-10, kernel-9, specs-3, specs-10, specs-11, xtask-14, xtask-15"""
+
+[[entry]]
+time = "2026-12-29T01:52Z"
+tag = "decision"
+text = "tier: full, condition 2 fails (Rust and xtask files change)"
