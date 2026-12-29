@@ -27,7 +27,7 @@ Choices the spec leaves to implementation:
 
 ### Step 2: `entry/start.rs`, `entry/arch.rs`, `entry/arena.rs` (R1, R3, R4, R7)
 
-- [ ] **Who:** builder.
+- [x] **Who:** builder.
 - **Files:** `crates/kernel-image/src/entry.rs`, `crates/kernel-image/src/entry/start.rs`, `entry/arch.rs`, `entry/arena.rs` (new).
 - **Test first:** the check that fails before: `git grep -c 'global_asm!' crates/kernel-image/src/entry.rs` prints 3 now and MUST print 0 after; the same for `fn console`, `fn install_traps` (arch) and `struct Arena` (arena). Record the "before" output.
 - **Change:** spec 4.1. `start.rs`: the three stubs with their header comments, `__image_start`, `image_start`, `rust_entry`; its comment "see the comment on the aarch64 stub in `entry`" becomes `entry::start`, and `boot.rs`'s doc comment that says the same is edited in step 4. `arch.rs`: `ARCH` (three cfg variants), `console`, `park`, `hext_probe`, `enter_user`, `install_traps`. `arena.rs`: `Arena` (type and field `pub(super)`), its `unsafe impl Sync` with its `SAFETY` comment, `ARENA`, `ARENA_SIZE` (`pub(super)`). `entry.rs`: module doc, `mod start; mod arch; mod arena;`, `pub(crate) use arch::{ARCH, console, park, enter_user, install_traps, ...}` (with the `target_arch` cfg `hext_probe` needs) and `pub(crate) use start::image_start`. The x86_64 code stays in `entry.rs` for now and reaches `ARENA` and `ARENA_SIZE` through `arena::`. `#[allow(dead_code)]` on `Arena`'s field moves with it.

@@ -1,203 +1,19 @@
 //! The image's entry point: the symbol the linker takes as the entry, and the first Rust call.
+//!
+//! The stubs and `rust_entry` are in `start`, the per-architecture glue in `arch`, the arena in
+//! `arena`.
 
-// On riscv64 the stub sets the stack, clears `.bss`, and jumps to `rust_entry`; `a0` (hart id)
-// and `a1` (device-tree address) pass through untouched.
+mod arch;
+mod arena;
+mod start;
+
 #[cfg(target_arch = "riscv64")]
-core::arch::global_asm!(
-    r#"
-    .section .text._start, "ax"
-    .globl _start
-_start:
-    la sp, __stack_top
-    la t0, __bss_start
-    la t1, __bss_end
-1:
-    bgeu t0, t1, 2f
-    sd zero, 0(t0)
-    addi t0, t0, 8
-    j 1b
-2:
-    tail rust_entry
-"#
-);
-
-// On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 (observed: the stub parks
-// otherwise, and the banner printed) with the MMU presumed off (not read back). `x0` was
-// measured as 0 for a bare ELF under `-M virt` in M0.4 (`docs/chunks/004-spike-runner/log.toml`,
-// `-cpu max`); this image does not read it back. The device tree is expected at `0x4000_0000`
-// (unverified). Nothing dereferences `x0`; whoever first uses it must observe it first. The stub
-// parks, printing nothing, unless `CurrentEL` is EL1; passes `x0` on as the second argument;
-// computes the hart as `MPIDR_EL1.Aff0` (enough for `-smp 1`; not a core identifier on
-// multi-cluster machines); sets the stack, clears `.bss`, and jumps to `rust_entry(hart, dtb)`.
-//
-// It does not set up: the MMU and caches, FP and SIMD access
-// (`CPACR_EL1`; the softfloat target emits none, checked on the built ELF), secondary cores, or
-// the PSTATE interrupt masks beyond what QEMU hands over. `kmain` installs the exception vectors
-// (`VBAR_EL1`) first, through `hw::aarch64::install` (chunk 032).
-#[cfg(target_arch = "aarch64")]
-core::arch::global_asm!(
-    r#"
-    .section .text._start, "ax"
-    .globl _start
-_start:
-    mrs x9, CurrentEL
-    lsr x9, x9, #2
-    cmp x9, #1
-    b.ne 3f
-    mov x1, x0
-    mrs x0, mpidr_el1
-    and x0, x0, #0xff
-    adrp x9, __stack_top
-    add x9, x9, :lo12:__stack_top
-    mov sp, x9
-    adrp x2, __bss_start
-    add x2, x2, :lo12:__bss_start
-    adrp x3, __bss_end
-    add x3, x3, :lo12:__bss_end
-1:
-    cmp x2, x3
-    b.hs 2f
-    str xzr, [x2], #8
-    b 1b
-2:
-    b rust_entry
-3:
-    wfe
-    b 3b
-"#
-);
-
-// On x86_64 the stub is entered by Limine (base revision 6; `PROTOCOL.md`, "Machine State at
-// Entry", of the pinned 12.11.2 archive, read, not run): long mode with paging on and the image at
-// its link address, `rsp` on Limine's own stack (at least 64 KiB, return address 0), `DF` and `IF`
-// clear, `CS` 0x28 and the data segments 0x30 from Limine's GDT. It loads `rsp` from
-// `__stack_top` (the image's own stack, so Limine's bootloader-reclaimable one can be reclaimed
-// later) and aligns it to 16, clears `.bss` with `rep stosq`, clears `rbp`, and calls
-// `rust_entry(0, 0)`: the hart is 0 (the bootstrap processor; no APIC id is read) and there is no
-// device tree. The target is soft-float without SSE, so no SSE or x87 state is enabled.
-//
-// It does not set up the GDT, TSS and IDT: for base revision 5 and later `PROTOCOL.md` has IDTR
-// at base 0, limit 0, so until `kmain` calls `hw::x86_64::install` (its first statement, chunk
-// 032) any exception triple-faults, which QEMU `-no-reboot` turns into an exit. It does not set
-// up paging beyond Limine's tables, the APIC, FP and SIMD, or secondary cores. The image makes
-// one Limine request, the Executable Address request, read in `executable_address`.
-#[cfg(target_arch = "x86_64")]
-core::arch::global_asm!(
-    r#"
-    .section .text._start, "ax"
-    .globl _start
-_start:
-    lea rsp, [rip + __stack_top]
-    and rsp, -16
-    lea rdi, [rip + __bss_start]
-    lea rcx, [rip + __bss_end]
-    sub rcx, rdi
-    shr rcx, 3
-    xor eax, eax
-    cld
-    rep stosq
-    xor ebp, ebp
-    xor edi, edi
-    xor esi, esi
-    call rust_entry
-1:
-    hlt
-    jmp 1b
-"#
-);
+pub(crate) use arch::hext_probe;
+pub(crate) use arch::{ARCH, console, enter_user, install_traps, park};
+pub(crate) use start::image_start;
 
 #[cfg(target_arch = "x86_64")]
 use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-
-unsafe extern "C" {
-    /// The first byte of the image, from the link script; only its address is used.
-    safe static __image_start: u8;
-}
-
-/// The run-time address of the image's first byte (pc-relative, so where the code actually runs).
-pub(crate) fn image_start() -> usize {
-    (&raw const __image_start).addr()
-}
-
-/// The first Rust function, reached from `_start` with the stack set and `.bss` cleared.
-///
-/// On aarch64 `dtb` is `x0` on entry: measured as 0 for a bare ELF under `-M virt` in M0.4, not
-/// read back by this image, and never dereferenced (see the comment on the aarch64 stub in `entry`).
-// SAFETY: `rust_entry` is the only symbol with this name in the image, so the unmangled name
-// cannot collide with another definition; it is called only from the assembly above.
-#[unsafe(no_mangle)]
-extern "C" fn rust_entry(hartid: usize, dtb: usize) -> ! {
-    crate::boot::kmain(hartid, dtb)
-}
-
-/// The architecture name the boot banner prints.
-#[cfg(target_arch = "riscv64")]
-pub(crate) const ARCH: &str = "riscv64";
-
-/// The architecture name the boot banner prints.
-#[cfg(target_arch = "x86_64")]
-pub(crate) const ARCH: &str = "x86_64";
-
-/// The architecture name the boot banner prints.
-#[cfg(target_arch = "aarch64")]
-pub(crate) const ARCH: &str = "aarch64";
-
-/// The console of the QEMU `virt` machine, for the boot path and the panic handler.
-#[cfg(target_arch = "riscv64")]
-pub(crate) fn console() -> impl core::fmt::Write {
-    // SAFETY: this image is built to run only on the QEMU `virt` machine (spec 020 §4.3), where
-    // the NS16550A is at the address `Uart::new` requires and nothing else uses it.
-    unsafe { hw::riscv64::Uart::new() }
-}
-
-/// Waits for interrupts forever; where the boot path and the panic handler end.
-#[cfg(target_arch = "riscv64")]
-pub(crate) fn park() -> ! {
-    loop {
-        hw::riscv64::wait_for_interrupt();
-    }
-}
-
-/// Runs the H-extension probe (spec 044 section 4.2) and returns what it read. Without the H
-/// extension the first instruction traps and this does not return; the trap report is the result.
-#[cfg(target_arch = "riscv64")]
-pub(crate) fn hext_probe() -> kernel::hext::HextProbe {
-    // SAFETY: called once from `kmain` after `install_traps`, on the boot hart, in S-mode (the
-    // mode the stub's hand-off gives); the probe's contract is the only thing it requires.
-    unsafe { hw::riscv64::hext_probe() }
-}
-
-/// The console of the QEMU `virt` machine, for the boot path and the panic handler.
-#[cfg(target_arch = "aarch64")]
-pub(crate) fn console() -> impl core::fmt::Write {
-    // SAFETY: this image is built to run only on the QEMU `virt` machine (spec 021 §4.2), where
-    // the PL011 is at the address `Uart::new` requires and nothing else uses it.
-    unsafe { hw::aarch64::Uart::new() }
-}
-
-/// Waits for interrupts forever; where the boot path and the panic handler end.
-#[cfg(target_arch = "aarch64")]
-pub(crate) fn park() -> ! {
-    loop {
-        hw::aarch64::wait_for_interrupt();
-    }
-}
-
-/// The console of the QEMU `q35` machine (COM1), for the boot path and the panic handler.
-#[cfg(target_arch = "x86_64")]
-pub(crate) fn console() -> impl core::fmt::Write {
-    // SAFETY: this image is built to run only on the QEMU `q35` machine in ring 0 (spec 022
-    // section 4.2), where a 16550 answers at COM1 and nothing else uses its ports.
-    unsafe { hw::x86_64::Uart::new() }
-}
-
-/// Halts the core forever; where the boot path and the panic handler end.
-#[cfg(target_arch = "x86_64")]
-pub(crate) fn park() -> ! {
-    loop {
-        hw::x86_64::wait_for_interrupt();
-    }
-}
 
 /// The Limine base-revision tag (`PROTOCOL.md`, "Base Revisions"): three 8-byte aligned
 /// little-endian `u64`, the two magic numbers and the requested revision, 6. Limine finds it in
@@ -302,33 +118,11 @@ pub(crate) fn executable_address() -> Option<(u64, u64)> {
     }
 }
 
-/// The size of the arena in bytes: 256 frames (spec 033 section 4.2).
-pub(crate) const ARENA_SIZE: usize = 0x10_0000;
-
 /// The byte offset of the arena's last frame, the one data frame. It is outside the range
 /// `arena_tables` hands to the page-table memory, so it can never be a table frame; the frame
 /// allocator covers only the frames before it.
 #[cfg(target_arch = "x86_64")]
-pub(crate) const DATA_FRAME_OFFSET: usize = ARENA_SIZE - 4096;
-
-/// The arena's memory: page-aligned, zero. Its table frames (all but the last) are reached only
-/// through `hw::x86_64::ArenaTables` (made by `arena_tables`), the last frame only through
-/// `write_data_word`; it is an `UnsafeCell` so those writes are allowed.
-#[repr(C, align(4096))]
-struct Arena(
-    #[allow(dead_code, reason = "reserves the section's bytes; never read")]
-    core::cell::UnsafeCell<[u8; ARENA_SIZE]>,
-);
-
-// SAFETY: the static is accessed only through `hw::x86_64::ArenaTables` (the table frames,
-// made once by `arena_tables`) and `write_data_word` (the last frame, which `ArenaTables`
-// cannot reach), on the single boot core; no reference to the bytes is made anywhere else.
-unsafe impl Sync for Arena {}
-
-/// The arena, in the `.arena` section (`NOLOAD`, 1 MiB, from the link script).
-#[used]
-#[unsafe(link_section = ".arena")]
-static ARENA: Arena = Arena(core::cell::UnsafeCell::new([0; ARENA_SIZE]));
+pub(crate) const DATA_FRAME_OFFSET: usize = arena::ARENA_SIZE - 4096;
 
 #[cfg(target_arch = "x86_64")]
 unsafe extern "C" {
@@ -452,7 +246,11 @@ fn arena_tables() -> Option<(hw::x86_64::ArenaTables, u64)> {
     // errors, not a wrong pair. A wrong pair would make `phys_base` wrong, so table lookups
     // land on other frames of the arena, never outside it.
     let tables = unsafe {
-        hw::x86_64::ArenaTables::new(&raw const ARENA as usize, arena_phys, DATA_FRAME_OFFSET)
+        hw::x86_64::ArenaTables::new(
+            &raw const arena::ARENA as usize,
+            arena_phys,
+            DATA_FRAME_OFFSET,
+        )
     };
     tables.map(|t| (t, arena_phys))
 }
@@ -468,7 +266,7 @@ pub(crate) fn write_data_word(value: u64) {
     // the address is 4096-aligned, so aligned for `u64`; the arena is mapped writable; the
     // frame is outside the range `ArenaTables` reaches, so no table or reference overlaps it.
     unsafe {
-        ARENA
+        arena::ARENA
             .0
             .get()
             .cast::<u8>()
@@ -751,45 +549,4 @@ pub(crate) fn switch_tables(tables: ImageTables) -> Option<ActiveTables> {
     // Limine's entry state.
     unsafe { hw::x86_64::load_cr3(root) };
     Some(ActiveTables { mapper })
-}
-
-/// Enters `hw`'s own user-mode test program on its own stack; never returns.
-pub(crate) fn enter_user() -> ! {
-    // SAFETY: called once from `kmain` after `install_traps`, at the privilege level the
-    // stub's hand-off gives (S-mode on riscv64, EL1 on aarch64). The entry and the stack top
-    // passed are the ones `hw` exports for its own test program and its own 4 KiB stack (read
-    // here, not taken from the caller). On x86_64 `enter_user` takes no arguments and runs after
-    // `kmain` mapped `USER_CODE_ENTRY` and `USER_STACK` (ring 0 from Limine's entry state).
-    unsafe {
-        #[cfg(target_arch = "riscv64")]
-        hw::riscv64::enter_user(
-            hw::riscv64::test_user_entry(),
-            hw::riscv64::test_user_stack_top(),
-        );
-        #[cfg(target_arch = "aarch64")]
-        hw::aarch64::enter_user(
-            hw::aarch64::test_user_entry(),
-            hw::aarch64::test_user_stack_top(),
-        );
-        #[cfg(target_arch = "x86_64")]
-        hw::x86_64::enter_user();
-    }
-}
-
-/// Installs this architecture's trap entry, with the image's handler.
-pub(crate) fn install_traps() {
-    // SAFETY: called once, from `kmain` as its first statement, on the boot core: `rust_entry`
-    // is the only caller of `kmain`, no other core or hart is started by this image, and no
-    // trap can have been taken before (the stubs are not installed until this returns). The
-    // image runs in the privilege level `install` requires (ring 0, EL1, S-mode): on aarch64 the
-    // entry stub's `CurrentEL` check, on riscv64 S-mode from OpenSBI's hand-off, on x86_64 ring 0
-    // from Limine's entry state.
-    unsafe {
-        #[cfg(target_arch = "riscv64")]
-        hw::riscv64::install(crate::trap::handle);
-        #[cfg(target_arch = "aarch64")]
-        hw::aarch64::install(crate::trap::handle);
-        #[cfg(target_arch = "x86_64")]
-        hw::x86_64::install(crate::trap::handle);
-    }
 }
