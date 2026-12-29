@@ -83,7 +83,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ### Step 9: documentation (R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`
 - **Test first:** `grep -c 'cargo xtask mutants' xtask/README.md CONTRIBUTING.md CHANGELOG.md` prints 0 for each.
 - **Change:** a row per command; in `CONTRIBUTING.md`, the setup commands and `mutants` under "Host safety"; a changelog entry. Read `book/src/` for a page on CI or tooling and update it if one covers this.
@@ -113,3 +113,4 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 - Step 6: `xtask/README.md` needed `hooks/` in Contents for `check-docs`; added with step 7's `mutants/`.
 - Step 7: `--in-place` conflicts with `-j`, so cargo-mutants copies `/work` again (`--copy-vcs=true`). Added: `--all-features`, `kernel-image` excluded, `NEXTEST_NO_TESTS=pass`, toolchain components and targets and `procps` in the image, a non-root user, dropped capabilities, and removal of links from the results. `--diff` includes untracked `.rs` files; `--file` with `--diff` is refused. A mutant timeout (cargo-mutants exit 3) succeeds with a note, like a missed mutant.
 - Step 8: `zizmor.rs` and `hooks.rs` changed too, so `doctor` reuses the pin and the hook lookup. The hook also warns when `core.hooksPath` is set or the hook is foreign, a symlink or not executable.
+- Step 9: `xtask/README.md` names commands without the `cargo xtask` prefix, so the step's grep matches `mutants` there.

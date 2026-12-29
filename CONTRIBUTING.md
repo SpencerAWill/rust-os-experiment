@@ -44,9 +44,13 @@ cargo xtask doctor          # checks tools, firmware and accelerators; smoke-boo
 cargo xtask refs --fetch    # downloads the reference library into reference/ (gitignored)
 cargo xtask ci              # every check CI gates on, in order
 cargo xtask ci --quick      # fmt check, clippy, and tests only
+cargo xtask coverage        # per-file coverage of the host tests, then the files it cannot measure
+cargo xtask install-hooks   # once per clone, by hand: check commit subjects as you commit
 ```
 
-`cargo xtask` prints an install hint when a tool is missing. The extra tools are `cargo-nextest`, `cargo-deny` and `typos-cli`.
+`cargo xtask` prints an install hint when a tool is missing. The extra tools are `cargo-nextest`, `cargo-deny`, `typos-cli` and `zizmor` (`cargo xtask ci` accepts only the version pinned in [zizmor.rs](xtask/src/zizmor.rs)). `coverage` also needs `cargo-llvm-cov`, and `mutants` needs Docker.
+
+The `commit-msg` hook runs `xtask` from the working tree, so a commit runs the branch's code, as any `cargo xtask` does; `git commit --no-verify` skips it. Agents cannot install it, and CI's `check-commits` remains the gate.
 
 ## Host safety
 
@@ -54,7 +58,7 @@ This repository is developed on one machine that also holds other work, so comma
 
 - **Agents** run under Claude Code's sandbox and deny rules, set in `.claude/settings.json` and kept in place by `check-settings` (below). Both are guardrails for the usual form of a command, not a security boundary; what each covers and does not is in [.claude/README.md](.claude/README.md#sandbox-and-deny-rules).
 - **Homebrew** is shared with other projects. Run `brew bundle --no-upgrade` if you do not want `brew bundle` to upgrade formulae they use. Agents cannot change Homebrew's state.
-- **Long jobs** (fuzzing, mutation testing) run in a memory-capped container with a watchdog, not directly on the host.
+- **Long jobs** (fuzzing, mutation testing) run in a memory-capped container with a watchdog, not directly on the host. `cargo xtask mutants --file <glob>` or `--diff <base>` does this for mutation testing.
 - **Backups:** have a recent Time Machine backup before running agents unattended.
 - **Leftover QEMU:** `cargo xtask doctor` and `cargo xtask spike run` kill QEMU processes an earlier run left behind, but only outside the sandbox. In an agent session their sweep warns and kills nothing; run `! cargo xtask doctor` yourself to sweep.
 
