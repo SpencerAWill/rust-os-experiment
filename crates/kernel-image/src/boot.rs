@@ -56,6 +56,21 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
         // The fault does not return; if the routine does, there is nothing left to do.
         crate::entry::park()
     }
+    // `boot-hext` yields to `boot-fault`, `boot-panic` and `boot-entry` (spec 044 section 4.4);
+    // it does nothing on aarch64 and x86_64.
+    #[cfg(all(
+        feature = "boot-hext",
+        target_arch = "riscv64",
+        not(any(feature = "boot-panic", feature = "boot-fault", feature = "boot-entry"))
+    ))]
+    {
+        let address = hw::riscv64::hext_probe_address();
+        // A failed write is ignored: there is nowhere else to report.
+        let _ = kernel::hext::probe_line(address, &mut console);
+        let probe = crate::entry::hext_probe();
+        let _ = kernel::hext::report(&probe, &mut console);
+        crate::entry::park()
+    }
     #[cfg(all(feature = "boot-panic", not(feature = "boot-fault")))]
     panic!("deliberate");
     // `boot-entry` yields to `boot-fault` and `boot-panic` (spec 036 §4.6).
@@ -78,7 +93,12 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
         let tables = entry_tables(&mut console);
         enter_user_x86(&mut console, tables)
     }
-    #[cfg(not(any(feature = "boot-panic", feature = "boot-fault", feature = "boot-entry")))]
+    #[cfg(not(any(
+        feature = "boot-panic",
+        feature = "boot-fault",
+        feature = "boot-entry",
+        all(feature = "boot-hext", target_arch = "riscv64")
+    )))]
     crate::entry::park()
 }
 

@@ -47,6 +47,9 @@ pub(crate) struct RunFacts {
     /// Whether an `--entry` run ends in the ring-3 fault report and not in `entry: stopped`
     /// (spec 038 section 4.6: `x86_64` only; the others stop after the guest's verdict).
     pub(crate) entry_ends_in_fault: bool,
+    /// The cause name the negative `--hext` run (`--no-h`) expects in the trap report, or `None`
+    /// where `--hext` is refused (spec 044 section 4.5).
+    pub(crate) hext_cause: Option<&'static str>,
 }
 
 /// A CPU architecture the kernel image is built for.
@@ -100,6 +103,7 @@ impl Arch {
                 fault_addr: true,
                 paging_refusal: Some("the MMU stays off on riscv64 (`satp` is Bare)"),
                 entry_ends_in_fault: false,
+                hext_cause: Some("illegal instruction"),
             }),
             Arch::Aarch64 => Some(RunFacts {
                 qemu: "qemu-system-aarch64",
@@ -117,6 +121,7 @@ impl Arch {
                 fault_addr: true,
                 paging_refusal: Some("the MMU stays off on aarch64 (`SCTLR_EL1.M` is 0)"),
                 entry_ends_in_fault: false,
+                hext_cause: None,
             }),
             Arch::X86_64 => Some(RunFacts {
                 qemu: "qemu-system-x86_64",
@@ -127,6 +132,7 @@ impl Arch {
                 fault_addr: true,
                 paging_refusal: None,
                 entry_ends_in_fault: true,
+                hext_cause: None,
             }),
         }
     }

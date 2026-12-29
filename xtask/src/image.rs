@@ -1,4 +1,4 @@
-//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging|--entry|--repeat <N>]`: build the kernel
+//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>]`: build the kernel
 //! image and boot it under QEMU.
 
 use std::ffi::OsString;
@@ -30,6 +30,13 @@ pub(crate) enum Mode {
     /// The image enters user mode, makes two calls and judges the answers (`boot-entry`,
     /// `aarch64` and `riscv64`; spec 036 R8).
     Entry,
+    /// The image reads `hstatus` and `hgatp` in S-mode and reports (`boot-hext`, `riscv64`; spec
+    /// 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
+    /// must end in an illegal-instruction trap.
+    Hext {
+        /// Whether the H extension is turned off.
+        no_h: bool,
+    },
 }
 
 /// Fails for an architecture with no row in the table: `Ok` exactly when the table has run facts for `arch`.
@@ -74,6 +81,7 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
         Mode::Fault => args.extend(["--features", "boot-fault"].map(OsString::from)),
         Mode::Paging => args.extend(["--features", "boot-paging"].map(OsString::from)),
         Mode::Entry => args.extend(["--features", "boot-entry"].map(OsString::from)),
+        Mode::Hext { .. } => args.extend(["--features", "boot-hext"].map(OsString::from)),
     }
     let mut link = OsString::from("link-arg=-T");
     link.push(script_path(root, arch));
@@ -338,11 +346,21 @@ fn log_path(root: &Path, arch: Arch) -> PathBuf {
         .join(format!("{}.log", arch.name()))
 }
 
+/// The QEMU arguments a mode adds after the machine's: `-cpu rv64,h=off` for `--hext --no-h`.
+fn mode_args(mode: Mode) -> &'static [&'static str] {
+    match mode {
+        Mode::Hext { no_h: true } => &["-cpu", "rv64,h=off"],
+        _ => &[],
+    }
+}
+
 /// What `run` waits for. `Normal`: `cap: all checks passed` (index 0), `cap: FAIL` (1) and
 /// the whole lines `trap: stopped` (2) and `trap: nested` (3): an unexpected exception, waited for
 /// to its last line so the log holds the whole report. `Panic`: the panic marker and the same two
 /// trap lines (1, 2). `Fault`: `trap: stopped` (0), `cap: FAIL` (1) and `trap: nested` (2); the pass line
-/// is not waited for, the report comes after it.
+/// is not waited for, the report comes after it. `Hext { no_h: false }`: `hext: present` (0), then
+/// `cap: FAIL` (1), `trap: nested` (2) and `trap: stopped` (3). `Hext { no_h: true }`: `trap: stopped`
+/// (0), `cap: FAIL` (1), `trap: nested` (2) and `hext: present` (3), which is a failure there.
 fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
     match mode {
         Mode::Panic => vec![
@@ -383,12 +401,34 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
             "cap: FAIL".to_string(),
             "trap: nested".to_string(),
         ],
+        // The positive run ends on `hext: present` (0); a trap in it is a failure. The negative
+        // run ends on the trap report (0); `hext: present` in it is a failure.
+        Mode::Hext { no_h: false } => vec![
+            HEXT_PRESENT.to_string(),
+            "cap: FAIL".to_string(),
+            TRAP_NESTED.to_string(),
+            TRAP_STOPPED.to_string(),
+        ],
+        Mode::Hext { no_h: true } => vec![
+            TRAP_STOPPED.to_string(),
+            "cap: FAIL".to_string(),
+            TRAP_NESTED.to_string(),
+            HEXT_PRESENT.to_string(),
+        ],
     }
 }
 
 /// The last line of a fault report, with its newline; matching it whole (no leading newline, so a
 /// report that is the first output matches too) keeps QEMU running until the report is complete.
 const TRAP_STOPPED: &str = "trap: stopped\n";
+/// The last line of a positive `--hext` report, with its newline.
+const HEXT_PRESENT: &str = "hext: present\n";
+/// The start of the probe line, `hext: probe at 0x<addr>`.
+const HEXT_PROBE_HEAD: &str = "hext: probe at ";
+/// The start of the `hstatus` line, `hext: hstatus=0x<hex>`.
+const HEXT_HSTATUS_HEAD: &str = "hext: hstatus=0x";
+/// The start of the `hgatp` line, `hext: hgatp sv39x4=<yes|no> ...`.
+const HEXT_HGATP_HEAD: &str = "hext: hgatp ";
 /// The nested-trap line: an unexpected exception whose report itself trapped.
 const TRAP_NESTED: &str = "trap: nested\n";
 
@@ -571,6 +611,144 @@ fn fault_verdict(
         return fail(format!(
             "the report's addr is {addr:?}, expected {}",
             if facts.fault_addr { "a value" } else { "none" }
+        ));
+    }
+    Ok(())
+}
+
+/// Judges a `--hext` run (spec 044 R1, R3, R4). `found` indexes [`wait_markers`] for
+/// `Mode::Hext { no_h }`. Positive: the banner, `cap: all checks passed`, the probe line, the
+/// `hstatus` line, the `hgatp` line with `sv39x4=yes` and `bare=yes`, and `hext: present` as the
+/// last line, in that order, with no `trap:` line. Negative: the banner, the pass line, the probe
+/// line, then a report of `facts.hext_cause` with cause 2, `pc` equal to the probe address and
+/// `addr=none`; no `hext: hstatus` line, and no `hext:` line after the report.
+fn hext_verdict(
+    found: Result<Option<usize>, String>,
+    facts: &RunFacts,
+    arch: &str,
+    banner: &str,
+    no_h: bool,
+    log: &str,
+) -> Result<(), String> {
+    let unexpected = match found {
+        Ok(Some(1)) => Some("the kernel reported `cap: FAIL`"),
+        Ok(Some(2)) => Some("a trap while reporting a trap (`trap: nested`)"),
+        Ok(Some(3)) if no_h => {
+            Some("`hext: present` appeared although the H extension was turned off")
+        }
+        Ok(Some(3)) => Some("a trap in the positive run (`trap: stopped`)"),
+        other => {
+            outcome(other.map(|f| f.is_some()), log)?;
+            None
+        }
+    };
+    if let Some(what) = unexpected {
+        return Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    }
+    let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    if !log.contains(banner) {
+        return fail(format!("the banner marker `{banner}` is missing"));
+    }
+    let Some((cap, _)) = find_line(log, 0, "cap: all checks passed") else {
+        return fail("`cap: all checks passed` is missing".to_string());
+    };
+    let probe_head = HEXT_PROBE_HEAD;
+    let Some((probe, probe_line)) = find_line(log, cap + 1, probe_head) else {
+        return fail("the `hext: probe at 0x<a>` line is missing after the capability line".into());
+    };
+    if no_h {
+        return hext_negative_verdict(facts, arch, log, probe, &probe_line[probe_head.len()..]);
+    }
+    if let Some(line) = log.lines().find(|l| l.starts_with("trap:")) {
+        return fail(format!(
+            "a trap in the positive run (`{}`)",
+            escape_control(line)
+        ));
+    }
+    let Some((hstatus, _)) = find_line(log, probe + 1, HEXT_HSTATUS_HEAD) else {
+        return fail("the `hext: hstatus=0x<h>` line is missing after the probe line".to_string());
+    };
+    let hgatp_head = HEXT_HGATP_HEAD;
+    let Some((_, hgatp)) = find_line(log, hstatus + 1, hgatp_head) else {
+        return fail("the `hext: hgatp ...` line is missing after the hstatus line".to_string());
+    };
+    let has = |word: &str| hgatp[hgatp_head.len()..].split(' ').any(|w| w == word);
+    if !(has("sv39x4=yes") && has("bare=yes")) {
+        return fail(format!(
+            "the hgatp line `{}` lacks `sv39x4=yes` or `bare=yes`",
+            escape_control(hgatp)
+        ));
+    }
+    let last = log.lines().rev().find(|l| !l.trim().is_empty());
+    if last.map(str::trim_end) != Some(HEXT_PRESENT.trim_end()) {
+        return fail("`hext: present` is not the last line".to_string());
+    }
+    Ok(())
+}
+
+/// The negative half of [`hext_verdict`]; `probe` is the probe line's index and `address` the text
+/// after `hext: probe at `.
+fn hext_negative_verdict(
+    facts: &RunFacts,
+    arch: &str,
+    log: &str,
+    probe: usize,
+    address: &str,
+) -> Result<(), String> {
+    let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    let Some(address) = hex_prefix(address) else {
+        return fail("the probe line has no hex address".to_string());
+    };
+    if let Some(line) = log.lines().find(|l| l.starts_with("hext: hstatus")) {
+        return fail(format!(
+            "`{}` appeared although the probe should trap",
+            escape_control(line)
+        ));
+    }
+    let head = format!("trap: {arch} ");
+    let Some((at, report)) = find_line(log, probe + 1, &head) else {
+        return fail(format!("no `{head}...` report line after the probe line"));
+    };
+    let rest = &report[head.len()..];
+    let Some((cause, fields)) = rest.split_once(" cause=0x") else {
+        return fail("the report line has no `cause=`".to_string());
+    };
+    let want = facts.hext_cause.unwrap_or("");
+    if cause != want {
+        return fail(format!(
+            "the report names `{}`, expected `{want}`",
+            escape_control(cause)
+        ));
+    }
+    let mut code = None;
+    let mut pc = None;
+    let mut addr = None;
+    for (i, field) in fields.split(' ').enumerate() {
+        if i == 0 {
+            code = u64::from_str_radix(field, 16).ok();
+        } else if let Some(v) = field.strip_prefix("pc=") {
+            pc = hex_prefix(v);
+        } else if let Some(v) = field.strip_prefix("addr=") {
+            addr = Some(v);
+        }
+    }
+    if code != Some(2) {
+        return fail(format!(
+            "the report's cause code is {code:x?}, expected 0x2"
+        ));
+    }
+    if pc != Some(address) {
+        return fail(format!(
+            "the report's pc is {pc:x?}, expected the probe address {address:#x}"
+        ));
+    }
+    if addr != Some("none") {
+        return fail(format!("the report's addr is {addr:?}, expected none"));
+    }
+    if let Some(line) = log.lines().skip(at + 1).find(|l| l.starts_with("hext:")) {
+        return fail(format!(
+            "`{}` appeared after the trap report",
+            escape_control(line)
         ));
     }
     Ok(())
@@ -881,7 +1059,7 @@ fn prepare(arch: Arch, mode: Mode) -> Result<Prepared, String> {
         stage_volume(&volume, limine, &elf)?;
     }
     let firmware = uefi_inputs.map_or_else(PathBuf::new, |(_, fw)| fw);
-    let args = qemu_args(
+    let mut args = qemu_args(
         &facts,
         &elf,
         &Uefi {
@@ -889,6 +1067,7 @@ fn prepare(arch: Arch, mode: Mode) -> Result<Prepared, String> {
             volume: &volume,
         },
     )?;
+    args.extend(mode_args(mode).iter().map(ToString::to_string));
     let log = log_path(&root, arch);
     let markers = wait_markers(&facts, mode);
     let banner = marker(&facts, false);
@@ -925,6 +1104,7 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
         }
         Mode::Entry => entry_verdict(found, banner, &text),
         Mode::Fault => fault_verdict(found, facts, arch.name(), banner, &text),
+        Mode::Hext { no_h } => hext_verdict(found, facts, arch.name(), banner, no_h, &text),
         Mode::Paging => paging_verdict(found, banner, &text),
         Mode::Normal | Mode::Panic => {
             let panic = mode == Mode::Panic;
@@ -934,7 +1114,7 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
     }
 }
 
-/// `cargo xtask run --arch <arch> [--panic|--fault|--paging|--entry]`, and with
+/// `cargo xtask run --arch <arch> [--panic|--fault|--paging|--entry|--hext [--no-h]]`, and with
 /// `--repeat <N>` (Normal mode only) the same image booted `N` times after one build.
 pub(crate) fn run(arch: Arch, mode: Mode, repeat: Option<u32>) -> Result<(), String> {
     let prepared = prepare(arch, mode)?;
@@ -990,8 +1170,10 @@ fn repeat_boots(
 }
 
 /// Parses what follows `build` or `run`: `--arch <a>` once, and for `run` one of `--panic` and
-/// `--fault`, `--paging` and `--entry`, at most once; `--paging` and `--entry` only on an
-/// architecture whose table has no refusal. `run` also takes `--repeat <N>` (1 to 100, once, not
+/// `--fault`, `--paging`, `--entry` and `--hext`, at most once; `--paging` and `--entry` only on an
+/// architecture whose table has no refusal, and `--hext` only where `hext_cause` is set (refused
+/// otherwise: the H extension is RISC-V's). `--no-h` (once, `run` only) needs `--hext` and turns
+/// the extension off in QEMU for the negative run. `run` also takes `--repeat <N>` (1 to 100, once, not
 /// with a mode flag): it boots the one built image `N` times.
 pub(crate) fn parse_flags(
     command: &str,
@@ -1000,6 +1182,7 @@ pub(crate) fn parse_flags(
     let allow_mode = command == "run";
     let mut arch = None;
     let mut repeat = None;
+    let mut no_h = false;
     let mut mode = Mode::Normal;
     let mut rest = args.iter();
     while let Some(&arg) = rest.next() {
@@ -1031,11 +1214,18 @@ pub(crate) fn parse_flags(
                     }
                 };
             }
-            "--panic" | "--fault" | "--paging" | "--entry" if allow_mode => {
+            "--no-h" if allow_mode => {
+                if no_h {
+                    return Err("`--no-h` given twice".to_string());
+                }
+                no_h = true;
+            }
+            "--panic" | "--fault" | "--paging" | "--entry" | "--hext" if allow_mode => {
                 let this = match arg {
                     "--panic" => Mode::Panic,
                     "--fault" => Mode::Fault,
                     "--entry" => Mode::Entry,
+                    "--hext" => Mode::Hext { no_h: false },
                     _ => Mode::Paging,
                 };
                 if mode == this {
@@ -1043,7 +1233,7 @@ pub(crate) fn parse_flags(
                 }
                 if mode != Mode::Normal {
                     return Err(
-                        "`--panic`, `--fault`, `--paging` and `--entry` cannot be combined"
+                        "`--panic`, `--fault`, `--paging`, `--entry` and `--hext` cannot be combined"
                             .to_string(),
                     );
                 }
@@ -1059,7 +1249,7 @@ pub(crate) fn parse_flags(
         arch.ok_or_else(|| format!("`{command}` needs `--arch <x86_64|aarch64|riscv64>`"))?;
     if repeat.is_some() && mode != Mode::Normal {
         return Err(
-            "`--repeat` cannot be combined with `--panic`, `--fault`, `--paging` or `--entry`"
+            "`--repeat` cannot be combined with `--panic`, `--fault`, `--paging`, `--entry` or `--hext`"
                 .to_string(),
         );
     }
@@ -1068,6 +1258,19 @@ pub(crate) fn parse_flags(
     {
         return Err(format!(
             "`--paging` is not available on {}: {why}",
+            arch.name()
+        ));
+    }
+    if no_h {
+        if mode != (Mode::Hext { no_h: false }) {
+            return Err("`--no-h` needs `--hext`".to_string());
+        }
+        mode = Mode::Hext { no_h: true };
+    }
+    if matches!(mode, Mode::Hext { .. }) && arch.run_facts().is_some_and(|f| f.hext_cause.is_none())
+    {
+        return Err(format!(
+            "`--hext` is not available on {}: the H extension is a RISC-V extension",
             arch.name()
         ));
     }
@@ -1915,6 +2118,14 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         }
         // The unlisted aarch64 class is `other ec`, not `other ec 0x..`.
         assert!(src.contains("\"other ec\""));
+    }
+
+    #[test]
+    fn the_hext_cause_is_a_literal_in_the_kernel_trap_table() {
+        let src = include_str!("../../crates/kernel/src/trap.rs");
+        let cause = Arch::Riscv64.run_facts().unwrap().hext_cause.unwrap();
+        // The verdict wants cause code 2; the name must be the riscv64 table's arm for 2.
+        assert!(src.contains(&format!("2 => \"{cause}\",")), "{cause}");
     }
 
     #[test]
@@ -2844,5 +3055,414 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let dir = crate::qemu::tests::temp("repeat-ok");
         let log = dir.join("riscv64.log");
         assert_eq!(super::repeat_boots("riscv64", 3, &log, |_| Ok(())), Ok(()));
+    }
+
+    #[test]
+    fn hext_flags_parse_in_either_order_and_only_for_run() {
+        let hext = |no_h| {
+            Ok(Command::Run {
+                arch: Arch::Riscv64,
+                mode: Mode::Hext { no_h },
+                repeat: None,
+            })
+        };
+        assert_eq!(parse(&["run", "--arch", "riscv64", "--hext"]), hext(false));
+        assert_eq!(parse(&["run", "--hext", "--arch", "riscv64"]), hext(false));
+        assert_eq!(
+            parse(&["run", "--arch", "riscv64", "--hext", "--no-h"]),
+            hext(true)
+        );
+        assert_eq!(
+            parse(&["run", "--no-h", "--hext", "--arch", "riscv64"]),
+            hext(true)
+        );
+        for args in [
+            &["build", "--arch", "riscv64", "--hext"][..],
+            &["run", "--arch", "riscv64", "--no-h"],
+            &["run", "--arch", "riscv64", "--hext", "--hext"],
+            &["run", "--arch", "riscv64", "--hext", "--no-h", "--no-h"],
+        ] {
+            assert!(parse(args).is_err(), "{args:?}");
+        }
+        let err = parse(&["run", "--arch", "riscv64", "--no-h"]).unwrap_err();
+        assert!(err.contains("--no-h") && err.contains("--hext"), "{err}");
+    }
+
+    #[test]
+    fn hext_is_refused_where_the_table_has_no_cause() {
+        for (arch, name) in [(Arch::Aarch64, "aarch64"), (Arch::X86_64, "x86_64")] {
+            assert_eq!(arch.run_facts().unwrap().hext_cause, None);
+            let err = parse(&["run", "--arch", name, "--hext"]).unwrap_err();
+            assert!(err.contains("`--hext` is not available on"), "{err}");
+        }
+        assert_eq!(
+            Arch::Riscv64.run_facts().unwrap().hext_cause,
+            Some("illegal instruction")
+        );
+    }
+
+    #[test]
+    fn hext_cannot_be_combined_with_another_mode_or_repeat() {
+        for other in ["--panic", "--fault", "--paging", "--entry"] {
+            for args in [["--hext", other], [other, "--hext"]] {
+                let mut all = vec!["run", "--arch", "riscv64"];
+                all.extend_from_slice(&args);
+                assert!(parse(&all).is_err(), "{args:?}");
+            }
+        }
+        let err = parse(&["run", "--arch", "riscv64", "--hext", "--repeat", "2"]).unwrap_err();
+        assert!(err.contains("--repeat"), "{err}");
+    }
+
+    #[test]
+    fn build_args_for_hext_add_the_boot_hext_feature() {
+        for no_h in [false, true] {
+            let args = super::build_args(
+                std::path::Path::new("/r"),
+                Arch::Riscv64,
+                Mode::Hext { no_h },
+                "h",
+            );
+            let at = args.iter().position(|a| a == "--features").unwrap();
+            assert_eq!(args[at + 1], "boot-hext");
+        }
+    }
+
+    #[test]
+    fn only_the_no_h_run_gets_a_cpu_argument() {
+        assert_eq!(
+            super::mode_args(Mode::Hext { no_h: true }),
+            ["-cpu", "rv64,h=off"]
+        );
+        for mode in [
+            Mode::Hext { no_h: false },
+            Mode::Normal,
+            Mode::Panic,
+            Mode::Fault,
+            Mode::Paging,
+            Mode::Entry,
+        ] {
+            assert!(super::mode_args(mode).is_empty(), "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn hext_wait_markers_end_on_present_or_stopped_and_only_they_name_hext() {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        let pos = super::wait_markers(&facts, Mode::Hext { no_h: false });
+        assert_eq!(pos[0], "hext: present\n");
+        assert!(pos.contains(&"cap: FAIL".to_string()));
+        assert!(pos.contains(&"trap: nested\n".to_string()));
+        assert!(pos.contains(&"trap: stopped\n".to_string()));
+        let neg = super::wait_markers(&facts, Mode::Hext { no_h: true });
+        assert_eq!(neg[0], "trap: stopped\n");
+        assert!(neg.contains(&"cap: FAIL".to_string()));
+        assert!(neg.contains(&"trap: nested\n".to_string()));
+        for mode in [
+            Mode::Normal,
+            Mode::Panic,
+            Mode::Fault,
+            Mode::Paging,
+            Mode::Entry,
+        ] {
+            for arch in [Arch::Riscv64, Arch::Aarch64, Arch::X86_64] {
+                let m = super::wait_markers(&arch.run_facts().unwrap(), mode);
+                assert!(m.iter().all(|l| !l.contains("hext:")), "{mode:?}: {m:?}");
+            }
+        }
+    }
+
+    const HEXT_PROBE: &str = "hext: probe at 0x80201824";
+    const HEXT_HSTATUS: &str = "hext: hstatus=0x200000000";
+    const HEXT_HGATP: &str = "hext: hgatp sv39x4=yes sv48x4=yes sv57x4=yes bare=yes";
+    // The tail of a real run (`cargo xtask run --arch riscv64 --hext`, step 3's capture).
+    const HEXT_POSITIVE_TAIL: &str = "cap: inspect root -> carved 0
+cap: all checks passed
+hext: probe at 0x80201824
+hext: hstatus=0x200000000
+hext: hgatp sv39x4=yes sv48x4=yes sv57x4=yes bare=yes
+hext: present
+";
+    // The tail of a real run with `--no-h`: the trap report and its register dump.
+    const HEXT_NEGATIVE_TAIL: &str = "cap: inspect root -> carved 0
+cap: all checks passed
+hext: probe at 0x80201824
+trap: riscv64 illegal instruction cause=0x0000000000000002 pc=0x0000000080201824 addr=none
+  ra=0x0000000080201904 sp=0x000000008020c0b0 gp=0x0000000000000000 tp=0x0000000080046000
+  sepc=0x0000000080201824
+  sstatus=0x8000000200006100 scause=0x0000000000000002 stval=0x00000000600022f3
+trap: stopped
+";
+
+    fn hext_log(tail: &str) -> String {
+        format!("{BANNER}\n{tail}")
+    }
+
+    fn hext_verdict(found: Option<usize>, no_h: bool, log: &str) -> Result<(), String> {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        super::hext_verdict(Ok(found), &facts, "riscv64", BANNER, no_h, log)
+    }
+
+    /// The marker was seen (a naive check passes), yet the verdict fails naming `what`.
+    fn hext_fails(no_h: bool, log: &str, what: &str) {
+        let err = hext_verdict(Some(0), no_h, log).unwrap_err();
+        assert_names(&err, what);
+    }
+
+    /// `what` is in the verdict's own wording, the part before the log tail (which holds the log's
+    /// own lines and so would satisfy a loose `what`).
+    fn assert_names(err: &str, what: &str) {
+        let (head, _) = err
+            .split_once("; last lines of the log")
+            .unwrap_or_else(|| panic!("no log tail: {err}"));
+        assert!(head.contains(what), "{err}");
+    }
+
+    #[test]
+    fn hext_positive_passes_the_real_log() {
+        assert_eq!(
+            hext_verdict(Some(0), false, &hext_log(HEXT_POSITIVE_TAIL)),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn hext_negative_passes_the_real_log() {
+        assert_eq!(
+            hext_verdict(Some(0), true, &hext_log(HEXT_NEGATIVE_TAIL)),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn hext_positive_needs_the_banner() {
+        hext_fails(false, HEXT_POSITIVE_TAIL, "banner");
+    }
+
+    #[test]
+    fn hext_negative_needs_the_banner() {
+        hext_fails(true, HEXT_NEGATIVE_TAIL, "banner");
+    }
+
+    #[test]
+    fn hext_positive_needs_the_cap_line() {
+        let log = hext_log(&HEXT_POSITIVE_TAIL.replace("cap: all checks passed\n", ""));
+        hext_fails(false, &log, "cap: all checks passed");
+    }
+
+    #[test]
+    fn hext_negative_needs_the_cap_line() {
+        let log = hext_log(&HEXT_NEGATIVE_TAIL.replace("cap: all checks passed\n", ""));
+        hext_fails(true, &log, "cap: all checks passed");
+    }
+
+    #[test]
+    fn hext_positive_needs_the_probe_line() {
+        let log = hext_log(&HEXT_POSITIVE_TAIL.replace(&format!("{HEXT_PROBE}\n"), ""));
+        hext_fails(false, &log, "hext: probe at");
+    }
+
+    #[test]
+    fn hext_negative_needs_the_probe_line() {
+        let log = hext_log(&HEXT_NEGATIVE_TAIL.replace(&format!("{HEXT_PROBE}\n"), ""));
+        hext_fails(true, &log, "hext: probe at");
+    }
+
+    #[test]
+    fn hext_positive_needs_the_hstatus_line() {
+        let log = hext_log(&HEXT_POSITIVE_TAIL.replace(&format!("{HEXT_HSTATUS}\n"), ""));
+        hext_fails(false, &log, "hext: hstatus");
+    }
+
+    #[test]
+    fn hext_positive_needs_the_hgatp_line() {
+        let log = hext_log(&HEXT_POSITIVE_TAIL.replace(&format!("{HEXT_HGATP}\n"), ""));
+        hext_fails(false, &log, "hext: hgatp");
+    }
+
+    #[test]
+    fn hext_positive_rejects_present_before_the_others() {
+        // Every line is there, and `present` ends the log's marker search, but it is not last.
+        let log = hext_log(&format!(
+            "cap: all checks passed\n{HEXT_PROBE}\nhext: present\n{HEXT_HSTATUS}\n{HEXT_HGATP}\n"
+        ));
+        hext_fails(false, &log, "hext: present");
+    }
+
+    #[test]
+    fn hext_positive_rejects_hgatp_before_hstatus() {
+        let log = hext_log(&format!(
+            "cap: all checks passed\n{HEXT_PROBE}\n{HEXT_HGATP}\n{HEXT_HSTATUS}\nhext: present\n"
+        ));
+        hext_fails(false, &log, "hext: hgatp");
+    }
+
+    #[test]
+    fn hext_positive_rejects_the_probe_before_the_cap_line() {
+        let log = hext_log(&format!(
+            "{HEXT_PROBE}\ncap: all checks passed\n{HEXT_HSTATUS}\n{HEXT_HGATP}\nhext: present\n"
+        ));
+        hext_fails(false, &log, "hext: probe at");
+    }
+
+    #[test]
+    fn hext_positive_rejects_bare_no() {
+        let log = hext_log(&HEXT_POSITIVE_TAIL.replace("bare=yes", "bare=no"));
+        hext_fails(false, &log, "bare=yes");
+    }
+
+    #[test]
+    fn hext_positive_rejects_sv39x4_no() {
+        let log = hext_log(&HEXT_POSITIVE_TAIL.replace("sv39x4=yes", "sv39x4=no"));
+        hext_fails(false, &log, "sv39x4=yes");
+    }
+
+    #[test]
+    fn hext_positive_accepts_sv48x4_and_sv57x4_no() {
+        let log = hext_log(
+            &HEXT_POSITIVE_TAIL
+                .replace("sv48x4=yes", "sv48x4=no")
+                .replace("sv57x4=yes", "sv57x4=no"),
+        );
+        assert_eq!(hext_verdict(Some(0), false, &log), Ok(()));
+    }
+
+    #[test]
+    fn hext_positive_rejects_a_trap_line() {
+        // The marker was seen and every line is in order; a trap line sits between them.
+        let log = hext_log(&HEXT_POSITIVE_TAIL.replace(
+            &format!("{HEXT_HSTATUS}\n"),
+            &format!("{HEXT_HSTATUS}\ntrap: riscv64 illegal instruction cause=0x2\n"),
+        ));
+        hext_fails(false, &log, "a trap in the positive run");
+    }
+
+    fn hext_marker_err(found: usize, no_h: bool, tail: &str) -> String {
+        hext_verdict(Some(found), no_h, &hext_log(tail)).unwrap_err()
+    }
+
+    #[test]
+    fn hext_positive_reports_trap_stopped() {
+        assert_names(
+            &hext_marker_err(3, false, HEXT_NEGATIVE_TAIL),
+            "a trap in the positive run (`trap: stopped`)",
+        );
+    }
+
+    #[test]
+    fn hext_reports_cap_fail() {
+        assert_names(
+            &hext_marker_err(1, false, HEXT_NEGATIVE_TAIL),
+            "the kernel reported `cap: FAIL`",
+        );
+        assert_names(
+            &hext_marker_err(1, true, HEXT_NEGATIVE_TAIL),
+            "the kernel reported `cap: FAIL`",
+        );
+    }
+
+    #[test]
+    fn hext_reports_trap_nested() {
+        assert_names(
+            &hext_marker_err(2, true, HEXT_NEGATIVE_TAIL),
+            "a trap while reporting a trap (`trap: nested`)",
+        );
+        assert_names(
+            &hext_marker_err(2, false, HEXT_POSITIVE_TAIL),
+            "a trap while reporting a trap (`trap: nested`)",
+        );
+    }
+
+    #[test]
+    fn hext_negative_reports_present() {
+        assert_names(
+            &hext_marker_err(3, true, HEXT_POSITIVE_TAIL),
+            "`hext: present` appeared although the H extension was turned off",
+        );
+    }
+
+    #[test]
+    fn hext_positive_rejects_hstatus_found_only_before_the_probe() {
+        // Order cap, hstatus, probe, hgatp, present: the hstatus line precedes the probe.
+        let log = hext_log(&format!(
+            "cap: all checks passed\n{HEXT_HSTATUS}\n{HEXT_PROBE}\n{HEXT_HGATP}\nhext: present\n"
+        ));
+        hext_fails(
+            false,
+            &log,
+            "`hext: hstatus=0x<h>` line is missing after the probe",
+        );
+    }
+
+    #[test]
+    fn the_hext_markers_are_literals_in_the_kernel_report() {
+        // Copies of what `crates/kernel/src/hext.rs` prints (lesson xtask-15); the report formats
+        // its numbers, so the source holds `{:#x}` where the log holds `0x<hex>`.
+        let src = include_str!("../../crates/kernel/src/hext.rs");
+        let hstatus = super::HEXT_HSTATUS_HEAD.strip_suffix("0x").unwrap();
+        // The three heads start a line that goes on, so only the opening quote is checked.
+        for literal in [super::HEXT_PROBE_HEAD, hstatus, super::HEXT_HGATP_HEAD] {
+            assert!(src.contains(&format!("\"{literal}")), "{literal:?}");
+        }
+        // `hext: present` is a whole line (the wait marker and the verdict compare it whole), so
+        // the closing quote is checked too.
+        let present = super::HEXT_PRESENT.trim_end();
+        assert!(src.contains(&format!("\"{present}\"")), "{present:?}");
+        assert!(src.contains(&format!("{hstatus}{{:#x}}")));
+        // The verdict reads `sv39x4=yes` and `bare=yes`: the words and the `yes` come from here.
+        assert!(src.contains("sv39x4={}") && src.contains("bare={}") && src.contains("\"yes\""));
+    }
+
+    #[test]
+    fn hext_negative_needs_a_trap() {
+        let log = hext_log(&format!(
+            "cap: all checks passed\n{HEXT_PROBE}\nsomething else\n"
+        ));
+        hext_fails(true, &log, "trap: riscv64");
+    }
+
+    #[test]
+    fn hext_negative_rejects_another_cause_name() {
+        let log = hext_log(&HEXT_NEGATIVE_TAIL.replace("illegal instruction", "load access fault"));
+        hext_fails(true, &log, "load access fault");
+    }
+
+    #[test]
+    fn hext_negative_rejects_another_cause_code() {
+        let log = hext_log(
+            &HEXT_NEGATIVE_TAIL
+                .replace("cause=0x0000000000000002 pc", "cause=0x0000000000000005 pc"),
+        );
+        hext_fails(true, &log, "cause code");
+    }
+
+    #[test]
+    fn hext_negative_rejects_another_pc() {
+        let log =
+            hext_log(&HEXT_NEGATIVE_TAIL.replace("pc=0x0000000080201824", "pc=0x0000000080201828"));
+        hext_fails(true, &log, "report's pc is");
+    }
+
+    #[test]
+    fn hext_negative_rejects_an_address() {
+        let log = hext_log(&HEXT_NEGATIVE_TAIL.replace("addr=none", "addr=0x0000000000000000"));
+        hext_fails(true, &log, "report's addr is");
+    }
+
+    #[test]
+    fn hext_negative_rejects_an_hstatus_line() {
+        let log = hext_log(
+            &HEXT_NEGATIVE_TAIL.replace("trap: riscv64", &format!("{HEXT_HSTATUS}\ntrap: riscv64")),
+        );
+        hext_fails(true, &log, "hext: hstatus");
+    }
+
+    #[test]
+    fn hext_negative_rejects_an_hext_line_after_the_report() {
+        let log = hext_log(&HEXT_NEGATIVE_TAIL.replace(
+            "trap: stopped\n",
+            "hext: hgatp sv39x4=yes sv48x4=yes sv57x4=yes bare=yes\ntrap: stopped\n",
+        ));
+        hext_fails(true, &log, "appeared after the trap report");
     }
 }

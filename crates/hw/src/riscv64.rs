@@ -316,6 +316,84 @@ pub fn test_fault() {
     }
 }
 
+// The H-extension probe (spec 044 §4.2): `csrr hstatus` traps as an illegal instruction when H
+// is absent; then `hgatp` is written with MODE 8, 9 and 10 (PPN and VMID zero), read back each
+// time, written with 0 (Bare) and read once more. `norvc` keeps each instruction 4 bytes; the
+// label `hw_test_hext_insn` is the `csrr hstatus`. Returns nothing in registers: it stores
+// `hstatus` and the four `hgatp` reads at the buffer in a0 (five u64, in `HextProbe` order).
+#[cfg(feature = "test-hext")]
+core::arch::global_asm!(
+    ".section .text.test_hext,\"ax\"",
+    ".balign 4",
+    ".global hw_test_hext",
+    ".global hw_test_hext_insn",
+    ".option push",
+    ".option norvc",
+    "hw_test_hext:",
+    "hw_test_hext_insn:",
+    "csrr t0, hstatus",
+    "sd t0, 0(a0)",
+    "li t1, 8",
+    "slli t1, t1, 60",
+    "csrw hgatp, t1",
+    "csrr t0, hgatp",
+    "sd t0, 8(a0)",
+    "li t1, 9",
+    "slli t1, t1, 60",
+    "csrw hgatp, t1",
+    "csrr t0, hgatp",
+    "sd t0, 16(a0)",
+    "li t1, 10",
+    "slli t1, t1, 60",
+    "csrw hgatp, t1",
+    "csrr t0, hgatp",
+    "sd t0, 24(a0)",
+    "csrw hgatp, zero",
+    "csrr t0, hgatp",
+    "sd t0, 32(a0)",
+    "ret",
+    ".option pop",
+);
+
+#[cfg(feature = "test-hext")]
+unsafe extern "C" {
+    fn hw_test_hext(out: *mut u64);
+    fn hw_test_hext_insn();
+}
+
+/// The address of the `csrr hstatus` of [`hext_probe`] (spec 044 §4.2), the instruction that
+/// traps when the core has no H extension.
+#[cfg(feature = "test-hext")]
+#[must_use]
+pub fn hext_probe_address() -> usize {
+    hw_test_hext_insn as unsafe extern "C" fn() as usize
+}
+
+/// Reads `hstatus` and probes the G-stage modes of `hgatp` (spec 044 §4.2). Only the MODE values
+/// 8, 9 and 10 (PPN and VMID zero) and 0 are written to `hgatp`, and it is 0 on return.
+///
+/// # Safety
+///
+/// Call once, on the boot hart, in S-mode. Without the H extension the first instruction traps
+/// as an illegal instruction and the run does not return. When `mstatus.TVM` is set, an `hgatp`
+/// access traps as well.
+#[cfg(feature = "test-hext")]
+pub unsafe fn hext_probe() -> kernel::hext::HextProbe {
+    let mut out = [0u64; 5];
+    // SAFETY: `hw_test_hext` writes five u64 at `out` (which has room for them) and clobbers
+    // only `t0` and `t1`, which the C ABI lets a callee clobber; it touches no other memory, and the
+    // caller guarantees the mode and hart. `hgatp` is written only with MODE 8, 9, 10 and
+    // PPN 0 (no translation uses G-stage, no guest exists) and is 0 on return.
+    unsafe { hw_test_hext(out.as_mut_ptr()) };
+    kernel::hext::HextProbe {
+        hstatus: out[0],
+        sv39x4: out[1],
+        sv48x4: out[2],
+        sv57x4: out[3],
+        last: out[4],
+    }
+}
+
 // The user-mode test program (spec 036 §4.4): sentinel loads, `ecall`, comparisons, a mask,
 // second `ecall`. Loads of the constants use the assembler's 64-bit `li`; `norvc` keeps the
 // `ecall` 4 bytes. After the first call it spills x1 to x31 to its stack (stores need no

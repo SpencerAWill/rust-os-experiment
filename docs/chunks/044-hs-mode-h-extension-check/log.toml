@@ -1,0 +1,395 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "<NNN> log: <title>"
+status = "Historical: PR #273 (2026-12-29)"
+
+[[entry]]
+time = "2026-12-29T00:49Z"
+tag = "decision"
+text = """
+maintainer: detect H by reading hstatus from S-mode (option A); no device-tree parser; evidence is \
+two QEMU boots, default CPU and h=false"""
+
+[[entry]]
+time = "2026-12-29T00:50Z"
+tag = "done"
+text = """
+lessons: xtask/src/image.rs, xtask/src/targets.rs, crates/hw/src/riscv64.rs, crates/hw/Cargo.toml, \
+crates/kernel-image/{src/boot.rs,Cargo.toml}, docs/adr/0005-*.md, docs/chunks/** -> kernel-2, \
+kernel-3, kernel-9, xtask-6, xtask-14, xtask-15, xtask-24, docs-4, docs-10, specs-2, specs-4, \
+specs-5, specs-6, specs-10, specs-11"""
+
+[[entry]]
+time = "2026-12-29T00:50Z"
+tag = "decision"
+text = """
+stray docs/chunks/044-qemu-exit-codes/ is a cancelled session's leftover (maintainer); chunk \
+number 044 stays with #127"""
+
+[[entry]]
+time = "2026-12-29T00:55Z"
+tag = "decision"
+text = """
+tier: full, condition 2 fails (xtask, crates/hw, crates/kernel-image, crates/kernel are not \
+docs-only)"""
+
+[[entry]]
+time = "2026-12-29T00:55Z"
+tag = "decision"
+text = """
+my call: negative run checks cause illegal instruction and pc == probe address; hgatp probe writes \
+MODE 8, 9, 10 and restores 0; host-side QEMU device-tree dump as evidence, no kernel parser; no \
+S-mode trap resume (trap stub resumes to user mode only)"""
+
+[[entry]]
+time = "2026-12-29T00:57Z"
+tag = "decision"
+text = """
+grill round 1, my calls: negative verdict lists banner, cap line, probe line, trap with addr=none \
+and pc = probe address, no hext: hstatus anywhere and no hext: line after the report; both \
+verdicts require cap: all checks passed (as fault_verdict); cause name in a table fact hext_cause \
+(None = refused on other arches); boot-hext yields to boot-fault, boot-panic and boot-entry; QEMU \
+version from a separate --version command at the same commit; dtb dump uses the table machine args \
+plus the chunk 020 limits"""
+
+[[entry]]
+time = "2026-12-29T01:06Z"
+tag = "decision"
+text = """
+maintainer: A for grill question 1: the plan's first step measures the three unverified \
+assumptions (default CPU has H, OpenSBI passes cause 2 to stvec, mstatus.TVM clear) before verdict \
+code; a false one stops the chunk for an amendment"""
+
+[[entry]]
+time = "2026-12-29T01:07Z"
+tag = "decision"
+text = """
+maintainer: B for grill question 2: the positive run requires sv39x4=yes and bare=yes; sv48x4 and \
+sv57x4 stay findings; the ADR says the manual was not found to make Sv39x4 mandatory with H"""
+
+[[entry]]
+time = "2026-12-29T01:08Z"
+tag = "decision"
+text = """
+comprehension (spec approval): the maintainer approved with \"yes\" and did not answer the three \
+questions (why no switch into HS-mode, what a kernel surviving no-H needs, what bare=no breaks); \
+not scored, no gate"""
+
+[[entry]]
+time = "2026-12-29T01:08Z"
+tag = "decision"
+text = "spec approved by the maintainer; set Accepted (2026-12-28)"
+
+[[entry]]
+time = "2026-12-29T01:09Z"
+tag = "decision"
+text = """
+plan written: 7 steps; step 3 measures the three unverified assumptions before verdict code (step \
+4); evidence runs and the ADR annotation come last"""
+
+[[entry]]
+time = "2026-12-29T01:12Z"
+tag = "done"
+text = """
+step 1: kernel::hext (HextProbe, probe_line, report; 5 host tests, failed first against stubbed \
+bodies) and hw test-hext probe (global_asm hw_test_hext, hext_probe_address, hext_probe) built; \
+check-unsafe 0 problems"""
+
+[[entry]]
+time = "2026-12-29T01:12Z"
+tag = "decision"
+text = """
+HextProbe lives in kernel::hext (hw depends on kernel); the asm stores five u64 into a buffer in \
+a0 via a C-ABI call, so no asm! clobber list is needed; probe_line is a separate fn from report"""
+
+[[entry]]
+time = "2026-12-29T01:16Z"
+tag = "done"
+text = """
+step 2: Mode::Hext{no_h}, --hext/--no-h, RunFacts.hext_cause, boot-hext feature, wait markers, \
+placeholder verdict; ci --quick exit 0; clippy --all-features and --features boot-hext clean on 3 \
+targets; smoke --hext --no-h log shows trap illegal instruction pc=0x80201824 == probe address"""
+
+[[entry]]
+time = "2026-12-29T01:16Z"
+tag = "decision"
+text = """
+boot.rs may not hold unsafe (kernel-image denies it, only entry.rs allows it): added safe wrapper \
+entry::hext_probe in entry.rs, a file the step did not name. Mode carries no_h as Mode::Hext{no_h: \
+bool}; --no-h is handled in parse_flags after the loop."""
+
+[[entry]]
+time = "2026-12-29T01:16Z"
+tag = "lesson?"
+text = """
+A cfg-gated unsafe call in kernel-image/boot.rs passes clippy --all-features \
+(boot-entry/fault/panic shadow the block) and only fails under the feature alone: lint each new \
+boot-* feature on its own per target, and put the unsafe call in entry.rs."""
+
+[[entry]]
+time = "2026-12-29T01:17Z"
+tag = "done"
+text = """
+step 3 (a), commit 93d1316: default CPU run (cargo xtask run --arch riscv64 --hext, QEMU 'virt', \
+OpenSBI 1.8.1 banner 'Base ISA rv64imafdch') printed 'hext: hstatus=0x200000000', 'hext: hgatp \
+sv39x4=yes sv48x4=yes sv57x4=yes bare=yes', 'hext: present'; known from the captured run log; \
+assumption (a) held"""
+
+[[entry]]
+time = "2026-12-29T01:17Z"
+tag = "done"
+text = """
+step 3 (c), commit 93d1316: in that same run no trap occurred at the hgatp reads or writes (log \
+ends 'hext: present', no 'trap:' line), so mstatus.TVM is clear under OpenSBI 1.8.1; known from \
+the captured run log; assumption (c) held"""
+
+[[entry]]
+time = "2026-12-29T01:17Z"
+tag = "done"
+text = """
+step 3 (b), commit 93d1316: cargo xtask run --arch riscv64 --hext --no-h (-cpu rv64,h=off; OpenSBI \
+'Base ISA rv64imafdc') ended 'trap: riscv64 illegal instruction cause=0x0000000000000002 \
+pc=0x0000000080201824 addr=none' with 'hext: probe at 0x80201824' before it, so pc == probe \
+address and OpenSBI delegates cause 2 to S-mode (medeleg bit 2 set: 0x4b109); stval=0x600022f3 is \
+the csrr hstatus encoding; known from the captured run log; assumption (b) held, all three held"""
+
+[[entry]]
+time = "2026-12-29T01:19Z"
+tag = "done"
+text = """
+step 4: hext_verdict(found,facts,arch,banner,no_h,log) in xtask/src/image.rs, 29 tests (one per R4 \
+case) from real log tails; ci --quick exit 0; real --hext and --hext --no-h runs exit 0"""
+
+[[entry]]
+time = "2026-12-29T01:19Z"
+tag = "decision"
+text = """
+hext_verdict split into hext_negative_verdict; positive requires no trap: line anywhere and hext: \
+present as last non-empty line; wait-marker 3 mapped to its own error per run"""
+
+[[entry]]
+time = "2026-12-29T01:21Z"
+tag = "done"
+text = """
+step 6 R1, commit c7ae283 (code identical to 0c2aef6; later commits are documents): cargo xtask \
+run --arch riscv64 --hext exit 0 on QEMU 11.1.3 virt default CPU; log lines 'hext: probe at \
+0x80201824', 'hext: hstatus=0x200000000', 'hext: hgatp sv39x4=yes sv48x4=yes sv57x4=yes bare=yes', \
+'hext: present'; known from the run log and the verdict"""
+
+[[entry]]
+time = "2026-12-29T01:21Z"
+tag = "done"
+text = """
+step 6 R3, commit c7ae283: cargo xtask run --arch riscv64 --hext --no-h (-cpu rv64,h=off) exit 0; \
+'hext: probe at 0x80201824' then 'trap: riscv64 illegal instruction cause=0x0000000000000002 \
+pc=0x0000000080201824 addr=none', no hext: hstatus line; known from the run log and the verdict"""
+
+[[entry]]
+time = "2026-12-29T01:21Z"
+tag = "done"
+text = "step 6 version, commit c7ae283: qemu-system-riscv64 --version prints 'QEMU emulator version 11.1.3'"
+
+[[entry]]
+time = "2026-12-29T01:21Z"
+tag = "done"
+text = """
+step 6 dtb, commit c7ae283: qemu-system-riscv64 -M virt,dumpdtb=<f> -smp 1 -bios default -m 256M \
+-nographic -nic none (no -cpu), then dtc -I dtb -O dts: cpu 0 riscv,isa = \
+rv64imafdch_zic64b_zicbom_zicbop_zicboz_ziccamoa_ziccif_zicclsm_ziccrse_zicntr_zicsr_zifencei_zihintntl_zihintpause_zihpm_zmmul_za64rs_zaamo_zalrsc_zawrs_zfa_zca_zcd_zba_zbb_zbc_zbs_sdtrig_shcounterenw_shgatpa_shtvala_shvsatpa_shvstvala_shvstvecd_ssccptr_sscounterenw_ssstrict_sstc_sstvala_sstvecd_ssu64xl_svadu_svvptc \
+; riscv,isa-extensions includes \"h\", \"shgatpa\", \"shtvala\", \"shvsatpa\"; mmu-type \
+riscv,sv57; known from the dtc output"""
+
+[[entry]]
+time = "2026-12-29T01:26Z"
+tag = "decision"
+text = """
+simplify pass: one builder round sent back for partial reads; last ~318 lines of \
+xtask/src/image.rs (hext tests) not read in full by the builder; only the verdict fn was changed, \
+1299 tests pass"""
+
+[[entry]]
+time = "2026-12-29T01:29Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 3, nit = 4 }
+text = """
+round 1: markers/hext_cause tie test missing (xtask-15), evidence predates simplify commit \
+(specs-4), hw/kernel READMEs omit hext (docs-10); nits: usage string, doc comments, split test, \
+hstatus-before-probe test"""
+
+[[entry]]
+time = "2026-12-29T01:29Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 1: run evidence older than the simplify commit 901da75 (specs-4)"
+
+[[entry]]
+time = "2026-12-29T01:29Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 4, nit = 4 }
+text = """
+round 1: evidence not on final commit, CHANGELOG entry, hw README, book boot.md; nits: kernel \
+README, plan Deviations, ADR annotation length, spec section 6 wording"""
+
+[[entry]]
+time = "2026-12-29T01:29Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 2, nit = 3 }
+text = """
+round 1: evidence not on final commit (specs-4); hext_fails assertions satisfied by the log tail \
+(xtask-6); nits: Deviations, wording, unbacked test count"""
+
+[[entry]]
+time = "2026-12-29T01:29Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 1, perspectives interfaces and ABI, architecture portability (concurrency, performance n/a): \
+no marker/cause tie test (xtask-15); nits: spec section 6 says no ABI, riscv64 facts outside the \
+table"""
+
+[[entry]]
+time = "2026-12-29T01:32Z"
+tag = "done"
+text = """
+review round 1 fixes: evidence re-run on final code commit 020a3f4 (after simplify 901da75 and the \
+verdict-test fixes): 'cargo xtask run --arch riscv64 --hext' exit 0, marker 'hext: present' seen; \
+'--hext --no-h' exit 0, marker 'trap: stopped' seen; kernel, hw and kernel-image code unchanged \
+since c7ae283 so the observed lines are those logged for step 6; known by running both commands at \
+020a3f4"""
+
+[[entry]]
+time = "2026-12-29T01:32Z"
+tag = "decision"
+text = """
+triage round 1: all should-fix fixed (evidence rerun; marker/cause tie tests; wording asserts; \
+READMEs, book, CHANGELOG); nits fixed except: spec section 6 'Interfaces and ABI: none' wording \
+and 'Unverified until the runs' left (accepted spec, section numbers stable); ADR annotation \
+length left (shortening a recorded decision is not worth a round); riscv64-only facts outside the \
+table left (spec 4.5 chose this)"""
+
+[[entry]]
+time = "2026-12-29T01:33Z"
+tag = "done"
+text = """
+R8 note for the 020a3f4 re-run: QEMU emulator version 11.1.3 (qemu-system-riscv64 --version at \
+020a3f4); the exit 0 of each run means hext_verdict passed, which requires the banner, cap: all \
+checks passed, probe, hstatus and hgatp (sv39x4=yes, bare=yes) lines in order and hext: present \
+last for the positive run, and the trap report with cause illegal instruction, pc equal to the \
+probe address, addr=none and no hstatus line for the negative run; the full output equals the \
+c7ae283 entries because no kernel, hw or kernel-image code changed"""
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = """
+round 2: the whole-line marker 'hext: present' is checked without its closing quote in the \
+kernel-source test (xtask-15); round 1 fixes hold"""
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2: no findings; the re-run log entry checked by running both commands at HEAD"
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2: book/src/index.md boot-log walkthrough lacks --hext (docs-10); fixed in 3105ff8"
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 2: re-run entry holds exit codes only (R8, specs-4), fixed by a log note with the QEMU \
+version; nits: unbacked test counts, an unrecorded lesson candidate"""
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2, perspectives interfaces and ABI, architecture portability: nit, the cause-name test does \
+not tie the name to cause 2"""
+
+[[entry]]
+time = "2026-12-29T01:37Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 3: index.md fix verified; nit: CI does not run --hext (stated in CHANGELOG; spec does not \
+ask for it), left"""
+
+[[entry]]
+time = "2026-12-29T01:37Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 3: no findings (test-only xtask edit and one docs line)"
+
+[[entry]]
+time = "2026-12-29T01:38Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 3: round 2 fix verified by two mutations (both caught, old test missed them); nit: the \
+cause-2 test matches any '2 =>' arm, x86 has one too; left, the kernel's riscv64_cause_rows test \
+pins the row"""
+
+[[entry]]
+time = "2026-12-29T01:38Z"
+tag = "decision"
+text = """
+review done after 3 rounds (code, security, docs; spec and conditional 2); no blocker raised; two \
+nits left open: cause-2 test matches any '2 =>' arm (kernel riscv64_cause_rows pins the row), CI \
+does not run --hext (spec does not ask)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+trace: stale run evidence after simplify (4 reviewers) -> recurred: specs-4 (044 added to \
+Recurred; stays Not enforced, comment on #53)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+trace: markers and hext_cause not tied to kernel source, whole-line marker without closing quote \
+-> recurred: xtask-15 (044 added, Not enforced with a reason; wording sharpened)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+trace: hext_fails assertions satisfied by the embedded log tail -> recurred: xtask-6 (044 added; \
+wording sharpened with the tail and touch-after-mutation points; stays Not enforced, comment on \
+#53)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+trace: hw/kernel READMEs, book boot.md and index.md, CHANGELOG lacked --hext -> recurred: docs-10 \
+(044 added, wording widened to every README under crates/ and every book page)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+lesson? boot-hext cfg-gated unsafe call -> edited kernel-9 (lint each new boot-* feature alone per \
+target; unsafe call in entry.rs); builder's touch-after-mutation lesson? -> folded into xtask-6; \
+simplify-after-evidence lesson? from reviewers -> already specs-4"""
