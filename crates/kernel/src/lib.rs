@@ -17,3 +17,17 @@ pub mod trap;
 
 #[cfg(test)]
 extern crate std;
+
+#[cfg(test)]
+mod tests {
+    /// Overflow checks are on in both profiles (047-R4), so this runs under `test` and
+    /// `test --release` alike.
+    #[test]
+    #[should_panic(expected = "attempt to add with overflow")]
+    fn unchecked_add_overflow_panics() {
+        // Mutation: `overflow-checks` off in the profile. `black_box` keeps the addition from
+        // being rejected at compile time.
+        let max = core::hint::black_box(u8::MAX);
+        core::hint::black_box(max + 1);
+    }
+}

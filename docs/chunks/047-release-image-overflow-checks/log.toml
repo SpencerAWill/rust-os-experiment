@@ -1,0 +1,280 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "<NNN> log: <title>"
+status = "Historical: PR #285 (2026-12-29)"
+
+[[entry]]
+time = "2026-12-29T17:34Z"
+tag = "decision"
+text = """
+overflow checks: on in dev (rustc default) and on in release (overflow-checks = true in workspace \
+profile.release); maintainer leaned off/off, chose on/on after the tradeoff was laid out; revisit \
+release when a benchmark shows a cost"""
+
+[[entry]]
+time = "2026-12-29T17:34Z"
+tag = "decision"
+text = """
+CI release boots: every scenario the boot job runs, on all three arches, via a --release flag on \
+xtask build/run (maintainer choice)"""
+
+[[entry]]
+time = "2026-12-29T17:34Z"
+tag = "done"
+text = """
+lessons: xtask/src/image.rs xtask/src/main.rs xtask/README.md .github/workflows/ci.yml Cargo.toml \
+CHANGELOG.md docs/chunks/** -> ci-1 ci-2 docs-9 docs-10 specs-4 specs-11 xtask-6 xtask-14 xtask-15"""
+
+[[entry]]
+time = "2026-12-29T17:34Z"
+tag = "decision"
+text = "tier: full, condition 2 fails (xtask/src, ci.yml and Cargo.toml are not docs-only)"
+
+[[entry]]
+time = "2026-12-29T17:35Z"
+tag = "done"
+text = "drafted spec and summary (full tier)"
+
+[[entry]]
+time = "2026-12-29T17:39Z"
+tag = "decision"
+text = """
+grill, main session calls: build_env drops CARGO_PROFILE_* from the image build (new R8); \
+CONTRIBUTING boot bullet brought up to date; timeout stays 15, boot legs took 50 to 63 s on main, \
+stop and ask over 5 min; an optimization-only fault is fixed in this chunk unless it changes an \
+ADR or a module design; flag documented everywhere siblings are (docs-10)"""
+
+[[entry]]
+time = "2026-12-29T17:39Z"
+tag = "surprise"
+text = """
+spec-reader reports it booted release images with overflow checks on locally and every scenario \
+reached its final line, read by hand not by xtask verdicts; not repeated by the main session"""
+
+[[entry]]
+time = "2026-12-29T17:41Z"
+tag = "decision"
+text = """
+spec approved by the maintainer (reply: approved); the two comprehension questions were asked and \
+not answered"""
+
+[[entry]]
+time = "2026-12-29T17:41Z"
+tag = "done"
+text = "plan accepted: 5 steps"
+
+[[entry]]
+time = "2026-12-29T17:45Z"
+tag = "done"
+text = """
+047 step 1: --release on build/run, CARGO_PROFILE_* dropped from image build; ci --quick passes; \
+riscv64 builds land in release/ and debug/ (uncommitted)"""
+
+[[entry]]
+time = "2026-12-29T17:45Z"
+tag = "decision"
+text = """
+047 step 1: added set_once() helper for --release/--no-h to keep parse_flags under clippy \
+too_many_lines; docs-10 lists (book, READMEs) left to plan step 4"""
+
+[[entry]]
+time = "2026-12-29T17:47Z"
+tag = "done"
+text = """
+step 2: [profile.release] overflow-checks=true; kernel u8 overflow should_panic test and xtask \
+manifest test (both seen failing first); test and test --release --include-ignored pass (1328/1334)"""
+
+[[entry]]
+time = "2026-12-29T17:48Z"
+tag = "done"
+text = """
+047 step 3: five release boot steps in the boot job, grep prints 6, check-workflows ok, no job or \
+needs change"""
+
+[[entry]]
+time = "2026-12-29T17:49Z"
+tag = "done"
+text = """
+047 step 4: --release in running.md, xtask README rows, kernel-image README; CONTRIBUTING boot \
+bullet lists scenarios and both profiles; check-docs and book pass; CHANGELOG at close-out"""
+
+[[entry]]
+time = "2026-12-29T17:49Z"
+tag = "done"
+text = """
+047 step 5 at d13b245: cargo xtask run --release exit 0 for normal, --panic, --fault on x86_64, \
+aarch64, riscv64; --entry on aarch64 and riscv64; --paging on x86_64 (12 boots); also x86_64 \
+--entry, riscv64 --hext and --no-h --hext"""
+
+[[entry]]
+time = "2026-12-29T17:49Z"
+tag = "surprise"
+text = """
+plan step 5 said 14 boots; the list is 12. ci.yml comment 'x86_64 has no user call path yet' is \
+stale (chunk 038 added it) and the boot job does not boot x86_64 --entry or --hext in either \
+profile; outside this chunk's spec"""
+
+[[entry]]
+time = "2026-12-29T17:50Z"
+tag = "surprise"
+text = """
+full ci failed: plan step 2 named a build: commit, a type check-commits rejects; reworded the \
+unpushed commits to feat:, tree unchanged; the boots logged at d13b245 are the same tree as 29a62fd"""
+
+[[entry]]
+time = "2026-12-29T17:50Z"
+tag = "lesson?"
+text = """
+a plan's commit messages are not checked until the full ci: build: is not an accepted type, and ci \
+--quick does not run check-commits"""
+
+[[entry]]
+time = "2026-12-29T17:53Z"
+tag = "done"
+text = """
+simplify pass (single-pass, no Agent tool): one doc-comment wording fix on image::parse_flags; ci \
+--quick passed (1328 passed, 6 skipped)"""
+
+[[entry]]
+time = "2026-12-29T17:58Z"
+tag = "decision"
+text = """
+review triage: fix both should-fix (book and ci.yml overstate what CI boots; book/src/index.md \
+flag list lacks --release, covered docs-10) and the wording nits; log.toml title placeholder left: \
+no log command sets it and the log is not edited by hand"""
+
+[[entry]]
+time = "2026-12-29T17:58Z"
+tag = "surprise"
+text = """
+spec review: one x86_64 --release --fault boot failed with --paging output while other reviewers \
+were booting; 5 of 5 passed alone. Likely the shared target/run/x86_64-esp volume (stage_volume \
+deletes and refills it); not reproduced"""
+
+[[entry]]
+time = "2026-12-29T17:58Z"
+tag = "lesson?"
+text = """
+reviewers dispatched in parallel boot in the same target/, so one run's staged volume or log can \
+replace another's and give a false boot failure"""
+
+[[entry]]
+time = "2026-12-29T17:59Z"
+tag = "done"
+text = """
+Review fixes: --release in book index list; ci.yml boot and --entry comments corrected; Cargo.toml \
+overflow-check cost wording. check-docs, check-workflows, ci --quick pass (uncommitted tree)"""
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 1 at 40b7a48: book overstates what CI boots (fixed faddbfe); nits: ci.yml job comment \
+(fixed), log.toml title (left)"""
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 1 at 40b7a48: book claim that no shell setting changes the image is too broad (fixed faddbfe)"
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 3 }
+text = """
+round 1 at 40b7a48: book overstates what CI boots (fixed faddbfe); nits: ci.yml comment (fixed), \
+log title (left), full ci and hash not logged (covered specs-4)"""
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 2, nit = 2 }
+text = """
+round 1 at 40b7a48: index.md lacks --release (covered docs-10) and every-boot claims (both fixed \
+faddbfe); nits: simplify metrics (fixed), hashes and full ci not logged (covered specs-4)"""
+
+[[entry]]
+time = "2026-12-29T18:00Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 3 }
+text = """
+round 1 at 40b7a48, architecture portability and performance: stale ci.yml x86_64 comment and \
+overflow-check cost wording (fixed faddbfe); log title (left)"""
+
+[[entry]]
+time = "2026-12-29T18:02Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2 at 2f3e22a: fix confirmed; nit: the accepted spec keeps the older wording (recorded in the \
+plan's Deviations)"""
+
+[[entry]]
+time = "2026-12-29T18:02Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2 at 2f3e22a: fix confirmed; nit: --panic named but not in the book's command table (row \
+added)"""
+
+[[entry]]
+time = "2026-12-29T18:02Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2 at 2f3e22a: both fixes confirmed; nit: deviation not yet committed (covered specs-7, \
+committed)"""
+
+[[entry]]
+time = "2026-12-29T18:02Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "fix commit range 40b7a48..faddbfe: no findings"
+
+[[entry]]
+time = "2026-12-29T18:03Z"
+tag = "done"
+text = """
+at 9bf530a: full cargo xtask ci passed (1328 tests, 1334 in release); 12 release boots passed, run \
+one at a time (riscv64, aarch64: plain, panic, fault, entry; x86_64: plain, panic, fault, paging)"""
+
+[[entry]]
+time = "2026-12-29T18:05Z"
+tag = "decision"
+text = """
+recurred: docs-10 (book/src/index.md lacked --release, spec review): Recurred 047 added; the \
+reviewer checklist item could not be written (sandbox denies .claude/agents), so not yet, \
+follow-up #283"""
+
+[[entry]]
+time = "2026-12-29T18:05Z"
+tag = "decision"
+text = """
+trace, book and ci.yml overstated what CI boots (should-fix): none: AGENTS.md 'Verify before \
+claiming' and CONTRIBUTING's documentation review already require it, and three reviewers caught it"""
+
+[[entry]]
+time = "2026-12-29T18:05Z"
+tag = "decision"
+text = """
+lesson? on 'every scenario' claims: dropped, the same instructions cover it. lesson? on commit \
+types: added specs-13. lesson? on parallel boots: added xtask-27 (reproduced, 6 of 6 rounds \
+failed). lesson? on the template log title: a check is better, follow-up #284. x86_64 --entry in \
+CI is already #262"""
+
+[[entry]]
+time = "2026-12-29T18:11Z"
+tag = "done"
+text = """
+R5: PR #285 run 52582141164 at 13750c464ee9a7354b21d008ffc39e52f607cd6f: each boot job ran its \
+four release boots and passed; legs 1m15s (x86_64), 46s (aarch64), 1m2s (riscv64)"""

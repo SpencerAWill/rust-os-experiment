@@ -176,8 +176,8 @@ jobs:
       - run: cargo xtask deny
       - run: cargo xtask spike check
 
-  # Boots the kernel image under QEMU on each architecture: the banner, then the deliberate panic.
-  # Firmware comes from apt.
+  # Boots the kernel image under QEMU on each architecture. The boot steps below run with the dev
+  # image, then again with the release image. Firmware comes from apt.
   boot:
     name: boot (${{ matrix.arch }})
     needs: changes
@@ -218,7 +218,7 @@ jobs:
       - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --fault
-      # The entry-path test runs on aarch64 and riscv64; x86_64 has no user call path yet.
+      # The entry-path test runs on aarch64 and riscv64; this job does not boot x86_64's ring-3 entry.
       - if: matrix.arch != 'x86_64'
         run: |
           rm -f "target/run/$ARCH.log"
@@ -228,6 +228,24 @@ jobs:
         run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --paging
+      # Every boot above again, with the release image, to catch faults only optimization shows.
+      - run: |
+          rm -f "target/run/$ARCH.log"
+          cargo xtask run --arch "$ARCH" --release
+      - run: |
+          rm -f "target/run/$ARCH.log"
+          cargo xtask run --arch "$ARCH" --release --panic
+      - run: |
+          rm -f "target/run/$ARCH.log"
+          cargo xtask run --arch "$ARCH" --release --fault
+      - if: matrix.arch != 'x86_64'
+        run: |
+          rm -f "target/run/$ARCH.log"
+          cargo xtask run --arch "$ARCH" --release --entry
+      - if: matrix.arch == 'x86_64'
+        run: |
+          rm -f "target/run/$ARCH.log"
+          cargo xtask run --arch "$ARCH" --release --paging
       - if: failure()
         run: tail -n 40 "target/run/$ARCH.log"
 

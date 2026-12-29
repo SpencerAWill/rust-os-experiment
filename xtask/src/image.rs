@@ -1,5 +1,6 @@
-//! `cargo xtask build --arch <a>` and `cargo xtask run --arch <a> [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>]`: build the kernel
-//! image and boot it under QEMU.
+//! `cargo xtask build --arch <a> [--release]` and `cargo xtask run --arch <a> [--release]
+//! [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>]`: build the kernel image (dev
+//! profile, or release with `--release`) and boot it under QEMU.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -77,8 +78,14 @@ fn script_path(root: &Path, arch: Arch) -> PathBuf {
 }
 
 /// The arguments of the `cargo` run that builds the image (spec 020 section 4.2); `hash` is the
-/// [`script_hash`] of the link script.
-pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec<OsString> {
+/// [`script_hash`] of the link script, and `release` picks cargo's release profile.
+pub(crate) fn build_args(
+    root: &Path,
+    arch: Arch,
+    mode: Mode,
+    hash: &str,
+    release: bool,
+) -> Vec<OsString> {
     let mut args: Vec<OsString> = [
         "rustc",
         "--locked",
@@ -90,6 +97,9 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
     ]
     .map(OsString::from)
     .to_vec();
+    if release {
+        args.push("--release".into());
+    }
     let mut link = OsString::from("link-arg=-T");
     link.push(script_path(root, arch));
     args.extend(["--", "-C"].map(OsString::from));
@@ -106,13 +116,18 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
 
 /// The child's environment: `parent` without the variables that would pin a toolchain or replace
 /// the link argument, and with `RUSTUP_AUTO_INSTALL=0` (lesson xtask-9). A `BOOT_SCENARIO` of the
-/// parent is dropped; `mode`'s own is added, except for `Normal`, which leaves it unset.
+/// parent is dropped; `mode`'s own is added, except for `Normal`, which leaves it unset. Every
+/// `CARGO_PROFILE_*` variable is dropped too, so the caller's shell cannot change the image's
+/// overflow checks or optimization (spec 047 section 4.1).
 pub(crate) fn build_env(parent: &[(OsString, OsString)], mode: Mode) -> Vec<(OsString, OsString)> {
     let mut env: Vec<_> = parent
         .iter()
         .filter(|(key, _)| {
             let key = key.to_string_lossy();
-            !is_removed(&key) && key != "RUSTUP_AUTO_INSTALL" && key != "BOOT_SCENARIO"
+            !is_removed(&key)
+                && !key.starts_with("CARGO_PROFILE_")
+                && key != "RUSTUP_AUTO_INSTALL"
+                && key != "BOOT_SCENARIO"
         })
         .cloned()
         .collect();
@@ -139,13 +154,13 @@ pub(crate) fn escape_control(text: &str) -> String {
 /// The most boots one `run --repeat` may ask for.
 const MAX_REPEAT: u32 = 100;
 
-/// `cargo xtask build --arch <arch>`.
-pub(crate) fn build(arch: Arch) -> Result<(), String> {
-    build_elf(arch, Mode::Normal).map(drop)
+/// `cargo xtask build --arch <arch> [--release]`.
+pub(crate) fn build(arch: Arch, release: bool) -> Result<(), String> {
+    build_elf(arch, Mode::Normal, release).map(drop)
 }
 
 /// Compiles the image, prints the path of the ELF and returns it (for `run`).
-pub(crate) fn build_elf(arch: Arch, mode: Mode) -> Result<PathBuf, String> {
+pub(crate) fn build_elf(arch: Arch, mode: Mode, release: bool) -> Result<PathBuf, String> {
     check_runnable(arch)?;
     let root = repository_root()?;
     let parent: Vec<(OsString, OsString)> = std::env::vars_os().collect();
@@ -154,7 +169,7 @@ pub(crate) fn build_elf(arch: Arch, mode: Mode) -> Result<PathBuf, String> {
         .map_err(|e| format!("cannot read the link script {}: {e}", script.display()))?;
     let output = Command::new("cargo")
         .current_dir(&root)
-        .args(build_args(&root, arch, mode, &script_hash(&bytes)))
+        .args(build_args(&root, arch, mode, &script_hash(&bytes), release))
         .env_clear()
         .envs(build_env(&parent, mode))
         .stdin(Stdio::null())
@@ -1048,7 +1063,7 @@ struct Prepared {
 
 /// Looks up the architecture's facts, builds the image, stages the volume and builds the QEMU
 /// arguments. Nothing is booted.
-fn prepare(arch: Arch, mode: Mode) -> Result<Prepared, String> {
+fn prepare(arch: Arch, mode: Mode, release: bool) -> Result<Prepared, String> {
     // Looked up once, before any build: a missing entry, Limine binary or firmware fails here.
     let facts = facts(arch)?;
     let root = repository_root()?;
@@ -1065,7 +1080,7 @@ fn prepare(arch: Arch, mode: Mode) -> Result<Prepared, String> {
         drive_path(fw, "firmware")?;
         drive_path(&volume, "volume")?;
     }
-    let elf = build_elf(arch, mode)?;
+    let elf = build_elf(arch, mode, release)?;
     if let Some((limine, _)) = &uefi_inputs {
         stage_volume(&volume, limine, &elf)?;
     }
@@ -1125,10 +1140,15 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
     }
 }
 
-/// `cargo xtask run --arch <arch> [--panic|--fault|--paging|--entry|--hext [--no-h]]`, and with
-/// `--repeat <N>` (Normal mode only) the same image booted `N` times after one build.
-pub(crate) fn run(arch: Arch, mode: Mode, repeat: Option<u32>) -> Result<(), String> {
-    let prepared = prepare(arch, mode)?;
+/// `cargo xtask run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]]`,
+/// and with `--repeat <N>` (Normal mode only) the same image booted `N` times after one build.
+pub(crate) fn run(
+    arch: Arch,
+    mode: Mode,
+    repeat: Option<u32>,
+    release: bool,
+) -> Result<(), String> {
+    let prepared = prepare(arch, mode, release)?;
     if let Some(n) = repeat {
         return repeat_boots(arch.name(), n, &prepared.log, |_| {
             boot_once(arch, mode, &prepared)
@@ -1180,7 +1200,16 @@ fn repeat_boots(
     if passed == n { Ok(()) } else { Err(summary) }
 }
 
-/// Parses what follows `build` or `run`: `--arch <a>` once, and for `run` one of `--panic` and
+/// Sets the switch `flag`, or says that `name` was given twice.
+fn set_once(flag: &mut bool, name: &str) -> Result<(), String> {
+    if std::mem::replace(flag, true) {
+        return Err(format!("`{name}` given twice"));
+    }
+    Ok(())
+}
+
+/// Parses what follows `build` or `run`: `--arch <a>` once, `--release` at most once (the `bool`
+/// returned), and for `run` one of `--panic`,
 /// `--fault`, `--paging`, `--entry` and `--hext`, at most once; `--paging` and `--entry` only on an
 /// architecture whose table has no refusal, and `--hext` only where `hext_cause` is set (refused
 /// otherwise: the H extension is RISC-V's). `--no-h` (once, `run` only) needs `--hext` and turns
@@ -1189,9 +1218,10 @@ fn repeat_boots(
 pub(crate) fn parse_flags(
     command: &str,
     args: &[&str],
-) -> Result<(Arch, Mode, Option<u32>), String> {
+) -> Result<(Arch, Mode, Option<u32>, bool), String> {
     let allow_mode = command == "run";
     let mut arch = None;
+    let mut release = false;
     let mut repeat = None;
     let mut no_h = false;
     let mut mode = Mode::Normal;
@@ -1209,6 +1239,7 @@ pub(crate) fn parse_flags(
                     None => return Err("`--arch` needs x86_64, aarch64 or riscv64".to_string()),
                 });
             }
+            "--release" => set_once(&mut release, arg)?,
             "--repeat" if allow_mode => {
                 if repeat.is_some() {
                     return Err("`--repeat` given twice".to_string());
@@ -1225,12 +1256,7 @@ pub(crate) fn parse_flags(
                     }
                 };
             }
-            "--no-h" if allow_mode => {
-                if no_h {
-                    return Err("`--no-h` given twice".to_string());
-                }
-                no_h = true;
-            }
+            "--no-h" if allow_mode => set_once(&mut no_h, arg)?,
             "--panic" | "--fault" | "--paging" | "--entry" | "--hext" if allow_mode => {
                 let this = match arg {
                     "--panic" => Mode::Panic,
@@ -1285,7 +1311,7 @@ pub(crate) fn parse_flags(
             arch.name()
         ));
     }
-    Ok((arch, mode, repeat))
+    Ok((arch, mode, repeat, release))
 }
 
 #[cfg(test)]
@@ -1303,7 +1329,8 @@ mod tests {
         assert_eq!(
             parse(&["build", "--arch", "riscv64"]),
             Ok(Command::Build {
-                arch: Arch::Riscv64
+                arch: Arch::Riscv64,
+                release: false,
             })
         );
         assert_eq!(
@@ -1312,6 +1339,7 @@ mod tests {
                 arch: Arch::Riscv64,
                 mode: Mode::Normal,
                 repeat: None,
+                release: false,
             })
         );
     }
@@ -1323,6 +1351,7 @@ mod tests {
             arch: Arch::Riscv64,
             mode: Mode::Panic,
             repeat: None,
+            release: false,
         });
         assert_eq!(parse(&["run", "--arch", "riscv64", "--panic"]), want);
         assert_eq!(parse(&["run", "--panic", "--arch", "riscv64"]), want);
@@ -1333,7 +1362,10 @@ mod tests {
         // Mutation: the table lists only riscv64 or lacks one of the other two.
         assert_eq!(
             parse(&["build", "--arch", "x86_64"]),
-            Ok(Command::Build { arch: Arch::X86_64 })
+            Ok(Command::Build {
+                arch: Arch::X86_64,
+                release: false,
+            })
         );
         assert_eq!(
             parse(&["run", "--arch", "aarch64"]),
@@ -1341,6 +1373,7 @@ mod tests {
                 arch: Arch::Aarch64,
                 mode: Mode::Normal,
                 repeat: None,
+                release: false,
             })
         );
     }
@@ -1425,17 +1458,17 @@ mod tests {
         let mut plain = os(&base);
         plain.extend(os(&["--", "-C", ld, "-C", meta]));
         assert_eq!(
-            super::build_args(root, Arch::Riscv64, Mode::Normal, "abc123"),
+            super::build_args(root, Arch::Riscv64, Mode::Normal, "abc123", false),
             plain
         );
         let mut panic = os(&base);
         panic.extend(os(&["--", "-C", ld, "-C", "metadata=abc123-panic"]));
         assert_eq!(
-            super::build_args(root, Arch::Riscv64, Mode::Panic, "abc123"),
+            super::build_args(root, Arch::Riscv64, Mode::Panic, "abc123", false),
             panic
         );
         // Mutation: hash independent of the argument.
-        let other = super::build_args(root, Arch::Riscv64, Mode::Normal, "def456");
+        let other = super::build_args(root, Arch::Riscv64, Mode::Normal, "def456", false);
         assert_ne!(other, plain);
         assert!(other.contains(&"metadata=def456-normal".into()));
     }
@@ -1451,7 +1484,13 @@ mod tests {
     ];
 
     fn metadata_of(mode: Mode) -> String {
-        let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, mode, "abc123");
+        let args = super::build_args(
+            std::path::Path::new("/r"),
+            Arch::Riscv64,
+            mode,
+            "abc123",
+            false,
+        );
         let at = args.iter().position(|a| a == "-C").unwrap();
         let meta = args[at + 1..]
             .iter()
@@ -1533,7 +1572,7 @@ mod tests {
         let root = std::path::Path::new("/r");
         let flag = "relocation-model=static";
         let count = |arch| {
-            super::build_args(root, arch, Mode::Normal, "h")
+            super::build_args(root, arch, Mode::Normal, "h", false)
                 .iter()
                 .filter(|a| a.to_str() == Some(flag))
                 .count()
@@ -1595,6 +1634,116 @@ mod tests {
         assert_eq!(
             super::build_env(&[], Mode::Normal),
             pairs(&[("RUSTUP_AUTO_INSTALL", "0")])
+        );
+    }
+
+    #[test]
+    fn build_accepts_release_in_any_position() {
+        // Mutation: the flag refused for `build`, ignored, or only read after `--arch`.
+        let want = Ok(Command::Build {
+            arch: Arch::Riscv64,
+            release: true,
+        });
+        assert_eq!(parse(&["build", "--arch", "riscv64", "--release"]), want);
+        assert_eq!(parse(&["build", "--release", "--arch", "riscv64"]), want);
+    }
+
+    fn released(mode: Mode, repeat: Option<u32>) -> Command {
+        Command::Run {
+            arch: Arch::Riscv64,
+            mode,
+            repeat,
+            release: true,
+        }
+    }
+
+    #[test]
+    fn run_accepts_release_in_any_position() {
+        // Mutation: the flag refused for `run`, or only read before or after `--arch`.
+        let want = Ok(released(Mode::Normal, None));
+        assert_eq!(parse(&["run", "--arch", "riscv64", "--release"]), want);
+        assert_eq!(parse(&["run", "--release", "--arch", "riscv64"]), want);
+    }
+
+    #[test]
+    fn release_combines_with_a_mode_flag() {
+        // Mutation: `--release` treated as a mode, so it cannot be combined with one.
+        let want = Ok(released(Mode::Panic, None));
+        assert_eq!(
+            parse(&["run", "--arch", "riscv64", "--release", "--panic"]),
+            want
+        );
+        assert_eq!(
+            parse(&["run", "--panic", "--arch", "riscv64", "--release"]),
+            want
+        );
+    }
+
+    #[test]
+    fn release_combines_with_repeat() {
+        // Mutation: `--release` counted as a mode by the `--repeat` check.
+        assert_eq!(
+            parse(&["run", "--arch", "riscv64", "--repeat", "3", "--release"]),
+            Ok(released(Mode::Normal, Some(3)))
+        );
+    }
+
+    #[test]
+    fn release_combines_with_no_h_hext() {
+        // Mutation: `--release` lost when `--no-h` rewrites the mode.
+        assert_eq!(
+            parse(&["run", "--release", "--no-h", "--hext", "--arch", "riscv64"]),
+            Ok(released(Mode::Hext { no_h: true }, None))
+        );
+    }
+
+    #[test]
+    fn release_twice_is_rejected_by_name() {
+        // Mutation: the second `--release` accepted, or an error that does not name the flag.
+        for command in ["build", "run"] {
+            let err = parse(&[command, "--release", "--arch", "riscv64", "--release"]).unwrap_err();
+            assert!(err.contains("`--release` given twice"), "{command}: {err}");
+        }
+    }
+
+    fn release_args(release: bool) -> Vec<std::ffi::OsString> {
+        let root = std::path::Path::new("/r");
+        super::build_args(root, Arch::Riscv64, Mode::Normal, "h", release)
+    }
+
+    #[test]
+    fn build_args_hold_release_once_before_the_separator() {
+        // Mutation: the flag missing, given twice, or after `--`, where it goes to rustc.
+        let args = release_args(true);
+        let at: Vec<usize> = (0..args.len())
+            .filter(|&i| args[i] == "--release")
+            .collect();
+        let separator = args.iter().position(|a| a == "--").unwrap();
+        assert_eq!(at.len(), 1, "{args:?}");
+        assert!(at[0] < separator, "{args:?}");
+    }
+
+    #[test]
+    fn build_args_hold_no_release_unless_set() {
+        // Mutation: the flag always passed, so the dev image is never built.
+        let args = release_args(false);
+        assert!(!args.iter().any(|a| a == "--release"), "{args:?}");
+    }
+
+    #[test]
+    fn build_env_drops_the_callers_profile_variables() {
+        // Mutation: a `CARGO_PROFILE_*` kept (it changes the booted image's overflow checks or
+        // optimization), only the release family dropped, or a prefix too loose.
+        let parent = pairs(&[
+            ("CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS", "false"),
+            ("CARGO_PROFILE_DEV_OPT_LEVEL", "3"),
+            ("CARGO_PROFILER", "p"),
+        ]);
+        let mut got = super::build_env(&parent, Mode::Normal);
+        got.sort();
+        assert_eq!(
+            got,
+            pairs(&[("CARGO_PROFILER", "p"), ("RUSTUP_AUTO_INSTALL", "0")])
         );
     }
 
@@ -2160,6 +2309,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             arch: Arch::Riscv64,
             mode: Mode::Fault,
             repeat: None,
+            release: false,
         });
         assert_eq!(parse(&["run", "--arch", "riscv64", "--fault"]), want);
         assert_eq!(parse(&["run", "--fault", "--arch", "riscv64"]), want);
@@ -2177,7 +2327,8 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     fn build_args_never_pass_features() {
         // The scenario goes in `BOOT_SCENARIO`, not in a Cargo feature (spec 045 R2, R5).
         for mode in ALL_MODES {
-            let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, mode, "h");
+            let args =
+                super::build_args(std::path::Path::new("/r"), Arch::Riscv64, mode, "h", false);
             assert!(
                 !args.iter().any(|a| a.to_string_lossy().contains("feature")),
                 "{mode:?}: {args:?}"
@@ -2436,6 +2587,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             arch: Arch::X86_64,
             mode: Mode::Paging,
             repeat: None,
+            release: false,
         });
         assert_eq!(parse(&["run", "--arch", "x86_64", "--paging"]), want);
         assert_eq!(parse(&["run", "--paging", "--arch", "x86_64"]), want);
@@ -2596,6 +2748,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
                 arch,
                 mode: Mode::Entry,
                 repeat: None,
+                release: false,
             });
             assert_eq!(parse(&["run", "--arch", arch.name(), "--entry"]), want);
             assert_eq!(parse(&["run", "--entry", "--arch", arch.name()]), want);
@@ -2620,6 +2773,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
                     arch,
                     mode: Mode::Entry,
                     repeat: None,
+                    release: false,
                 }),
                 "{arch:?}"
             );
@@ -3150,6 +3304,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
                 arch: Arch::Riscv64,
                 mode: Mode::Hext { no_h },
                 repeat: None,
+                release: false,
             })
         };
         assert_eq!(parse(&["run", "--arch", "riscv64", "--hext"]), hext(false));
@@ -3536,5 +3691,20 @@ trap: stopped
             "hext: hgatp sv39x4=yes sv48x4=yes sv57x4=yes bare=yes\ntrap: stopped\n",
         ));
         hext_fails(true, &log, "appeared after the trap report");
+    }
+
+    #[test]
+    fn manifest_sets_overflow_checks_in_release_only() {
+        // Mutation: the release key dropped or false, or `overflow-checks` set under dev.
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../Cargo.toml");
+        let manifest: toml::Table = std::fs::read_to_string(path).unwrap().parse().unwrap();
+        let key = |profile: &str| {
+            manifest
+                .get("profile")?
+                .get(profile)?
+                .get("overflow-checks")
+        };
+        assert_eq!(key("release").and_then(toml::Value::as_bool), Some(true));
+        assert_eq!(key("dev"), None);
     }
 }
