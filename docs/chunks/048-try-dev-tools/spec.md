@@ -94,10 +94,10 @@ cargo xtask install-hooks                            # the maintainer, once per 
 | Requirement | Verified by |
 |---|---|
 | R1 | unit tests; a bad workflow in a scratch copy, output logged; `cargo xtask ci` |
-| R2 | `check-workflows`; the pull request's `ci-pass`; a manual nightly run on the branch |
+| R2 | `check-workflows`; the pull request's `ci-pass`; a manual nightly run on the branch with reporting off, which the main session may dispatch (maintainer's approval, 2026-12-29) |
 | R3 | `cargo xtask check-docs` |
 | R4 | unit tests of the not-measured list; a temporary untested function, output logged |
-| R5 | unit tests of the arguments and container command; the maintainer's `!` run, output logged |
+| R5 | unit tests of the arguments and container command; the maintainer's `!` run at the review pause, repeated before the merge if a later fix changes `mutants` (my call), output logged |
 | R6 | unit tests; a bad subject in a scratch clone, output logged |
 | R7 | one scratch workflow per rule, results logged |
 | R8 | `review-docs`; `cargo xtask doctor` output |
