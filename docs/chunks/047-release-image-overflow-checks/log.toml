@@ -1,6 +1,6 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
 title = "<NNN> log: <title>"
-status = "Living (2026-12-29)"
+status = "Historical: PR #285 (2026-12-29)"
 
 [[entry]]
 time = "2026-12-29T17:34Z"

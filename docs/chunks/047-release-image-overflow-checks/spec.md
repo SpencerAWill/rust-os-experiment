@@ -1,6 +1,6 @@
 # 047: Boot a release-profile image and decide on overflow checks
 
-- **Status:** Accepted (2026-12-29)
+- **Status:** Implemented (PR #285, 2026-12-29)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (see [roadmap](../../roadmap.md)) · **Depends on:** #127 (done) · **Decides:** no ADR (reversible; recorded in `Cargo.toml` and the book, §4.2)
 - **Issue:** #264
 - **Estimated size:** about 120 changed lines, excluding tests, lockfiles and generated files
@@ -88,10 +88,10 @@ A release boot that fails because optimization exposes a fault in this repositor
 
 ## 9. Done when
 
-- [ ] `cargo xtask run --arch <a> --release` boots on each architecture locally where QEMU runs.
-- [ ] The PR's `boot` job runs and passes every release boot (R5).
-- [ ] The overflow-check decision is recorded (R3, R7).
-- [ ] `cargo xtask ci` passes.
+- [x] `cargo xtask run --arch <a> --release` boots on each architecture locally where QEMU runs. (12 release boots at 9bf530a, `log.toml`.)
+- [ ] The PR's `boot` job runs and passes every release boot (R5). (Pending: read from PR #285's run before the merge.)
+- [x] The overflow-check decision is recorded (R3, R7). (`Cargo.toml`, `book/src/running.md`.)
+- [x] `cargo xtask ci` passes. (At 9bf530a, and again at 8d0da22 after the lesson commit.)
 
 ## 10. Open questions
 

@@ -1,6 +1,6 @@
 # 047 plan: boot a release-profile image and decide on overflow checks
 
-- **Status:** Accepted (2026-12-29)
+- **Status:** Historical: executed in PR #285 (2026-12-29); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
