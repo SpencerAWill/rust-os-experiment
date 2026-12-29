@@ -288,3 +288,86 @@ review round 2: spec re-review found the R4 mask wider than the spec's words and
 Deviations; narrowed it (frames=255 compared unmasked, still equal on all 15), added the plan \
 Deviation and the reason in attachments/r4-serial.txt. Docs, conditional and security re-reviews: \
 no findings (one docs nit on xtask/README wording, left)"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 5 }
+text = """
+round 1: R4 serial lines compared by verdict and marker only (fixed: full comparison); 5 nits \
+(metadata wording, panic message untested, README, stale comments, long lines), fixed"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 1: no findings"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = "round 1: summary.md named kernel::scenario (fixed); nit on a log line left as history"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 3, nit = 0 }
+text = "round 1: R4 serial equality not shown, R6 one order only, R8 no full ci logged; all fixed"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 1, interfaces and ABI and architecture portability: metadata rationale wrong (fixed); two \
+nits fixed"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2: R4 closed (re-ran all 15 pairs itself); nit: panic message test checked substrings only, \
+fixed to equality with NAMES"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2: no findings"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 2: earlier finding closed; nit on xtask/README ci wording, left (accurate enough)"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2: R4 mask wider than the spec words and not in Deviations; narrowed, Deviation added"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2: earlier finding closed, no new findings"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+text = """
+full cargo xtask ci passed (exit 0) on the final code commit after the panic-message test fix \
+(review round 2)"""
