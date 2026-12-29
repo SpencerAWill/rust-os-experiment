@@ -27,7 +27,7 @@ Non-goals:
 
 ### 4.1 The `--release` flag
 
-`build` and `run` accept `--release` once, in any position. It combines with every mode flag and with `--repeat`; `--release` twice is an error like `--arch` twice. `build_args` (`xtask/src/image.rs`) adds `--release` to the `cargo rustc` arguments before the `--` separator when it is set and not otherwise. The ELF path is read from cargo's `compiler-artifact` message as now (lesson xtask-14), so it is the `release` directory's. The `-C metadata` hash is unchanged: cargo already keeps the profiles apart. `run` writes its log to `target/run/<arch>.log` for both profiles (my call: CI removes the file before each boot, and a local boot overwrites it as today).
+`build` and `run` accept `--release` once, in any position. It combines with every mode flag and with `--repeat`; `--release` twice is an error like `--arch` twice. `build_args` (`xtask/src/image.rs`) adds `--release` to the `cargo rustc` arguments before the `--` separator when it is set and not otherwise. The ELF path is read from cargo's `compiler-artifact` message as now (lesson xtask-14), so it is the `release` directory's. The `-C metadata` hash is unchanged: cargo already keeps the profiles apart. `build_env` also drops every `CARGO_PROFILE_*` variable of the caller's environment from the image build, so that a shell setting cannot change the booted image's overflow checks or optimization; the shared list in `spike/compile.rs` is not changed *(main session's call)*. `run` writes its log to `target/run/<arch>.log` for both profiles (my call: CI removes the file before each boot, and a local boot overwrites it as today).
 
 ### 4.2 Overflow checks
 
@@ -35,7 +35,11 @@ The workspace `Cargo.toml` gains `[profile.release]` with `overflow-checks = tru
 
 ### 4.3 CI
 
-In the `boot` job of `.github/workflows/ci.yml`, after the existing steps and before the failure-log step, each boot the job runs for the architecture is run again with `--release`, with the same `if:` condition, the same `rm -f "target/run/$ARCH.log"` and the same pass criteria: normal, `--panic`, `--fault`, `--entry` on aarch64 and riscv64, `--paging` on x86_64. No job is added, renamed or removed, `ci-pass`'s `needs` is unchanged, and no new required check appears. If the job's time with the extra builds comes within a third of its `timeout-minutes` (15), the timeout is raised in the same commit, to a few times the measured time (lesson ci-2).
+In the `boot` job of `.github/workflows/ci.yml`, after the existing steps and before the failure-log step, each boot the job runs for the architecture is run again with `--release`, with the same `if:` condition, the same `rm -f "target/run/$ARCH.log"` and the same pass criteria: normal, `--panic`, `--fault`, `--entry` on aarch64 and riscv64, `--paging` on x86_64. No job is added, renamed or removed, `ci-pass`'s `needs` is unchanged, and no new required check appears. `timeout-minutes` stays 15: on `main` the job's three legs took 50 to 63 s (`gh api .../actions/runs/<id>/jobs` on runs 52441756741 and 52435899262, 2026-12-29), so release builds are not expected to come near it. If the PR's run shows a leg over 5 minutes, stop and ask.
+
+The "Boot" bullet under "What CI enforces" in `CONTRIBUTING.md` is updated to list what the job boots, in both profiles (it names only the normal and `--panic` boots today) *(main session's call)*.
+
+A release boot that fails because optimization exposes a fault in this repository's code is fixed in this chunk, test first; a fix that would change an ADR or the design of a module is a stop-and-ask *(main session's call)*.
 
 ## 5. Requirements
 
@@ -45,21 +49,22 @@ In the `boot` job of `.github/workflows/ci.yml`, after the existing steps and be
 - **047-R4** A host test MUST fail if an unchecked `u8` addition that overflows wraps instead of panicking, in both profiles.
 - **047-R5** The `boot` job MUST boot, in release, every scenario it boots in dev on that architecture, with the same expected output.
 - **047-R6** The CI change MUST NOT add, rename or remove a job or a required check.
-- **047-R7** The reason for the overflow-check setting and the trigger to revisit it MUST be written beside the setting, and the book, the `xtask` README row for `build` and `run`, and the changelog MUST describe `--release`.
+- **047-R7** The reason for the overflow-check setting and the trigger to revisit it MUST be written beside the setting. `--release` MUST be described wherever its sibling flags of `build` and `run` are listed (lesson docs-10), including the book, the `build` and `run` rows of `xtask/README.md`, the usage string and doc comments in `xtask`, and the changelog.
+- **047-R8** The image build's environment MUST NOT contain any `CARGO_PROFILE_*` variable.
 
 ## 6. Cross-cutting concerns
 
 - **`unsafe`:** none added. The release image runs the existing `unsafe` code under optimization, which is the purpose.
 - **Privilege and trust boundaries:** n/a, no input is added; `--release` is a local flag.
 - **Architecture portability:** all three architectures get the same flag and the same boots; nothing is per-architecture.
-- **Concurrency and memory ordering:** n/a, no code changes. Optimization may expose an ordering assumption; that is a finding to fix, not part of this chunk.
+- **Concurrency and memory ordering:** n/a, no code changes. Optimization may expose an ordering assumption; §4.3 says what happens then.
 - **Interfaces and ABI:** `xtask` gains a flag; nothing else depends on it. The `Cargo.toml` profile is not an interface.
 - **Goals and scenarios (ADR 0003):** no effect: the change adds a test configuration and a checked-arithmetic setting.
 - **Hardware and specification assumptions:** QEMU as in the existing boot job; no new mechanism is relied on.
-- **Testing level:** host unit tests (R1, R2, R4), the boot job (R5). The booted image's own overflow-check state is not observed: it follows from the profile, and R4 checks the same profile on the host. This is stated here rather than hidden.
+- **Testing level:** host unit tests (R1, R2, R4, R8), the boot job (R5). The booted image's own overflow-check state is not observed: it follows from the profile, and R4 checks the same profile on the host. This is stated here rather than hidden.
 - **Performance:** not measured (non-goal); CI time is read from the PR's run (R5, §4.3).
 - **Documentation:** book `running.md`, `xtask/README.md`, `CHANGELOG.md`, the comment in `Cargo.toml` (docs-9, docs-10).
-- **Policy changes:** none. No ADR or CI-enforced policy text changes.
+- **Policy changes:** no rule changes. The description of the `boot` job under "What CI enforces" is brought up to date (§4.3). No ADR changes.
 
 ## 7. Alternatives considered
 
@@ -78,7 +83,8 @@ In the `boot` job of `.github/workflows/ci.yml`, after the existing steps and be
 | R4 | `#[should_panic]` test of `u8::MAX + 1` through `black_box`, run by `cargo xtask test` and `cargo xtask test --release --include-ignored` |
 | R5 | The PR's `boot` job logs: each release step passes on the three architectures (commit hash noted in `log.toml`, specs-4) |
 | R6 | `cargo xtask check-workflows` passes; `ci-pass`'s `needs` list unchanged in the diff |
-| R7 | `git grep -- '--release' book/src/running.md xtask/README.md CHANGELOG.md`; the `Cargo.toml` comment read in review |
+| R7 | A grep for a sibling flag (`--paging`, `--repeat`) over `book/src/`, `xtask/`, `crates/kernel-image/README.md` and `CHANGELOG.md`, each hit checked for `--release`; the `Cargo.toml` comment read in review |
+| R8 | A `build_env` test: a parent with `CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=false` yields an environment without it |
 
 ## 9. Done when
 
@@ -93,4 +99,4 @@ None.
 
 ## 11. Prior art and sources
 
-Cargo reference, "Profiles" (`overflow-checks`, `debug-assertions`): the defaults of the dev and release profiles. Not fetched in this draft; the grill checks the defaults against the manual or a command (specs-6).
+The profile defaults were measured, not read from the manual: with no `[profile]` settings, a program adding 1 to `u8` 255 panics with "attempt to add with overflow" under `cargo run` and prints `0` under `cargo run --release` (2026-12-29, host toolchain of this repository's machine, run in `$TMPDIR`).

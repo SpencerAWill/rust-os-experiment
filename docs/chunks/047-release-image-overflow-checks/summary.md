@@ -25,7 +25,8 @@ flowchart LR
 - Root `Cargo.toml`: a `[profile.release]` with the setting and the reason.
 - `.github/workflows/ci.yml`: release steps in the `boot` job; no job or required check is added.
 - A host test that an overflow panics, run in both profiles.
-- Book, `xtask` README and changelog describe the flag.
+- Every list of `build`/`run` flags (book, `xtask` README and usage, changelog) gains `--release`; `CONTRIBUTING.md`'s description of the boot job is brought up to date.
+- The image build drops `CARGO_PROFILE_*` from the environment, so a shell setting cannot change what is booted.
 
 ## What the maintainer needs to decide or understand
 

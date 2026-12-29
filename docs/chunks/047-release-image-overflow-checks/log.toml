@@ -33,3 +33,19 @@ text = "tier: full, condition 2 fails (xtask/src, ci.yml and Cargo.toml are not 
 time = "2026-12-29T17:35Z"
 tag = "done"
 text = "drafted spec and summary (full tier)"
+
+[[entry]]
+time = "2026-12-29T17:39Z"
+tag = "decision"
+text = """
+grill, main session calls: build_env drops CARGO_PROFILE_* from the image build (new R8); \
+CONTRIBUTING boot bullet brought up to date; timeout stays 15, boot legs took 50 to 63 s on main, \
+stop and ask over 5 min; an optimization-only fault is fixed in this chunk unless it changes an \
+ADR or a module design; flag documented everywhere siblings are (docs-10)"""
+
+[[entry]]
+time = "2026-12-29T17:39Z"
+tag = "surprise"
+text = """
+spec-reader reports it booted release images with overflow checks on locally and every scenario \
+reached its final line, read by hand not by xtask verdicts; not repeated by the main session"""
