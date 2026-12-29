@@ -371,3 +371,63 @@ tag = "done"
 text = """
 full cargo xtask ci passed (exit 0) on the final code commit after the panic-message test fix \
 (review round 2)"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+lesson? (feature-cfg removal script treated exclusion features as true): dropped, the boot-* \
+features are gone so the mistake cannot recur"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "lesson? (-C metadata gives a cached build per value, executable path unchanged): edited xtask-14"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "lesson? (full serial equality: harness must keep it): edited specs-10, with the mask-naming point"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+finding trace, R4 serial lines compared by verdict and marker only (code, spec should-fix): \
+recurred: specs-10 (added 045 to Recurred, sharpened the bullet, Not enforced with a reason)"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "finding trace, R4 mask wider than the spec words (spec should-fix): same edit of specs-10"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "finding trace, metadata rationale wrong (conditional should-fix): edited xtask-14"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+finding trace, R6 checked in one order only (spec should-fix): none: the plan step transcribed one \
+of the two orders of the R6 row; a one-off slip, the row was followed on review"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+finding trace, R8 no full ci logged for the head (spec should-fix): none: the final ci run belongs \
+to stage 5 step 6 and ran after the reviews"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+finding trace, summary.md named kernel::scenario after the rename (docs should-fix): none: a \
+rename made after the spec was accepted, found by review-docs; rare, no recurrence seen"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "kernel-9 and docs-10 edited at close-out as the spec says (features gone, BOOT_SCENARIO)"
