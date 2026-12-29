@@ -788,7 +788,8 @@ impl kernel::mem::paging::TableMemory for ArenaTables {
 }
 
 /// The user address the test program (the `.user_text` section's first byte) is mapped at, and
-/// where [`enter_user`] starts it (spec 038 §4.6). Clear of the `paging` scenario's scratch mappings.
+/// where [`enter_user`] starts it (spec 038 §4.6). Clear of the `paging` scenario's scratch
+/// mappings.
 pub const USER_CODE_ENTRY: u64 = 0x4010_0000;
 /// The user address of the stack page (one page, read-write, not executable).
 pub const USER_STACK: u64 = 0x4010_4000;

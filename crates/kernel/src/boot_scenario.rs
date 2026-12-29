@@ -154,4 +154,23 @@ mod tests {
         }
         assert!(seen.iter().all(|s| *s));
     }
+
+    /// A const `panic!` cannot format `NAMES`, so its message repeats them; catch the panic.
+    #[test]
+    fn the_panic_message_lists_every_name() {
+        let payload = std::panic::catch_unwind(|| BootScenario::parse(Some("x")))
+            .expect_err("an unknown name panics");
+        let message = payload
+            .downcast_ref::<&str>()
+            .copied()
+            .or_else(|| {
+                payload
+                    .downcast_ref::<std::string::String>()
+                    .map(std::string::String::as_str)
+            })
+            .expect("the payload is text");
+        for name in NAMES {
+            assert!(message.contains(name), "{name} is missing from {message}");
+        }
+    }
 }

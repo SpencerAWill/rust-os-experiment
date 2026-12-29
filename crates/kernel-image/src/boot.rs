@@ -123,7 +123,7 @@ fn entry_fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_
     crate::entry::park()
 }
 
-/// Builds the image tables and switches to them, silently (`--entry` without `--paging`).
+/// Builds the image tables and switches to them, silently, for the `entry` scenario.
 #[cfg(target_arch = "x86_64")]
 fn entry_tables(console: &mut impl core::fmt::Write) -> crate::entry::ActiveTables {
     let tables = match crate::entry::image_tables() {

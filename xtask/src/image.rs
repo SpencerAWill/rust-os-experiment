@@ -30,8 +30,8 @@ pub(crate) enum Mode {
     /// The image enters user mode, makes two calls and judges the answers (`BOOT_SCENARIO=entry`,
     /// `aarch64` and `riscv64`; spec 036 R8).
     Entry,
-    /// The image reads `hstatus` and `hgatp` in S-mode and reports (`BOOT_SCENARIO=hext`, `riscv64`; spec
-    /// 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
+    /// The image reads `hstatus` and `hgatp` in S-mode and reports (`BOOT_SCENARIO=hext`, `riscv64`;
+    /// spec 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
     /// must end in an illegal-instruction trap.
     Hext {
         /// Whether the H extension is turned off.
@@ -443,8 +443,8 @@ const HEXT_HGATP_HEAD: &str = "hext: hgatp ";
 /// The nested-trap line: an unexpected exception whose report itself trapped.
 const TRAP_NESTED: &str = "trap: nested\n";
 
-/// The lines of a `--paging` run (spec 033 section 4.7), printed by the `paging` scenario's sequence in
-/// `crates/kernel-image/src/boot.rs`; `{:#018x}` is the width of every address and value.
+/// The lines of a `--paging` run (spec 033 section 4.7), printed by the `paging` scenario's
+/// sequence in `crates/kernel-image/src/boot.rs`; `{:#018x}` is the width of every address and value.
 ///
 /// ```text
 /// mm: tables switched cr3=0x<phys>
@@ -1463,8 +1463,9 @@ mod tests {
 
     #[test]
     fn metadata_is_the_hash_and_the_scenario_name_and_differs_per_scenario() {
-        // Mutation: the name left out of `-C metadata` (two scenarios share an artifact path), a
-        // name from the wrong mode, or the hash dropped.
+        // Mutation: the name left out of `-C metadata` (every scenario then shares one cached
+        // build, so switching scenario rebuilds; the reported `executable` is the same uplifted
+        // path either way), a name from the wrong mode, or the hash dropped.
         assert_eq!(metadata_of(Mode::Panic), "abc123-panic");
         assert_eq!(metadata_of(Mode::Fault), "abc123-fault");
         assert_ne!(metadata_of(Mode::Panic), metadata_of(Mode::Fault));
