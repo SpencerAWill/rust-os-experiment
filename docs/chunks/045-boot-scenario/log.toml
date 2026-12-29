@@ -431,3 +431,10 @@ rename made after the spec was accepted, found by review-docs; rare, no recurren
 time = "2026-12-29T02:34Z"
 tag = "decision"
 text = "kernel-9 and docs-10 edited at close-out as the spec says (features gone, BOOT_SCENARIO)"
+
+[[entry]]
+time = "2026-12-29T02:42Z"
+tag = "decision"
+text = """
+follow-up #276 opened: check-docs rule for home-directory paths; this chunk's own 16 attachments \
+were scrubbed by hand in ed99388"""
