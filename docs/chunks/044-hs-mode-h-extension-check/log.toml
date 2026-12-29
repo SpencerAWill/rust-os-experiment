@@ -78,3 +78,10 @@ not scored, no gate"""
 time = "2026-12-29T01:08Z"
 tag = "decision"
 text = "spec approved by the maintainer; set Accepted (2026-12-28)"
+
+[[entry]]
+time = "2026-12-29T01:09Z"
+tag = "decision"
+text = """
+plan written: 7 steps; step 3 measures the three unverified assumptions before verdict code (step \
+4); evidence runs and the ADR annotation come last"""
