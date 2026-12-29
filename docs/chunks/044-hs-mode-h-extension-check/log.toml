@@ -270,3 +270,89 @@ READMEs, book, CHANGELOG); nits fixed except: spec section 6 'Interfaces and ABI
 and 'Unverified until the runs' left (accepted spec, section numbers stable); ADR annotation \
 length left (shortening a recorded decision is not worth a round); riscv64-only facts outside the \
 table left (spec 4.5 chose this)"""
+
+[[entry]]
+time = "2026-12-29T01:33Z"
+tag = "done"
+text = """
+R8 note for the 020a3f4 re-run: QEMU emulator version 11.1.3 (qemu-system-riscv64 --version at \
+020a3f4); the exit 0 of each run means hext_verdict passed, which requires the banner, cap: all \
+checks passed, probe, hstatus and hgatp (sv39x4=yes, bare=yes) lines in order and hext: present \
+last for the positive run, and the trap report with cause illegal instruction, pc equal to the \
+probe address, addr=none and no hstatus line for the negative run; the full output equals the \
+c7ae283 entries because no kernel, hw or kernel-image code changed"""
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = """
+round 2: the whole-line marker 'hext: present' is checked without its closing quote in the \
+kernel-source test (xtask-15); round 1 fixes hold"""
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2: no findings; the re-run log entry checked by running both commands at HEAD"
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2: book/src/index.md boot-log walkthrough lacks --hext (docs-10); fixed in 3105ff8"
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 2: re-run entry holds exit codes only (R8, specs-4), fixed by a log note with the QEMU \
+version; nits: unbacked test counts, an unrecorded lesson candidate"""
+
+[[entry]]
+time = "2026-12-29T01:35Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2, perspectives interfaces and ABI, architecture portability: nit, the cause-name test does \
+not tie the name to cause 2"""
+
+[[entry]]
+time = "2026-12-29T01:37Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 3: index.md fix verified; nit: CI does not run --hext (stated in CHANGELOG; spec does not \
+ask for it), left"""
+
+[[entry]]
+time = "2026-12-29T01:37Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 3: no findings (test-only xtask edit and one docs line)"
+
+[[entry]]
+time = "2026-12-29T01:38Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 3: round 2 fix verified by two mutations (both caught, old test missed them); nit: the \
+cause-2 test matches any '2 =>' arm, x86 has one too; left, the kernel's riscv64_cause_rows test \
+pins the row"""
+
+[[entry]]
+time = "2026-12-29T01:38Z"
+tag = "decision"
+text = """
+review done after 3 rounds (code, security, docs; spec and conditional 2); no blocker raised; two \
+nits left open: cause-2 test matches any '2 =>' arm (kernel riscv64_cause_rows pins the row), CI \
+does not run --hext (spec does not ask)"""
