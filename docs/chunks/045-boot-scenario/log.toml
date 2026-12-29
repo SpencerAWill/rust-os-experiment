@@ -23,3 +23,13 @@ docs/chunks/** -> docs-10, kernel-9, specs-3, specs-10, specs-11, xtask-14, xtas
 time = "2026-12-29T01:52Z"
 tag = "decision"
 text = "tier: full, condition 2 fails (Rust and xtask files change)"
+
+[[entry]]
+time = "2026-12-29T01:54Z"
+tag = "decision"
+text = """
+grill cold read: five details settled as main-session calls: (1) R9 leaves CHANGELOG history, \
+docs/chunks and lessons alone, adds the x86_64.ld and image.rs comments; (2) const panic message \
+is a fixed literal listing the names (E0015 on 1.100.0 for a formatted one); (3) xtask test reads \
+kernel scenario.rs as text, no kernel dependency; (4) metadata is <hash>-<name>, with a unit test \
+that two scenarios differ; (5) ci steps also remove BOOT_SCENARIO from the environment"""
