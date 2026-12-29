@@ -276,7 +276,6 @@ pub unsafe fn install(handler: Handler) {
 // The test fault (spec 032 §4.6): a load from 0x8000000, which `virt` leaves unmapped between
 // the PLIC and the test device (measured in plan step 4: scause 5, stval = the address).
 // `norvc` keeps the faulting instruction a fixed 4 bytes; the label is its address.
-#[cfg(feature = "test-fault")]
 core::arch::global_asm!(
     ".section .text.test_fault,\"ax\"",
     ".balign 4",
@@ -293,21 +292,18 @@ core::arch::global_asm!(
     ".option pop",
 );
 
-#[cfg(feature = "test-fault")]
 unsafe extern "C" {
     fn hw_test_fault();
     fn hw_test_fault_insn();
 }
 
 /// The address of the faulting instruction of [`test_fault`] (spec 032 §4.6).
-#[cfg(feature = "test-fault")]
 #[must_use]
 pub fn test_fault_address() -> usize {
     hw_test_fault_insn as unsafe extern "C" fn() as usize
 }
 
 /// Performs the test fault (spec 032 §4.6): a load from an unmapped address.
-#[cfg(feature = "test-fault")]
 pub fn test_fault() {
     // SAFETY: `hw_test_fault` is the routine above; it clobbers only `t0`, which the call's
     // clobber list names, and faults into the installed trap stub.
@@ -321,7 +317,6 @@ pub fn test_fault() {
 // time, written with 0 (Bare) and read once more. `norvc` keeps each instruction 4 bytes; the
 // label `hw_test_hext_insn` is the `csrr hstatus`. Returns nothing in registers: it stores
 // `hstatus` and the four `hgatp` reads at the buffer in a0 (five u64, in `HextProbe` order).
-#[cfg(feature = "test-hext")]
 core::arch::global_asm!(
     ".section .text.test_hext,\"ax\"",
     ".balign 4",
@@ -355,7 +350,6 @@ core::arch::global_asm!(
     ".option pop",
 );
 
-#[cfg(feature = "test-hext")]
 unsafe extern "C" {
     fn hw_test_hext(out: *mut u64);
     fn hw_test_hext_insn();
@@ -363,7 +357,6 @@ unsafe extern "C" {
 
 /// The address of the `csrr hstatus` of [`hext_probe`] (spec 044 §4.2), the instruction that
 /// traps when the core has no H extension.
-#[cfg(feature = "test-hext")]
 #[must_use]
 pub fn hext_probe_address() -> usize {
     hw_test_hext_insn as unsafe extern "C" fn() as usize
@@ -377,7 +370,6 @@ pub fn hext_probe_address() -> usize {
 /// Call once, on the boot hart, in S-mode. Without the H extension the first instruction traps
 /// as an illegal instruction and the run does not return. When `mstatus.TVM` is set, an `hgatp`
 /// access traps as well.
-#[cfg(feature = "test-hext")]
 pub unsafe fn hext_probe() -> kernel::hext::HextProbe {
     let mut out = [0u64; 5];
     // SAFETY: `hw_test_hext` writes five u64 at `out` (which has room for them) and clobbers
@@ -400,12 +392,10 @@ pub unsafe fn hext_probe() -> kernel::hext::HextProbe {
 // scratch), then compares the spilled values with what they must hold; the mask has bit n set
 // when register xn differs (bit 2 is `sp`). Only its own stack is accessed.
 /// A constant's bit pattern as the signed immediate the assembler's `li` takes.
-#[cfg(feature = "test-entry")]
 const fn as_i64(v: u64) -> i64 {
     i64::from_ne_bytes(v.to_ne_bytes())
 }
 
-#[cfg(feature = "test-entry")]
 core::arch::global_asm!(
     ".section .text.test_entry,\"ax\"",
     ".balign 4",
@@ -545,7 +535,6 @@ core::arch::global_asm!(
     value = const as_i64(kernel::call::CHECK_VALUE),
 );
 
-#[cfg(feature = "test-entry")]
 unsafe extern "C" {
     fn hw_test_user();
     fn hw_test_user_after_call();
@@ -553,21 +542,18 @@ unsafe extern "C" {
 }
 
 /// The entry address of the user test program (spec 036 §4.4).
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn test_user_entry() -> usize {
     hw_test_user as unsafe extern "C" fn() as usize
 }
 
 /// The address of the instruction after the program's first `ecall`.
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn test_user_after_call() -> usize {
     hw_test_user_after_call as unsafe extern "C" fn() as usize
 }
 
 /// The top of the program's 4 KiB user stack.
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn test_user_stack_top() -> usize {
     core::ptr::addr_of!(hw_test_user_stack_top) as usize
@@ -585,7 +571,6 @@ pub fn test_user_stack_top() -> usize {
 /// U-mode on physical addresses, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
 /// General registers are not cleared: kernel values are visible to the user program (it shares
 /// kernel memory; a stated non-goal of spec 036).
-#[cfg(feature = "test-entry")]
 pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
     // SAFETY: `sepc`, `sscratch` and `sstatus` are supervisor CSRs the kernel owns. `__stack_top`
     // is the linker script's kernel stack top (`la` takes its address); the stub's invariant is

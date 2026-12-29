@@ -1,0 +1,7 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask run --arch riscv64 --fault`
+   Compiling hw v0.1.0 (<repo>/crates/hw)
+   Compiling kernel-image v0.1.0 (<repo>/crates/kernel-image)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s
+<repo>/target/riscv64imac-unknown-none-elf/debug/kernel-image
+riscv64: marker `trap: stopped` seen

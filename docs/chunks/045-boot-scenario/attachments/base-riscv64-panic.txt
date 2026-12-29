@@ -1,0 +1,6 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask run --arch riscv64 --panic`
+   Compiling kernel-image v0.1.0 (<repo>/crates/kernel-image)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+<repo>/target/riscv64imac-unknown-none-elf/debug/kernel-image
+riscv64: marker `: deliberate` seen

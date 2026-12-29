@@ -1,0 +1,7 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask run --arch aarch64 --fault`
+   Compiling hw v0.1.0 (<repo>/crates/hw)
+   Compiling kernel-image v0.1.0 (<repo>/crates/kernel-image)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.16s
+<repo>/target/aarch64-unknown-none-softfloat/debug/kernel-image
+aarch64: marker `trap: stopped` seen

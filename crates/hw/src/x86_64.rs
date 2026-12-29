@@ -368,7 +368,6 @@ core::arch::global_asm!(
 
 // `hw_is_canonical48(value: u64) -> u64` (SysV): 1 if `canon48!` calls `value` canonical,
 // else 0. Boot-checked against `kernel::trap::canonical48` (`canonical48_selftest`).
-#[cfg(feature = "test-entry")]
 core::arch::global_asm!(
     ".section .text.syscall_entry,\"ax\"",
     ".global hw_is_canonical48",
@@ -387,7 +386,6 @@ unsafe extern "C" {
     fn hw_syscall_entry();
 }
 
-#[cfg(feature = "test-entry")]
 unsafe extern "C" {
     /// The stub's canonical test as a function: 1 if `value` is canonical, else 0.
     fn hw_is_canonical48(value: u64) -> u64;
@@ -395,7 +393,6 @@ unsafe extern "C" {
 
 /// The values [`canonical48_selftest`] compares: the edges of both halves and the first
 /// non-canonical addresses on each side.
-#[cfg(feature = "test-entry")]
 const CANONICAL_PROBES: [u64; 6] = [
     0,
     0x7fff_ffff_ffff,
@@ -412,7 +409,6 @@ const CANONICAL_PROBES: [u64; 6] = [
 /// # Errors
 ///
 /// Returns the first probe on which the stub's test and the core's disagree.
-#[cfg(feature = "test-entry")]
 pub fn canonical48_selftest() -> Result<(), u64> {
     for value in CANONICAL_PROBES {
         // SAFETY: `hw_is_canonical48` is a leaf function in this module's `global_asm!`: it
@@ -655,7 +651,6 @@ unsafe fn enable_syscall(rsp0_top: u64) {
 // The test fault (spec 032 §4.6): a load from 0x10000000, which Limine leaves unmapped
 // (measured in plan step 4: vector 14, `cr2` = the address). The label is the faulting
 // instruction's address.
-#[cfg(feature = "test-fault")]
 core::arch::global_asm!(
     ".section .text.test_fault,\"ax\"",
     ".balign 16",
@@ -669,21 +664,18 @@ core::arch::global_asm!(
     "ret",
 );
 
-#[cfg(feature = "test-fault")]
 unsafe extern "C" {
     fn hw_test_fault();
     fn hw_test_fault_insn();
 }
 
 /// The address of the faulting instruction of [`test_fault`] (spec 032 §4.6).
-#[cfg(feature = "test-fault")]
 #[must_use]
 pub fn test_fault_address() -> usize {
     hw_test_fault_insn as unsafe extern "C" fn() as usize
 }
 
 /// Performs the test fault (spec 032 §4.6): a load from an unmapped address.
-#[cfg(feature = "test-fault")]
 pub fn test_fault() {
     // SAFETY: `hw_test_fault` is the routine above; it clobbers only `rax`, which the call's
     // clobber list covers, and faults into the installed IDT.
@@ -796,7 +788,8 @@ impl kernel::mem::paging::TableMemory for ArenaTables {
 }
 
 /// The user address the test program (the `.user_text` section's first byte) is mapped at, and
-/// where [`enter_user`] starts it (spec 038 §4.6). Clear of `boot-paging`'s scratch mappings.
+/// where [`enter_user`] starts it (spec 038 §4.6). Clear of the `paging` scenario's scratch
+/// mappings.
 pub const USER_CODE_ENTRY: u64 = 0x4010_0000;
 /// The user address of the stack page (one page, read-write, not executable).
 pub const USER_STACK: u64 = 0x4010_4000;
@@ -823,7 +816,6 @@ const _: () = {
 // the mask and, once that returns, loads from the image's first byte, a kernel page, which
 // faults in ring 3. The frame is 256 bytes of the program's own stack: `[rsp]` the phase,
 // `[rsp + 8]` the mask, `[rsp + 32 ..]` the spilled registers. It touches nothing but this stack.
-#[cfg(feature = "test-entry")]
 core::arch::global_asm!(
     ".section .user_text,\"ax\"",
     ".balign 16",
@@ -948,12 +940,10 @@ core::arch::global_asm!(
 );
 
 /// A constant's bit pattern as the signed immediate the assembler's `movabs` takes.
-#[cfg(feature = "test-entry")]
 const fn as_i64(v: u64) -> i64 {
     i64::from_ne_bytes(v.to_ne_bytes())
 }
 
-#[cfg(feature = "test-entry")]
 unsafe extern "C" {
     fn hw_test_user();
     fn hw_test_user_after_call();
@@ -966,7 +956,6 @@ unsafe extern "C" {
 
 /// The offset of the instruction after the program's `SYSCALL` from its entry: its user address
 /// is `USER_CODE_ENTRY + test_user_after_call_offset()` once the section is mapped there.
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn test_user_after_call_offset() -> usize {
     hw_test_user_after_call as unsafe extern "C" fn() as usize
@@ -974,7 +963,6 @@ pub fn test_user_after_call_offset() -> usize {
 }
 
 /// The length in bytes of the program's code (inside the `.user_text` section's pages).
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn test_user_len() -> usize {
     hw_test_user_end as unsafe extern "C" fn() as usize
@@ -982,21 +970,18 @@ pub fn test_user_len() -> usize {
 }
 
 /// The image address of the program's first instruction (`hw_test_user`).
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn test_user_entry_address() -> usize {
     hw_test_user as unsafe extern "C" fn() as usize
 }
 
 /// The image address of the first byte of `.user_text` (4 KiB aligned).
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn user_text_start() -> usize {
     core::ptr::addr_of!(__user_text_start) as usize
 }
 
 /// The image address one past the last byte of `.user_text` (4 KiB aligned).
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn user_text_end() -> usize {
     core::ptr::addr_of!(__user_text_end) as usize
@@ -1014,7 +999,6 @@ pub fn user_text_end() -> usize {
 /// page the user may read and write; nothing returns here. The 15 general registers other than
 /// `rsp` are zeroed before `iretq`, so no kernel value reaches the program. The only caller is
 /// `kmain`.
-#[cfg(feature = "test-entry")]
 pub unsafe fn enter_user() -> ! {
     // SAFETY: the five pushes make the `IRETQ` frame (`rip`, `cs`, `rflags`, `rsp`, `ss`, in
     // that order from the top) on the current kernel stack; `iretq` pops it and enters ring 3

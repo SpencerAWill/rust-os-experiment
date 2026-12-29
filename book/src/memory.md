@@ -4,7 +4,7 @@ Status: Living (2026-12-24)
 
 ## What this is
 
-How the core hands out physical memory and builds page tables. The frame allocator and mapper are portable code with host tests. In the image only x86_64 uses them, behind the `boot-paging` feature. riscv64 and aarch64 run with translation off.
+How the core hands out physical memory and builds page tables. The frame allocator and mapper are portable code with host tests. In the image only x86_64 uses them, in the `paging` boot scenario (`BOOT_SCENARIO=paging`). riscv64 and aarch64 run with translation off.
 
 ## The idea
 

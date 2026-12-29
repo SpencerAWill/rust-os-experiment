@@ -20,23 +20,38 @@ use crate::targets::{Arch, Boot, RunFacts};
 pub(crate) enum Mode {
     /// The capability demo must pass.
     Normal,
-    /// The image panics on purpose (`boot-panic`).
+    /// The image panics on purpose (`BOOT_SCENARIO=panic`).
     Panic,
-    /// The image faults on purpose (`boot-fault`) and the trap report must match.
+    /// The image faults on purpose (`BOOT_SCENARIO=fault`) and the trap report must match.
     Fault,
-    /// The image builds page tables, switches to them and maps a user page (`boot-paging`,
+    /// The image builds page tables, switches to them and maps a user page (`BOOT_SCENARIO=paging`,
     /// `x86_64` only; spec 033 section 4.7).
     Paging,
-    /// The image enters user mode, makes two calls and judges the answers (`boot-entry`,
+    /// The image enters user mode, makes two calls and judges the answers (`BOOT_SCENARIO=entry`,
     /// `aarch64` and `riscv64`; spec 036 R8).
     Entry,
-    /// The image reads `hstatus` and `hgatp` in S-mode and reports (`boot-hext`, `riscv64`; spec
-    /// 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
+    /// The image reads `hstatus` and `hgatp` in S-mode and reports (`BOOT_SCENARIO=hext`, `riscv64`;
+    /// spec 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
     /// must end in an illegal-instruction trap.
     Hext {
         /// Whether the H extension is turned off.
         no_h: bool,
     },
+}
+
+impl Mode {
+    /// The `BOOT_SCENARIO` name of this mode: the one copy of the table, kept equal to
+    /// `kernel::boot_scenario::NAMES` by a test that reads that file (spec 045 section 4.4).
+    pub(crate) fn scenario_name(self) -> &'static str {
+        match self {
+            Mode::Normal => "normal",
+            Mode::Panic => "panic",
+            Mode::Fault => "fault",
+            Mode::Paging => "paging",
+            Mode::Entry => "entry",
+            Mode::Hext { .. } => "hext",
+        }
+    }
 }
 
 /// Fails for an architecture with no row in the table: `Ok` exactly when the table has run facts for `arch`.
@@ -75,14 +90,6 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
     ]
     .map(OsString::from)
     .to_vec();
-    match mode {
-        Mode::Normal => {}
-        Mode::Panic => args.extend(["--features", "boot-panic"].map(OsString::from)),
-        Mode::Fault => args.extend(["--features", "boot-fault"].map(OsString::from)),
-        Mode::Paging => args.extend(["--features", "boot-paging"].map(OsString::from)),
-        Mode::Entry => args.extend(["--features", "boot-entry"].map(OsString::from)),
-        Mode::Hext { .. } => args.extend(["--features", "boot-hext"].map(OsString::from)),
-    }
     let mut link = OsString::from("link-arg=-T");
     link.push(script_path(root, arch));
     args.extend(["--", "-C"].map(OsString::from));
@@ -93,22 +100,26 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
         args.extend(["-C", "relocation-model=static"].map(OsString::from));
     }
     args.push("-C".into());
-    args.push(format!("metadata={hash}").into());
+    args.push(format!("metadata={hash}-{}", mode.scenario_name()).into());
     args
 }
 
 /// The child's environment: `parent` without the variables that would pin a toolchain or replace
-/// the link argument, and with `RUSTUP_AUTO_INSTALL=0` (lesson xtask-9).
-pub(crate) fn build_env(parent: &[(OsString, OsString)]) -> Vec<(OsString, OsString)> {
+/// the link argument, and with `RUSTUP_AUTO_INSTALL=0` (lesson xtask-9). A `BOOT_SCENARIO` of the
+/// parent is dropped; `mode`'s own is added, except for `Normal`, which leaves it unset.
+pub(crate) fn build_env(parent: &[(OsString, OsString)], mode: Mode) -> Vec<(OsString, OsString)> {
     let mut env: Vec<_> = parent
         .iter()
         .filter(|(key, _)| {
             let key = key.to_string_lossy();
-            !is_removed(&key) && key != "RUSTUP_AUTO_INSTALL"
+            !is_removed(&key) && key != "RUSTUP_AUTO_INSTALL" && key != "BOOT_SCENARIO"
         })
         .cloned()
         .collect();
     env.push(("RUSTUP_AUTO_INSTALL".into(), "0".into()));
+    if mode != Mode::Normal {
+        env.push(("BOOT_SCENARIO".into(), mode.scenario_name().into()));
+    }
     env
 }
 
@@ -145,7 +156,7 @@ pub(crate) fn build_elf(arch: Arch, mode: Mode) -> Result<PathBuf, String> {
         .current_dir(&root)
         .args(build_args(&root, arch, mode, &script_hash(&bytes)))
         .env_clear()
-        .envs(build_env(&parent))
+        .envs(build_env(&parent, mode))
         .stdin(Stdio::null())
         .output()
         .map_err(|e| format!("failed to start `cargo rustc`: {e}"))?;
@@ -432,8 +443,8 @@ const HEXT_HGATP_HEAD: &str = "hext: hgatp ";
 /// The nested-trap line: an unexpected exception whose report itself trapped.
 const TRAP_NESTED: &str = "trap: nested\n";
 
-/// The lines of a `--paging` run (spec 033 section 4.7), printed by `boot-paging`'s sequence in
-/// `crates/kernel-image/src/boot.rs`; `{:#018x}` is the width of every address and value.
+/// The lines of a `--paging` run (spec 033 section 4.7), printed by the `paging` scenario's
+/// sequence in `crates/kernel-image/src/boot.rs`; `{:#018x}` is the width of every address and value.
 ///
 /// ```text
 /// mm: tables switched cr3=0x<phys>
@@ -1396,12 +1407,12 @@ mod tests {
     #[test]
     fn build_args_are_exactly_the_cargo_rustc_line() {
         // Mutation: `--locked` dropped, the JSON message format dropped (`elf_from_messages` then
-        // fails with "cargo reported no `bin` executable"), `--features` always on, the script
+        // fails with "cargo reported no `bin` executable"), a `--features` argument, the script
         // path off, a flag renamed or reordered, the metadata hash omitted, or a hash that does
         // not come from the argument.
         let root = std::path::Path::new("/r");
         let ld = "link-arg=-T/r/crates/kernel-image/link/riscv64.ld";
-        let meta = "metadata=abc123";
+        let meta = "metadata=abc123-normal";
         let base = [
             "rustc",
             "--locked",
@@ -1418,8 +1429,7 @@ mod tests {
             plain
         );
         let mut panic = os(&base);
-        panic.extend(os(&["--", "-C", ld, "-C", meta]));
-        panic.splice(base.len()..base.len(), os(&["--features", "boot-panic"]));
+        panic.extend(os(&["--", "-C", ld, "-C", "metadata=abc123-panic"]));
         assert_eq!(
             super::build_args(root, Arch::Riscv64, Mode::Panic, "abc123"),
             panic
@@ -1427,7 +1437,93 @@ mod tests {
         // Mutation: hash independent of the argument.
         let other = super::build_args(root, Arch::Riscv64, Mode::Normal, "def456");
         assert_ne!(other, plain);
-        assert!(other.contains(&"metadata=def456".into()));
+        assert!(other.contains(&"metadata=def456-normal".into()));
+    }
+
+    const ALL_MODES: [Mode; 7] = [
+        Mode::Normal,
+        Mode::Panic,
+        Mode::Fault,
+        Mode::Paging,
+        Mode::Entry,
+        Mode::Hext { no_h: false },
+        Mode::Hext { no_h: true },
+    ];
+
+    fn metadata_of(mode: Mode) -> String {
+        let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, mode, "abc123");
+        let at = args.iter().position(|a| a == "-C").unwrap();
+        let meta = args[at + 1..]
+            .iter()
+            .filter_map(|a| a.to_str()?.strip_prefix("metadata="))
+            .next_back()
+            .unwrap();
+        meta.to_string()
+    }
+
+    #[test]
+    fn metadata_is_the_hash_and_the_scenario_name_and_differs_per_scenario() {
+        // Mutation: the name left out of `-C metadata` (every scenario then shares one cached
+        // build, so switching scenario rebuilds; the reported `executable` is the same uplifted
+        // path either way), a name from the wrong mode, or the hash dropped.
+        assert_eq!(metadata_of(Mode::Panic), "abc123-panic");
+        assert_eq!(metadata_of(Mode::Fault), "abc123-fault");
+        assert_ne!(metadata_of(Mode::Panic), metadata_of(Mode::Fault));
+        for mode in ALL_MODES {
+            assert_eq!(
+                metadata_of(mode),
+                format!("abc123-{}", mode.scenario_name()),
+                "{mode:?}"
+            );
+        }
+    }
+
+    fn pairs(list: &[(&str, &str)]) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+        list.iter().map(|&(k, v)| (k.into(), v.into())).collect()
+    }
+
+    #[test]
+    fn build_env_replaces_the_parents_boot_scenario_with_the_modes_own() {
+        // Mutation: the parent's value kept (it would leak into another mode), the mode's value
+        // not added, or a value added for `Normal`, which has none.
+        let parent = pairs(&[("PATH", "/bin"), ("BOOT_SCENARIO", "fault")]);
+        for mode in ALL_MODES {
+            let env = super::build_env(&parent, mode);
+            let values: Vec<_> = env
+                .iter()
+                .filter(|(k, _)| k == "BOOT_SCENARIO")
+                .map(|(_, v)| v.to_str().unwrap())
+                .collect();
+            if mode == Mode::Normal {
+                assert!(values.is_empty(), "{mode:?}");
+            } else {
+                assert_eq!(values, [mode.scenario_name()], "{mode:?}");
+            }
+            assert!(env.contains(&("PATH".into(), "/bin".into())));
+        }
+    }
+
+    #[test]
+    fn scenario_names_equal_the_kernels_names() {
+        // Two lists from two sources (xtask-15, kernel-5): the quoted names of `NAMES` in the
+        // kernel's `boot_scenario.rs` and the names `Mode` gives. Mutation: a name misspelt or a
+        // scenario added to one side only.
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../crates/kernel/src/boot_scenario.rs");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let line = text
+            .lines()
+            .find(|l| l.starts_with("pub const NAMES"))
+            .expect("NAMES line");
+        let list = &line[line.find('=').unwrap()..];
+        let names: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
+        let quoted = names.len();
+        let kernel: std::collections::BTreeSet<&str> = names.into_iter().collect();
+        let ours: std::collections::BTreeSet<&str> =
+            ALL_MODES.iter().map(|m| m.scenario_name()).collect();
+        assert_eq!(kernel, ours);
+        assert_eq!(quoted, kernel.len(), "a duplicate name in NAMES");
+        assert_eq!(quoted, 6);
     }
 
     #[test]
@@ -1483,7 +1579,7 @@ mod tests {
             ("RUSTUP_HOME", "/rh"),
             ("RUSTUP_AUTO_INSTALL", "1"),
         ]);
-        let mut got = super::build_env(&parent);
+        let mut got = super::build_env(&parent, Mode::Normal);
         got.sort();
         let mut want = pairs(&[
             ("PATH", "/bin"),
@@ -1497,7 +1593,7 @@ mod tests {
         assert_eq!(got, want);
         // Absent in the parent, still set.
         assert_eq!(
-            super::build_env(&[]),
+            super::build_env(&[], Mode::Normal),
             pairs(&[("RUSTUP_AUTO_INSTALL", "0")])
         );
     }
@@ -2078,11 +2174,15 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     #[test]
-    fn build_args_for_fault_add_the_boot_fault_feature() {
-        let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, Mode::Fault, "h");
-        let at = args.iter().position(|a| a == "--features").unwrap();
-        assert_eq!(args[at + 1], "boot-fault");
-        assert!(!args.contains(&"boot-panic".into()));
+    fn build_args_never_pass_features() {
+        // The scenario goes in `BOOT_SCENARIO`, not in a Cargo feature (spec 045 R2, R5).
+        for mode in ALL_MODES {
+            let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, mode, "h");
+            assert!(
+                !args.iter().any(|a| a.to_string_lossy().contains("feature")),
+                "{mode:?}: {args:?}"
+            );
+        }
     }
 
     #[test]
@@ -2354,13 +2454,6 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     #[test]
-    fn build_args_for_paging_add_the_boot_paging_feature() {
-        let args = super::build_args(std::path::Path::new("/r"), Arch::X86_64, Mode::Paging, "h");
-        let at = args.iter().position(|a| a == "--features").unwrap();
-        assert_eq!(args[at + 1], "boot-paging");
-    }
-
-    #[test]
     fn paging_wait_markers_are_whole_lines() {
         let facts = Arch::X86_64.run_facts().unwrap();
         assert_eq!(
@@ -2539,13 +2632,6 @@ pc=0x0000000080201234 addr=0x0000000008000000";
                 "{arch:?}"
             );
         }
-    }
-
-    #[test]
-    fn build_args_for_entry_add_the_boot_entry_feature() {
-        let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, Mode::Entry, "h");
-        let at = args.iter().position(|a| a == "--features").unwrap();
-        assert_eq!(args[at + 1], "boot-entry");
     }
 
     #[test]
@@ -3112,20 +3198,6 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         }
         let err = parse(&["run", "--arch", "riscv64", "--hext", "--repeat", "2"]).unwrap_err();
         assert!(err.contains("--repeat"), "{err}");
-    }
-
-    #[test]
-    fn build_args_for_hext_add_the_boot_hext_feature() {
-        for no_h in [false, true] {
-            let args = super::build_args(
-                std::path::Path::new("/r"),
-                Arch::Riscv64,
-                Mode::Hext { no_h },
-                "h",
-            );
-            let at = args.iter().position(|a| a == "--features").unwrap();
-            assert_eq!(args[at + 1], "boot-hext");
-        }
     }
 
     #[test]

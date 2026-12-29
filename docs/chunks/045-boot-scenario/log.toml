@@ -1,0 +1,440 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "045 log: one build-time boot scenario"
+status = "Historical: PR #275 (2026-12-29)"
+
+[[entry]]
+time = "2026-12-29T01:51Z"
+tag = "decision"
+text = """
+mechanism (my call, maintainer asked for the most correct option): const SCENARIO parsed from \
+option_env!(\"BOOT_SCENARIO\") + plain if/match, not build.rs cfg and not keep-features. Reason: \
+every scenario is linted in every build (kernel-9: --all-features shadowed a boot-hext bug in \
+044); cost: hw test-* features go, test code ships in the normal image. Fallback if \
+always-compiling hw test code breaks a target: stop and ask."""
+
+[[entry]]
+time = "2026-12-29T01:51Z"
+tag = "done"
+text = """
+lessons: crates/kernel-image/** crates/hw/** xtask/src/image.rs xtask/src/targets.rs \
+docs/chunks/** -> docs-10, kernel-9, specs-3, specs-10, specs-11, xtask-14, xtask-15"""
+
+[[entry]]
+time = "2026-12-29T01:52Z"
+tag = "decision"
+text = "tier: full, condition 2 fails (Rust and xtask files change)"
+
+[[entry]]
+time = "2026-12-29T01:54Z"
+tag = "decision"
+text = """
+grill cold read: five details settled as main-session calls: (1) R9 leaves CHANGELOG history, \
+docs/chunks and lessons alone, adds the x86_64.ld and image.rs comments; (2) const panic message \
+is a fixed literal listing the names (E0015 on 1.100.0 for a formatted one); (3) xtask test reads \
+kernel scenario.rs as text, no kernel dependency; (4) metadata is <hash>-<name>, with a unit test \
+that two scenarios differ; (5) ci steps also remove BOOT_SCENARIO from the environment"""
+
+[[entry]]
+time = "2026-12-29T01:55Z"
+tag = "decision"
+text = """
+spec approved by the maintainer with the reply \"continue\" (2026-12-28); comprehension (spec \
+approval): no answers given to the 3 questions"""
+
+[[entry]]
+time = "2026-12-29T01:56Z"
+tag = "done"
+text = """
+plan lessons: added kernel-5, xtask-24 to docs-10, kernel-9, specs-3, specs-10, specs-11, \
+xtask-14, xtask-15 (paths: crates/kernel, crates/kernel-image, crates/hw, xtask/src/cmd.rs, \
+xtask/src/image.rs, book/src, CHANGELOG.md, xtask/README.md)"""
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-aarch64-entry at 5b5dae8, exit 0 (see attachments/base-aarch64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-aarch64-fault at 5b5dae8, exit 0 (see attachments/base-aarch64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-aarch64-normal at 5b5dae8, exit 0 (see attachments/base-aarch64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-aarch64-panic at 5b5dae8, exit 0 (see attachments/base-aarch64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-entry at 5b5dae8, exit 0 (see attachments/base-riscv64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-fault at 5b5dae8, exit 0 (see attachments/base-riscv64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-hext-no-h at 5b5dae8, exit 0 (see attachments/base-riscv64-hext-no-h.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-hext at 5b5dae8, exit 0 (see attachments/base-riscv64-hext.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-normal at 5b5dae8, exit 0 (see attachments/base-riscv64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-panic at 5b5dae8, exit 0 (see attachments/base-riscv64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-entry at 5b5dae8, exit 0 (see attachments/base-x86_64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-fault at 5b5dae8, exit 0 (see attachments/base-x86_64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-normal at 5b5dae8, exit 0 (see attachments/base-x86_64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-paging at 5b5dae8, exit 0 (see attachments/base-x86_64-paging.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-panic at 5b5dae8, exit 0 (see attachments/base-x86_64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = """
+baseline normal ELF sizes at 5b5dae882d52c7ce3a700a0e6bc189646a5b05b9: riscv64 1196224, aarch64 \
+1100352, x86_64 1067520 bytes; 15 runs (R4's list is 15, the plan's '14' was a miscount: 12 + \
+paging + 2 hext)"""
+
+[[entry]]
+time = "2026-12-29T01:59Z"
+tag = "decision"
+text = """
+scenario test count: the wildcard-free index() match plus a seen[] array over NAMES guards \
+variant/name correspondence; VARIANTS const is the only hand count"""
+
+[[entry]]
+time = "2026-12-29T02:00Z"
+tag = "decision"
+text = """
+rename: module is kernel::boot_scenario (file boot_scenario.rs), not kernel::scenario, so it is \
+not confused with ADR 0003's scenarios; maintainer's call 2026-12-28; spec and plan updated, \
+builder renames after step 2 lands"""
+
+[[entry]]
+time = "2026-12-29T02:00Z"
+tag = "done"
+text = """
+step 2: kernel::scenario added (Scenario, NAMES, eq, try_parse, parse) with 9 host tests; tests \
+failed first (E0425 Scenario/NAMES not found); mutations (NAMES fault->a misspelt name; parse arm \
+entry->entr) each fail tests; xtask test and ci --quick pass"""
+
+[[entry]]
+time = "2026-12-29T02:01Z"
+tag = "decision"
+text = "rename: type is BootScenario (was Scenario), maintainer's call 2026-12-28; spec and plan updated"
+
+[[entry]]
+time = "2026-12-29T02:05Z"
+tag = "done"
+text = """
+step 3: Mode::scenario_name, build_args metadata <hash>-<name>, build_env(parent, mode) sets \
+BOOT_SCENARIO (not Normal), cmd::command removes BOOT_SCENARIO; tests added; env_remove mutation \
+fails a_child_never_inherits_boot_scenario; ci --quick and run riscv64 --panic pass"""
+
+[[entry]]
+time = "2026-12-29T02:08Z"
+tag = "done"
+text = """
+step 4: hw test-* and kernel-image boot-* features removed; kmain is one match on SCENARIO; \
+entry.rs/trap.rs gates reduced to target_arch; build_args passes no --features; clippy clean on 3 \
+triples, ci --quick ok, 3 normal boots + panic/entry/paging/hext/fault smokes pass; no dead_code \
+allowance needed"""
+
+[[entry]]
+time = "2026-12-29T02:08Z"
+tag = "lesson?"
+text = """
+A script that evaluates feature cfgs as always-true wrongly dropped items gated by \
+not(any(boot-panic, boot-fault)) (priority exclusions); treat exclusion features as false when \
+removing a feature set"""
+
+[[entry]]
+time = "2026-12-29T02:09Z"
+tag = "surprise"
+text = """
+the done line above claimed the entry/paging/hext/fault smokes before they ran (my loop was \
+malformed); they were then run correctly and all six ended on their marker (riscv64/aarch64/x86_64 \
+--entry, x86_64 --paging, riscv64 --hext, riscv64 --fault)"""
+
+[[entry]]
+time = "2026-12-29T02:10Z"
+tag = "done"
+text = """
+comparison at 2bf43e8: 15 of 15 runs exit 0 with the same marker lines as the baseline (filtered \
+diff of each output empty). Limit: xtask run prints only the verdict and marker, not the full \
+serial log, so equality is of verdicts and markers"""
+
+[[entry]]
+time = "2026-12-29T02:10Z"
+tag = "done"
+text = """
+normal ELF sizes after at 2bf43e8 (before): riscv64 1207080 (1196224), aarch64 1106088 (1100352), \
+x86_64 1288528 (1067520) bytes"""
+
+[[entry]]
+time = "2026-12-29T02:10Z"
+tag = "done"
+text = """
+R6 at 2bf43e8: riscv64 run for panic, normal, panic in one target dir ended on ': deliberate', \
+'cap: all checks passed', ': deliberate'"""
+
+[[entry]]
+time = "2026-12-29T02:10Z"
+tag = "done"
+text = """
+R1 at 2bf43e8: BOOT_SCENARIO=nope cargo rustc -p kernel-image fails with 'evaluation panicked: \
+unknown BOOT_SCENARIO; accepted: ...' (exit 101) (see attachments/r1.txt)"""
+
+[[entry]]
+time = "2026-12-29T02:11Z"
+tag = "done"
+text = "step 6: documents updated; R9 grep prints only CHANGELOG entries older than 045"
+
+[[entry]]
+time = "2026-12-29T02:14Z"
+tag = "decision"
+text = """
+log.toml line 155 hand-edited once (one word, a transposed-letters spelling of fault) at the maintainer's \
+request, because typos in CI failed on it; the log tool has no edit"""
+
+[[entry]]
+time = "2026-12-29T02:25Z"
+tag = "done"
+text = """
+R4 full serial comparison at 60d58c7 (review round 1): target/run/<arch>.log of all 15 runs on \
+main's code (5b5dae8) and on the branch, equal after masking hex values and the panic line:col \
+(see attachments/r4-serial.txt); replaces the verdict-and-marker comparison of the 02:10Z entry"""
+
+[[entry]]
+time = "2026-12-29T02:25Z"
+tag = "done"
+text = """
+R6 reverse order at 60d58c7: riscv64 normal, panic, normal in one target dir ended on cap: all \
+checks passed, : deliberate, cap: all checks passed"""
+
+[[entry]]
+time = "2026-12-29T02:26Z"
+tag = "decision"
+text = """
+review round 1 triage: fixed R4 (full serial comparison, should-fix from code and spec), metadata \
+rationale wording (conditional should-fix; spec 4.4, plan, test comment), summary.md module name \
+(docs should-fix), the panic-message test, README and comment nits, long comment lines. Not fixed, \
+nit: the NAMES test finds its line with starts_with (fails loudly if rustfmt wraps it). Security: \
+no findings (two evidence weak spots, closed by the R4 and R6 reruns)"""
+
+[[entry]]
+time = "2026-12-29T02:27Z"
+tag = "lesson?"
+text = """
+cargo's compiler-artifact executable for a bin is the same uplifted path whatever -C metadata is; \
+metadata gives a cached build per value, not a separate file: check the reported path before \
+claiming variants are isolated (candidate addition to xtask-14)"""
+
+[[entry]]
+time = "2026-12-29T02:27Z"
+tag = "lesson?"
+text = """
+a spec that requires full serial equality needs the plan to check the harness can capture it \
+before the baseline is taken; xtask run output alone holds only verdict and marker \
+(target/run/<arch>.log has the serial)"""
+
+[[entry]]
+time = "2026-12-29T02:27Z"
+tag = "done"
+text = "full cargo xtask ci passed (exit 0) on e08a362 after review round 1 fixes"
+
+[[entry]]
+time = "2026-12-29T02:28Z"
+tag = "decision"
+text = """
+review round 2: spec re-review found the R4 mask wider than the spec's words and not in \
+Deviations; narrowed it (frames=255 compared unmasked, still equal on all 15), added the plan \
+Deviation and the reason in attachments/r4-serial.txt. Docs, conditional and security re-reviews: \
+no findings (one docs nit on xtask/README wording, left)"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 5 }
+text = """
+round 1: R4 serial lines compared by verdict and marker only (fixed: full comparison); 5 nits \
+(metadata wording, panic message untested, README, stale comments, long lines), fixed"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 1: no findings"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = "round 1: summary.md named kernel::scenario (fixed); nit on a log line left as history"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 3, nit = 0 }
+text = "round 1: R4 serial equality not shown, R6 one order only, R8 no full ci logged; all fixed"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 1, interfaces and ABI and architecture portability: metadata rationale wrong (fixed); two \
+nits fixed"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2: R4 closed (re-ran all 15 pairs itself); nit: panic message test checked substrings only, \
+fixed to equality with NAMES"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2: no findings"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 2: earlier finding closed; nit on xtask/README ci wording, left (accurate enough)"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2: R4 mask wider than the spec words and not in Deviations; narrowed, Deviation added"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2: earlier finding closed, no new findings"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "done"
+text = """
+full cargo xtask ci passed (exit 0) on the final code commit after the panic-message test fix \
+(review round 2)"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+lesson? (feature-cfg removal script treated exclusion features as true): dropped, the boot-* \
+features are gone so the mistake cannot recur"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "lesson? (-C metadata gives a cached build per value, executable path unchanged): edited xtask-14"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "lesson? (full serial equality: harness must keep it): edited specs-10, with the mask-naming point"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+finding trace, R4 serial lines compared by verdict and marker only (code, spec should-fix): \
+recurred: specs-10 (added 045 to Recurred, sharpened the bullet, Not enforced with a reason)"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "finding trace, R4 mask wider than the spec words (spec should-fix): same edit of specs-10"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "finding trace, metadata rationale wrong (conditional should-fix): edited xtask-14"
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+finding trace, R6 checked in one order only (spec should-fix): none: the plan step transcribed one \
+of the two orders of the R6 row; a one-off slip, the row was followed on review"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+finding trace, R8 no full ci logged for the head (spec should-fix): none: the final ci run belongs \
+to stage 5 step 6 and ran after the reviews"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = """
+finding trace, summary.md named kernel::scenario after the rename (docs should-fix): none: a \
+rename made after the spec was accepted, found by review-docs; rare, no recurrence seen"""
+
+[[entry]]
+time = "2026-12-29T02:34Z"
+tag = "decision"
+text = "kernel-9 and docs-10 edited at close-out as the spec says (features gone, BOOT_SCENARIO)"
+
+[[entry]]
+time = "2026-12-29T02:42Z"
+tag = "decision"
+text = """
+follow-up #276 opened: check-docs rule for home-directory paths; this chunk's own 16 attachments \
+were scrubbed by hand in ed99388"""

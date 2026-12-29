@@ -1,0 +1,6 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask run --arch riscv64 --hext --no-h`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+<repo>/target/riscv64imac-unknown-none-elf/debug/kernel-image
+riscv64: marker `trap: stopped
+` seen
