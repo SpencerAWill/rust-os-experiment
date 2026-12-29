@@ -1,3 +1,41 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
 title = "<NNN> log: <title>"
-status = "Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out."
+status = "Living (2026-12-28)"
+
+[[entry]]
+time = "2026-12-29T00:49Z"
+tag = "decision"
+text = """
+maintainer: detect H by reading hstatus from S-mode (option A); no device-tree parser; evidence is \
+two QEMU boots, default CPU and h=false"""
+
+[[entry]]
+time = "2026-12-29T00:50Z"
+tag = "done"
+text = """
+lessons: xtask/src/image.rs, xtask/src/targets.rs, crates/hw/src/riscv64.rs, crates/hw/Cargo.toml, \
+crates/kernel-image/{src/boot.rs,Cargo.toml}, docs/adr/0005-*.md, docs/chunks/** -> kernel-2, \
+kernel-3, kernel-9, xtask-6, xtask-14, xtask-15, xtask-24, docs-4, docs-10, specs-2, specs-4, \
+specs-5, specs-6, specs-10, specs-11"""
+
+[[entry]]
+time = "2026-12-29T00:50Z"
+tag = "decision"
+text = """
+stray docs/chunks/044-qemu-exit-codes/ is a cancelled session's leftover (maintainer); chunk \
+number 044 stays with #127"""
+
+[[entry]]
+time = "2026-12-29T00:55Z"
+tag = "decision"
+text = """
+tier: full, condition 2 fails (xtask, crates/hw, crates/kernel-image, crates/kernel are not \
+docs-only)"""
+
+[[entry]]
+time = "2026-12-29T00:55Z"
+tag = "decision"
+text = """
+my call: negative run checks cause illegal instruction and pc == probe address; hgatp probe writes \
+MODE 8, 9, 10 and restores 0; host-side QEMU device-tree dump as evidence, no kernel parser; no \
+S-mode trap resume (trap stub resumes to user mode only)"""
