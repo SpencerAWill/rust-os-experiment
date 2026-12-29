@@ -61,3 +61,17 @@ not answered"""
 time = "2026-12-29T17:41Z"
 tag = "done"
 text = "plan accepted: 5 steps"
+
+[[entry]]
+time = "2026-12-29T17:45Z"
+tag = "done"
+text = """
+047 step 1: --release on build/run, CARGO_PROFILE_* dropped from image build; ci --quick passes; \
+riscv64 builds land in release/ and debug/ (uncommitted)"""
+
+[[entry]]
+time = "2026-12-29T17:45Z"
+tag = "decision"
+text = """
+047 step 1: added set_once() helper for --release/--no-h to keep parse_flags under clippy \
+too_many_lines; docs-10 lists (book, READMEs) left to plan step 4"""

@@ -11,7 +11,7 @@ A `release: bool` is threaded from `parse_flags` through `Command::Build`/`Comma
 
 ### Step 1: the `--release` flag (R1, R2, R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs`, `xtask/src/main.rs`
 - **Test first:** in `image.rs` tests: (a) `build` and `run` accept `--release` in any position, with a mode flag, with `--repeat` and with `--no-h --hext`, and reject it twice with a message naming `--release`; (b) `build_args` holds `--release` before `--` exactly once when set and not at all otherwise; (c) `build_env` drops `CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS` and `CARGO_PROFILE_DEV_OPT_LEVEL` from the parent. They fail to compile or fail on `unknown flag`.
 - **Change:** `parse_flags` returns `(Arch, Mode, Option<u32>, bool)`; `Command::Build` and `Command::Run` gain `release: bool`; `build(arch, release)`, `run(arch, mode, repeat, release)`, `build_elf(arch, mode, release)` and `build_args(root, arch, mode, hash, release)` carry it. `build_env` also filters keys starting with `CARGO_PROFILE_` (not in `spike/compile.rs`). The usage string in `main.rs` and the doc comments at the head of `image.rs` and on `parse_flags`, `build` and `run` list `--release`.
