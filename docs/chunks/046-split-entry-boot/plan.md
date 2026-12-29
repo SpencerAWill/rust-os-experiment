@@ -72,7 +72,7 @@ Choices the spec leaves to implementation:
 
 ### Step 7: final verification
 
-- [ ] **Who:** main session.
+- [x] **Who:** main session.
 - **Files:** none.
 - **Change:** `cargo xtask ci` to a scratchpad file; read its exit status and failures only.
 - **Verify:** exit 0; every box of the spec's §9 can be ticked.

@@ -255,3 +255,8 @@ R7 residue (read per step via sorted-line comparison of old vs new files): paths
 use/mod lines, module headers, entry::start comment, scenario renames, the executable_address \
 split, TEST_PAGE doc, a rustfmt reflow of ArenaTables::new and the paging re-export list; nothing \
 else differs"""
+
+[[entry]]
+time = "2026-12-29T03:14Z"
+tag = "done"
+text = "step 7: full cargo xtask ci exit 0 on 29c6e00"
