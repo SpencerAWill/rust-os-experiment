@@ -1,7 +1,7 @@
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
      Running `target/debug/xtask run --arch x86_64 --paging`
-   Compiling kernel-image v0.1.0 (/Users/spencer/Repos/rust-os-experiment/crates/kernel-image)
+   Compiling kernel-image v0.1.0 (<repo>/crates/kernel-image)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s
-/Users/spencer/Repos/rust-os-experiment/target/x86_64-unknown-none/debug/kernel-image
+<repo>/target/x86_64-unknown-none/debug/kernel-image
 x86_64: marker `mm: all checks passed
 ` seen

@@ -1,6 +1,6 @@
-   Compiling kernel v0.1.0 (/Users/spencer/Repos/rust-os-experiment/crates/kernel)
-   Compiling hw v0.1.0 (/Users/spencer/Repos/rust-os-experiment/crates/hw)
-   Compiling kernel-image v0.1.0 (/Users/spencer/Repos/rust-os-experiment/crates/kernel-image)
+   Compiling kernel v0.1.0 (<repo>/crates/kernel)
+   Compiling hw v0.1.0 (<repo>/crates/hw)
+   Compiling kernel-image v0.1.0 (<repo>/crates/kernel-image)
 error[E0080]: evaluation panicked: unknown BOOT_SCENARIO; accepted: normal, panic, fault, paging, entry, hext
   --> crates/kernel-image/src/main.rs:19:5
    |
@@ -8,7 +8,7 @@ error[E0080]: evaluation panicked: unknown BOOT_SCENARIO; accepted: normal, pani
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `SCENARIO` failed inside this call
    |
 note: inside `BootScenario::parse`
-  --> /Users/spencer/.rustup/toolchains/1.100.0-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/panic.rs:61:9
+  --> ~/.rustup/toolchains/1.100.0-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/panic.rs:61:9
    |
 61 |         $crate::panicking::panic_fmt($crate::const_format_args!($($t)+));
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the failure occurred here
