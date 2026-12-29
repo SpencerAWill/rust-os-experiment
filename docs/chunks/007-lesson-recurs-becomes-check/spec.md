@@ -85,7 +85,7 @@ Counted from each lesson's *Why:*, with old IDs mapped through [`docs/chunks/REA
 | tooling-3 | 003 | none |
 | tooling-4 | 003 | none |
 
-Every lesson whose `*From:*` names two or more chunks, in either repository, was read; the others have no local recurrence. Each row was checked again against the first amendment of 2026-12-05 ([log.md](log.md)); tooling-15's 004 was dropped, because its mistake (zsh's `echo` expanding `\n`) is of a kind the lesson did not yet state. tooling-12 has none: chunk 002 ported it, and its *Why:* names no local repeat. docs-3's 005 counts (second amendment of 2026-12-05, maintainer's decision): before 005 the lesson already said to grep the log before citing it for any claim, and 005 cited "(log)" for searches the log did not hold; the web-search sentence only sharpened the wording. docs-5's 006 counts, because 006 repeated the incomplete grep the lesson already covered and only sharpened its wording.
+Every lesson whose `*From:*` names two or more chunks, in either repository, was read; the others have no local recurrence. Each row was checked again against the first amendment of 2026-12-05 ([log.toml](log.toml)); tooling-15's 004 was dropped, because its mistake (zsh's `echo` expanding `\n`) is of a kind the lesson did not yet state. tooling-12 has none: chunk 002 ported it, and its *Why:* names no local repeat. docs-3's 005 counts (second amendment of 2026-12-05, maintainer's decision): before 005 the lesson already said to grep the log before citing it for any claim, and 005 cited "(log)" for searches the log did not hold; the web-search sentence only sharpened the wording. docs-5's 006 counts, because 006 repeated the incomplete grep the lesson already covered and only sharpened its wording.
 
 The follow-up issues ("Enforce lesson <ID>"; three, and docs-3's fourth from the second amendment) are opened in the Inbox before the lesson is edited, using the Definition of Ready headings, so their numbers are real. Each bullet's *Confirmed:* date is left alone: backfilling a field does not re-check the lesson against the code.
 
@@ -133,7 +133,7 @@ The follow-up issues ("Enforce lesson <ID>"; three, and docs-3's fourth from the
 
 - [ ] The format, the check and its tests, the stage 6 rule, the workflow and refresh lines, and the backfill are merged (pending: PR #57 open).
 - [x] The four follow-up issues are open in the Inbox (#53 to #56, checked by review-spec round 3).
-- [x] `cargo xtask ci` passes (283cb95, [log.md](log.md); CI on PR #57 pending).
+- [x] `cargo xtask ci` passes (283cb95, [log.toml](log.toml); CI on PR #57 pending).
 
 ## 10. Open questions
 

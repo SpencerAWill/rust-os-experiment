@@ -27,7 +27,7 @@ Each run prints `CHECK <n> <name>: PASS`, `FAIL (<why>)` or `NOT RUN (<why>)` fo
 
 ## What it showed
 
-QEMU 11.1.3 on an Apple M4 Pro, 2026-12-06; each run's command and condensed output is in the [chunk log](../../docs/chunks/009-privilege-model/log.md) (steps 2 and 3, and the re-runs after review).
+QEMU 11.1.3 on an Apple M4 Pro, 2026-12-06; each run's command and condensed output is in the [chunk log](../../docs/chunks/009-privilege-model/log.toml) (steps 2 and 3, and the re-runs after review).
 
 | Run | Option | QEMU arguments | Result |
 |---|---|---|---|

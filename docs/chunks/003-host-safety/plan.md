@@ -1,7 +1,7 @@
 # M0.3 plan: Host-safety guardrails for agents and later QEMU commands
 
 - **Status:** Historical: executed in PR #17 (2026-11-28); the spec and the code are authoritative. Accepted 2026-11-27; amended 2026-11-28 with the spec (steps 3, 4, 6; Deviations).
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 
@@ -12,7 +12,7 @@ The manual checks come first, in the order the sandbox would otherwise get in th
 ### Step 1: check the gdb stub binding (R7)
 
 - [x] **Who:** main session.
-- **Files:** `docs/chunks/m0.3-host-safety/log.md`.
+- **Files:** `docs/chunks/m0.3-host-safety/log.toml`.
 - **Test first:** the claim is the test: `-s` is expected to listen on `*:1234`. If it shows `127.0.0.1:1234`, spec §4.4.1's reason is wrong and the rule's wording is amended before step 5.
 - **Change:** run `qemu-system-x86_64 -S -s -nographic -monitor none -nic none -name xtask-m0.3-probe` in the background, poll `lsof -nP -iTCP:1234 -sTCP:LISTEN` until it prints a line (at most 10 s), record it, kill the QEMU by pid and check with `pgrep -f xtask-m0.3-probe` that nothing is left. Repeat with `-gdb tcp:127.0.0.1:1234` in place of `-s`. Before the first run, `lsof -nP -iTCP:1234 -sTCP:LISTEN` prints nothing (no other listener). If macOS shows a firewall prompt, decline it and log that.
 - **Verify:** `log.md` has both commands and both `lsof` lines; `pgrep -f xtask-m0.3-probe` prints nothing.

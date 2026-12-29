@@ -36,7 +36,7 @@ Work is done in chunks, each one GitHub issue scheduled in a milestone, each thr
   - an action is outward-facing beyond the chunk's branch, pull request and follow-up issues.
 - **Bash runs in the sandbox.** `gh` and `git push` are excluded from it only when run alone in their call, in plain form (`git push origin <branch>`, `gh ... --jq`, no `cd x &&` or pipe); [.claude/README.md](.claude/README.md#sandbox-and-deny-rules).
 - **Pushes to `main` and force pushes are blocked** for agents by a hook (`.claude/hooks/guard-push.sh`). Do not work around it; the maintainer runs such a push themselves.
-- **Write it down as it happens** in the chunk's `log.md` (decisions, surprises, `lesson?` candidates). Agents get killed; what is not on disk is lost.
+- **Write it down as it happens** in the chunk's `log.toml`, with `cargo xtask log` (decisions, surprises, `lesson?` candidates). Agents get killed; what is not on disk is lost.
 - **Lessons** in [docs/lessons/](docs/lessons/) are retrieved by path when planning. Follow them by default; say why when you deviate.
 - **Plugins** may be used inside any stage, but this workflow decides where files go: specs, plans and logs live in `docs/chunks/<NNN>-<slug>/`, never in a plugin's own folder.
 

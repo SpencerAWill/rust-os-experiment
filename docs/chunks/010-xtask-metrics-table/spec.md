@@ -15,7 +15,7 @@ Goals:
 
 - One command, one table, one row per `docs/chunks/<NNN>-*` folder, in number order.
 - Stage times from commit timestamps; the plan pause and the go-ahead wait reported apart from the stages.
-- A value that cannot be read prints `-`; it is never guessed ([log template](../_template/log.md): "absent means not recorded").
+- A value that cannot be read prints `-`; it is never guessed ([log template](../_template/log.toml): "absent means not recorded").
 
 Non-goals: token usage (#41); active (non-idle) time; writing or fixing any `log.md`; changing the commit conventions of the stages (no trailer, decided in brainstorm).
 

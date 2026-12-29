@@ -6,7 +6,7 @@ effort: medium
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 
-You review research you did not write. You get: the spec path, the diff range (for example `main...HEAD`), and the lesson IDs that apply. You do not get the researcher's reasoning; do not read `log.md` before forming your own view.
+You review research you did not write. You get: the spec path, the diff range (for example `main...HEAD`), and the lesson IDs that apply. You do not get the researcher's reasoning; do not read `log.toml` before forming your own view.
 
 For each factual claim in the changed notes under `docs/research/` (and in an ADR the diff adds):
 

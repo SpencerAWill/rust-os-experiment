@@ -22,11 +22,11 @@ cargo xtask spike run entry-state                 # all four runs
 cargo xtask spike run entry-state --arch riscv64  # the riscv64 runs only
 ```
 
-The guest prints its entry line and `SPIKE DONE`, then waits in `wfi`. QEMU does not exit on its own, so the runner stops it once the marker appears. If you boot it by hand, bound QEMU with a process that kills it: `perl -e 'alarm …; exec …'` does not stop it ([log](../../docs/chunks/004-spike-runner/log.md)).
+The guest prints its entry line and `SPIKE DONE`, then waits in `wfi`. QEMU does not exit on its own, so the runner stops it once the marker appears. If you boot it by hand, bound QEMU with a process that kills it: `perl -e 'alarm …; exec …'` does not stop it ([log](../../docs/chunks/004-spike-runner/log.toml)).
 
 ## What it showed
 
-QEMU 11.1.3 on an Apple M4 Pro (macOS 26.6.2, [M0.1 log](../../docs/chunks/001-dev-environment/log.md)), 2026-11-28, by hand and then through `cargo xtask spike run entry-state` (the same lines both ways), logged with the commands in the [M0.4 log](../../docs/chunks/004-spike-runner/log.md):
+QEMU 11.1.3 on an Apple M4 Pro (macOS 26.6.2, [M0.1 log](../../docs/chunks/001-dev-environment/log.toml)), 2026-11-28, by hand and then through `cargo xtask spike run entry-state` (the same lines both ways), logged with the commands in the [M0.4 log](../../docs/chunks/004-spike-runner/log.toml):
 
 | Run | QEMU arguments | Entry line |
 |---|---|---|

@@ -7,7 +7,8 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use crate::log::{REVIEW_AGENTS, find_chunk_folder, is_counts, read_locked, reject_symlink, show};
+use crate::log::{find_chunk_folder, read_locked, reject_symlink};
+use crate::logfile;
 use crate::metrics::git_command;
 
 /// `chunk status [--chunk <NNN>]`.
@@ -148,37 +149,6 @@ fn is_chunk_branch(branch: &str) -> bool {
         && slug[1..]
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-}
-
-/// Whether `text` is a `review` entry: `review <agent> <b>/<s>/<n>[: <text>]`, the format
-/// `log review` writes. One strict reader (xtask-16): a legacy free-text line is not one.
-fn is_review_text(text: &str) -> bool {
-    let Some(rest) = text.strip_prefix("review ") else {
-        return false;
-    };
-    let Some((agent, rest)) = rest.split_once(' ') else {
-        return false;
-    };
-    if !REVIEW_AGENTS.contains(&agent) {
-        return false;
-    }
-    let (counts, note) = match rest.split_once(':') {
-        Some((counts, note)) => (counts, Some(note)),
-        None => (rest, None),
-    };
-    is_counts(counts) && note.is_none_or(|n| n.starts_with(' ') && !n.trim().is_empty())
-}
-
-/// The `review` entries of a log, as their text (without the date and the tag), in order.
-pub(crate) fn review_lines(log: &str) -> Vec<String> {
-    show(log, &["done".to_string()], None, false)
-        .iter()
-        .filter_map(|line| {
-            // `- <date> done <text>`: the date has no space.
-            let text = line.splitn(4, ' ').nth(3)?;
-            is_review_text(text).then(|| text.to_string())
-        })
-        .collect()
 }
 
 /// A step of the plan.
@@ -423,13 +393,20 @@ fn gather(root: &Path, chunk: Option<&str>) -> Result<Vec<String>, String> {
     let spec = read_optional(&folder.join("spec.md"))?
         .ok_or_else(|| format!("{} has no spec.md", folder.display()))?;
     let plan_text = read_optional(&folder.join("plan.md"))?;
-    let log_text = read_optional(&folder.join("log.md"))?;
+    let log_path = folder.join(crate::log::LOG_FILE);
+    let log_text = read_optional(&log_path)?;
 
     let spec_status = header_line(&spec, "Status").ok_or("the spec has no `- **Status:**` line")?;
     let (issue, tier) = issue_and_tier(&spec);
     let plan = plan_text.as_deref().map(parse_plan).transpose()?;
-    let reviews = log_text.as_deref().map_or_default(review_lines);
-    let log_status = log_text.as_deref().and_then(status_line);
+    let in_log = |e: String| format!("{}: {e}", log_path.display());
+    let (reviews, log_status) = match log_text.as_deref() {
+        Some(text) => (
+            logfile::review_lines(text).map_err(in_log)?,
+            Some(logfile::parse(text).map_err(in_log)?.status),
+        ),
+        None => (Vec::new(), None),
+    };
 
     let branch = git(root, &["rev-parse", "--abbrev-ref", "HEAD"])?
         .trim_end()
@@ -596,31 +573,16 @@ mod tests {
     }
 
     #[test]
-    fn only_review_lines_count_and_a_legacy_line_does_not() {
-        let log = "\
-# 9 log: x
-
-- **Status:** Living (2026-12-18)
-
-- 2026-12-18T10:00Z done review review-code 0/2/3: two fixed
-- 2026-12-18T10:01Z done review-code found nothing, 0 blockers
-- 2026-12-18T10:02Z done review nobody 0/0/0
-- 2026-12-18T10:03Z done review review-docs 0/0
-- 2026-12-18T10:04Z done review review-docs 1/0/0
-- 2026-12-18T10:05Z surprise review review-code 0/0/0
-- 2026-12-18T10:06Z done review review-security 0/0/0:x
-- 2026-12-18T10:07Z done review review-spec 0/0/0: ok
-";
-        assert_eq!(
-            review_lines(log),
-            vec![
-                "review review-code 0/2/3: two fixed",
-                "review review-docs 1/0/0",
-                "review review-spec 0/0/0: ok",
-            ]
+    fn a_log_that_does_not_parse_is_an_error_naming_the_path() {
+        let dir = repo("broken", "chunk/009-thing");
+        commit(
+            &dir,
+            "docs/chunks/009-thing/log.toml",
+            "title = \n",
+            "broken log",
         );
-        let crlf = log.replace('\n', "\r\n");
-        assert_eq!(review_lines(&crlf), review_lines(log));
+        let err = gather(&dir, Some("009")).expect_err("broken");
+        assert!(err.contains("docs/chunks/009-thing/log.toml"), "{err}");
     }
 
     #[test]
@@ -818,11 +780,16 @@ mod tests {
 ";
 
     const LOG: &str = "\
-# 009 log: thing
+# Chunk log.
+title = \"009 log: thing\"
+status = \"Living (2026-12-18)\"
 
-- **Status:** Living (2026-12-18)
-
-- 2026-12-18T10:00Z done review review-code 0/1/2: fixed
+[[entry]]
+time = \"2026-12-18T10:00Z\"
+tag = \"done\"
+agent = \"review-code\"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = \"fixed\"
 ";
 
     /// A repository on branch `branch` with `main` one commit behind, the spec committed.
@@ -882,7 +849,7 @@ mod tests {
             PLAN,
             "docs: add the thing plan (#77)",
         );
-        commit(&dir, "docs/chunks/009-thing/log.md", LOG, "log");
+        commit(&dir, "docs/chunks/009-thing/log.toml", LOG, "log");
         commit(&dir, "a/one.rs", "1\n", "work");
         write(&dir, "b/two.rs", "new\n");
         write(&dir, "zzz.txt", "stray\n");
@@ -964,7 +931,7 @@ mod tests {
     #[test]
     fn a_branch_that_is_not_a_chunk_branch_has_no_gh_command_and_an_unknown_stage() {
         let dir = repo("branch", "feature/x");
-        commit(&dir, "docs/chunks/009-thing/log.md", LOG, "log");
+        commit(&dir, "docs/chunks/009-thing/log.toml", LOG, "log");
         let lines = gather(&dir, Some("009")).expect("gathers");
         assert!(key(&lines, "stage").expect("stage").starts_with("unknown"));
         assert!(
@@ -991,7 +958,7 @@ mod tests {
         );
         commit(
             &dir,
-            "docs/chunks/009-thing/log.md",
+            "docs/chunks/009-thing/log.toml",
             &LOG.replace('\n', "\r\n"),
             "crlf log",
         );
@@ -1015,10 +982,10 @@ mod tests {
         assert!(err.contains("symlink"), "{err}");
 
         let dir = repo("link-file", "chunk/009-thing");
-        write(&other, "log.md", LOG);
+        write(&other, "log.toml", LOG);
         std::os::unix::fs::symlink(
-            other.join("log.md"),
-            dir.join("docs/chunks/009-thing/log.md"),
+            other.join("log.toml"),
+            dir.join("docs/chunks/009-thing/log.toml"),
         )
         .expect("symlink");
         let err = gather(&dir, Some("009")).expect_err("file symlink");

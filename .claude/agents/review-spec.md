@@ -6,7 +6,7 @@ effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 
-You review a change you did not write. You get: the spec path, the diff range and the chunk folder (with `plan.md`) and the output of `cargo xtask log show --full` for it, which the main session passes you: do not read `log.md` itself.
+You review a change you did not write. You get: the spec path, the diff range and the chunk folder (with `plan.md`) and the output of `cargo xtask log show --full` for it, which the main session passes you: do not read `log.toml` itself.
 
 Apply the "Spec conformance review" item of [CONTRIBUTING.md, Reviews before a pull request](../../CONTRIBUTING.md#reviews-before-a-pull-request). For each requirement in spec §5, find the evidence §8 names: a test (run it), a command (run it if it is cheap and read-only), a file, or a log entry. Check the plan's Deviations section against what the diff did: a fix made in review that changes a rule the spec states, or goes further than it, needs a Deviation or a spec amendment (specs-7). Never edit files, commit or push.
 

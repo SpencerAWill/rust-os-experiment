@@ -2,7 +2,7 @@
 
 Status: Draft (2026-12-15). A part of [the workflow measurement note](README.md).
 
-Reviewer runs, estimated review batches and findings by severity for each chunk and each reviewer kind, `lesson_covered`, the size of the simplify pass, summaries by Kind, and whether findings unique to one reviewer kind can be derived. The sample, the sources and the treatment of 013, 014 and 016 are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.md), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
+Reviewer runs, estimated review batches and findings by severity for each chunk and each reviewer kind, `lesson_covered`, the size of the simplify pass, summaries by Kind, and whether findings unique to one reviewer kind can be derived. The sample, the sources and the treatment of 013, 014 and 016 are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.toml), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
 
 Definitions:
 
@@ -94,7 +94,7 @@ Read from the table (*reasoning*): every blocker in build chunks came from `code
 
 ## B.5 Can findings unique to a reviewer kind be derived?
 
-No. The Metrics block records counts per reviewer kind, defined as distinct findings within that kind summed over its runs, and has no field that marks a finding another kind also raised (`docs/chunks/_template/log.md`, `## Metrics` comment; log, "RESULT step 4 can findings unique to a reviewer kind be derived"). A search of the 14 chunk logs for words that would mark such an overlap (the stem of "duplicate", `also raised`, `same finding`, `overlap`, `raised by both` or `two`) found 14 lines, none about one finding raised by two reviewer kinds (same entry). The pull request template's Reviews section is one line per reviewer kind (`.github/PULL_REQUEST_TEMPLATE.md`, lines 18 to 40), and the one body read, pull request #126 for chunk 019, gives counts per kind and per review batch with no cross-kind overlap; the other 13 bodies were not read, so that they hold none is *unverified* (same entry).
+No. The Metrics block records counts per reviewer kind, defined as distinct findings within that kind summed over its runs, and has no field that marks a finding another kind also raised (`docs/chunks/_template/log.toml`, `## Metrics` comment; log, "RESULT step 4 can findings unique to a reviewer kind be derived"). A search of the 14 chunk logs for words that would mark such an overlap (the stem of "duplicate", `also raised`, `same finding`, `overlap`, `raised by both` or `two`) found 14 lines, none about one finding raised by two reviewer kinds (same entry). The pull request template's Reviews section is one line per reviewer kind (`.github/PULL_REQUEST_TEMPLATE.md`, lines 18 to 40), and the one body read, pull request #126 for chunk 019, gives counts per kind and per review batch with no cross-kind overlap; the other 13 bodies were not read, so that they hold none is *unverified* (same entry).
 
 What can be reported instead is in B.2 and B.4: counts per reviewer kind and each kind's share of blockers and should-fix. A way to record uniqueness from the next chunk on, as a follow-up and not a change made here: each finding in the log's triage line names any other reviewer kind that raised the same point, and the Metrics block gains a per-kind count of findings no other kind raised (*proposal*; the wording of the follow-up issue belongs to Part F).
 

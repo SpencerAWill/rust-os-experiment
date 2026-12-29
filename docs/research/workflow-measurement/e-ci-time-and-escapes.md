@@ -2,7 +2,7 @@
 
 Status: Draft (2026-12-15). A part of [the workflow measurement note](README.md).
 
-How long one `cargo xtask ci` takes in total and per step, and how many defects escaped a chunk's review and reached `main`. The sample, the sources and the limits common to the note are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.md), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
+How long one `cargo xtask ci` takes in total and per step, and how many defects escaped a chunk's review and reached `main`. The sample, the sources and the limits common to the note are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.toml), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
 
 Definitions:
 

@@ -1,7 +1,7 @@
 # 011 plan: Token usage by role per chunk
 
 - **Status:** Historical: executed in PR #82 (2026-12-06); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 
@@ -45,8 +45,8 @@ A new module `xtask/src/tokens.rs` holds the reader; `metrics.rs` gets the two c
 ### Step 4: documents (R8, R9)
 
 - [x] **Who:** main session
-- **Files:** `docs/chunks/_template/log.md`, `.claude/skills/chunk/stages/7-close-out.md`, `docs/workflow.md` (line 115), `xtask/README.md` (Contents line for `tokens.rs`, command table row, `metrics` row), `CHANGELOG.md`
-- **Test first:** `git grep -n "tokens" -- docs/chunks/_template/log.md .claude/skills/chunk/stages/7-close-out.md docs/workflow.md xtask/README.md CHANGELOG.md` prints nothing before the change (docs-1, docs-5: one copy of the rule, the others link to it).
+- **Files:** `docs/chunks/_template/log.toml`, `.claude/skills/chunk/stages/7-close-out.md`, `docs/workflow.md` (line 115), `xtask/README.md` (Contents line for `tokens.rs`, command table row, `metrics` row), `CHANGELOG.md`
+- **Test first:** `git grep -n "tokens" -- docs/chunks/_template/log.toml .claude/skills/chunk/stages/7-close-out.md docs/workflow.md xtask/README.md CHANGELOG.md` prints nothing before the change (docs-1, docs-5: one copy of the rule, the others link to it).
 - **Change:** the log template's Metrics comment names the optional `[tokens.<role>.<model>]` tables from `cargo xtask tokens <NNN>`; stage 7's close-out step 3 says to run it and paste the output into the block before the commit (snapshot, tokens after it are not counted; omit the table if the command fails); `docs/workflow.md` line 115 says the block also holds token totals and links to the xtask README; README and CHANGELOG as in 010's entries. The stage 7 file is under `.claude/skills/`, which a shell cannot write: use the Edit tool; if refused, ask the maintainer.
 - **Verify:** `cargo xtask check-docs` and `typos` pass (docs-4); the grep above now finds each file.
 - **Commit:** `docs: document cargo xtask tokens and its close-out step (#41)`
@@ -54,7 +54,7 @@ A new module `xtask/src/tokens.rs` holds the reader; `metrics.rs` gets the two c
 ### Step 5: the real-log check (R7)
 
 - [x] **Who:** main session
-- **Files:** `docs/chunks/011-token-usage-by-role/log.md`
+- **Files:** `docs/chunks/011-token-usage-by-role/log.toml`
 - **Test first:** n/a, a measurement: before running, write down what would make it fail (an exact difference between the two sums, or a model above its `cost-state` bound).
 - **Change:** run `cargo xtask tokens 010 --branch chunk/40-xtask-metrics-table` and, separately, a scratchpad Python script (`python3 -I`) that sums the deduped, non-synthetic lines of that branch by role and model without sharing code; compare exactly; sum `cost-state.modelUsage` per model over the sessions holding those lines and check the bound. Log the two sums, the bound, the commit the command ran on (specs-4) and the result. Any mismatch is a bug: fix it through a builder before this step is ticked.
 - **Verify:** the log entry says "equal" and "within bound" per model, with numbers.

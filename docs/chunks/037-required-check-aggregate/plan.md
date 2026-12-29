@@ -1,7 +1,7 @@
 # 037 plan: One required check that aggregates ci.yml
 
 - **Status:** Historical: executed in PR #223 (2026-12-24); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 

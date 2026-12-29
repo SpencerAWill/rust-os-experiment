@@ -1,7 +1,7 @@
 # 028 plan: Workflow tools: chunk status, close-out, pr-body and a quiet CI wait
 
 - **Status:** Historical: executed in PR #168 (2026-12-18); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 
@@ -50,7 +50,7 @@ The `.claude/skills/**` and `.claude/settings.json` edits cannot be written by a
 ### Step 5: documentation (R8)
 
 - [x] **Who:** main session
-- **Files:** `docs/workflow.md` (the `log.md` bullet: `log review`; the after-go-ahead bullet: the background CI wait), `docs/chunks/_template/log.md` (comment: the review line format), `xtask/README.md` (the Contents line names the three modules and chunk 028), `CHANGELOG.md` (entry `028 (#161)`)
+- **Files:** `docs/workflow.md` (the `log.md` bullet: `log review`; the after-go-ahead bullet: the background CI wait), `docs/chunks/_template/log.toml` (comment: the review line format), `xtask/README.md` (the Contents line names the three modules and chunk 028), `CHANGELOG.md` (entry `028 (#161)`)
 - **Test first:** `cargo xtask check-docs` stays green; before the edit, `grep -n 'watch' docs/workflow.md` finds no CI-wait text.
 - **Change:** as listed; the changelog entry says the skill patch and allow rules need the maintainer (as 027's did).
 - **Verify:** `cargo xtask check-docs`, `cargo xtask typos`.

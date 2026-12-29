@@ -13,8 +13,31 @@ How far to trust a spec, a plan and a log: the `chunks/` row of [docs/README.md]
 
 ## Contents
 
-- `_template/`: `spec.md`, `plan.md`, `log.md`, `metrics.toml` and `summary.md`, copied into a new chunk's folder.
-- `0*/`: one folder per chunk, `<NNN>-<slug>/`, holding `spec.md`, `plan.md`, `log.md`, `metrics.toml` (before chunk 042 the metrics were a `## Metrics` block in `log.md`; the conversion moved them, and gave chunks that recorded none an empty file) and, from chunk 034, `summary.md` (the one-page summary; [034](034-chunk-loop-summary-diagram/spec.md)), and `attachments/` when a log entry points to a file (`cargo xtask log --attach`).
+- `_template/`: `spec.md`, `plan.md`, `log.toml`, `metrics.toml` and `summary.md`, copied into a new chunk's folder.
+- `0*/`: one folder per chunk, `<NNN>-<slug>/`, holding `spec.md`, `plan.md`, `log.toml` (before chunk 043 the log was `log.md`; the conversion kept every entry and its text), `metrics.toml` (before chunk 042 the metrics were a `## Metrics` block in the log; the conversion moved them, and gave chunks that recorded none an empty file) and, from chunk 034, `summary.md` (the one-page summary; [034](034-chunk-loop-summary-diagram/spec.md)), and `attachments/` when a log entry points to a file (`cargo xtask log --attach`).
+
+## Log
+
+A chunk's `log.toml` is its append-only record; write it with `cargo xtask log`, never by hand ([workflow.md](../workflow.md)). It holds `title` and `status` (`Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out), then one `[[entry]]` table per entry:
+
+```toml
+[[entry]]
+time = "2026-12-28T20:04Z"
+tag = "done"
+text = "one line, at most 1000 bytes"
+
+[[entry]]
+time = "2026-12-28T21:10Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = "optional note"
+```
+
+- `time` is a string, `YYYY-MM-DDTHH:MMZ`, or `YYYY-MM-DD` in older entries.
+- `tag` is `done`, `decision`, `surprise`, `dead-end` or `lesson?` (a candidate lesson for stage 6, [docs/lessons/README.md](../lessons/README.md)). A few converted entries keep an older word such as `note`; `log show` prints them and `--tag` selects them.
+- `agent` and `findings` appear together on a review result (`cargo xtask log review`), which `chunk status` counts and `pr-body` copies.
+- Any other key is a `check-docs` problem. A text over 100 columns is written as a wrapped multi-line string; `log show` prints it unwrapped.
 
 ## Metrics
 

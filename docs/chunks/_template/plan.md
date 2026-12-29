@@ -1,7 +1,7 @@
 # <NNN> plan: <title>
 
 - **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Plan statuses: `Draft (date)`, `Accepted (date)`, `Historical: executed in PR #n (date); the spec and the code are authoritative`. Set `Historical` in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open (see docs/README.md).
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 Keep it short: a plan records the decisions a builder cannot make alone (files, names, signatures, the tests that prove each step). It does not restate the spec.
 
@@ -32,4 +32,4 @@ Keep it short: a plan records the decisions a builder cannot make alone (files, 
 
 ## 5. Deviations
 
-<!-- Filled in during implementation: what differed from the plan and why, one line each. The story (sent-back versions, red checks, how something was measured) stays in log.md; point at it. "None" if nothing did. -->
+<!-- Filled in during implementation: what differed from the plan and why, one line each. The story (sent-back versions, red checks, how something was measured) stays in log.toml; point at it. "None" if nothing did. -->

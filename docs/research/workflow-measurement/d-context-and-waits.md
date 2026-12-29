@@ -2,7 +2,7 @@
 
 Status: Draft (2026-12-15). A part of [the workflow measurement note](README.md).
 
-How large the main session's context grows in each chunk, how large it is at the plan pause and the review pause, what the fresh start at each pause saves, and how long the maintainer's four waits lasted. The sample, the sources and the treatment of 014 and 016 are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.md), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
+How large the main session's context grows in each chunk, how large it is at the plan pause and the review pause, what the fresh start at each pause saves, and how long the maintainer's four waits lasted. The sample, the sources and the treatment of 014 and 016 are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.toml), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
 
 Definitions:
 
@@ -140,7 +140,7 @@ Summed over the 14 chunks, the session-log gaps are 803 s at spec approval, 3322
 
 The waits above had to be rebuilt from session-log timestamps, and the go-ahead only from commit times; none is written down when it happens (D.5). The proposal is one field in the next chunk's `## Metrics` block: a `[waits]` table with four keys, `spec_approval`, `plan_pause`, `review_pause` and `go_ahead`, each in seconds, from the main session's last message before the wait to the maintainer's next input (for `go_ahead`, from the close-out message to the merge). The main session writes a dated log line when it stops for a wait and computes the key when it resumes; a key that is absent means not recorded, as for the block's other tables. The field still cannot tell reading from time away (D.4).
 
-This is a proposal only: adding the table to `docs/chunks/_template/log.md`, and teaching `metrics` to print it, are a template change and an `xtask` change, which this note does not make; they are follow-ups for Part F.
+This is a proposal only: adding the table to `docs/chunks/_template/log.toml`, and teaching `metrics` to print it, are a template change and an `xtask` change, which this note does not make; they are follow-ups for Part F.
 
 ## D.7 What was not recorded
 

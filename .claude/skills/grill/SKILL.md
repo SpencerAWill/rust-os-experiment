@@ -8,7 +8,7 @@ argument-hint: "<path to the spec or design document>"
 
 Turn a draft into one the maintainer can approve without surprises. Method from Matt Pocock's [`grilling` skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling) (MIT), written for this repository; the workflow is in [docs/workflow.md](../../../docs/workflow.md#the-grill).
 
-Document: `$ARGUMENTS` (default: the `spec.md` of the chunk on the current branch, the one whose `spec.md` the branch added: `git diff --find-renames --name-only --diff-filter=A origin/main...HEAD -- 'docs/chunks/*/spec.md'`). Its chunk's `log.md` is the record. If the document is already `Accepted`, what you change is an amendment: the maintainer approves it like the original, and the status line notes the amendment and its date.
+Document: `$ARGUMENTS` (default: the `spec.md` of the chunk on the current branch, the one whose `spec.md` the branch added: `git diff --find-renames --name-only --diff-filter=A origin/main...HEAD -- 'docs/chunks/*/spec.md'`). Its chunk's `log.toml` is the record: if the chunk's folder holds `log.md` and no `log.toml` (a chunk claimed before chunk 043, which the tools no longer read), report it and stop, and the maintainer decides. If the document is already `Accepted`, what you change is an amendment: the maintainer approves it like the original, and the status line notes the amendment and its date.
 
 **Grilling probes the design, never the maintainer.** Every question is an open decision or a challenge to an assumption, tied to what it would change. Never ask a question whose answer you are testing for.
 
@@ -38,7 +38,7 @@ Each question: the decision in plain words, why it matters (what it changes), yo
 
 **Batch only independent questions**, at most three: no possible answer to one may change whether another is asked, what its options are, or what you would recommend for it. Check every pair before batching and say in one line why they are independent. When unsure, ask one at a time. Number the questions in a batch.
 
-Before the first question, commit the document and `log.md` with step 2's edits, so nothing is lost while you wait. After each answer, recompute what is open: an answer can settle other questions or open new ones (a split, a new dependency). Ask the next question that the remaining ones depend on.
+Before the first question, commit the document and `log.toml` with step 2's edits, so nothing is lost while you wait. After each answer, recompute what is open: an answer can settle other questions or open new ones (a split, a new dependency). Ask the next question that the remaining ones depend on.
 
 ## 4. Record as it goes
 

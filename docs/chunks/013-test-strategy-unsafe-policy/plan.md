@@ -1,7 +1,7 @@
 # 013 plan: How is kernel code tested and debugged, and what is the `unsafe` policy?
 
 - **Status:** Historical: executed in PR #86 (2026-12-06); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 

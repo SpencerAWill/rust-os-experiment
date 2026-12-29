@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-const LOG: &str = "# 001 log: t\n\n- **Status:** Living (2026-12-18)\n\n- 2026-12-18 done first\n";
+const LOG: &str = "title = \"001 log: t\"\nstatus = \"Living (2026-12-18)\"\n\n[[entry]]\ntime = \"2026-12-18\"\ntag = \"done\"\ntext = \"first\"\n";
 
 /// A command that runs git in `dir` without the caller's repository variables (xtask-11): the
 /// list is asked of git.
@@ -33,7 +33,7 @@ fn eight_processes_append_eight_entries() {
     let _ = std::fs::remove_dir_all(&dir);
     let folder = dir.join("docs/chunks/001-t");
     std::fs::create_dir_all(&folder).expect("create the chunk folder");
-    std::fs::write(folder.join("log.md"), LOG).expect("write the log");
+    std::fs::write(folder.join("log.toml"), LOG).expect("write the log");
     let init = git(&dir, &["init", "-q"]).status().expect("git init");
     assert!(init.success());
 
@@ -69,18 +69,20 @@ fn eight_processes_append_eight_entries() {
         );
     }
 
-    let text = std::fs::read_to_string(folder.join("log.md")).expect("read the log");
+    let text = std::fs::read_to_string(folder.join("log.toml")).expect("read the log");
+    // The file parses as TOML and holds the first entry and each new one once (R2).
+    let parsed: toml::Table = text.parse().expect("the log is TOML");
+    let entries = parsed["entry"].as_array().expect("entries");
+    assert_eq!(entries.len(), 9, "{text}");
     for n in 0..8 {
-        let needle = format!(" done entry number {n}\n");
+        let needle = format!("text = \"entry number {n}\"\n");
         assert_eq!(text.matches(&needle).count(), 1, "entry {n} in:\n{text}");
     }
-    assert_eq!(text.matches(" done entry number ").count(), 8);
-    assert!(text.contains("- 2026-12-18 done first\n"));
-    assert!(text.starts_with("# 001 log: t\n\n- **Status:**"));
+    assert!(text.starts_with("title = \"001 log: t\"\nstatus = \"Living (2026-12-18)\"\n"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// 027-R3, deterministic: while another process holds the lock on `log.md`, `xtask log` waits and
+/// 027-R3, deterministic: while another process holds the lock on `log.toml`, `xtask log` waits and
 /// writes nothing; once the lock is released it writes its entry.
 #[test]
 fn a_held_lock_blocks_the_writer_until_it_is_released() {
@@ -88,7 +90,7 @@ fn a_held_lock_blocks_the_writer_until_it_is_released() {
     let _ = std::fs::remove_dir_all(&dir);
     let folder = dir.join("docs/chunks/001-t");
     std::fs::create_dir_all(&folder).expect("create the chunk folder");
-    let path = folder.join("log.md");
+    let path = folder.join("log.toml");
     std::fs::write(&path, LOG).expect("write the log");
     assert!(
         git(&dir, &["init", "-q"])
@@ -139,7 +141,7 @@ fn a_held_lock_blocks_the_writer_until_it_is_released() {
     );
     let text = std::fs::read_to_string(&path).expect("read the log");
     assert_eq!(
-        text.matches(" done waited for the lock\n").count(),
+        text.matches("text = \"waited for the lock\"\n").count(),
         1,
         "{text}"
     );

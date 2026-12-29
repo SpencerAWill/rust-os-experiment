@@ -1,7 +1,7 @@
 # 007 plan: A lesson that recurs becomes a check
 
 - **Status:** Historical: executed in PR #57 (2026-12-05); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 
@@ -66,8 +66,8 @@ The check goes first, so the backfill is validated by it when it lands. The fiel
 
 ## 5. Deviations
 
-- **Step 4:** three trials, not "until the last reports no guess". Trials 1 and 2 found gaps, fixed in 2372cb7 and f080501; trial 3 reached the intended outcome on all three items, and its remaining guesses are judgment calls (recurrence or new point where two lessons partly cover a mistake). Its two wording gaps were fixed without a fourth trial ([log.md](log.md)).
+- **Step 4:** three trials, not "until the last reports no guess". Trials 1 and 2 found gaps, fixed in 2372cb7 and f080501; trial 3 reached the intended outcome on all three items, and its remaining guesses are judgment calls (recurrence or new point where two lessons partly cover a mistake). Its two wording gaps were fixed without a fourth trial ([log.toml](log.toml)).
 - **Step 4 commits:** trial 3's one-line fix to `6-compound.md` went into f24fb7c, labelled `docs: log the stage 6 trial`, not a `fix:` commit of its own.
 - **Amendment of 2026-12-05 (review round 1):** the recurrence definition, case 9's letter case and a new case 10 ([spec](spec.md) §4.1, §4.2, §4.4); tooling-15's backfilled 004 dropped; §4.4 now holds seven lessons, not step 2's eight.
 - **Second amendment of 2026-12-05 (review round 2):** docs-3's 005 counted, with follow-up #56, a fourth issue opened in that triage before docs-3 was edited (8506c6f), not in step 2.
-- **Step 4 after review:** trials 4 and 5 re-ran the trial on the stage 6 text changed by review fixes (lesson tooling-7); trial 5's two clause fixes were not trialled again, as with trial 3 ([log.md](log.md)).
+- **Step 4 after review:** trials 4 and 5 re-ran the trial on the stage 6 text changed by review fixes (lesson tooling-7); trial 5's two clause fixes were not trialled again, as with trial 3 ([log.toml](log.toml)).

@@ -1,7 +1,7 @@
 //! `cargo xtask changed`: whether a change is documentation only (040-R1, R4).
 //!
 //! The docs-only set is defined here and nowhere else: the three lists below,
-//! a chunk folder's `metrics.toml` (`is_chunk_metrics`) and [`is_docs_only`].
+//! a chunk folder's `metrics.toml` and `log.toml` (`is_chunk_data_file`) and [`is_docs_only`].
 
 use std::path::Path;
 
@@ -113,13 +113,18 @@ pub(crate) fn is_docs_only(paths: &[&str]) -> bool {
     !paths.is_empty() && paths.iter().all(|p| path_is_docs_only(p))
 }
 
-/// Whether `path` is `docs/chunks/<NNN>-<slug>/metrics.toml`: three or more digits, a hyphen,
-/// then a slug of lower-case letters, digits and hyphens. `_template` does not match.
-fn is_chunk_metrics(path: &str) -> bool {
-    let Some(dir) = path
-        .strip_prefix("docs/chunks/")
-        .and_then(|rest| rest.strip_suffix("/metrics.toml"))
-    else {
+/// The files of a chunk folder that are docs-only (`metrics.toml`, 042; `log.toml`, 043-R10).
+const CHUNK_FILES: [&str; 2] = ["metrics.toml", "log.toml"];
+
+/// Whether `path` is `docs/chunks/<NNN>-<slug>/<file>` for a file in [`CHUNK_FILES`]: three or
+/// more digits, a hyphen, then a slug of lower-case letters, digits and hyphens. `_template`
+/// does not match.
+fn is_chunk_data_file(path: &str) -> bool {
+    let Some(dir) = path.strip_prefix("docs/chunks/").and_then(|rest| {
+        CHUNK_FILES
+            .iter()
+            .find_map(|f| rest.strip_suffix(f)?.strip_suffix('/'))
+    }) else {
         return false;
     };
     let Some((digits, slug)) = dir.split_once('-') else {
@@ -135,7 +140,7 @@ fn is_chunk_metrics(path: &str) -> bool {
 
 /// Whether one path is in the set.
 fn path_is_docs_only(path: &str) -> bool {
-    if is_chunk_metrics(path) {
+    if is_chunk_data_file(path) {
         return true;
     }
     if !is_markdown(path) {
@@ -479,6 +484,39 @@ mod tests {
             "docs/chunks/001-x/data.json",
             "xdocs/chunks/001-x/metrics.toml",
             "metrics.toml",
+        ] {
+            assert!(!one(p), "{p}");
+        }
+    }
+
+    #[test]
+    fn a_chunk_folders_log_toml_is_docs_only() {
+        for p in [
+            "docs/chunks/001-x/log.toml",
+            "docs/chunks/042-metrics-toml/log.toml",
+            "docs/chunks/1234-a-b-9/log.toml",
+        ] {
+            assert!(one(p), "{p}");
+        }
+    }
+
+    #[test]
+    fn other_log_toml_paths_are_not_docs_only() {
+        for p in [
+            "docs/chunks/_template/log.toml",
+            "docs/chunks/01-x/log.toml",
+            "docs/chunks/001-/log.toml",
+            "docs/chunks/001/log.toml",
+            "docs/chunks/001-X/log.toml",
+            "docs/chunks/001-x_y/log.toml",
+            "docs/chunks/001-x/sub/log.toml",
+            "docs/chunks/001-x/log.toml.bak",
+            "docs/chunks/001-x/xlog.toml",
+            "docs/chunks/log.toml",
+            "docs/chunks/../001-x/log.toml",
+            "docs/chunks/001-x/../log.toml",
+            "xdocs/chunks/001-x/log.toml",
+            "log.toml",
         ] {
             assert!(!one(p), "{p}");
         }

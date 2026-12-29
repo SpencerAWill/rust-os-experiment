@@ -1,7 +1,7 @@
 # 024 plan: Measure the workflow over chunks 010 to 023
 
 - **Status:** Historical: executed in PR #144 (2026-12-15); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 Keep it short: a plan records the decisions a builder cannot make alone (files, names, signatures, the tests that prove each step). It does not restate the spec.
 
@@ -17,7 +17,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 
 - [x] **Who:** researcher
 - **Files:** `log.md` only
-- **Test first:** `log.md` holds no `RESULT` entry for `cargo xtask metrics --fetch`; the check is `grep -c RESULT docs/chunks/024-measure-workflow/log.md` before and after.
+- **Test first:** `log.md` holds no `RESULT` entry for `cargo xtask metrics --fetch`; the check is `grep -c RESULT docs/chunks/024-measure-workflow/log.toml` before and after.
 - **Change:** log, each with command, `git rev-parse HEAD` and output: `cargo xtask metrics --fetch` (full table and its `notes:` block); `cargo xtask tokens 013` (or why it fails: logs gone, no Metrics block); for each of chunks 010 to 023, the merged commit's `git show --shortstat` (find the commit from the pull request number in `log.md`'s Historical status or `git log --grep`), total changed lines; each chunk's Kind and the issue's Size field read from the spec header and the Project item. Why 016 shows 0 rounds, from its `log.md`, with how that is known (specs-5).
 - **Verify:** every chunk 010 to 023 has either its figures or a stated reason; `grep -c RESULT` grew; `typos docs/chunks/024-measure-workflow` clean (docs-4).
 - **Commit:** `docs(chunk): log the metrics, tokens and size evidence for 024 (#135)`
@@ -28,7 +28,7 @@ Session logs hold private content: commands for steps 2 and 3 output counts, siz
 - **Files:** `log.md` only
 - **Test first:** no entry holds per-chunk context sizes; the check is the missing `RESULT` entry.
 - **Change:** select each chunk's main sessions by `gitBranch` as `xtask/src/tokens.rs` does (read it first, cite it); for each request in order, context size = input + cache read + cache create tokens; log per chunk the number of requests, first, median and maximum context, the context at each commit timestamp that marks a stage boundary or a pause (from `git log --format=%H %ct`), and the places where context drops sharply (compaction or `/clear`). Counts and sizes only; the jq program is logged; chunks whose logs are gone are listed.
-- **Verify:** `grep -n -E '/Users/|\.jsonl|"content"' docs/chunks/024-measure-workflow/log.md` prints only the command lines that name the log directory pattern, no log text; each logged figure has its command.
+- **Verify:** `grep -n -E '/Users/|\.jsonl|"content"' docs/chunks/024-measure-workflow/log.toml` prints only the command lines that name the log directory pattern, no log text; each logged figure has its command.
 - **Commit:** `docs(chunk): log the context-growth evidence for 024 (#135)`
 
 ### Step 3: evidence from waits, `ci` time and escapes (R7, R8, R11)

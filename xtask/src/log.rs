@@ -1,18 +1,14 @@
-//! `cargo xtask log`: appends validated entries to a chunk's `log.md` without the caller reading
-//! the file (spec 027). The entry text, the append and the time stamp are pure functions on
-//! strings; the IO layer finds the chunk folder, takes the lock and writes.
+//! `cargo xtask log`: appends validated entries to a chunk's `log.toml` without the caller reading
+//! the file (spec 027, 043). The entry text, the append and the time stamp are pure functions on
+//! strings (the TOML ones are in `logfile`); the IO layer finds the chunk folder, takes the lock
+//! and writes.
 
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use crate::chunk_status::is_chunk_number;
+use crate::logfile::{self, MAX_TEXT, TAGS};
 use crate::metrics::git_command;
-
-/// The tags an entry may carry.
-const TAGS: [&str; 5] = ["done", "decision", "surprise", "dead-end", "lesson?"];
-
-/// The longest entry text, in bytes.
-const MAX_TEXT: usize = 1000;
 
 /// A parsed `cargo xtask log ...`.
 #[derive(Debug, PartialEq, Eq)]
@@ -261,19 +257,38 @@ fn parse_review(args: &[&str]) -> Result<Review, String> {
     })
 }
 
-/// The `done` text of a review: `review <agent> <b>/<s>/<n>` and `: <text>` if given. Checked
-/// as `log done` is.
-fn review_entry(review: &Review) -> Result<String, String> {
-    let mut text = format!("review {} {}", review.agent, review.counts);
-    if let Some(extra) = &review.text {
-        if strip_cr(extra).trim().is_empty() {
-            return Err("the text is empty or blank".to_string());
+/// The `agent`, `findings` and note of a review (empty for no note). The note is checked as
+/// `log done` text is; the counts are read as numbers.
+fn review_entry(review: &Review) -> Result<(logfile::Review, String), String> {
+    let note = match &review.text {
+        Some(extra) => {
+            if strip_cr(extra).trim().is_empty() {
+                return Err("the text is empty or blank".to_string());
+            }
+            validate_entry("done", extra)?;
+            strip_cr(extra).to_string()
         }
-        text.push_str(": ");
-        text.push_str(extra);
-    }
-    validate_entry("done", &text)?;
-    Ok(text)
+        None => String::new(),
+    };
+    let mut counts = review.counts.split('/').map(|n| {
+        n.parse::<u64>()
+            .map_err(|_| format!("the count {n:?} is too large"))
+    });
+    let mut next = || {
+        counts
+            .next()
+            .unwrap_or_else(|| Err("missing count".to_string()))
+    };
+    let (blocker, should_fix, nit) = (next()?, next()?, next()?);
+    Ok((
+        logfile::Review {
+            agent: review.agent.clone(),
+            blocker,
+            should_fix,
+            nit,
+        },
+        note,
+    ))
 }
 
 /// Parses what follows `log` for an append. A word starting `--` is a flag; any other word is
@@ -370,20 +385,6 @@ pub(crate) fn format_stamp(secs: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}Z")
 }
 
-/// Adds `line` (no line break) after the last line of the log and returns the new text
-/// (027-R1). A line break is added first when the text does not end with one; the new line uses
-/// the line ending of the last line (CRLF stays CRLF). A line `## Metrics` is ordinary text.
-pub(crate) fn append_entry(log: &str, line: &str) -> String {
-    let crlf = log.rfind('\n').is_some_and(|i| log[..i].ends_with('\r'));
-    let eol = if crlf { "\r\n" } else { "\n" };
-    let lead = if log.is_empty() || log.ends_with('\n') {
-        ""
-    } else {
-        eol
-    };
-    format!("{log}{lead}{line}{eol}")
-}
-
 /// The chunk folder: the one whose `spec.md` this branch added, or `docs/chunks/<chunk>-*` when
 /// `chunk` is given (027-R7, spec 4.1).
 pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<PathBuf, String> {
@@ -440,7 +441,7 @@ pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<Path
         .to_string();
     if branch.starts_with("chore/") {
         return Err(format!(
-            "branch `{branch}` is a chore branch: a chore has no log.md; put its log lines in the report or the pull request"
+            "branch `{branch}` is a chore branch: a chore has no log.toml; put its log lines in the report or the pull request"
         ));
     }
     let added = git(&[
@@ -540,12 +541,45 @@ pub(crate) fn edit_locked(
     Ok(())
 }
 
+/// Appends the entry `entry` to the log at `path` under the lock. A log that does not parse, or
+/// an entry that does not read back, is an error naming the path, and nothing is written.
+fn append_entry_to_file(path: &Path, entry: &logfile::Entry) -> Result<(), String> {
+    edit_locked(path, |current| {
+        logfile::append(current, entry).map_err(|e| format!("{}: {e}", path.display()))
+    })
+}
+
 /// Appends an entry stamped `secs` to the log at `path`. Nothing is written when validation
 /// fails.
 fn append_to_file(path: &Path, tag: &str, text: &str, secs: i64) -> Result<(), String> {
     validate_entry(tag, text)?;
-    let line = format!("- {} {tag} {}", format_stamp(secs), strip_cr(text));
-    edit_locked(path, |current| Ok(append_entry(current, &line)))
+    append_entry_to_file(
+        path,
+        &logfile::Entry {
+            time: format_stamp(secs),
+            tag: tag.to_string(),
+            text: strip_cr(text).to_string(),
+            review: None,
+        },
+    )
+}
+
+/// Appends a review result (a `done` entry with `agent` and `findings`) stamped `secs`.
+fn append_review_to_file(
+    path: &Path,
+    review: logfile::Review,
+    note: &str,
+    secs: i64,
+) -> Result<(), String> {
+    append_entry_to_file(
+        path,
+        &logfile::Entry {
+            time: format_stamp(secs),
+            tag: "done".to_string(),
+            text: note.to_string(),
+            review: Some(review),
+        },
+    )
 }
 
 /// The file name of an attachment: the last component of `path`, only `[A-Za-z0-9._-]` (027-R4).
@@ -579,7 +613,7 @@ fn attach_and_append(
     src: &Path,
     secs: i64,
 ) -> Result<(), String> {
-    let log = folder.join("log.md");
+    let log = folder.join(LOG_FILE);
     reject_symlink(folder)?;
     reject_symlink(&log)?;
     let meta = std::fs::symlink_metadata(src)
@@ -596,8 +630,24 @@ fn attach_and_append(
     let name = attach_name(src)?;
     let text = format!("{} (see attachments/{name})", strip_cr(text));
     validate_entry(tag, &text)?;
-    read_locked(&log)?;
+    let entry = logfile::Entry {
+        time: format_stamp(secs),
+        tag: tag.to_string(),
+        text: text.clone(),
+        review: None,
+    };
+    // The lock is held from the dry run of the append to the write, so a log that does not parse
+    // fails before anything is created or copied.
+    edit_locked(&log, |current| {
+        let out =
+            logfile::append(current, &entry).map_err(|e| format!("{}: {e}", log.display()))?;
+        copy_attachment(folder, src, &name)?;
+        Ok(out)
+    })
+}
 
+/// Copies `src` to `<folder>/attachments/<name>`, creating the directory; see `attach_and_append`.
+fn copy_attachment(folder: &Path, src: &Path, name: &str) -> Result<(), String> {
     let dir = folder.join("attachments");
     match std::fs::symlink_metadata(&dir) {
         Ok(m) if m.file_type().is_dir() => {}
@@ -610,7 +660,7 @@ fn attach_and_append(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => ensure_plain_dir(&dir)?,
         Err(e) => return Err(format!("cannot read {}: {e}", dir.display())),
     }
-    let dest = dir.join(&name);
+    let dest = dir.join(name);
     if std::fs::symlink_metadata(&dest).is_ok() {
         let same = matches!(
             (std::fs::canonicalize(src), std::fs::canonicalize(&dest)),
@@ -637,7 +687,7 @@ fn attach_and_append(
         let _ = std::fs::remove_file(&temp);
         copied.map_err(|e| format!("cannot copy {} to {}: {e}", src.display(), dest.display()))?;
     }
-    append_to_file(&log, tag, &text, secs)
+    Ok(())
 }
 
 /// Runs `log`.
@@ -652,25 +702,34 @@ pub(crate) fn run(args: &Args) -> Result<(), String> {
 }
 
 fn run_review(args: &Review) -> Result<(), String> {
-    let text = review_entry(args)?;
-    run_append(&Append {
-        tag: "done".to_string(),
-        text,
-        chunk: args.chunk.clone(),
-        attach: None,
-    })
+    let (review, note) = review_entry(args)?;
+    let top = crate::metrics::repository_root()?;
+    let folder = find_chunk_folder(&top, args.chunk.as_deref())?;
+    let secs = now_secs()?;
+    let log = folder.join(LOG_FILE);
+    append_review_to_file(&log, review, &note, secs)?;
+    println!(
+        "logged to {}",
+        log.strip_prefix(&top).unwrap_or(&log).display()
+    );
+    Ok(())
+}
+
+/// Seconds since the Unix epoch.
+pub(crate) fn now_secs() -> Result<i64, String> {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| format!("the clock is before 1970: {e}"))?
+        .as_secs();
+    i64::try_from(secs).map_err(|e| format!("the clock is out of range: {e}"))
 }
 
 fn run_append(args: &Append) -> Result<(), String> {
     validate_entry(&args.tag, &args.text)?;
     let top = crate::metrics::repository_root()?;
     let folder = find_chunk_folder(&top, args.chunk.as_deref())?;
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_err(|e| format!("the clock is before 1970: {e}"))?
-        .as_secs();
-    let secs = i64::try_from(secs).map_err(|e| format!("the clock is out of range: {e}"))?;
-    let log = folder.join("log.md");
+    let secs = now_secs()?;
+    let log = folder.join(LOG_FILE);
     match &args.attach {
         Some(file) => attach_and_append(&folder, &args.tag, &args.text, Path::new(file), secs)?,
         None => append_to_file(&log, &args.tag, &args.text, secs)?,
@@ -682,7 +741,7 @@ fn run_append(args: &Append) -> Result<(), String> {
     Ok(())
 }
 
-/// Applies `edit` to `file` (`log.md` or `metrics.toml`) of the chunk and says which file
+/// Applies `edit` to `file` (`log.toml` or `metrics.toml`) of the chunk and says which file
 /// changed. A file that is missing or a symlink, or a folder that is a symlink, is an error and
 /// nothing is written.
 fn run_edit(
@@ -700,8 +759,11 @@ fn run_edit(
     Ok(())
 }
 
-/// The chunk's metrics file, beside `log.md`.
+/// The chunk's metrics file, beside the log.
 const METRICS_FILE: &str = "metrics.toml";
+
+/// The chunk log's file name.
+pub(crate) const LOG_FILE: &str = "log.toml";
 
 fn run_metrics(args: &MetricsArgs) -> Result<(), String> {
     let chunk = args.chunk.as_deref();
@@ -727,22 +789,26 @@ fn run_metrics(args: &MetricsArgs) -> Result<(), String> {
 }
 
 fn run_status(args: &StatusArgs) -> Result<(), String> {
-    run_edit(args.chunk.as_deref(), "log.md", |log| {
-        set_status(log, &args.text)
+    let status = strip_cr(&args.text);
+    run_edit(args.chunk.as_deref(), LOG_FILE, |log| {
+        logfile::set_status(log, status)
     })
 }
 
-/// Reads the chunk's `log.md` for `log show`, refusing a symlink.
+/// Reads the chunk's `log.toml` for `log show`, refusing a symlink.
 fn read_log(folder: &Path) -> Result<String, String> {
-    let log = folder.join("log.md");
+    let log = folder.join(LOG_FILE);
     reject_symlink(&log)?;
     read_locked(&log)
 }
 
 fn run_show(args: &Show) -> Result<(), String> {
     let top = crate::metrics::repository_root()?;
-    let text = read_log(&find_chunk_folder(&top, args.chunk.as_deref())?)?;
-    for line in show(&text, &args.tags, args.tail, args.full) {
+    let folder = find_chunk_folder(&top, args.chunk.as_deref())?;
+    let text = read_log(&folder)?;
+    let lines = logfile::show(&text, &args.tags, args.tail, args.full)
+        .map_err(|e| format!("{}: {e}", folder.join(LOG_FILE).display()))?;
+    for line in lines {
         println!("{line}");
     }
     Ok(())
@@ -974,7 +1040,7 @@ fn check_tokens(input: &str) -> Result<Vec<&str>, String> {
 /// them at the end of the file when there are none.
 pub(crate) fn replace_tokens(log: &str, input: &str) -> Result<String, String> {
     let new_lines = check_tokens(input)?;
-    let eol = if log.contains("\r\n") { "\r\n" } else { "\n" };
+    let eol = logfile::eol_of(log);
     let mut rendered = new_lines.join(eol);
     rendered.push_str(eol);
     let mut kept: Vec<&str> = Vec::new();
@@ -1013,31 +1079,6 @@ pub(crate) fn replace_tokens(log: &str, input: &str) -> Result<String, String> {
     Ok(out)
 }
 
-/// Replaces the text of the first `- **Status:**` line.
-pub(crate) fn set_status(log: &str, text: &str) -> Result<String, String> {
-    let text = strip_cr(text);
-    if !(text.starts_with("Living (") || text.starts_with("Historical: PR #")) {
-        return Err("the status text must start `Living (` or `Historical: PR #`".to_string());
-    }
-    // Not `validate_entry`: its errors point to `--attach`, which `log status` does not have.
-    if text.contains('\n') {
-        return Err("the status text must be one line".to_string());
-    }
-    if let Some(c) = text.chars().find(|c| c.is_control() && *c != '\t') {
-        return Err(format!(
-            "the status text has a control character (U+{:04X})",
-            u32::from(c)
-        ));
-    }
-    if text.len() > MAX_TEXT {
-        return Err(format!(
-            "the status text is {} bytes, over {MAX_TEXT}; shorten it",
-            text.len()
-        ));
-    }
-    replace_status_line(log, text).ok_or_else(|| "the log has no `- **Status:**` line".to_string())
-}
-
 /// `text` with the first `- **Status:**` line set to `status`, keeping its line ending; `None`
 /// when there is no such line.
 pub(crate) fn replace_status_line(text: &str, status: &str) -> Option<String> {
@@ -1056,79 +1097,12 @@ pub(crate) fn replace_status_line(text: &str, status: &str) -> Option<String> {
     None
 }
 
-/// The tag word of an entry line `- <date> <tag> <text>`, the date being `YYYY-MM-DD` or
-/// `YYYY-MM-DDTHH:MMZ`; `None` for any other line. The tag may be unknown.
-fn entry_tag(line: &str) -> Option<&str> {
-    let rest = line.strip_prefix("- ")?;
-    let bytes = rest.as_bytes();
-    let digits = |range: std::ops::Range<usize>| {
-        bytes
-            .get(range)
-            .is_some_and(|b| b.iter().all(u8::is_ascii_digit))
-    };
-    if !(digits(0..4)
-        && bytes.get(4) == Some(&b'-')
-        && digits(5..7)
-        && bytes.get(7) == Some(&b'-')
-        && digits(8..10))
-    {
-        return None;
-    }
-    let after = if bytes.get(10) == Some(&b'T') {
-        if !(digits(11..13)
-            && bytes.get(13) == Some(&b':')
-            && digits(14..16)
-            && bytes.get(16) == Some(&b'Z'))
-        {
-            return None;
-        }
-        17
-    } else {
-        10
-    };
-    let tag = rest.get(after..)?.strip_prefix(' ')?;
-    Some(tag.split(' ').next().unwrap_or(tag))
-}
-
-/// The entries of `log` for `log show` (027-R5): lines with a date and a known tag, outside
-/// comments, kept when `tags` is empty or names their tag, the last `tail` of them. With `full`, an entry's continuation lines follow it, up to a blank line,
-/// a heading or the next entry. Line endings are dropped.
-pub(crate) fn show(log: &str, tags: &[String], tail: Option<usize>, full: bool) -> Vec<String> {
-    let mut entries: Vec<Vec<String>> = Vec::new();
-    let mut in_comment = false;
-    let mut open = false;
-    for raw in log.lines() {
-        let line = strip_cr(raw);
-        if in_comment {
-            in_comment = !line.contains("-->");
-            continue;
-        }
-        if line.trim_start().starts_with("<!--") {
-            in_comment = !line.contains("-->");
-            open = false;
-            continue;
-        }
-        if let Some(tag) = entry_tag(line) {
-            open = TAGS.contains(&tag) && (tags.is_empty() || tags.iter().any(|t| t == tag));
-            if open {
-                entries.push(vec![line.to_string()]);
-            }
-        } else if line.trim().is_empty() || line.starts_with('#') {
-            open = false;
-        } else if let (true, Some(entry)) = (open && full, entries.last_mut()) {
-            entry.push(line.to_string());
-        }
-    }
-    let skip = tail.map_or(0, |n| entries.len().saturating_sub(n));
-    entries.into_iter().skip(skip).flatten().collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::path::{Path, PathBuf};
 
-    const LOG: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only. -->\n\n- 2026-12-18 done first\n";
+    const LOG: &str = "# Chunk log.\ntitle = \"027 log: x\"\nstatus = \"Living (2026-12-18)\"\n\n[[entry]]\ntime = \"2026-12-18\"\ntag = \"done\"\ntext = \"first\"\n";
 
     // ---- validate_entry (027-R2) ----
 
@@ -1191,163 +1165,8 @@ mod tests {
         assert!(rejected("done", "text\r\r").contains("control character"));
     }
 
-    // ---- append_entry (027-R1, R2; 042-R3) ----
-
-    #[test]
-    fn append_puts_one_line_at_the_end_and_changes_nothing_else() {
-        let line = "- 2026-12-18T21:32Z done second";
-        let out = append_entry(LOG, line);
-        assert_eq!(out, format!("{LOG}{line}\n"));
-    }
-
-    #[test]
-    fn append_adds_a_line_break_first_when_the_text_has_none() {
-        assert_eq!(append_entry("# t\n\n- a", "- b"), "# t\n\n- a\n- b\n");
-        assert_eq!(
-            append_entry("# t\r\n\r\n- a", "- b"),
-            "# t\r\n\r\n- a\r\n- b\r\n"
-        );
-        assert_eq!(append_entry("", "- b"), "- b\n");
-    }
-
-    #[test]
-    fn append_keeps_trailing_lines_and_spaces_as_they_were() {
-        assert_eq!(append_entry("- a  \n", "- b"), "- a  \n- b\n");
-        assert_eq!(append_entry("- a\n\n", "- b"), "- a\n\n- b\n");
-        assert_eq!(append_entry("- a \r\n\r\n", "- b"), "- a \r\n\r\n- b\r\n");
-    }
-
-    #[test]
-    fn append_to_a_crlf_log_writes_a_crlf_line() {
-        let crlf = LOG.replace('\n', "\r\n");
-        let out = append_entry(&crlf, "- 2026-12-18T21:32Z done second");
-        assert_eq!(out, format!("{crlf}- 2026-12-18T21:32Z done second\r\n"));
-    }
-
-    #[test]
-    fn append_to_a_log_without_a_heading_works_and_a_stray_heading_is_text() {
-        assert_eq!(append_entry("# t\n\n- a\n", "- b"), "# t\n\n- a\n- b\n");
-        for log in [
-            "# t\n\n- a\n\n## Metrics\n",
-            "# t\r\n\r\n- a\r\n\r\n## Metrics\r\n",
-        ] {
-            let eol = if log.contains('\r') { "\r\n" } else { "\n" };
-            let out = append_entry(log, "- b");
-            assert_eq!(out, format!("{log}- b{eol}"));
-        }
-    }
-
-    // ---- show (027-R5) ----
-
-    const QUIRKY: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only:\n- 2026-01-01 done in a comment\n-->\n\n- 2026-12-17 done old form\n  continued here\n  and here\n\n  after a blank line\n- 2026-12-18T10:05Z decision new form\n- 2026-12-18T10:06Z note unknown tag\n  continuation of the unknown\n- 2026-12-18 surprise third\n- 2026-12-18 lesson? fourth\n- 2026-12-18 donee not a tag\n- 2026-12-18 done\n";
-
     fn tags(list: &[&str]) -> Vec<String> {
         list.iter().map(|t| (*t).to_string()).collect()
-    }
-
-    #[test]
-    fn show_prints_known_entries_in_both_date_forms_only() {
-        assert_eq!(
-            show(QUIRKY, &[], None, false),
-            [
-                "- 2026-12-17 done old form",
-                "- 2026-12-18T10:05Z decision new form",
-                "- 2026-12-18 surprise third",
-                "- 2026-12-18 lesson? fourth",
-                "- 2026-12-18 done",
-            ]
-        );
-    }
-
-    #[test]
-    fn show_does_not_stop_at_a_metrics_line() {
-        // 042-R3: the line is an ordinary heading; it ends the entry before it, not the log.
-        let log = "- 2026-12-18 done a\n  more\n## Metrics\n  not more\n- 2026-12-19 done b\n";
-        for text in [log.to_string(), log.replace('\n', "\r\n")] {
-            assert_eq!(
-                show(&text, &[], None, true),
-                ["- 2026-12-18 done a", "  more", "- 2026-12-19 done b"]
-            );
-        }
-    }
-
-    #[test]
-    fn show_filters_by_tag() {
-        assert_eq!(
-            show(QUIRKY, &tags(&["decision", "lesson?"]), None, false),
-            [
-                "- 2026-12-18T10:05Z decision new form",
-                "- 2026-12-18 lesson? fourth"
-            ]
-        );
-        assert_eq!(
-            show(QUIRKY, &tags(&["dead-end"]), None, false),
-            Vec::<String>::new()
-        );
-        // An unknown tag in the filter matches nothing, even though the log has one.
-        assert_eq!(
-            show(QUIRKY, &tags(&["note"]), None, false),
-            Vec::<String>::new()
-        );
-    }
-
-    #[test]
-    fn show_full_adds_continuation_lines_up_to_a_blank_line_or_the_next_entry() {
-        assert_eq!(
-            show(QUIRKY, &tags(&["done"]), Some(1), true),
-            ["- 2026-12-18 done"]
-        );
-        let all = show(QUIRKY, &tags(&["done"]), None, true);
-        assert_eq!(
-            all,
-            [
-                "- 2026-12-17 done old form",
-                "  continued here",
-                "  and here",
-                "- 2026-12-18 done"
-            ]
-        );
-        // The continuation of an unknown-tag entry is not shown under the entry before it.
-        let all = show(QUIRKY, &tags(&["decision"]), None, true);
-        assert_eq!(all, ["- 2026-12-18T10:05Z decision new form"]);
-    }
-
-    #[test]
-    fn show_tail_counts_entries_after_the_filter() {
-        assert_eq!(
-            show(QUIRKY, &[], Some(2), false),
-            ["- 2026-12-18 lesson? fourth", "- 2026-12-18 done"]
-        );
-        assert_eq!(
-            show(QUIRKY, &tags(&["done"]), Some(1), true),
-            ["- 2026-12-18 done"]
-        );
-        assert_eq!(
-            show(QUIRKY, &tags(&["done"]), Some(2), true).len(),
-            4,
-            "two entries with their continuation lines"
-        );
-        assert_eq!(show(QUIRKY, &[], Some(0), false), Vec::<String>::new());
-        assert_eq!(show(QUIRKY, &[], Some(99), false).len(), 5);
-    }
-
-    #[test]
-    fn show_reads_a_crlf_log_without_carriage_returns() {
-        let crlf = QUIRKY.replace('\n', "\r\n");
-        assert_eq!(show(&crlf, &[], None, true), show(QUIRKY, &[], None, true));
-        assert!(
-            show(&crlf, &[], None, true)
-                .iter()
-                .all(|l| !l.contains('\r'))
-        );
-        assert_ne!(show(&crlf, &[], None, true), Vec::<String>::new());
-    }
-
-    #[test]
-    fn show_full_leaves_out_comments_and_the_status_line() {
-        let out = show(QUIRKY, &[], None, true);
-        assert!(out.iter().all(|l| !l.contains("comment")), "{out:?}");
-        assert!(out.iter().all(|l| !l.contains("Status")), "{out:?}");
     }
 
     // ---- format_stamp ----
@@ -1541,7 +1360,7 @@ mod tests {
         let dir = scratch(name);
         git(&dir, &["init", "-q", "-b", "main"]);
         add_file(&dir, "docs/chunks/001-old/spec.md", "old\n");
-        add_file(&dir, "docs/chunks/001-old/log.md", "old\n");
+        add_file(&dir, "docs/chunks/001-old/log.toml", "old\n");
         git(&dir, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
         git(&dir, &["checkout", "-q", "-b", branch]);
         dir
@@ -1552,7 +1371,7 @@ mod tests {
         let dir = repo("one", "chunk/147-x");
         add_file(&dir, "docs/chunks/027-new/spec.md", "new\n");
         // Other files of the folder and of others do not count.
-        add_file(&dir, "docs/chunks/027-new/log.md", "log\n");
+        add_file(&dir, "docs/chunks/027-new/log.toml", "log\n");
         let found = find_chunk_folder(&dir, None).expect("one spec");
         assert_eq!(found, dir.join("docs/chunks/027-new"));
     }
@@ -1580,7 +1399,7 @@ mod tests {
         add_file(&dir, "docs/chunks/027-new/spec.md", "new\n");
         let err = find_chunk_folder(&dir, None).expect_err("chore");
         assert!(err.contains("chore"), "{err}");
-        assert!(err.contains("no log.md"), "{err}");
+        assert!(err.contains("no log.toml"), "{err}");
         assert!(!err.contains("--chunk"), "{err}");
     }
 
@@ -1631,21 +1450,37 @@ mod tests {
     #[test]
     fn append_to_file_writes_one_entry_and_a_bad_one_writes_nothing() {
         let dir = scratch("file");
-        let path = dir.join("log.md");
+        let path = dir.join("log.toml");
         std::fs::write(&path, LOG).expect("write");
         append_to_file(&path, "done", "second", 1_797_629_520).expect("append");
         let text = std::fs::read_to_string(&path).expect("read");
-        assert_eq!(text, format!("{LOG}- 2026-12-18T21:32Z done second\n"));
+        assert_eq!(
+            text,
+            format!(
+                "{LOG}\n[[entry]]\ntime = \"2026-12-18T21:32Z\"\ntag = \"done\"\ntext = \"second\"\n"
+            )
+        );
         assert!(append_to_file(&path, "bogus", "x", 0).is_err());
         assert!(append_to_file(&path, "done", "a\nb", 0).is_err());
         assert_eq!(std::fs::read_to_string(&path).expect("read"), text);
-        // A log with no entries and no heading takes the line too (042-R3).
+        // A file that does not parse is an error naming the path, and stays as it was.
         std::fs::write(&path, "plain\n").expect("write");
-        append_to_file(&path, "done", "x", 1_797_629_520).expect("append");
-        assert_eq!(
-            std::fs::read_to_string(&path).expect("read"),
-            "plain\n- 2026-12-18T21:32Z done x\n"
-        );
+        let err = append_to_file(&path, "done", "x", 0).expect_err("not toml");
+        assert!(err.contains("log.toml"), "{err}");
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "plain\n");
+    }
+
+    #[test]
+    fn append_to_file_keeps_a_crlf_file_crlf_and_parses() {
+        let dir = scratch("file-crlf");
+        let path = dir.join("log.toml");
+        let crlf = LOG.replace('\n', "\r\n");
+        std::fs::write(&path, &crlf).expect("write");
+        append_to_file(&path, "decision", "say \"hi\" \\ ok", 1_797_629_520).expect("append");
+        let text = std::fs::read_to_string(&path).expect("read");
+        assert_eq!(text.matches('\n').count(), text.matches("\r\n").count());
+        let log = crate::logfile::parse(&text).expect("parses");
+        assert_eq!(log.entries[1].text, "say \"hi\" \\ ok");
     }
 
     // ---- --attach (027-R4) ----
@@ -1655,7 +1490,7 @@ mod tests {
         let mut root = scratch(name);
         let folder = root.join("chunk");
         std::fs::create_dir_all(&folder).expect("mkdir");
-        std::fs::write(folder.join("log.md"), LOG).expect("log");
+        std::fs::write(folder.join("log.toml"), LOG).expect("log");
         let src = root.join("src");
         std::fs::create_dir_all(&src).expect("mkdir");
         root.path = folder;
@@ -1694,13 +1529,23 @@ mod tests {
             std::fs::read_to_string(folder.join("attachments/out-1.txt")).expect("copy"),
             "raw output\n"
         );
-        let text = std::fs::read_to_string(folder.join("log.md")).expect("log");
-        assert_eq!(
-            text,
-            format!("{LOG}- 2026-12-18T21:32Z done ran it (see attachments/out-1.txt)\n")
-        );
+        let text = std::fs::read_to_string(folder.join("log.toml")).expect("log");
+        let log = crate::logfile::parse(&text).expect("parses");
+        assert_eq!(log.entries[1].text, "ran it (see attachments/out-1.txt)");
         // No temporary file is left behind.
         assert_eq!(tree(&folder.join("attachments")), ["out-1.txt"]);
+    }
+
+    #[test]
+    fn attach_to_an_unparsable_log_leaves_the_folder_unchanged() {
+        let (folder, src) = chunk_with_log("attach-bad-log");
+        std::fs::write(folder.join("log.toml"), "plain\n").expect("log");
+        let file = src.join("out.txt");
+        std::fs::write(&file, "x\n").expect("write");
+        let before = tree(&folder);
+        let err = attach_and_append(&folder, "done", "x", &file, 0).expect_err("unparsable");
+        assert!(err.contains("log.toml"), "{err}");
+        assert_eq!(tree(&folder), before);
     }
 
     #[test]
@@ -1712,9 +1557,9 @@ mod tests {
         attach_and_append(&folder, "done", "see", &file, 0).expect("attach");
         assert_eq!(std::fs::read_to_string(&file).expect("read"), "kept\n");
         assert_eq!(tree(&folder.join("attachments")), ["already.txt"]);
-        let text = std::fs::read_to_string(folder.join("log.md")).expect("log");
+        let text = std::fs::read_to_string(folder.join("log.toml")).expect("log");
         assert!(
-            text.contains("done see (see attachments/already.txt)"),
+            text.contains("text = \"see (see attachments/already.txt)\""),
             "{text}"
         );
         // The same file named through a `..` segment is the same file.
@@ -1736,12 +1581,12 @@ mod tests {
     /// and leaves the whole chunk folder unchanged.
     fn attach_rejected(folder: &Path, src: &Path, needle: &str) {
         let before = tree(folder);
-        let log = std::fs::read_to_string(folder.join("log.md")).expect("log");
+        let log = std::fs::read_to_string(folder.join("log.toml")).expect("log");
         let err = attach_and_append(folder, "done", "x", src, 0).expect_err("must be rejected");
         assert!(err.contains(needle), "{err}");
         assert_eq!(tree(folder), before, "nothing may be written");
         assert_eq!(
-            std::fs::read_to_string(folder.join("log.md")).expect("log"),
+            std::fs::read_to_string(folder.join("log.toml")).expect("log"),
             log
         );
     }
@@ -1867,9 +1712,9 @@ mod tests {
         let (folder, src) = chunk_with_log("log-link");
         let target = src.join("other.md");
         std::fs::write(&target, OUTSIDE).expect("write");
-        std::fs::remove_file(folder.join("log.md")).expect("remove");
-        std::os::unix::fs::symlink(&target, folder.join("log.md")).expect("symlink");
-        let log = folder.join("log.md");
+        std::fs::remove_file(folder.join("log.toml")).expect("remove");
+        std::os::unix::fs::symlink(&target, folder.join("log.toml")).expect("symlink");
+        let log = folder.join("log.toml");
         let err = append_to_file(&log, "done", "x", 0).expect_err("append");
         assert!(err.contains("symlink"), "{err}");
         let err = edit_locked(&log, |t| set_metric(t, "rounds.code", "5")).expect_err("edit");
@@ -1886,8 +1731,8 @@ mod tests {
         let (folder, src) = chunk_with_log("show-link");
         let target = src.join("other.md");
         std::fs::write(&target, OUTSIDE).expect("write");
-        std::fs::remove_file(folder.join("log.md")).expect("remove");
-        std::os::unix::fs::symlink(&target, folder.join("log.md")).expect("symlink");
+        std::fs::remove_file(folder.join("log.toml")).expect("remove");
+        std::os::unix::fs::symlink(&target, folder.join("log.toml")).expect("symlink");
         let err = read_log(&folder).expect_err("show");
         assert!(err.contains("symlink"), "{err}");
         assert!(read_log(&chunk_with_log("show-plain").0).is_ok());
@@ -1903,7 +1748,7 @@ mod tests {
             .expect("symlink");
         let err = find_chunk_folder(&root, Some("002")).expect_err("symlink");
         assert!(err.contains("symlink"), "{err}");
-        assert!(!err.contains("log.md"), "{err}");
+        assert!(!err.contains("log.toml"), "{err}");
         assert!(find_chunk_folder(&root, Some("001")).is_ok());
     }
 
@@ -1915,7 +1760,7 @@ mod tests {
         std::os::unix::fs::symlink(root.join("elsewhere"), root.join("link")).expect("symlink");
         let err = reject_symlink(&root.join("link")).expect_err("symlink");
         assert!(err.contains("is a symlink"), "{err}");
-        assert!(!err.contains("log.md"), "{err}");
+        assert!(!err.contains("log.toml"), "{err}");
     }
 }
 
@@ -2228,28 +2073,29 @@ mod edit_tests {
 
     // ---- status (027-R10) ----
 
-    const LOG: &str = "# 027 log: x\n\n- **Status:** Living (2026-12-18)\n\ntext\n";
+    const LOG: &str = "# Chunk log.\ntitle = \"027 log: x\"\nstatus = \"Living (2026-12-18)\"\n\n[[entry]]\ntime = \"2026-12-18\"\ntag = \"done\"\ntext = \"first\"\n";
 
     #[test]
     fn status_replaces_only_the_text_of_the_status_line() {
-        let new = set_status(LOG, "Historical: PR #12 (2026-12-19)").expect("status");
+        let new =
+            crate::logfile::set_status(LOG, "Historical: PR #12 (2026-12-19)").expect("status");
         assert_eq!(
             one_line_changed(LOG, &new),
             (
-                "- **Status:** Living (2026-12-18)\n".to_string(),
-                "- **Status:** Historical: PR #12 (2026-12-19)\n".to_string()
+                "status = \"Living (2026-12-18)\"\n".to_string(),
+                "status = \"Historical: PR #12 (2026-12-19)\"\n".to_string()
             )
         );
-        let t = include_str!("../fixtures/log-template.txt").to_string();
-        let new = set_status(&t, "Living (2026-12-18)").expect("status");
+        let t = include_str!("../fixtures/log-toml-template.txt").to_string();
+        let new = crate::logfile::set_status(&t, "Living (2026-12-18)").expect("status");
         assert_eq!(
             one_line_changed(&t, &new).1,
-            "- **Status:** Living (2026-12-18)\n"
+            "status = \"Living (2026-12-18)\"\n"
         );
         let crlf = LOG.replace('\n', "\r\n");
-        let new = set_status(&crlf, "Living (2026-12-20)").expect("status");
+        let new = crate::logfile::set_status(&crlf, "Living (2026-12-20)").expect("status");
         assert!(
-            new.contains("- **Status:** Living (2026-12-20)\r\n"),
+            new.contains("status = \"Living (2026-12-20)\"\r\n"),
             "{new:?}"
         );
     }
@@ -2267,20 +2113,23 @@ mod edit_tests {
             "Living (x)\nmore",
             "Living (\u{7}x)",
         ] {
-            assert!(set_status(LOG, bad).is_err(), "{bad:?}");
+            assert!(crate::logfile::set_status(LOG, bad).is_err(), "{bad:?}");
         }
         let long = format!("Living ({})", "a".repeat(1000));
         for bad in [long.as_str(), "Living (x)\nmore"] {
-            let err = set_status(LOG, bad).expect_err("rejected");
+            let err = crate::logfile::set_status(LOG, bad).expect_err("rejected");
             assert!(err.contains("status"), "{err}");
             assert!(!err.contains("--attach"), "{err}");
         }
-        assert!(set_status(LOG, "Living (x)").is_ok());
+        assert!(crate::logfile::set_status(LOG, "Living (x)").is_ok());
     }
 
     #[test]
     fn status_rejects_a_log_without_a_status_line() {
-        rejects(set_status("# x\n\ntext\n", "Living (x)"), "Status");
+        rejects(
+            crate::logfile::set_status("title = \"x\"\n", "Living (x)"),
+            "status",
+        );
     }
 
     // ---- parsing the forms ----
@@ -2370,7 +2219,7 @@ mod edit_tests {
 mod review_tests {
     use super::*;
 
-    const LOG: &str = "# 028 log: x\n\n- **Status:** Living (2026-12-18)\n\n<!-- Append-only. -->\n\n- 2026-12-18 done first\n";
+    const LOG: &str = "# Chunk log.\ntitle = \"027 log: x\"\nstatus = \"Living (2026-12-18)\"\n\n[[entry]]\ntime = \"2026-12-18\"\ntag = \"done\"\ntext = \"first\"\n";
 
     fn review(agent: &str, counts: &str, text: Option<&str>, chunk: Option<&str>) -> Args {
         Args::Review(Review {
@@ -2432,7 +2281,7 @@ mod review_tests {
         }
     }
 
-    fn entry(args: &[&str]) -> Result<String, String> {
+    fn entry(args: &[&str]) -> Result<(crate::logfile::Review, String), String> {
         match parse(args)? {
             Args::Review(r) => review_entry(&r),
             other => panic!("not a review: {other:?}"),
@@ -2440,15 +2289,20 @@ mod review_tests {
     }
 
     #[test]
-    fn review_entry_builds_the_done_text() {
+    fn review_entry_builds_the_agent_counts_and_note() {
+        let (review, note) = entry(&["review", "review-code", "0/2/3"]).expect("entry");
         assert_eq!(
-            entry(&["review", "review-code", "0/2/3"]).as_deref(),
-            Ok("review review-code 0/2/3")
+            (
+                review.agent.as_str(),
+                review.blocker,
+                review.should_fix,
+                review.nit
+            ),
+            ("review-code", 0, 2, 3)
         );
-        assert_eq!(
-            entry(&["review", "review-code", "0/2/3", "found two"]).as_deref(),
-            Ok("review review-code 0/2/3: found two")
-        );
+        assert_eq!(note, "");
+        let (_, note) = entry(&["review", "review-code", "0/2/3", "found two"]).expect("entry");
+        assert_eq!(note, "found two");
     }
 
     #[test]
@@ -2456,8 +2310,9 @@ mod review_tests {
         assert!(entry(&["review", "review-code", "0/0/0", "a\nb"]).is_err());
         assert!(entry(&["review", "review-code", "0/0/0", "a\u{1b}b"]).is_err());
         assert!(entry(&["review", "review-code", "0/0/0", ""]).is_err());
-        assert!(entry(&["review", "review-code", "0/0/0", &"a".repeat(1000)]).is_err());
-        assert!(entry(&["review", "review-code", "0/0/0", &"a".repeat(900)]).is_ok());
+        assert!(entry(&["review", "review-code", "0/0/0", &"a".repeat(1000)]).is_ok());
+        assert!(entry(&["review", "review-code", "0/0/0", &"a".repeat(1001)]).is_err());
+        assert!(entry(&["review", "review-code", "99999999999999999999/0/0"]).is_err());
     }
 
     #[test]
@@ -2466,32 +2321,41 @@ mod review_tests {
             "", " ", "  ", "\t", "\u{a0}", "\u{3000}", "x", " x", "x ", "a: b", ":", ": ", "\r",
             "ok\r",
         ] {
-            let Ok(entry) = entry(&["review", "review-code", "0/1/2", text]) else {
+            let Ok((review, note)) = entry(&["review", "review-code", "0/1/2", text]) else {
                 continue;
             };
-            let log = format!("- 2026-12-18T21:32Z done {entry}\n");
-            assert_eq!(
-                crate::chunk_status::review_lines(&log),
-                vec![entry.trim_end_matches('\r').to_string()],
-                "{text:?} was accepted but not counted"
+            let e = crate::logfile::Entry {
+                time: "2026-12-18T21:32Z".to_string(),
+                tag: "done".to_string(),
+                text: note.clone(),
+                review: Some(review),
+            };
+            let log = crate::logfile::append(LOG, &e).expect("appends");
+            let lines = crate::logfile::review_lines(&log).expect("lines");
+            assert_eq!(lines.len(), 1, "{text:?} was accepted but not counted");
+            assert!(
+                lines[0].starts_with("review review-code 0/1/2"),
+                "{lines:?}"
             );
         }
         assert!(entry(&["review", "review-code", "0/1/2", "   "]).is_err());
     }
 
     #[test]
-    fn a_review_appends_one_done_line_and_a_rejected_one_writes_nothing() {
+    fn a_review_appends_one_done_entry_and_a_rejected_one_writes_nothing() {
         let dir = std::env::temp_dir().join(format!("xtask-log-review-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mkdir");
-        let path = dir.join("log.md");
+        let path = dir.join("log.toml");
         std::fs::write(&path, LOG).expect("write");
-        let text = entry(&["review", "review-code", "0/2/3", "ok"]).expect("entry");
-        append_to_file(&path, "done", &text, 1_797_629_520).expect("append");
+        let (review, note) = entry(&["review", "review-code", "0/2/3", "ok"]).expect("entry");
+        append_review_to_file(&path, review, &note, 1_797_629_520).expect("append");
         let after = std::fs::read_to_string(&path).expect("read");
         assert_eq!(
             after,
-            format!("{LOG}- 2026-12-18T21:32Z done review review-code 0/2/3: ok\n")
+            format!(
+                "{LOG}\n[[entry]]\ntime = \"2026-12-18T21:32Z\"\ntag = \"done\"\nagent = \"review-code\"\nfindings = {{ blocker = 0, should_fix = 2, nit = 3 }}\ntext = \"ok\"\n"
+            )
         );
         assert!(entry(&["review", "nobody", "0/2/3"]).is_err());
         assert!(entry(&["review", "review-code", "0/2/3", "a\nb"]).is_err());

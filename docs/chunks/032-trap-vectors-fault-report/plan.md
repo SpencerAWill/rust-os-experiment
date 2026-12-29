@@ -1,7 +1,7 @@
 # 032 plan: Trap vectors and a fault report on all three architectures
 
 - **Status:** Historical: executed in PR #206 (2026-12-23); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 

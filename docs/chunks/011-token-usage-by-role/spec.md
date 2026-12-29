@@ -21,7 +21,7 @@ Non-goals: uploading usage anywhere; running in CI (the logs are on the maintain
 
 ## 3. Measurement (the issue's first step)
 
-Measured on 45 local session logs; [log.md](log.md) holds the measurement entries. Three counts below (the 4 sessions with subagents checked, the 7 `<synthetic>` lines, the 7047 ids) were measured in the same pass but their numbers are not in `log.md`; they are not re-checked here. The facts the design rests on:
+Measured on 45 local session logs; [log.toml](log.toml) holds the measurement entries. Three counts below (the 4 sessions with subagents checked, the 7 `<synthetic>` lines, the 7047 ids) were measured in the same pass but their numbers are not in `log.md`; they are not re-checked here. The facts the design rests on:
 
 - A main session is `<project dir>/<session>.jsonl`; its subagents are `<session>/subagents/agent-<hash>.jsonl`, each with an `agent-<hash>.meta.json` holding `agentType` and `model`.
 - An `assistant` line holds `message.id`, `message.model` and `message.usage` with `input_tokens`, `output_tokens`, `cache_read_input_tokens` and `cache_creation_input_tokens`.
@@ -130,4 +130,4 @@ None.
 
 ## 11. Prior art and sources
 
-Chunk 010 (`metrics`), the `[tokens]` idea in the token-efficiency chore #20/#21, and the measurement in [log.md](log.md).
+Chunk 010 (`metrics`), the `[tokens]` idea in the token-efficiency chore #20/#21, and the measurement in [log.toml](log.toml).

@@ -26,7 +26,7 @@ Local state is ignored by git: `settings.local.json` (personal overrides), `work
 
 ## Sandbox and deny rules
 
-Decided in M0.3 ([spec](../docs/chunks/003-host-safety/spec.md), measurements in its [log](../docs/chunks/003-host-safety/log.md)); the host-safety rules are in [CONTRIBUTING](../CONTRIBUTING.md#host-safety). `cargo xtask check-settings` fails CI if a setting below is removed or relaxed without an allowlist entry.
+Decided in M0.3 ([spec](../docs/chunks/003-host-safety/spec.md), measurements in its [log](../docs/chunks/003-host-safety/log.toml)); the host-safety rules are in [CONTRIBUTING](../CONTRIBUTING.md#host-safety). `cargo xtask check-settings` fails CI if a setting below is removed or relaxed without an allowlist entry.
 
 **The sandbox is on for everyone** (Seatbelt on macOS), so an agent's Bash command and every process it starts can write only inside the repository, the session's temp directory and the paths below, and reach unlisted hosts only with approval. `allowUnsandboxedCommands: false`: a command that fails in the sandbox is not retried outside it. `failIfUnavailable: true`: a session whose sandbox cannot start stops.
 
@@ -75,7 +75,7 @@ A trial (lesson [tooling-7](../docs/lessons/tooling.md)) runs one entry point of
 
 ## Fixture
 
-<The state the entry point inspects: the output each `gh` or `git` command would print (trimmed JSON or text, in fenced blocks, under the command line), and the content of any file it inspects as data (a draft spec, a `log.md`, uncommitted work). A command the skill runs that the fixture does not answer is a gap.>
+<The state the entry point inspects: the output each `gh` or `git` command would print (trimmed JSON or text, in fenced blocks, under the command line), and the content of any file it inspects as data (a draft spec, a `log.toml`, uncommitted work). A command the skill runs that the fixture does not answer is a gap.>
 
 ## Gaps
 

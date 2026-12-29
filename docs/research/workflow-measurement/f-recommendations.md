@@ -2,7 +2,7 @@
 
 Status: Draft (2026-12-15). A part of [the workflow measurement note](README.md).
 
-A verdict, **do**, **defer** or **decline**, on items 3, 5 and 10 of [#71](https://github.com/SpencerAWill/rust-os-experiment/issues/71), each from the figures of Parts B to E; the limits of those figures; and the follow-up issues this note recommends, worded but not opened. The sample, the sources and the treatment of 013, 014 and 016 are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.md), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
+A verdict, **do**, **defer** or **decline**, on items 3, 5 and 10 of [#71](https://github.com/SpencerAWill/rust-os-experiment/issues/71), each from the figures of Parts B to E; the limits of those figures; and the follow-up issues this note recommends, worded but not opened. The sample, the sources and the treatment of 013, 014 and 016 are in [Part A](a-sample-and-method.md). Log entries are in [the chunk 024 log](../../chunks/024-measure-workflow/log.toml), cited as (log, "<entry's first words>"); all are dated 2026-12-15.
 
 Definitions: **reviewer runs**, **review batches**, **estimated batches**, findings and `lesson_covered` are as in [Part B](b-reviews-and-findings.md) (Definitions); tokens and **Size** as in [Part C](c-tokens-and-size.md); context and **waits** as in [Part D](d-context-and-waits.md). A verdict is the note's reading of the figures (*reasoning*), not a decision: #71 is sorted by the maintainer. A figure that a part reports as *not recorded* stays so here.
 

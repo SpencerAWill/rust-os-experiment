@@ -1,7 +1,7 @@
 # 041 plan: Use GitHub issue types in place of the type labels
 
 - **Status:** Historical: executed in PR #248 (2026-12-28); the spec and the code are authoritative
-- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.md](log.md).
+- **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
 
@@ -12,7 +12,7 @@ No product code, so every step is the main session's (documentation, skills, con
 ### Step 1: confirm the gh commands (R6)
 
 - [x] **Who:** main session
-- **Files:** `docs/chunks/041-github-issue-types/log.md`
+- **Files:** `docs/chunks/041-github-issue-types/log.toml`
 - **Test first:** run `gh issue create --type Task` on one throwaway issue titled "041 throwaway: delete me"; expect `gh issue view <n> --json issueType` to print `Task`. If the flag is rejected, stop and amend the spec.
 - **Change:** run `gh issue edit <n> --type Bug`, read it back with `gh issue list --state open --limit 1000 --json number,issueType`, then close the issue. Log each command's output (`cargo xtask log done`). Fetch GitHub's documentation page for issue form syntax and log the `type:` key's exact form and URL.
 - **Verify:** the log holds the outputs; the throwaway issue is closed.
@@ -57,7 +57,7 @@ No product code, so every step is the main session's (documentation, skills, con
 ### Step 6: backfill the open issues (R3)
 
 - [x] **Who:** main session, after a fresh check that every open issue is the maintainer's and has exactly one of the five labels
-- **Files:** `docs/chunks/041-github-issue-types/log.md`
+- **Files:** `docs/chunks/041-github-issue-types/log.toml`
 - **Test first:** `gh issue list --state open --limit 1000 --json number,issueType --jq '[.[] | select(.issueType == null)] | length'` prints the open issue count (51 now, plus the throwaway if open).
 - **Change:** one `gh issue edit <n> --type <type>` per issue by §4.1, each alone and in plain form; skip and report any issue failing the check. Log the count per type.
 - **Verify:** the first command prints `0`.

@@ -1,0 +1,448 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "043 log: log.toml"
+status = "Historical: PR #259 (2026-12-29)"
+
+[[entry]]
+time = "2026-12-28T21:06Z"
+tag = "decision"
+text = """
+scope: maintainer chose to convert all 45 existing logs with one-off scripts (manual only where a \
+script cannot), so one format remains"""
+
+[[entry]]
+time = "2026-12-28T21:06Z"
+tag = "decision"
+text = """
+my call: time is a string (date or date+HH:MMZ, as today); review entries carry agent and findings \
+fields; show prints the old line form so its output stays the same"""
+
+[[entry]]
+time = "2026-12-28T21:06Z"
+tag = "done"
+text = """
+lessons: xtask/src/{log,chunk_status,pr_body,close_out,metrics}.rs, xtask/src/check_docs/**, \
+xtask/fixtures/*, xtask/tests/*, docs/chunks/**, docs/workflow.md, AGENTS.md, xtask/README.md, \
+.claude/skills/**, .claude/agents/* -> docs-2, docs-4, specs-1, specs-2, specs-6, specs-11, \
+tooling-7, tooling-22, tooling-23, xtask-2, xtask-18, xtask-20, xtask-26"""
+
+[[entry]]
+time = "2026-12-28T21:06Z"
+tag = "decision"
+text = "tier: full, condition fails: touches xtask code"
+
+[[entry]]
+time = "2026-12-28T21:08Z"
+tag = "decision"
+text = """
+grill calls (main session): show prints every entry and the whole text, differences from old \
+output listed; new entries stay one line (encoder still handles newlines); links to chunk logs \
+rewritten everywhere incl. 2 ADR links, research notes, entry.rs comment; prose and git show \
+fixtures stay; template written by hand; continuation lines keep indentation; CR dropped on read"""
+
+[[entry]]
+time = "2026-12-28T23:05Z"
+tag = "decision"
+text = """
+Maintainer approved the spec (2026-12-28) without answering the comprehension questions; no \
+answers recorded"""
+
+[[entry]]
+time = "2026-12-28T23:06Z"
+tag = "done"
+text = """
+plan written: 9 steps (before output, logfile module, conversion dry run, wiring plus conversion, \
+check-docs rules, comparison, documents, skills, replays); lessons followed: docs-2, docs-4, \
+specs-1, specs-2, specs-6, specs-11, tooling-7, tooling-22, tooling-23, xtask-2, xtask-18, \
+xtask-20, xtask-24, xtask-26"""
+
+[[entry]]
+time = "2026-12-28T23:07Z"
+tag = "done"
+text = """
+step 1: saved log show --full for chunks 000-043 and metrics to scratchpad before/ at f3a57c9; 45 \
+files, none empty"""
+
+[[entry]]
+time = "2026-12-28T23:13Z"
+tag = "done"
+text = """
+step 2: xtask/src/logfile.rs with parse, append, set_status, show, review_lines; 63 unit tests (LF \
+and CRLF round trips, wrapping, refusals, parse rejections); xtask test and ci --quick pass"""
+
+[[entry]]
+time = "2026-12-28T23:13Z"
+tag = "surprise"
+text = """
+the toml crate keeps the CR of a CRLF line end inside a multi-line string, so parse first turns \
+raw CRLF into LF; an escaped CR is unaffected"""
+
+[[entry]]
+time = "2026-12-28T23:13Z"
+tag = "decision"
+text = """
+builder did not follow test-first (tests and code in one pass); substituted a mutation of the wrap \
+guard, which the first wrap test survived and the revised one kills"""
+
+[[entry]]
+time = "2026-12-28T23:13Z"
+tag = "lesson?"
+text = """
+a wrap test needs a double space at the column where the line would break; a mid-line double space \
+survived the mutation that removes the single-space guard"""
+
+[[entry]]
+time = "2026-12-28T23:23Z"
+tag = "done"
+text = """
+step 4 built (uncommitted): tools read log.toml, 44 logs converted, 186 link rewrites, template by \
+hand; test 1241 pass, check-docs 0 problems, ci --quick ok"""
+
+[[entry]]
+time = "2026-12-28T23:23Z"
+tag = "done"
+text = """
+step 3: conversion script, dry run in the scratchpad: 45 logs, 2986 entries, 0 unplaced lines, all \
+parse; show --full equals before/ except the spec 4.3 differences"""
+
+[[entry]]
+time = "2026-12-28T23:23Z"
+tag = "decision"
+text = """
+a known tag with a colon (decision:, surprise:) becomes the known tag with text starting ': '; \
+unknown tags keep their word; skill trials stay unrewritten"""
+
+[[entry]]
+time = "2026-12-28T23:23Z"
+tag = "surprise"
+text = """
+11 entries are hidden by the old show, not the 10 the spec expected: 8 with a tag outside the five \
+(009 lesson-outcome x3 and trace, 013 note x2, 019 dispatched, 022 plan) and 3 known tags with a \
+colon (014 x2, 025)"""
+
+[[entry]]
+time = "2026-12-28T23:23Z"
+tag = "surprise"
+text = """
+the old show --full also cut at lines starting with #; those lines now show as part of the entry \
+text"""
+
+[[entry]]
+time = "2026-12-28T23:23Z"
+tag = "lesson?"
+text = """
+a converted copy of the tree needs a copied xtask to run show, because the tools read log.md until \
+the wiring commit"""
+
+[[entry]]
+time = "2026-12-28T23:23Z"
+tag = "surprise"
+text = """
+step 4 builder saw a red run only for pr_body tests; kept the old Markdown log helpers and fixture \
+for check_docs/templates.rs, step 5 removes them"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "done"
+text = """
+step 5: check-docs reads every log.toml and reports the 4.4 problems; Markdown log helpers and \
+log-template.txt removed; test, check-docs (0 problems), ci --quick pass"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "decision"
+text = """
+replace_status_line stays in log.rs (close_out uses it for spec and plan Status); the old '## \
+Metrics' heading rule is dropped, as 4.4 does not list it"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "surprise"
+text = """
+step 5: tests for leftover log.md and missing template were never seen red (the check code was in \
+place when they ran)"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "done"
+text = """
+step 6: show --full for chunks 000-042 compared with the step 1 baseline at c98b471: only spec 4.3 \
+differences: 8 hidden unknown-tag entries now shown (009 lines 80-83, 013 lines 15 and 125, 019 \
+line 86, 022 line 27), 3 colon entries (014 lines 72-73, 025 line 21), 8 with text after a blank \
+or heading line (005:205, 015:22 and 61, 021:56, 022:16, 024:25, 63 and 182); 043 differs only by \
+entries logged since; metrics differ only in the 043 row (live chunk)"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "decision"
+text = """
+step 3 hand rules: colon on a known tag moves into the text; unknown tags keep their word; trials \
+and git show forms stay unrewritten; no other hand fix"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "done"
+text = """
+step 7: AGENTS.md, CONTRIBUTING.md, docs/README.md, docs/workflow.md, docs/chunks/README.md (new \
+Log section, #log), template plan.md and xtask/README.md describe log.toml; check-docs 0 problems, \
+typos clean, AGENTS.md 64 lines"""
+
+[[entry]]
+time = "2026-12-28T23:29Z"
+tag = "decision"
+text = "docs/maintainers.md and the template spec.md name no log.md, so they are unchanged"
+
+[[entry]]
+time = "2026-12-28T23:30Z"
+tag = "done"
+text = """
+step 8: chunk and grill skills, stage files, agent files, .claude/README.md and the lessons \
+docs-3, docs-4, specs-2, specs-4, specs-6, tooling-14, tooling-23 name log.toml; kept: the pre-043 \
+claim note in chunk SKILL.md step 2, the Why text of docs-4 and xtask-18, trial fixtures; \
+check-docs 0 problems"""
+
+[[entry]]
+time = "2026-12-28T23:30Z"
+tag = "surprise"
+text = """
+a sandboxed shell cannot write .claude/agents or .claude/skills (denyWithinAllow); the Edit tool \
+made the step 8 edits there"""
+
+[[entry]]
+time = "2026-12-28T23:33Z"
+tag = "decision"
+text = """
+Review found changed.rs counts a chunk's metrics.toml as docs-only but not log.toml, so every \
+claim after 043 would promote a light chunk; maintainer chose to amend the spec (R10) and fix \
+here; amendment awaiting approval"""
+
+[[entry]]
+time = "2026-12-28T23:33Z"
+tag = "decision"
+text = """
+Maintainer approved amendment R10 and the two skill and fixture fixes (resume rule for a pre-043 \
+log.md claim; light-tier fixture uses log.toml except C4 to C6)"""
+
+[[entry]]
+time = "2026-12-28T23:35Z"
+tag = "done"
+text = """
+043-R10: changed.rs is_chunk_metrics generalized to is_chunk_data_file over CHUNK_FILES \
+(metrics.toml, log.toml); tests added, red first (accepted-path test failed), now green; \
+workflow.md condition 2 names log.toml; xtask/README links to workflow so unchanged"""
+
+[[entry]]
+time = "2026-12-28T23:35Z"
+tag = "decision"
+text = """
+Trial replay gaps G10 (grill), G30/G31 (light-tier), G31 (review-replay), G21 reopened: fixed by a \
+resume rule for a pre-043 log.md claim, a log.toml fixture refresh and R10"""
+
+[[entry]]
+time = "2026-12-28T23:37Z"
+tag = "decision"
+text = """
+light-tier replay at f7d626d closed G21, G30, G31 and found G32 (guard vs log.md in a pre-042 and \
+pre-043 claim); fixed in SKILL.md; stage 5 and grill got their own log.md stop after the grill and \
+review-replay replays kept G10 and G31 open"""
+
+[[entry]]
+time = "2026-12-28T23:37Z"
+tag = "surprise"
+text = """
+grill draft-spec trial now stops at the log.md check before step 1, so it no longer replays steps \
+1 to 5 (G8, G9 stay open, checkable only by reading); its fixture needs a post-043 draft spec, a \
+fixture follow-up"""
+
+[[entry]]
+time = "2026-12-28T23:37Z"
+tag = "decision"
+text = """
+review-replay fixture: chunk 012 now holds log.toml so the trial still replays stage 5 steps 0a to \
+7; the log.md stop is covered by light-tier C4 and G31"""
+
+[[entry]]
+time = "2026-12-28T23:38Z"
+tag = "done"
+text = """
+Step 9: replays at the fixing commits: next 19/19 closed; light-tier all 32 closed (fa74838); \
+review-replay all 31 closed (c2aa140); grill G10 closed (c2aa140), G8 and G9 still open as before"""
+
+[[entry]]
+time = "2026-12-28T23:40Z"
+tag = "done"
+text = """
+Step 9 final: full cargo xtask ci exit 0 at 3065e93; replays at 3065e93: next 19/19 closed, \
+chore-lane 24/24 closed, no new gaps"""
+
+[[entry]]
+time = "2026-12-28T23:46Z"
+tag = "done"
+text = """
+simplify pass: builder deduplicated TAGS, MAX_TEXT, eol_of and now_secs across log.rs, logfile.rs \
+and close_out.rs, merged split impl File; ci --quick exit 0"""
+
+[[entry]]
+time = "2026-12-28T23:52Z"
+tag = "decision"
+text = """
+review round 1 triage: fixing agent allowlist and review tag in parse_entry (security blocker, \
+code should-fix), set_status on a multi-line value, attach dry-run before copy, stale counts in \
+spec and summary; G11, G12 (grill) and G6 (lessons-refresh) trial gaps and security findings 2 and \
+3 proposed as follow-up issues, maintainer agreement asked at the merge go-ahead"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 3, nit = 0 }
+text = """
+round 1: parse_entry agent and tag unchecked, set_status on multi-line status, attach copies \
+before the append can fail; fixed in de31d59"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 1, should_fix = 2, nit = 0 }
+text = """
+round 1: agent allowlist (blocker, same finding as review-code 1); no scenario for the stage 5 \
+log.md stop; grill fixture holds log.md; last two proposed as follow-ups"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 1: stale 12 hidden entries in spec 4.3 (should-fix), 45 logs in spec 7 and summary (nits); \
+fixed in 853a377"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+all ten requirements met; asked for a full ci at the final commit and the replay results in the \
+pull request"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 3, nit = 0 }
+text = """
+grill draft-spec at 05fe528: G11 and G12 new (should-fix), G8 and G9 still open; lessons-refresh \
+memory-pass: G6 new, G2 to G5 still open; next 19/19, chore-lane 24/24, light-tier 32/32, \
+review-replay 31/31 closed; triage inbox G6 and G8 closed, rest open, no new; gaps recorded in \
+4355d29"""
+
+[[entry]]
+time = "2026-12-28T23:55Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "n/a: no interface, ABI, portability, concurrency or performance claim"
+
+[[entry]]
+time = "2026-12-28T23:58Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 2 at de31d59: all three findings fixed; nits left unfixed: attachments/ left empty for an \
+unreadable source (older than this chunk, xtask-18), set_status on a ''' literal status refuses \
+with a misleading error"""
+
+[[entry]]
+time = "2026-12-28T23:58Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2 at de31d59: no findings, agent allowlist closes the blocker"
+
+[[entry]]
+time = "2026-12-28T23:58Z"
+tag = "done"
+text = "review round 1 and 2 done; fixes in de31d59 and 853a377; metrics recorded; running full ci"
+
+[[entry]]
+time = "2026-12-28T23:59Z"
+tag = "done"
+text = "stage 5 re-verify: full cargo xtask ci exit 0 at 565e57b (code unchanged since de31d59)"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+lesson? (wrap test double space at the break column): edited xtask-6, a new point on mutation \
+checks, not a recurrence"""
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = "lesson? (converted tree needs a copied xtask): dropped; one-off to this conversion, will not recur"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+trace code#1 parse_entry agent/tag unchecked: recurred: xtask-20 is not it; covered by tooling-8 \
+(allowlist of outside text); recurred: tooling-8"""
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+trace code#2 set_status on multi-line value: none: new edge of the writer, round-trip test added \
+(xtask-20 followed)"""
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = "trace code#3 attach copied before append could fail: recurred: xtask-18"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = "trace security#1 agent allowlist reaches pr-body: recurred: tooling-8 (same finding as code#1)"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+trace security#2 and #3 (no review-replay scenario for log.md stop; grill fixture holds log.md): \
+recurred: tooling-7; follow-up issues at close-out"""
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = "trace docs#1 stale count in spec: recurred: specs-6"
+
+[[entry]]
+time = "2026-12-29T00:00Z"
+tag = "decision"
+text = """
+trace trial-replay gaps G11, G12, G6: none: recorded as G11, G12 in grill/draft-spec and G6 in \
+lessons-refresh/memory-pass"""
+
+[[entry]]
+time = "2026-12-29T00:02Z"
+tag = "decision"
+text = """
+follow-ups opened: #255 grill G11/G12, #256 lessons-refresh G6, #257 review-replay scenario and \
+grill fixture (security 2 and 3), #258 two review-code nits"""
+
+[[entry]]
+time = "2026-12-29T00:03Z"
+tag = "decision"
+text = """
+close-out: PR #259 opened; spec items ticked with review-spec evidence; ci item left pending until \
+the PR checks"""
+
+[[entry]]
+time = "2026-12-29T00:12Z"
+tag = "decision"
+text = """
+comprehension (merge): maintainer agreed to leave the listed unfixed items (#255 to #258) and gave \
+the go-ahead; the three questions were not answered"""

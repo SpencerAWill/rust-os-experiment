@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use toml::{Table, Value};
 
+use crate::log::LOG_FILE;
+
 /// What one chunk's `metrics.toml` says. `None` prints as `-`: it was not
 /// recorded or could not be read, and is never guessed.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -296,12 +298,8 @@ enum Source {
     Open,
 }
 
-/// The source named by the log's `Status:` line.
-fn status_source(text: &str) -> Option<Source> {
-    let status = text
-        .lines()
-        .find_map(|l| l.trim().strip_prefix("- **Status:**"))?
-        .trim();
+/// The source named by the log's `status`.
+fn status_source(status: &str) -> Option<Source> {
     if status.starts_with("Living") {
         return Some(Source::Open);
     }
@@ -635,11 +633,17 @@ fn chunk_row(
     notes: &mut Vec<String>,
 ) -> Result<(String, Vec<String>), String> {
     let mut note = |text: String| notes.push(format!("{}: {text}", chunk.id));
-    let log = std::fs::read_to_string(chunk.dir.join("log.md"));
+    let log = std::fs::read_to_string(chunk.dir.join(LOG_FILE));
     let source = match &log {
-        Ok(text) => status_source(text),
+        Ok(text) => match crate::logfile::parse(text) {
+            Ok(parsed) => status_source(&parsed.status),
+            Err(e) => {
+                note(format!("the log does not parse ({e})"));
+                None
+            }
+        },
         Err(e) => {
-            note(format!("no log.md ({e})"));
+            note(format!("no {LOG_FILE} ({e})"));
             None
         }
     };
@@ -774,10 +778,11 @@ fn fetch(root: &Path) -> Result<(), String> {
     };
     run(fetch_main_args())?;
     for chunk in list_chunks(root)? {
-        let Ok(text) = std::fs::read_to_string(chunk.dir.join("log.md")) else {
+        let Ok(text) = std::fs::read_to_string(chunk.dir.join(LOG_FILE)) else {
             continue;
         };
-        if let Some(Source::Pr(n)) = status_source(&text)
+        if let Ok(parsed) = crate::logfile::parse(&text)
+            && let Some(Source::Pr(n)) = status_source(&parsed.status)
             && git(root, &verify_args(&pr_ref(n)))?.is_none()
         {
             run(fetch_pr_args(n))?;
@@ -1211,20 +1216,19 @@ mod tests {
     #[test]
     fn status_line_names_the_pr_or_an_open_chunk() {
         let pr = |t: &str| status_source(t);
-        assert_eq!(
-            pr("# l\n\n- **Status:** Historical: PR #73 (2026-12-06)\n"),
-            Some(Source::Pr(73))
-        );
-        assert_eq!(
-            pr("- **Status:** Historical: PR #1 (2026-11-17).\r\n"),
-            Some(Source::Pr(1))
-        );
-        assert_eq!(
-            pr("- **Status:** Living (2026-12-06)\n"),
-            Some(Source::Open)
-        );
-        assert_eq!(pr("- **Status:** Historical: PR # (x)\n"), None);
-        assert_eq!(pr("no status\n"), None);
+        assert_eq!(pr("Historical: PR #73 (2026-12-06)"), Some(Source::Pr(73)));
+        assert_eq!(pr("Historical: PR #1 (2026-11-17)."), Some(Source::Pr(1)));
+        assert_eq!(pr("Living (2026-12-06)"), Some(Source::Open));
+        assert_eq!(pr("Historical: PR # (x)"), None);
+        assert_eq!(pr("Template (2026-12-05)"), None);
+    }
+
+    #[test]
+    fn a_log_that_does_not_parse_is_a_note_and_has_no_source() {
+        let root = fixture("badlog");
+        write(&root, "docs/chunks/003-gone/log.toml", "title = \n");
+        let text = report(&root).unwrap();
+        assert!(text.contains("003-gone: the log does not parse"), "{text}");
     }
 
     #[test]
@@ -1498,7 +1502,7 @@ mod tests {
     }
 
     /// Chunk 000 (research shape, merge commit), 001 (build shape, squash
-    /// merge), 002 (open, unreadable block), 003 (no log.md).
+    /// merge), 002 (open, unreadable block), 003 (no log.toml).
     fn fixture(name: &str) -> Fixture {
         let root = empty_root(name);
         git(&root, &["init", "-q", "-b", "main"], None);
@@ -1506,17 +1510,17 @@ mod tests {
         // Folders created out of order on purpose.
         write(&root, "docs/chunks/003-gone/spec.md", "x\n");
         write(&root, "docs/chunks/README.md", "x\n");
-        write(&root, "docs/chunks/_template/log.md", "x\n");
+        write(&root, "docs/chunks/_template/log.toml", "x\n");
         write(
             &root,
-            "docs/chunks/001-build/log.md",
-            "- **Status:** Historical: PR #2 (d)\n",
+            "docs/chunks/001-build/log.toml",
+            "title = \"x\"\nstatus = \"Historical: PR #2 (d)\"\n",
         );
         write(&root, "docs/chunks/001-build/metrics.toml", &ok_block());
         write(
             &root,
-            "docs/chunks/000-research/log.md",
-            "- **Status:** Historical: PR #1 (d)\n",
+            "docs/chunks/000-research/log.toml",
+            "title = \"x\"\nstatus = \"Historical: PR #1 (d)\"\n",
         );
         write(
             &root,
@@ -1525,8 +1529,8 @@ mod tests {
         );
         write(
             &root,
-            "docs/chunks/002-open/log.md",
-            "- **Status:** Living (d)\n",
+            "docs/chunks/002-open/log.toml",
+            "title = \"x\"\nstatus = \"Living (d)\"\n",
         );
         write(&root, "docs/chunks/002-open/metrics.toml", "[rounds\n");
 
@@ -1599,8 +1603,8 @@ mod tests {
     fn add_chunk_without_start(root: &Path) {
         write(
             root,
-            "docs/chunks/004-nostart/log.md",
-            "- **Status:** Historical: PR #3 (d)\n",
+            "docs/chunks/004-nostart/log.toml",
+            "title = \"x\"\nstatus = \"Historical: PR #3 (d)\"\n",
         );
         write(root, "docs/chunks/004-nostart/metrics.toml", &ok_block());
         let d = 3_000_000;
@@ -1703,8 +1707,8 @@ mod tests {
         let root = fixture("stale");
         write(
             &root,
-            "docs/chunks/003-gone/log.md",
-            "- **Status:** Living (d)\n\n## Metrics\n\n```toml\n[rounds]\ncode = 1\n```\n",
+            "docs/chunks/003-gone/log.toml",
+            "title = \"x\"\nstatus = \"Living (d)\"\n\n## Metrics\n\n```toml\n[rounds]\ncode = 1\n```\n",
         );
         let text = report(&root).unwrap();
         let rows = rows(&text);
@@ -1720,7 +1724,7 @@ mod tests {
             text.contains("002-open: the metrics file does not parse"),
             "{text}"
         );
-        assert!(text.contains("003-gone: no log.md"), "{text}");
+        assert!(text.contains("003-gone: no log.toml"), "{text}");
         assert!(text.contains("003-gone: no metrics.toml"), "{text}");
         assert!(text.contains("spec-approval wait is inside spec"), "{text}");
         assert!(

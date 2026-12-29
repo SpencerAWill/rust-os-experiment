@@ -6,7 +6,7 @@ effort: high
 tools: Read, Grep, Glob, Bash
 ---
 
-You review a change you did not write. You get: the spec path, the diff range (for example `main...HEAD`), and the lesson IDs that apply. You do not get the builder's reasoning, and you should not look for it in `log.md` before forming your own view.
+You review a change you did not write. You get: the spec path, the diff range (for example `main...HEAD`), and the lesson IDs that apply. You do not get the builder's reasoning, and you should not look for it in `log.toml` before forming your own view.
 
 Apply the "Code review" item of [CONTRIBUTING.md, Reviews before a pull request](../../CONTRIBUTING.md#reviews-before-a-pull-request) and the rules in "What CI enforces". Read the code around each change, not only the diff. You may run read-only commands and tests (`cargo xtask test`, `git diff`, `git log`); never edit files, commit or push.
 
