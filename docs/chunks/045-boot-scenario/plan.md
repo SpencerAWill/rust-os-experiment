@@ -33,7 +33,7 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 
 ### Step 3: `xtask` passes `BOOT_SCENARIO` (R5, R6 part, R7 part)
 
-- [ ] **Who:** builder.
+- [x] **Who:** builder.
 - **Files:** `xtask/src/image.rs`, `xtask/src/cmd.rs`.
 - **Test first:** in `image.rs` tests: `build_args` for `Panic` and `Fault` give different `-C metadata` values, each `<hash>-<name>`; `build_env` drops a parent `BOOT_SCENARIO` and adds the mode's own for every mode but `Normal`, which has none; the name table equals the names quoted in `crates/kernel/src/boot_scenario.rs` (read as text, compare as sets, counts equal; xtask-15, kernel-5); in `cmd.rs`, `run_with` clears `BOOT_SCENARIO` (test through a helper that builds the `Command` and reads `get_envs`, so a child need not run). They fail first because none of it exists.
 - **Change:** `Mode::scenario_name`, the metadata format, the env handling in `build_env`/`build_elf`, `env_remove("BOOT_SCENARIO")` in `cmd`. `--features` stays in `build_args` for this step: the image still reads the features (step 4 removes them). Update the `build_args_are_exactly_the_cargo_rustc_line` expectations.

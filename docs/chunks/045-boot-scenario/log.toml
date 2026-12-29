@@ -159,3 +159,11 @@ entry->entr) each fail tests; xtask test and ci --quick pass"""
 time = "2026-12-29T02:01Z"
 tag = "decision"
 text = "rename: type is BootScenario (was Scenario), maintainer's call 2026-12-28; spec and plan updated"
+
+[[entry]]
+time = "2026-12-29T02:05Z"
+tag = "done"
+text = """
+step 3: Mode::scenario_name, build_args metadata <hash>-<name>, build_env(parent, mode) sets \
+BOOT_SCENARIO (not Normal), cmd::command removes BOOT_SCENARIO; tests added; env_remove mutation \
+fails a_child_never_inherits_boot_scenario; ci --quick and run riscv64 --panic pass"""

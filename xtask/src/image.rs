@@ -39,6 +39,21 @@ pub(crate) enum Mode {
     },
 }
 
+impl Mode {
+    /// The `BOOT_SCENARIO` name of this mode: the one copy of the table, kept equal to
+    /// `kernel::boot_scenario::NAMES` by a test that reads that file (spec 045 section 4.4).
+    pub(crate) fn scenario_name(self) -> &'static str {
+        match self {
+            Mode::Normal => "normal",
+            Mode::Panic => "panic",
+            Mode::Fault => "fault",
+            Mode::Paging => "paging",
+            Mode::Entry => "entry",
+            Mode::Hext { .. } => "hext",
+        }
+    }
+}
+
 /// Fails for an architecture with no row in the table: `Ok` exactly when the table has run facts for `arch`.
 pub(crate) fn check_runnable(arch: Arch) -> Result<(), String> {
     facts(arch).map(drop)
@@ -75,6 +90,7 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
     ]
     .map(OsString::from)
     .to_vec();
+    // The image still reads the features; step 4 of chunk 045 removes them.
     match mode {
         Mode::Normal => {}
         Mode::Panic => args.extend(["--features", "boot-panic"].map(OsString::from)),
@@ -93,22 +109,26 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
         args.extend(["-C", "relocation-model=static"].map(OsString::from));
     }
     args.push("-C".into());
-    args.push(format!("metadata={hash}").into());
+    args.push(format!("metadata={hash}-{}", mode.scenario_name()).into());
     args
 }
 
 /// The child's environment: `parent` without the variables that would pin a toolchain or replace
-/// the link argument, and with `RUSTUP_AUTO_INSTALL=0` (lesson xtask-9).
-pub(crate) fn build_env(parent: &[(OsString, OsString)]) -> Vec<(OsString, OsString)> {
+/// the link argument, and with `RUSTUP_AUTO_INSTALL=0` (lesson xtask-9). A `BOOT_SCENARIO` of the
+/// parent is dropped; `mode`'s own is added, except for `Normal`, which leaves it unset.
+pub(crate) fn build_env(parent: &[(OsString, OsString)], mode: Mode) -> Vec<(OsString, OsString)> {
     let mut env: Vec<_> = parent
         .iter()
         .filter(|(key, _)| {
             let key = key.to_string_lossy();
-            !is_removed(&key) && key != "RUSTUP_AUTO_INSTALL"
+            !is_removed(&key) && key != "RUSTUP_AUTO_INSTALL" && key != "BOOT_SCENARIO"
         })
         .cloned()
         .collect();
     env.push(("RUSTUP_AUTO_INSTALL".into(), "0".into()));
+    if mode != Mode::Normal {
+        env.push(("BOOT_SCENARIO".into(), mode.scenario_name().into()));
+    }
     env
 }
 
@@ -145,7 +165,7 @@ pub(crate) fn build_elf(arch: Arch, mode: Mode) -> Result<PathBuf, String> {
         .current_dir(&root)
         .args(build_args(&root, arch, mode, &script_hash(&bytes)))
         .env_clear()
-        .envs(build_env(&parent))
+        .envs(build_env(&parent, mode))
         .stdin(Stdio::null())
         .output()
         .map_err(|e| format!("failed to start `cargo rustc`: {e}"))?;
@@ -1401,7 +1421,7 @@ mod tests {
         // not come from the argument.
         let root = std::path::Path::new("/r");
         let ld = "link-arg=-T/r/crates/kernel-image/link/riscv64.ld";
-        let meta = "metadata=abc123";
+        let meta = "metadata=abc123-normal";
         let base = [
             "rustc",
             "--locked",
@@ -1418,7 +1438,7 @@ mod tests {
             plain
         );
         let mut panic = os(&base);
-        panic.extend(os(&["--", "-C", ld, "-C", meta]));
+        panic.extend(os(&["--", "-C", ld, "-C", "metadata=abc123-panic"]));
         panic.splice(base.len()..base.len(), os(&["--features", "boot-panic"]));
         assert_eq!(
             super::build_args(root, Arch::Riscv64, Mode::Panic, "abc123"),
@@ -1427,7 +1447,91 @@ mod tests {
         // Mutation: hash independent of the argument.
         let other = super::build_args(root, Arch::Riscv64, Mode::Normal, "def456");
         assert_ne!(other, plain);
-        assert!(other.contains(&"metadata=def456".into()));
+        assert!(other.contains(&"metadata=def456-normal".into()));
+    }
+
+    const ALL_MODES: [Mode; 7] = [
+        Mode::Normal,
+        Mode::Panic,
+        Mode::Fault,
+        Mode::Paging,
+        Mode::Entry,
+        Mode::Hext { no_h: false },
+        Mode::Hext { no_h: true },
+    ];
+
+    fn metadata_of(mode: Mode) -> String {
+        let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, mode, "abc123");
+        let at = args.iter().position(|a| a == "-C").unwrap();
+        let meta = args[at + 1..]
+            .iter()
+            .filter_map(|a| a.to_str()?.strip_prefix("metadata="))
+            .next_back()
+            .unwrap();
+        meta.to_string()
+    }
+
+    #[test]
+    fn metadata_is_the_hash_and_the_scenario_name_and_differs_per_scenario() {
+        // Mutation: the name left out of `-C metadata` (two scenarios share an artifact path), a
+        // name from the wrong mode, or the hash dropped.
+        assert_eq!(metadata_of(Mode::Panic), "abc123-panic");
+        assert_eq!(metadata_of(Mode::Fault), "abc123-fault");
+        assert_ne!(metadata_of(Mode::Panic), metadata_of(Mode::Fault));
+        for mode in ALL_MODES {
+            assert_eq!(
+                metadata_of(mode),
+                format!("abc123-{}", mode.scenario_name()),
+                "{mode:?}"
+            );
+        }
+    }
+
+    fn pairs(list: &[(&str, &str)]) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+        list.iter().map(|&(k, v)| (k.into(), v.into())).collect()
+    }
+
+    #[test]
+    fn build_env_replaces_the_parents_boot_scenario_with_the_modes_own() {
+        // Mutation: the parent's value kept (it would leak into another mode), the mode's value
+        // not added, or a value added for `Normal`, which has none.
+        let parent = pairs(&[("PATH", "/bin"), ("BOOT_SCENARIO", "fault")]);
+        for mode in ALL_MODES {
+            let env = super::build_env(&parent, mode);
+            let values: Vec<_> = env
+                .iter()
+                .filter(|(k, _)| k == "BOOT_SCENARIO")
+                .map(|(_, v)| v.to_str().unwrap())
+                .collect();
+            if mode == Mode::Normal {
+                assert!(values.is_empty(), "{mode:?}");
+            } else {
+                assert_eq!(values, [mode.scenario_name()], "{mode:?}");
+            }
+            assert!(env.contains(&("PATH".into(), "/bin".into())));
+        }
+    }
+
+    #[test]
+    fn scenario_names_equal_the_kernels_names() {
+        // Two lists from two sources (xtask-15, kernel-5): the quoted names of `NAMES` in the
+        // kernel's `boot_scenario.rs` and the names `Mode` gives. Mutation: a name misspelt or a
+        // scenario added to one side only.
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../crates/kernel/src/boot_scenario.rs");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let line = text
+            .lines()
+            .find(|l| l.starts_with("pub const NAMES"))
+            .expect("NAMES line");
+        let list = &line[line.find('=').unwrap()..];
+        let kernel: std::collections::BTreeSet<&str> = list.split('"').skip(1).step_by(2).collect();
+        let quoted = list.split('"').skip(1).step_by(2).count();
+        let ours: std::collections::BTreeSet<&str> =
+            ALL_MODES.iter().map(|m| m.scenario_name()).collect();
+        assert_eq!(kernel, ours);
+        assert_eq!(quoted, kernel.len(), "a duplicate name in NAMES");
+        assert_eq!(quoted, 6);
     }
 
     #[test]
@@ -1483,7 +1587,7 @@ mod tests {
             ("RUSTUP_HOME", "/rh"),
             ("RUSTUP_AUTO_INSTALL", "1"),
         ]);
-        let mut got = super::build_env(&parent);
+        let mut got = super::build_env(&parent, Mode::Normal);
         got.sort();
         let mut want = pairs(&[
             ("PATH", "/bin"),
@@ -1497,7 +1601,7 @@ mod tests {
         assert_eq!(got, want);
         // Absent in the parent, still set.
         assert_eq!(
-            super::build_env(&[]),
+            super::build_env(&[], Mode::Normal),
             pairs(&[("RUSTUP_AUTO_INSTALL", "0")])
         );
     }

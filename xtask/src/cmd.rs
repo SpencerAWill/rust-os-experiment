@@ -21,12 +21,7 @@ fn run_with(
         Some(dir) => println!("$ (in {dir}) {line}"),
         None => println!("$ {line}"),
     }
-    let mut command = Command::new(program);
-    command.args(args).envs(env.iter().copied());
-    if let Some(dir) = dir {
-        command.current_dir(dir);
-    }
-    let status = command
+    let status = command(dir, program, args, env)
         .status()
         .map_err(|e| format!("failed to start `{line}`: {e}"))?;
     if status.success() {
@@ -34,6 +29,21 @@ fn run_with(
     } else {
         Err(format!("command failed ({status}): {line}"))
     }
+}
+
+/// The `Command` for `run_with`. `BOOT_SCENARIO` is removed first, so a value in the
+/// maintainer's shell neither fails `ci` nor changes which scenario it lints (spec 045 R5); an
+/// explicit entry of `env` still applies.
+fn command(dir: Option<&str>, program: &str, args: &[&str], env: &[(&str, &str)]) -> Command {
+    let mut command = Command::new(program);
+    command
+        .args(args)
+        .env_remove("BOOT_SCENARIO")
+        .envs(env.iter().copied());
+    if let Some(dir) = dir {
+        command.current_dir(dir);
+    }
+    command
 }
 
 /// Checks that `binary` is installed, returning `install_hint` if it is not.
@@ -48,5 +58,35 @@ pub(crate) fn require_tool(binary: &str, install_hint: &str) -> Result<(), Strin
         Ok(())
     } else {
         Err(format!("{binary} missing: run '{install_hint}'"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsStr;
+
+    #[test]
+    fn a_child_never_inherits_boot_scenario() {
+        // Mutation: the `env_remove` dropped, so a value in the maintainer's shell reaches the
+        // `ci` steps (spec 045 R5). `get_envs` reports a removed variable as `(key, None)`.
+        let command = super::command(None, "cargo", &["build"], &[]);
+        let got: Vec<_> = command
+            .get_envs()
+            .filter(|(k, _)| *k == OsStr::new("BOOT_SCENARIO"))
+            .collect();
+        assert_eq!(got, [(OsStr::new("BOOT_SCENARIO"), None)]);
+    }
+
+    #[test]
+    fn the_command_keeps_its_arguments_directory_and_other_variables() {
+        let command = super::command(Some("/d"), "cargo", &["a", "b"], &[("X", "1")]);
+        assert_eq!(command.get_program(), "cargo");
+        assert_eq!(command.get_args().collect::<Vec<_>>(), ["a", "b"]);
+        assert_eq!(command.get_current_dir(), Some(std::path::Path::new("/d")));
+        assert!(
+            command
+                .get_envs()
+                .any(|(k, v)| k == "X" && v == Some(OsStr::new("1")))
+        );
     }
 }
