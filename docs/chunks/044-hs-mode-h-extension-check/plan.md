@@ -94,3 +94,6 @@ Choices the spec leaves open: the formatter is `kernel::hext::report(out, hstatu
 ## 5. Deviations
 
 - Step 2: `crates/kernel-image/src/entry.rs` is also changed (a safe `hext_probe()` wrapper), because `kernel-image` denies `unsafe_code` outside `entry.rs`, so `boot.rs` cannot make the call.
+- Step 2: `HextProbe` lives in `kernel::hext`, not `hw`, because `hw` depends on `kernel`; the asm stores five `u64` into a buffer and `hext_probe` builds the struct.
+- Step 4: the mode carries the flag as `Mode::Hext { no_h: bool }`, and the positive run's wait markers end on `trap: stopped` at index 3.
+- Review round 1: the simplify pass (901da75) changed `hext_verdict` after the evidence runs of step 6, so the runs are repeated on the final code commit (log).
