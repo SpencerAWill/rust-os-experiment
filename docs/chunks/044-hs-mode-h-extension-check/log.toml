@@ -65,3 +65,16 @@ tag = "decision"
 text = """
 maintainer: B for grill question 2: the positive run requires sv39x4=yes and bare=yes; sv48x4 and \
 sv57x4 stay findings; the ADR says the manual was not found to make Sv39x4 mandatory with H"""
+
+[[entry]]
+time = "2026-12-29T01:08Z"
+tag = "decision"
+text = """
+comprehension (spec approval): the maintainer approved with \"yes\" and did not answer the three \
+questions (why no switch into HS-mode, what a kernel surviving no-H needs, what bare=no breaks); \
+not scored, no gate"""
+
+[[entry]]
+time = "2026-12-29T01:08Z"
+tag = "decision"
+text = "spec approved by the maintainer; set Accepted (2026-12-28)"

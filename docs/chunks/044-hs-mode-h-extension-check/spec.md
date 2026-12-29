@@ -1,6 +1,6 @@
 # 044: check HS-mode and the H extension on the riscv64 boot hart
 
-- **Status:** Draft (2026-12-28).
+- **Status:** Accepted (2026-12-28).
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the exokernel core) · **Depends on:** none (#112, chunk 020, is merged) · **Decides:** no ADR; annotates [ADR 0005](../../adr/0005-boot-path-and-toolchain.md) decision 7
 - **Issue:** #127
 - **Estimated size:** about 220 changed lines, excluding tests, lockfiles and generated files (`hw` probe about 50, `kernel` formatter about 40, `kernel-image` step about 30, `xtask` mode, flag and verdict about 100), plus about 40 lines of documents
