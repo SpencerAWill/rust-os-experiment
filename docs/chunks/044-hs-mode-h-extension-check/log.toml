@@ -356,3 +356,40 @@ text = """
 review done after 3 rounds (code, security, docs; spec and conditional 2); no blocker raised; two \
 nits left open: cause-2 test matches any '2 =>' arm (kernel riscv64_cause_rows pins the row), CI \
 does not run --hext (spec does not ask)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+trace: stale run evidence after simplify (4 reviewers) -> recurred: specs-4 (044 added to \
+Recurred; stays Not enforced, comment on #53)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+trace: markers and hext_cause not tied to kernel source, whole-line marker without closing quote \
+-> recurred: xtask-15 (044 added, Not enforced with a reason; wording sharpened)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+trace: hext_fails assertions satisfied by the embedded log tail -> recurred: xtask-6 (044 added; \
+wording sharpened with the tail and touch-after-mutation points; stays Not enforced, comment on \
+#53)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+trace: hw/kernel READMEs, book boot.md and index.md, CHANGELOG lacked --hext -> recurred: docs-10 \
+(044 added, wording widened to every README under crates/ and every book page)"""
+
+[[entry]]
+time = "2026-12-29T01:40Z"
+tag = "decision"
+text = """
+lesson? boot-hext cfg-gated unsafe call -> edited kernel-9 (lint each new boot-* feature alone per \
+target; unsafe call in entry.rs); builder's touch-after-mutation lesson? -> folded into xtask-6; \
+simplify-after-evidence lesson? from reviewers -> already specs-4"""
