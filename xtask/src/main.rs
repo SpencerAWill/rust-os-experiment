@@ -30,6 +30,7 @@ mod select;
 mod spike;
 mod targets;
 mod tokens;
+mod zizmor;
 
 use std::process::ExitCode;
 
@@ -51,6 +52,7 @@ enum Command {
     Deny,
     Typos,
     CheckWorkflows,
+    Zizmor,
     CheckSettings,
     CheckDocs,
     CheckUnsafe,
@@ -242,7 +244,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -266,6 +268,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "deny" => only(&[]).map(|()| Command::Deny),
         "typos" => only(&[]).map(|()| Command::Typos),
         "check-workflows" => only(&[]).map(|()| Command::CheckWorkflows),
+        "zizmor" => only(&[]).map(|()| Command::Zizmor),
         "check-settings" => only(&[]).map(|()| Command::CheckSettings),
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
         "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
@@ -456,6 +459,7 @@ fn ci_steps(quick: bool) -> Vec<Command> {
             Command::Doc,
             Command::Book,
             Command::CheckWorkflows,
+            Command::Zizmor,
             Command::CheckSettings,
             Command::CheckDocs,
             Command::CheckUnsafe,
@@ -508,6 +512,7 @@ fn execute(command: &Command) -> Result<(), String> {
             run("typos", &[], &[])
         }
         Command::CheckWorkflows => check_workflows::run(),
+        Command::Zizmor => zizmor::run(),
         Command::CheckSettings => check_settings::run(),
         Command::CheckDocs => check_docs::run(),
         Command::CheckUnsafe => check_unsafe::run(),
@@ -1074,6 +1079,7 @@ mod tests {
             Command::Doc,
             Command::Book,
             Command::CheckWorkflows,
+            Command::Zizmor,
             Command::CheckSettings,
             Command::CheckDocs,
             Command::CheckUnsafe,
@@ -1091,6 +1097,23 @@ mod tests {
         let docs = full.iter().position(|c| *c == Command::CheckDocs).unwrap();
         assert_eq!(full.get(docs + 1), Some(&Command::CheckUnsafe));
         assert!(!ci_steps(true).contains(&Command::CheckUnsafe));
+    }
+
+    #[test]
+    fn zizmor_follows_check_workflows_in_the_full_run_only() {
+        let full = ci_steps(false);
+        let at = full
+            .iter()
+            .position(|c| *c == Command::CheckWorkflows)
+            .unwrap();
+        assert_eq!(full.get(at + 1), Some(&Command::Zizmor));
+        assert!(!ci_steps(true).contains(&Command::Zizmor));
+    }
+
+    #[test]
+    fn zizmor_takes_no_flags() {
+        assert_eq!(parse(&["zizmor"]), Ok(Command::Zizmor));
+        assert!(parse(&["zizmor", "--x"]).is_err());
     }
 
     #[test]

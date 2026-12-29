@@ -99,3 +99,26 @@ text = "comprehension (spec approval): no answers given; the approving reply was
 time = "2026-12-29T19:27Z"
 tag = "done"
 text = "plan written: 9 steps"
+
+[[entry]]
+time = "2026-12-29T19:30Z"
+tag = "done"
+text = """
+step 1: cargo xtask zizmor; bad-input runs in a scratch copy (PR title in run: fails with \
+template-injection, ignore comment fails, clean copy passes) on HEAD 0898f81 + uncommitted step 1 \
+(see attachments/zz-bad.txt)"""
+
+[[entry]]
+time = "2026-12-29T19:30Z"
+tag = "decision"
+text = """
+step 1: zizmor argv adds --collect=all to the plan's vector: with the default collection a \
+.gitignore entry makes zizmor skip a workflow and exit 0 (probed with 1.31.1), which spec 4.1 \
+'fail on any finding' rules out"""
+
+[[entry]]
+time = "2026-12-29T19:30Z"
+tag = "lesson?"
+text = """
+zizmor honours .gitignore when collecting a directory, so a force-added ignored workflow is run by \
+GitHub but not audited; pass --collect=all"""

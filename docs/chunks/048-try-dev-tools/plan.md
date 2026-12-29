@@ -11,7 +11,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ### Step 1: `cargo xtask zizmor` (R1)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/zizmor.rs` (new), `xtask/src/main.rs`
 - **Test first:** a workflow text with `# zizmor: ignore[...]` yields a finding; `zizmor 1.31.0` is rejected and `zizmor 1.31.1` accepted; the argument vector is `--offline --no-config --strict-collection <root>/.github/workflows`; `ci_steps(false)` holds `Command::Zizmor` and `ci_steps(true)` does not. All fail: nothing exists.
 - **Change:** `Command::Zizmor`, `pub(crate) const ZIZMOR_PIN: &str = "1.31.1"`, install line `cargo install --locked --version 1.31.1 zizmor`, placed after `CheckWorkflows` in `ci_steps`. The ignore scan reads every file under `.github/workflows`.
@@ -108,4 +108,4 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ## 5. Deviations
 
-None yet.
+- Step 1: the zizmor arguments add `--collect=all`. By default zizmor skips files a `.gitignore` matches, so a tracked but ignored workflow would not be audited.
