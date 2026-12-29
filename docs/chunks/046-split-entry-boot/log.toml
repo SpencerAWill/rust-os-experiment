@@ -48,3 +48,10 @@ text = """
 spec approved by the maintainer (2026-12-28); layout and unchanged approved-unsafe list confirmed; \
 follow-up issue on a finer check-unsafe approval requested. Comprehension questions were asked; \
 the maintainer approved without answering them"""
+
+[[entry]]
+time = "2026-12-29T03:00Z"
+tag = "decision"
+text = """
+plan written: 7 steps (baseline, entry ungated, entry x86_64 + guard wrapper, boot split, \
+comparison, docs, final ci)"""
