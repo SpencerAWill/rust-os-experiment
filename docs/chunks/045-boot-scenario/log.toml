@@ -1,6 +1,6 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
 title = "045 log: one build-time boot scenario"
-status = "Living (2026-12-28)"
+status = "Historical: PR #275 (2026-12-29)"
 
 [[entry]]
 time = "2026-12-29T01:51Z"

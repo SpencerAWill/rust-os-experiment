@@ -1,6 +1,6 @@
 # 045 plan: one build-time boot scenario in place of the `boot-*` features
 
-- **Status:** Accepted (2026-12-28)
+- **Status:** Historical: executed in PR #275 (2026-12-29); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach

@@ -1,6 +1,6 @@
 # 045: one build-time boot scenario in place of the `boot-*` features
 
-- **Status:** Accepted (2026-12-28)
+- **Status:** Implemented (PR #275, 2026-12-29)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the exokernel core) · **Depends on:** none (#127, chunk 044, is merged) · **Decides:** no ADR
 - **Issue:** #265
 - **Estimated size:** about 350 changed lines, excluding tests, lockfiles and generated files (`kernel-image` `boot.rs`, `entry.rs` and `trap.rs` about 200, `hw` gates about 30, `xtask` `image.rs` about 60, a new `kernel::boot_scenario` module about 60), plus about 60 lines of documents
@@ -89,9 +89,9 @@ Non-goals:
 
 ## 9. Done when
 
-- [ ] R1 to R9 hold, with the baseline and after-change runs logged
-- [ ] `cargo xtask ci` passes
-- [ ] The size of each architecture's normal image before and after is in `log.toml`
+- [x] R1 to R9 hold, with the baseline and after-change runs logged (log.toml; `attachments/r4-serial.txt`)
+- [ ] `cargo xtask ci` passes (passed locally on the final code commit; the pull request checks are pending)
+- [x] The size of each architecture's normal image before and after is in `log.toml`
 
 ## 10. Open questions
 
