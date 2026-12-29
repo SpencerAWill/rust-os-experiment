@@ -58,3 +58,10 @@ text = """
 maintainer: A for grill question 1: the plan's first step measures the three unverified \
 assumptions (default CPU has H, OpenSBI passes cause 2 to stvec, mstatus.TVM clear) before verdict \
 code; a false one stops the chunk for an amendment"""
+
+[[entry]]
+time = "2026-12-29T01:07Z"
+tag = "decision"
+text = """
+maintainer: B for grill question 2: the positive run requires sv39x4=yes and bare=yes; sv48x4 and \
+sv57x4 stay findings; the ADR says the manual was not found to make Sv39x4 mandatory with H"""
