@@ -169,8 +169,10 @@ mod tests {
                     .map(std::string::String::as_str)
             })
             .expect("the payload is text");
-        for name in NAMES {
-            assert!(message.contains(name), "{name} is missing from {message}");
-        }
+        let (_, list) = message
+            .split_once("accepted: ")
+            .expect("the message has an accepted list");
+        let listed: std::vec::Vec<&str> = list.split(", ").collect();
+        assert_eq!(listed, NAMES, "the message differs from NAMES: {message}");
     }
 }
