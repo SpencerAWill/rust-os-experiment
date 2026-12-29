@@ -221,3 +221,8 @@ tag = "done"
 text = """
 R1 at 2bf43e8: BOOT_SCENARIO=nope cargo rustc -p kernel-image fails with 'evaluation panicked: \
 unknown BOOT_SCENARIO; accepted: ...' (exit 101) (see attachments/r1.txt)"""
+
+[[entry]]
+time = "2026-12-29T02:11Z"
+tag = "done"
+text = "step 6: documents updated; R9 grep prints only CHANGELOG entries older than 045"

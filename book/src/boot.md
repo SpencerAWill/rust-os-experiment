@@ -48,7 +48,7 @@ kernel-image: riscv64 booted, hart 0, image at 0x80200000
 
 ### Tests read the same log
 
-Cargo features add one deliberate behaviour after the demo: `boot-panic` panics, `boot-fault` loads from an unmapped address, and `boot-paging` (x86_64 only) runs the [memory](memory.md) sequence; `boot-entry` drops to user mode and makes two calls into the core (see [privilege](privilege.md)), and `boot-hext` (riscv64 only) probes the H extension from S-mode (see [running](running.md)). The `xtask` runner boots each under QEMU and passes if a marker line appears in the serial log before a deadline.
+The build variable `BOOT_SCENARIO` picks one behaviour after the demo: `normal` (the default) parks, `panic` panics, `fault` loads from an unmapped address, and `paging` (x86_64 only) runs the [memory](memory.md) sequence; `entry` drops to user mode and makes two calls into the core (see [privilege](privilege.md)), and `hext` (riscv64 only) probes the H extension from S-mode (see [running](running.md)). An unknown name is a compile error. The `xtask` runner boots each under QEMU and passes if a marker line appears in the serial log before a deadline.
 
 ## Terms
 
@@ -66,7 +66,7 @@ Cargo features add one deliberate behaviour after the demo: `boot-panic` panics,
 | Path | Holds |
 |---|---|
 | `crates/kernel-image/src/entry.rs` | one stub per architecture, `rust_entry` |
-| `crates/kernel-image/src/boot.rs` | `kmain` and the test features |
+| `crates/kernel-image/src/boot.rs` | `kmain` and the boot scenarios |
 | `crates/kernel-image/link/*.ld` | where each image is linked |
 | `crates/kernel/src/report.rs` | the banner and panic report |
 

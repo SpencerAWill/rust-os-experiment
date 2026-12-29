@@ -60,7 +60,7 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 
 ### Step 6: documents (R9)
 
-- [ ] **Who:** main session.
+- [x] **Who:** main session.
 - **Files:** `book/src/` pages that list the features (found by grep), `crates/kernel-image/README.md`, `crates/hw/README.md`, `crates/kernel/README.md`, `xtask/README.md`, `CHANGELOG.md` (new 045 entry), and any other file the R9 grep prints.
 - **Test first:** the R9 `git grep` of spec §8 prints lines now (docs-10: run it over every README under `crates/` and every page of `book/src/`, not only the files named here).
 - **Change:** say `BOOT_SCENARIO` and its six names where the features were listed; describe the match in `kernel-image`'s README contents line; keep `xtask run` flag text unchanged. Mark the `.ld` and `image.rs` comments as done by step 4.
