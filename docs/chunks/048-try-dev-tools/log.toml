@@ -1,3 +1,70 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
-title = "<NNN> log: <title>"
-status = "Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out."
+title = "048 log: try and adopt zizmor, cargo-llvm-cov, cargo-mutants and a commit-msg hook"
+status = "Living (2026-12-29)"
+
+[[entry]]
+time = "2026-12-29T19:19Z"
+tag = "surprise"
+text = """
+zizmor 1.31.1 (offline, default persona) reports no findings on the five workflows (22 suppressed) \
+and reports template-injection on a run step that expands a pull request title"""
+
+[[entry]]
+time = "2026-12-29T19:19Z"
+tag = "surprise"
+text = """
+cargo llvm-cov nextest --workspace takes about 35 s here, covers abi, kernel and xtask (95 percent \
+of regions in total) and lists nothing for hw; cargo mutants --list counts 3253 mutants in xtask \
+and 1109 in crates"""
+
+[[entry]]
+time = "2026-12-29T19:19Z"
+tag = "surprise"
+text = """
+core.hooksPath pointed at a tracked folder would let a sandboxed agent write a pre-push hook that \
+the sandbox-excluded git push runs; a hook copied into .git/hooks does not"""
+
+[[entry]]
+time = "2026-12-29T19:19Z"
+tag = "decision"
+text = """
+zizmor: add as a required gate (cargo xtask step inside ci, job under ci-pass, pinned version, \
+offline, default persona); check-workflows unchanged (maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-29T19:20Z"
+tag = "decision"
+text = """
+cargo-llvm-cov: add as a local command (cargo xtask coverage), no CI job, no threshold; it names \
+what it cannot measure (maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-29T19:21Z"
+tag = "decision"
+text = """
+cargo-mutants: add a manual cargo xtask mutants command that runs only in a Docker container with \
+a memory cap, -j 1 and a watchdog, scoped to a file or diff; the maintainer starts Docker and runs \
+the trial with ! (maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-29T19:23Z"
+tag = "decision"
+text = """
+commit-msg hook: a tracked plain script installed into .git/hooks by cargo xtask install-hooks, \
+run by the maintainer; husky rejected because it sets core.hooksPath to .husky/_ inside the \
+repository, which an agent can write (its index.js and shim, read 2026-12-29) (maintainer, \
+AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-29T19:24Z"
+tag = "done"
+text = """
+lessons: .github/workflows/ci.yml xtask/src/{main,doctor,check_commits}.rs xtask/README.md \
+Brewfile CONTRIBUTING.md CHANGELOG.md docs/lessons/ci.md .gitattributes docs/chunks/** -> ci-1 \
+ci-2 ci-3 ci-4 ci-5 ci-6 docs-1 docs-4 docs-9 specs-1 specs-2 specs-3 specs-4 specs-11 specs-13 \
+tooling-6 tooling-17 tooling-28 xtask-1 xtask-4 xtask-6 xtask-8 xtask-9 xtask-10 xtask-11 xtask-18"""
+
+[[entry]]
+time = "2026-12-29T19:24Z"
+tag = "decision"
+text = "tier: full, condition 2 fails (xtask and workflow files are not docs-only)"

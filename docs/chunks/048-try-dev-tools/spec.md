@@ -1,77 +1,119 @@
-# <NNN>: <title>
+# 048: try and adopt zizmor, cargo-llvm-cov, cargo-mutants and a commit-msg hook
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
-
-Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+- **Status:** Draft (2026-12-29)
+- **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
+- **Issue:** #286
+- **Estimated size:** about 700 changed lines, excluding tests, lockfiles and generated files
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+All four tools are added, each where it earns its cost: zizmor as a required gate, cargo-llvm-cov as a local report, cargo-mutants as a manual run in a capped container, and a `commit-msg` hook as a plain script the maintainer installs. The first closes the gap behind lesson ci-3; the others give signals that today are done by hand or not at all. At the end each can be run and shown reporting a deliberately bad input.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals: a recorded decision per tool (this section and §7); each tool run through `cargo xtask`; ci-3 enforced.
 
-## 3. Guide-level explanation (optional for a small chunk)
+Non-goals: coverage or mutation score thresholds; coverage or mutation runs in any workflow; removing or rewriting `check-workflows` rules (#270); the rest of #170; husky or another hook manager; any change to `.claude/settings.json`.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+## 3. Guide-level explanation
+
+```sh
+cargo xtask zizmor                                   # also part of `cargo xtask ci`
+cargo xtask coverage                                 # per-file table, then the files it cannot measure
+cargo xtask mutants --file crates/kernel/src/poll.rs # needs Docker running
+cargo xtask mutants --diff origin/main               # only mutants in changed lines
+cargo xtask install-hooks                            # the maintainer, once per clone
+```
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 zizmor
+
+- `cargo xtask zizmor` MUST run zizmor on `.github/workflows` with `--offline` and `--no-config`, default persona, and fail on any finding.
+- It MUST require the pinned version (1.31.1), from any install source, and print the install line otherwise.
+- It MUST fail on a `zizmor: ignore` comment in a workflow, so a finding cannot be silenced in the file it is in (my call).
+- It joins the full `cargo xtask ci`, not `--quick`. `ci.yml` gets a `zizmor` job that always runs (not skipped for docs-only) and is in `ci-pass`'s `needs`. The nightly `drift` job installs the same pinned version, not the latest, because it runs `cargo xtask ci` (my call).
+
+### 4.2 Coverage
+
+- `cargo xtask coverage` MUST run `cargo llvm-cov nextest --workspace` with a per-file summary and then list the workspace `src/` files that are absent from the report, as not measured. Code built only for bare metal (all of `hw` today) is the known case.
+- A missing tool prints an install hint. No threshold; the exit status is the tests'.
+
+### 4.3 Mutation testing
+
+- `cargo xtask mutants` MUST take `--file <glob>` or `--diff <base>` and refuse to run with neither (my call: 4,362 mutants).
+- It MUST run cargo-mutants (pinned, 27.1.0) only inside a Docker container with: a memory limit of 4 GiB and the same swap limit, a process limit, `-j 1`, no network during the run, and the repository mounted read-only and copied inside. It never falls back to the host.
+- A host-side watchdog MUST kill the container by name after a wall-clock limit (default 30 minutes, `--minutes <n>`), and on every exit path.
+- Results go to `target/mutants/`. Missed mutants are reported, not gated.
+- The image definition is tracked, with the base image pinned by digest.
+
+### 4.4 commit-msg hook
+
+- A tracked POSIX script, LF by `.gitattributes`, runs `cargo xtask check-commits --message-file <path>`.
+- `--message-file` MUST check the first non-blank, non-comment line with the same parser as `--range`, except that it accepts `fixup!`, `squash!` and `Merge ` subjects, which git writes and CI judges later (my call). It fails closed if `xtask` does not build; `git commit --no-verify` skips it.
+- `cargo xtask install-hooks` MUST copy only `commit-msg` into the repository's hooks directory, MUST NOT set `core.hooksPath`, and MUST refuse if `core.hooksPath` is set, if the target is a symlink, or if a different hook is already there. Re-running over its own unchanged or older copy succeeds (an older copy is one with its marker line).
+- Agents cannot run the install (`.git/hooks` is denied to them). CI's `check-commits` stays the gate.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **048-R1** `cargo xtask zizmor` MUST meet §4.1 and fail on a workflow that expands a pull request title inside `run:`.
+- **048-R2** The `zizmor` job MUST be required through `ci-pass`, and the nightly MUST still be able to run `cargo xtask ci`.
+- **048-R3** Lesson ci-3 MUST name `xtask/src/zizmor.rs` under `*Enforced by:*`.
+- **048-R4** `cargo xtask coverage` MUST meet §4.2 and show a deliberately untested function as not covered.
+- **048-R5** `cargo xtask mutants` MUST meet §4.3 and report a deliberately untested mutation as missed.
+- **048-R6** The hook and `install-hooks` MUST meet §4.4; a non-conventional subject MUST be rejected at commit time.
+- **048-R7** The log MUST record, for each `check-workflows` rule, whether zizmor's default persona flags a workflow that breaks it (input to #270).
+- **048-R8** `CONTRIBUTING.md`, `xtask/README.md`, `CHANGELOG.md` and `doctor` MUST describe or check the new tools.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** n/a, because `xtask` forbids it and nothing else changes.
+- **Privilege and trust boundaries:** zizmor reads branch-controlled workflows offline with no token. Mutants run broken code, so they get the container of §4.3. A hook in `.git/hooks` cannot be changed by an agent, but it runs `xtask` from the working tree, so the maintainer's own commit runs branch code, as any `cargo xtask` does today.
+- **Architecture portability:** host tools only; coverage and mutation testing do not reach bare-metal code.
+- **Concurrency and memory ordering:** the watchdog only; no kernel code.
+- **Interfaces and ABI:** none.
+- **Goals and scenarios (ADR 0003):** no effect; developer tooling only.
+- **Hardware and specification assumptions:** Docker Desktop on the Apple Silicon host; the container is Linux on aarch64.
+- **Testing level:** host unit tests; the bad-input runs by hand; the CI job on the pull request.
+- **Performance:** wall-clock of `coverage` and of one trial mutants run is logged.
+- **Documentation:** as in 048-R8.
+- **Policy changes:** one new CI-enforced check (zizmor), added to `CONTRIBUTING.md` "What CI enforces" (maintainer's decision, 2026-12-29).
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- zizmor report-only: a finding would not block, so ci-3 would stay weak.
+- Coverage in CI or nightly: CI time for a signal nobody gates on.
+- Deferring mutation testing: lesson xtask-6 asks for it by hand today.
+- husky: it sets `core.hooksPath` to `.husky/_` inside the repository, where an agent can write a `pre-push` hook that the sandbox-excluded `git push` would run; it also adds a Node dependency.
+- A tracked hooks folder with `core.hooksPath`: the same escape.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1 | unit tests; a bad workflow in a scratch copy, output logged; `cargo xtask ci` |
+| R2 | `check-workflows`; the pull request's `ci-pass`; a manual nightly run on the branch |
+| R3 | `cargo xtask check-docs` |
+| R4 | unit tests of the not-measured list; a temporary untested function, output logged |
+| R5 | unit tests of the arguments and container command; the maintainer's `!` run, output logged |
+| R6 | unit tests; a bad subject in a scratch clone, output logged |
+| R7 | one scratch workflow per rule, results logged |
+| R8 | `review-docs`; `cargo xtask doctor` output |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] Each of the four has its decision, reason and evidence recorded.
+- [ ] Each tool has been shown reporting its bad input, with the output in the log.
+- [ ] ci-3 has `*Enforced by:*`.
+- [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+- zizmor: <https://docs.zizmor.sh/>
+- cargo-llvm-cov: <https://github.com/taiki-e/cargo-llvm-cov>
+- cargo-mutants: <https://mutants.rs/>
+- husky's `index.js` and shim, read on 2026-12-29: <https://github.com/typicode/husky>
