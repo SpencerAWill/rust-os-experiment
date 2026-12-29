@@ -192,3 +192,32 @@ text = """
 the done line above claimed the entry/paging/hext/fault smokes before they ran (my loop was \
 malformed); they were then run correctly and all six ended on their marker (riscv64/aarch64/x86_64 \
 --entry, x86_64 --paging, riscv64 --hext, riscv64 --fault)"""
+
+[[entry]]
+time = "2026-12-29T02:10Z"
+tag = "done"
+text = """
+comparison at 2bf43e8: 15 of 15 runs exit 0 with the same marker lines as the baseline (filtered \
+diff of each output empty). Limit: xtask run prints only the verdict and marker, not the full \
+serial log, so equality is of verdicts and markers"""
+
+[[entry]]
+time = "2026-12-29T02:10Z"
+tag = "done"
+text = """
+normal ELF sizes after at 2bf43e8 (before): riscv64 1207080 (1196224), aarch64 1106088 (1100352), \
+x86_64 1288528 (1067520) bytes"""
+
+[[entry]]
+time = "2026-12-29T02:10Z"
+tag = "done"
+text = """
+R6 at 2bf43e8: riscv64 run for panic, normal, panic in one target dir ended on ': deliberate', \
+'cap: all checks passed', ': deliberate'"""
+
+[[entry]]
+time = "2026-12-29T02:10Z"
+tag = "done"
+text = """
+R1 at 2bf43e8: BOOT_SCENARIO=nope cargo rustc -p kernel-image fails with 'evaluation panicked: \
+unknown BOOT_SCENARIO; accepted: ...' (exit 101) (see attachments/r1.txt)"""

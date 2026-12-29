@@ -51,7 +51,7 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 
 ### Step 5: compare every scenario with the baseline (R4, R6, R1, R9 size)
 
-- [ ] **Who:** main session.
+- [x] **Who:** main session.
 - **Files:** none (output to `log.toml`).
 - **Test first:** n/a; the baseline of step 1 is the oracle.
 - **Change:** run the same 15 runs as step 1 on the step 4 commit (record its hash), `diff` each against its baseline, allowing only address and size-dependent lines (name each difference in the log, and check it is such a line); record the new ELF sizes next to the baseline's. R6: build `panic`, then `normal`, then `panic` again in one target directory and run `riscv64` for each; each prints its scenario's output. R1: `BOOT_SCENARIO=nope cargo rustc -p kernel-image --target riscv64gc-unknown-none-elf` fails with the message, output attached. Run again on the final code commit if any commit after step 4 touches code before review (specs-11).
