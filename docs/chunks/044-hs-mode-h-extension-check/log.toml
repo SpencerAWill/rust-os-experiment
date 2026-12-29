@@ -124,3 +124,30 @@ text = """
 A cfg-gated unsafe call in kernel-image/boot.rs passes clippy --all-features \
 (boot-entry/fault/panic shadow the block) and only fails under the feature alone: lint each new \
 boot-* feature on its own per target, and put the unsafe call in entry.rs."""
+
+[[entry]]
+time = "2026-12-29T01:17Z"
+tag = "done"
+text = """
+step 3 (a), commit 93d1316: default CPU run (cargo xtask run --arch riscv64 --hext, QEMU 'virt', \
+OpenSBI 1.8.1 banner 'Base ISA rv64imafdch') printed 'hext: hstatus=0x200000000', 'hext: hgatp \
+sv39x4=yes sv48x4=yes sv57x4=yes bare=yes', 'hext: present'; known from the captured run log; \
+assumption (a) held"""
+
+[[entry]]
+time = "2026-12-29T01:17Z"
+tag = "done"
+text = """
+step 3 (c), commit 93d1316: in that same run no trap occurred at the hgatp reads or writes (log \
+ends 'hext: present', no 'trap:' line), so mstatus.TVM is clear under OpenSBI 1.8.1; known from \
+the captured run log; assumption (c) held"""
+
+[[entry]]
+time = "2026-12-29T01:17Z"
+tag = "done"
+text = """
+step 3 (b), commit 93d1316: cargo xtask run --arch riscv64 --hext --no-h (-cpu rv64,h=off; OpenSBI \
+'Base ISA rv64imafdc') ended 'trap: riscv64 illegal instruction cause=0x0000000000000002 \
+pc=0x0000000080201824 addr=none' with 'hext: probe at 0x80201824' before it, so pc == probe \
+address and OpenSBI delegates cause 2 to S-mode (medeleg bit 2 set: 0x4b109); stval=0x600022f3 is \
+the csrr hstatus encoding; known from the captured run log; assumption (b) held, all three held"""

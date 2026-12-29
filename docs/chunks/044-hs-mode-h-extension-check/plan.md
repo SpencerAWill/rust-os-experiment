@@ -31,7 +31,7 @@ Choices the spec leaves open: the formatter is `kernel::hext::report(out, hstatu
 
 ### Step 3: measure the three assumptions (spec §6)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.toml`
 - **Test first:** the assumptions are the tests: (a) the default CPU prints `hext: hstatus=`; (b) the `--no-h` run ends in `trap: riscv64 illegal instruction cause=0x0000000000000002` with `pc` equal to the probe address; (c) in the default run no trap occurs at the `hgatp` accesses, so `mstatus.TVM` is clear. Each can fail.
 - **Change:** none to code. Announce, then run `cargo xtask run --arch riscv64 --hext` and the same with `--no-h` (the verdict error is expected; the log is what is read). Log each run with `cargo xtask log done`, with the commit hash (specs-4) and how each fact is known (specs-5). If any assumption is false, log a `surprise`, stop, and ask the maintainer to amend the spec.
