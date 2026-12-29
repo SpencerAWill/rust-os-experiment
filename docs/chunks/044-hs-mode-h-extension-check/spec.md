@@ -130,7 +130,7 @@ Run on the final commit, each announced first, with the limits of [chunk 020 §4
 
 ## 10. Open questions
 
-None yet; the grill fills this.
+None.
 
 ## 11. Prior art and sources
 
