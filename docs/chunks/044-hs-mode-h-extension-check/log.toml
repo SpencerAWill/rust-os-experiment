@@ -165,3 +165,35 @@ tag = "decision"
 text = """
 hext_verdict split into hext_negative_verdict; positive requires no trap: line anywhere and hext: \
 present as last non-empty line; wait-marker 3 mapped to its own error per run"""
+
+[[entry]]
+time = "2026-12-29T01:21Z"
+tag = "done"
+text = """
+step 6 R1, commit c7ae283 (code identical to 0c2aef6; later commits are documents): cargo xtask \
+run --arch riscv64 --hext exit 0 on QEMU 11.1.3 virt default CPU; log lines 'hext: probe at \
+0x80201824', 'hext: hstatus=0x200000000', 'hext: hgatp sv39x4=yes sv48x4=yes sv57x4=yes bare=yes', \
+'hext: present'; known from the run log and the verdict"""
+
+[[entry]]
+time = "2026-12-29T01:21Z"
+tag = "done"
+text = """
+step 6 R3, commit c7ae283: cargo xtask run --arch riscv64 --hext --no-h (-cpu rv64,h=off) exit 0; \
+'hext: probe at 0x80201824' then 'trap: riscv64 illegal instruction cause=0x0000000000000002 \
+pc=0x0000000080201824 addr=none', no hext: hstatus line; known from the run log and the verdict"""
+
+[[entry]]
+time = "2026-12-29T01:21Z"
+tag = "done"
+text = "step 6 version, commit c7ae283: qemu-system-riscv64 --version prints 'QEMU emulator version 11.1.3'"
+
+[[entry]]
+time = "2026-12-29T01:21Z"
+tag = "done"
+text = """
+step 6 dtb, commit c7ae283: qemu-system-riscv64 -M virt,dumpdtb=<f> -smp 1 -bios default -m 256M \
+-nographic -nic none (no -cpu), then dtc -I dtb -O dts: cpu 0 riscv,isa = \
+rv64imafdch_zic64b_zicbom_zicbop_zicboz_ziccamoa_ziccif_zicclsm_ziccrse_zicntr_zicsr_zifencei_zihintntl_zihintpause_zihpm_zmmul_za64rs_zaamo_zalrsc_zawrs_zfa_zca_zcd_zba_zbb_zbc_zbs_sdtrig_shcounterenw_shgatpa_shtvala_shvsatpa_shvstvala_shvstvecd_ssccptr_sscounterenw_ssstrict_sstc_sstvala_sstvecd_ssu64xl_svadu_svvptc \
+; riscv,isa-extensions includes \"h\", \"shgatpa\", \"shtvala\", \"shvsatpa\"; mmu-type \
+riscv,sv57; known from the dtc output"""

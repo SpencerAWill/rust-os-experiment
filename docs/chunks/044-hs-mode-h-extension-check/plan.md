@@ -58,7 +58,7 @@ Choices the spec leaves open: the formatter is `kernel::hext::report(out, hstatu
 
 ### Step 6: evidence on the final code commit (R8, R1, R3)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.toml`
 - **Test first:** `cargo xtask log show --tag done` has no evidence line for the final commit.
 - **Change:** announce, then run, with the chunk 020 limits: `cargo xtask run --arch riscv64 --hext`; the same with `--no-h`; `qemu-system-riscv64 --version`; the `dumpdtb` command of spec §4.6 item 2 and `dtc -I dtb -O dts`, copying cpu 0's `riscv,isa` and `riscv,isa-extensions`. Log each with its command, output and `git rev-parse --short HEAD`. If review changes code later, repeat this step on the new final commit.
