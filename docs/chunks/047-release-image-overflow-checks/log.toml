@@ -96,3 +96,19 @@ tag = "done"
 text = """
 047 step 4: --release in running.md, xtask README rows, kernel-image README; CONTRIBUTING boot \
 bullet lists scenarios and both profiles; check-docs and book pass; CHANGELOG at close-out"""
+
+[[entry]]
+time = "2026-12-29T17:49Z"
+tag = "done"
+text = """
+047 step 5 at d13b245: cargo xtask run --release exit 0 for normal, --panic, --fault on x86_64, \
+aarch64, riscv64; --entry on aarch64 and riscv64; --paging on x86_64 (12 boots); also x86_64 \
+--entry, riscv64 --hext and --no-h --hext"""
+
+[[entry]]
+time = "2026-12-29T17:49Z"
+tag = "surprise"
+text = """
+plan step 5 said 14 boots; the list is 12. ci.yml comment 'x86_64 has no user call path yet' is \
+stale (chunk 038 added it) and the boot job does not boot x86_64 --entry or --hext in either \
+profile; outside this chunk's spec"""

@@ -47,7 +47,7 @@ A `release: bool` is threaded from `parse_flags` through `Command::Build`/`Comma
 
 ### Step 5: every release boot, locally (R2, R5)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/chunks/047-release-image-overflow-checks/log.toml`
 - **Test first:** n/a, this is evidence.
 - **Change:** run `cargo xtask run --arch <a> --release` for normal, `--panic`, `--fault` on all three, `--entry` on aarch64 and riscv64, `--paging` on x86_64; log one `done` line with the commit hash and the results (specs-4).
@@ -69,4 +69,4 @@ A `release: bool` is threaded from `parse_flags` through `Command::Build`/`Comma
 
 ## 5. Deviations
 
-None.
+- Step 5: the boots it lists, and the boot job runs, number 12, not the 14 its Verify line says. All 12 passed. `--entry` on x86_64, `--hext` and `--no-h --hext`, which the boot job does not run, were also booted in release and passed.
