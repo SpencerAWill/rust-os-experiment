@@ -15,11 +15,11 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 
 ### Step 1: capture the baseline from `main` (R4)
 
-- [ ] **Who:** main session (commands only, no product code).
+- [x] **Who:** main session (commands only, no product code).
 - **Files:** none in the repository; output goes to `log.toml` with `--attach`.
 - **Test first:** n/a (it records the behaviour to keep). It must run at the commit before step 2, a tree with no code change.
 - **Change:** for each pair of R4 (`normal`, `panic`, `fault`, `entry` on riscv64, aarch64 and x86_64; `paging` on x86_64; `hext` and `hext --no-h` on riscv64): `cargo xtask run --arch <a> <flag> > $TMPDIR/base-<a>-<mode>.txt`, and `cargo xtask build --arch <a>` for the ELF path and its size (`ls -l`) per architecture. Attach each output (`cargo xtask log done '<what>' --attach <file>`); record the sizes in a `done` line; note `git rev-parse HEAD` in the line (specs-4).
-- **Verify:** every run exits 0 (`xtask` judges its own verdict); the list of runs in the log equals R4's list (14 runs, with `--no-h`).
+- **Verify:** every run exits 0 (`xtask` judges its own verdict); the list of runs in the log equals R4's list (15 runs, with `--no-h`).
 - **Commit:** `docs: record the boot scenario baseline (#265)`
 
 ### Step 2: `kernel::scenario` (R1, R7)
@@ -54,8 +54,8 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 - [ ] **Who:** main session.
 - **Files:** none (output to `log.toml`).
 - **Test first:** n/a; the baseline of step 1 is the oracle.
-- **Change:** run the same 14 runs as step 1 on the step 4 commit (record its hash), `diff` each against its baseline, allowing only address and size-dependent lines (name each difference in the log, and check it is such a line); record the new ELF sizes next to the baseline's. R6: build `panic`, then `normal`, then `panic` again in one target directory and run `riscv64` for each; each prints its scenario's output. R1: `BOOT_SCENARIO=nope cargo rustc -p kernel-image --target riscv64gc-unknown-none-elf` fails with the message, output attached. Run again on the final code commit if any commit after step 4 touches code before review (specs-11).
-- **Verify:** 14 of 14 runs pass and differ from the baseline only as allowed; R6 and R1 outputs attached.
+- **Change:** run the same 15 runs as step 1 on the step 4 commit (record its hash), `diff` each against its baseline, allowing only address and size-dependent lines (name each difference in the log, and check it is such a line); record the new ELF sizes next to the baseline's. R6: build `panic`, then `normal`, then `panic` again in one target directory and run `riscv64` for each; each prints its scenario's output. R1: `BOOT_SCENARIO=nope cargo rustc -p kernel-image --target riscv64gc-unknown-none-elf` fails with the message, output attached. Run again on the final code commit if any commit after step 4 touches code before review (specs-11).
+- **Verify:** 15 of 15 runs pass and differ from the baseline only as allowed; R6 and R1 outputs attached.
 - **Commit:** `docs: record the boot scenario comparison (#265)`
 
 ### Step 6: documents (R9)
@@ -85,4 +85,4 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 
 ## 5. Deviations
 
-None.
+- Steps 1 and 5 said 14 runs; R4's list is 15 (12 for normal, panic, fault, entry on three architectures, paging, and two hext). Corrected to 15.

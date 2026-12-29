@@ -48,3 +48,86 @@ text = """
 plan lessons: added kernel-5, xtask-24 to docs-10, kernel-9, specs-3, specs-10, specs-11, \
 xtask-14, xtask-15 (paths: crates/kernel, crates/kernel-image, crates/hw, xtask/src/cmd.rs, \
 xtask/src/image.rs, book/src, CHANGELOG.md, xtask/README.md)"""
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-aarch64-entry at 5b5dae8, exit 0 (see attachments/base-aarch64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-aarch64-fault at 5b5dae8, exit 0 (see attachments/base-aarch64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-aarch64-normal at 5b5dae8, exit 0 (see attachments/base-aarch64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-aarch64-panic at 5b5dae8, exit 0 (see attachments/base-aarch64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-entry at 5b5dae8, exit 0 (see attachments/base-riscv64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-fault at 5b5dae8, exit 0 (see attachments/base-riscv64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-hext-no-h at 5b5dae8, exit 0 (see attachments/base-riscv64-hext-no-h.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-hext at 5b5dae8, exit 0 (see attachments/base-riscv64-hext.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-normal at 5b5dae8, exit 0 (see attachments/base-riscv64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-riscv64-panic at 5b5dae8, exit 0 (see attachments/base-riscv64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-entry at 5b5dae8, exit 0 (see attachments/base-x86_64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-fault at 5b5dae8, exit 0 (see attachments/base-x86_64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-normal at 5b5dae8, exit 0 (see attachments/base-x86_64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-paging at 5b5dae8, exit 0 (see attachments/base-x86_64-paging.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = "baseline base-x86_64-panic at 5b5dae8, exit 0 (see attachments/base-x86_64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T01:58Z"
+tag = "done"
+text = """
+baseline normal ELF sizes at 5b5dae882d52c7ce3a700a0e6bc189646a5b05b9: riscv64 1196224, aarch64 \
+1100352, x86_64 1067520 bytes; 15 runs (R4's list is 15, the plan's '14' was a miscount: 12 + \
+paging + 2 hext)"""
