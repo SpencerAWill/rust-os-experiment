@@ -1,6 +1,6 @@
 # 048: try and adopt zizmor, cargo-llvm-cov, cargo-mutants and a commit-msg hook
 
-- **Status:** Draft (2026-12-29)
+- **Status:** Accepted (2026-12-29)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #286
 - **Estimated size:** about 700 changed lines, excluding tests, lockfiles and generated files

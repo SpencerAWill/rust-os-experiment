@@ -84,3 +84,13 @@ tag = "decision"
 text = """
 the main session may dispatch nightly.yml on the chunk branch with reporting off (maintainer, \
 AskUserQuestion); the maintainer's mutants run happens at the review pause (main session's call)"""
+
+[[entry]]
+time = "2026-12-29T19:26Z"
+tag = "decision"
+text = "spec approved by the maintainer (reply: yes)"
+
+[[entry]]
+time = "2026-12-29T19:26Z"
+tag = "decision"
+text = "comprehension (spec approval): no answers given; the approving reply was 'yes'"
