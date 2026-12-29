@@ -20,17 +20,17 @@ use crate::targets::{Arch, Boot, RunFacts};
 pub(crate) enum Mode {
     /// The capability demo must pass.
     Normal,
-    /// The image panics on purpose (`boot-panic`).
+    /// The image panics on purpose (`BOOT_SCENARIO=panic`).
     Panic,
-    /// The image faults on purpose (`boot-fault`) and the trap report must match.
+    /// The image faults on purpose (`BOOT_SCENARIO=fault`) and the trap report must match.
     Fault,
-    /// The image builds page tables, switches to them and maps a user page (`boot-paging`,
+    /// The image builds page tables, switches to them and maps a user page (`BOOT_SCENARIO=paging`,
     /// `x86_64` only; spec 033 section 4.7).
     Paging,
-    /// The image enters user mode, makes two calls and judges the answers (`boot-entry`,
+    /// The image enters user mode, makes two calls and judges the answers (`BOOT_SCENARIO=entry`,
     /// `aarch64` and `riscv64`; spec 036 R8).
     Entry,
-    /// The image reads `hstatus` and `hgatp` in S-mode and reports (`boot-hext`, `riscv64`; spec
+    /// The image reads `hstatus` and `hgatp` in S-mode and reports (`BOOT_SCENARIO=hext`, `riscv64`; spec
     /// 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
     /// must end in an illegal-instruction trap.
     Hext {
@@ -90,15 +90,6 @@ pub(crate) fn build_args(root: &Path, arch: Arch, mode: Mode, hash: &str) -> Vec
     ]
     .map(OsString::from)
     .to_vec();
-    // The image still reads the features; step 4 of chunk 045 removes them.
-    match mode {
-        Mode::Normal => {}
-        Mode::Panic => args.extend(["--features", "boot-panic"].map(OsString::from)),
-        Mode::Fault => args.extend(["--features", "boot-fault"].map(OsString::from)),
-        Mode::Paging => args.extend(["--features", "boot-paging"].map(OsString::from)),
-        Mode::Entry => args.extend(["--features", "boot-entry"].map(OsString::from)),
-        Mode::Hext { .. } => args.extend(["--features", "boot-hext"].map(OsString::from)),
-    }
     let mut link = OsString::from("link-arg=-T");
     link.push(script_path(root, arch));
     args.extend(["--", "-C"].map(OsString::from));
@@ -452,7 +443,7 @@ const HEXT_HGATP_HEAD: &str = "hext: hgatp ";
 /// The nested-trap line: an unexpected exception whose report itself trapped.
 const TRAP_NESTED: &str = "trap: nested\n";
 
-/// The lines of a `--paging` run (spec 033 section 4.7), printed by `boot-paging`'s sequence in
+/// The lines of a `--paging` run (spec 033 section 4.7), printed by the `paging` scenario's sequence in
 /// `crates/kernel-image/src/boot.rs`; `{:#018x}` is the width of every address and value.
 ///
 /// ```text
@@ -1416,7 +1407,7 @@ mod tests {
     #[test]
     fn build_args_are_exactly_the_cargo_rustc_line() {
         // Mutation: `--locked` dropped, the JSON message format dropped (`elf_from_messages` then
-        // fails with "cargo reported no `bin` executable"), `--features` always on, the script
+        // fails with "cargo reported no `bin` executable"), a `--features` argument, the script
         // path off, a flag renamed or reordered, the metadata hash omitted, or a hash that does
         // not come from the argument.
         let root = std::path::Path::new("/r");
@@ -1439,7 +1430,6 @@ mod tests {
         );
         let mut panic = os(&base);
         panic.extend(os(&["--", "-C", ld, "-C", "metadata=abc123-panic"]));
-        panic.splice(base.len()..base.len(), os(&["--features", "boot-panic"]));
         assert_eq!(
             super::build_args(root, Arch::Riscv64, Mode::Panic, "abc123"),
             panic
@@ -2182,11 +2172,24 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     #[test]
-    fn build_args_for_fault_add_the_boot_fault_feature() {
-        let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, Mode::Fault, "h");
-        let at = args.iter().position(|a| a == "--features").unwrap();
-        assert_eq!(args[at + 1], "boot-fault");
-        assert!(!args.contains(&"boot-panic".into()));
+    fn build_args_never_pass_features() {
+        // The scenario goes in `BOOT_SCENARIO`, not in a Cargo feature (spec 045 R2, R5).
+        let modes = [
+            Mode::Normal,
+            Mode::Panic,
+            Mode::Fault,
+            Mode::Paging,
+            Mode::Entry,
+            Mode::Hext { no_h: false },
+            Mode::Hext { no_h: true },
+        ];
+        for mode in modes {
+            let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, mode, "h");
+            assert!(
+                !args.iter().any(|a| a.to_string_lossy().contains("feature")),
+                "{mode:?}: {args:?}"
+            );
+        }
     }
 
     #[test]
@@ -2458,13 +2461,6 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     #[test]
-    fn build_args_for_paging_add_the_boot_paging_feature() {
-        let args = super::build_args(std::path::Path::new("/r"), Arch::X86_64, Mode::Paging, "h");
-        let at = args.iter().position(|a| a == "--features").unwrap();
-        assert_eq!(args[at + 1], "boot-paging");
-    }
-
-    #[test]
     fn paging_wait_markers_are_whole_lines() {
         let facts = Arch::X86_64.run_facts().unwrap();
         assert_eq!(
@@ -2643,13 +2639,6 @@ pc=0x0000000080201234 addr=0x0000000008000000";
                 "{arch:?}"
             );
         }
-    }
-
-    #[test]
-    fn build_args_for_entry_add_the_boot_entry_feature() {
-        let args = super::build_args(std::path::Path::new("/r"), Arch::Riscv64, Mode::Entry, "h");
-        let at = args.iter().position(|a| a == "--features").unwrap();
-        assert_eq!(args[at + 1], "boot-entry");
     }
 
     #[test]
@@ -3216,20 +3205,6 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         }
         let err = parse(&["run", "--arch", "riscv64", "--hext", "--repeat", "2"]).unwrap_err();
         assert!(err.contains("--repeat"), "{err}");
-    }
-
-    #[test]
-    fn build_args_for_hext_add_the_boot_hext_feature() {
-        for no_h in [false, true] {
-            let args = super::build_args(
-                std::path::Path::new("/r"),
-                Arch::Riscv64,
-                Mode::Hext { no_h },
-                "h",
-            );
-            let at = args.iter().position(|a| a == "--features").unwrap();
-            assert_eq!(args[at + 1], "boot-hext");
-        }
     }
 
     #[test]

@@ -234,7 +234,6 @@ pub unsafe fn install(handler: Handler) {
 // The test fault (spec 032 §4.6): a load from 0xc000000, which `virt` leaves unmapped between
 // the GIC and the PCIe window start (measured in plan step 4: ESR 0x96000010, FAR = the
 // address). The label is the faulting instruction's address.
-#[cfg(feature = "test-fault")]
 core::arch::global_asm!(
     ".section .text.test_fault,\"ax\"",
     ".balign 4",
@@ -248,21 +247,18 @@ core::arch::global_asm!(
     "ret",
 );
 
-#[cfg(feature = "test-fault")]
 unsafe extern "C" {
     fn hw_test_fault();
     fn hw_test_fault_insn();
 }
 
 /// The address of the faulting instruction of [`test_fault`] (spec 032 §4.6).
-#[cfg(feature = "test-fault")]
 #[must_use]
 pub fn test_fault_address() -> usize {
     hw_test_fault_insn as unsafe extern "C" fn() as usize
 }
 
 /// Performs the test fault (spec 032 §4.6): a load from an unmapped address.
-#[cfg(feature = "test-fault")]
 pub fn test_fault() {
     // SAFETY: `hw_test_fault` is the routine above; it clobbers only `x0`, which the call's
     // clobber list covers, and faults into the installed vector table.
@@ -278,18 +274,15 @@ pub fn test_fault() {
 // 16 bits set, which the const asserts below check. Data accesses are aligned (MMU off: Device
 // memory) and no atomic read-modify-write is used (lesson kernel-1).
 /// A constant's bit pattern as the signed immediate `global_asm!` takes.
-#[cfg(feature = "test-entry")]
 const fn as_i64(v: u64) -> i64 {
     i64::from_ne_bytes(v.to_ne_bytes())
 }
 
 /// The 16-bit piece of `v` at bit `shift`, as an immediate.
-#[cfg(feature = "test-entry")]
 const fn piece(v: u64, shift: u32) -> i64 {
     as_i64((v >> shift) & 0xffff)
 }
 
-#[cfg(feature = "test-entry")]
 const _: () = {
     assert!(kernel::call::SENTINEL_BASE.trailing_zeros() >= 48);
     assert!(kernel::call::ARG_BASE.trailing_zeros() >= 48);
@@ -298,7 +291,6 @@ const _: () = {
     assert!(kernel::call::CHECK_STATUS == 0);
 };
 
-#[cfg(feature = "test-entry")]
 core::arch::global_asm!(
     ".section .text.test_entry,\"ax\"",
     ".balign 4",
@@ -478,7 +470,6 @@ core::arch::global_asm!(
     value_low = const piece(kernel::call::CHECK_VALUE, 0),
 );
 
-#[cfg(feature = "test-entry")]
 unsafe extern "C" {
     fn hw_test_user();
     fn hw_test_user_after_call();
@@ -486,21 +477,18 @@ unsafe extern "C" {
 }
 
 /// The entry address of the user test program (spec 036 §4.4).
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn test_user_entry() -> usize {
     hw_test_user as unsafe extern "C" fn() as usize
 }
 
 /// The address of the instruction after the program's first `svc`.
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn test_user_after_call() -> usize {
     hw_test_user_after_call as unsafe extern "C" fn() as usize
 }
 
 /// The top of the program's 4 KiB user stack.
-#[cfg(feature = "test-entry")]
 #[must_use]
 pub fn test_user_stack_top() -> usize {
     core::ptr::addr_of!(hw_test_user_stack_top) as usize
@@ -516,7 +504,6 @@ pub fn test_user_stack_top() -> usize {
 /// at EL0 on physical addresses, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
 /// General registers are not cleared: kernel values are visible to the user program (it shares
 /// kernel memory; a stated non-goal of spec 036).
-#[cfg(feature = "test-entry")]
 pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
     // SAFETY: `SP_EL0`, `ELR_EL1`, `SPSR_EL1` and `SPSel` are EL1 registers the kernel owns.
     // `__stack_top` is the linker script's kernel stack top; traps from EL0 use `SP_EL1`, so it

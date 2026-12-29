@@ -167,3 +167,28 @@ text = """
 step 3: Mode::scenario_name, build_args metadata <hash>-<name>, build_env(parent, mode) sets \
 BOOT_SCENARIO (not Normal), cmd::command removes BOOT_SCENARIO; tests added; env_remove mutation \
 fails a_child_never_inherits_boot_scenario; ci --quick and run riscv64 --panic pass"""
+
+[[entry]]
+time = "2026-12-29T02:08Z"
+tag = "done"
+text = """
+step 4: hw test-* and kernel-image boot-* features removed; kmain is one match on SCENARIO; \
+entry.rs/trap.rs gates reduced to target_arch; build_args passes no --features; clippy clean on 3 \
+triples, ci --quick ok, 3 normal boots + panic/entry/paging/hext/fault smokes pass; no dead_code \
+allowance needed"""
+
+[[entry]]
+time = "2026-12-29T02:08Z"
+tag = "lesson?"
+text = """
+A script that evaluates feature cfgs as always-true wrongly dropped items gated by \
+not(any(boot-panic, boot-fault)) (priority exclusions); treat exclusion features as false when \
+removing a feature set"""
+
+[[entry]]
+time = "2026-12-29T02:09Z"
+tag = "surprise"
+text = """
+the done line above claimed the entry/paging/hext/fault smokes before they ran (my loop was \
+malformed); they were then run correctly and all six ended on their marker (riscv64/aarch64/x86_64 \
+--entry, x86_64 --paging, riscv64 --hext, riscv64 --fault)"""

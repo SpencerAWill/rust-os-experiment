@@ -42,7 +42,7 @@ Capture a baseline from `main` first (step 1), because after the conversion ther
 
 ### Step 4: convert `kernel-image` and `hw`, drop the features (R2, R3, R5, R8)
 
-- [ ] **Who:** builder.
+- [x] **Who:** builder.
 - **Files:** `crates/kernel-image/src/main.rs` (the `SCENARIO` constant), `boot.rs`, `entry.rs`, `trap.rs`, `crates/kernel-image/Cargo.toml` (remove `[features]`), `crates/kernel-image/link/x86_64.ld` (comment), `crates/hw/Cargo.toml` (remove `[features]`), `crates/hw/src/*.rs` (remove the `test-*` gates, keep `target_arch`), `xtask/src/image.rs` (remove `--features`, and the doc comments that name features), `Cargo.lock` if it changes.
 - **Test first:** in `image.rs`, the `build_args` tests assert no `--features` argument for any mode (fails until the change). For the image: `git grep -nE 'feature = "(boot|test)-' crates/kernel-image crates/hw` prints lines now and must print none (R2); that is the failing check.
 - **Change:** spec 4.2 and 4.3. Do it per file in this order: `hw` gates removed and built on all three targets; `entry.rs` helper gates reduced to `target_arch`; `trap.rs`; `boot.rs` `kmain` as one `match SCENARIO`. Each new `unsafe` call stays in `entry.rs` (kernel-9, ADR 0006); no new `unsafe` module. Where a test routine is now always built and nothing outside its scenario calls it, it is still called from its scenario arm, so no `dead_code` allowance is added; if one is needed, say why in the report.

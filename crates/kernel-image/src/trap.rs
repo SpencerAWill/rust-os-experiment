@@ -16,10 +16,6 @@ static EXPECTED_PC: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU6
 static CHECK_STAGE: core::sync::atomic::AtomicU8 = core::sync::atomic::AtomicU8::new(0);
 
 /// Records where the program resumes after its first call, for the core's pc check.
-#[cfg(all(
-    feature = "boot-entry",
-    not(any(feature = "boot-panic", feature = "boot-fault"))
-))]
 pub(crate) fn set_expected_pc(pc: u64) {
     EXPECTED_PC.store(pc, core::sync::atomic::Ordering::Relaxed);
 }

@@ -3,8 +3,8 @@
  * the flags as given and no segment is both writable and executable. The ELF is ET_EXEC (no
  * PT_DYNAMIC): a static PIE would let Limine slide it. `.limine_requests` is in the writable
  * segment because Limine writes the base-revision word. `__text_*` (which include `.user_text`),
- * `__rodata_*` and `__data_start` .. `__image_end` are the ranges the `boot-paging` page tables
- * map (spec 033 section 4.5). */
+ * `__rodata_*` and `__data_start` .. `__image_end` are the ranges the `paging` scenario's page
+ * tables map (spec 033 section 4.5). */
 ENTRY(_start)
 
 PHDRS
@@ -25,7 +25,7 @@ SECTIONS
         *(.text .text.*)
     } :text
 
-    /* The ring-3 test program (chunk 038, `hw::x86_64`, feature `test-entry`): its own output
+    /* The ring-3 test program (chunk 038, `hw::x86_64`, always built): its own output
      * section, page-aligned at both ends and holding nothing else, so the page tables can map it
      * user read-execute while the kernel's alias stays read-execute. `__text_end` is after it:
      * the kernel's text range includes these pages. */

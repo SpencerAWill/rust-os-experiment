@@ -14,22 +14,3 @@ workspace = true
 abi.workspace = true
 kernel.workspace = true
 hw.workspace = true
-
-[features]
-# Makes the riscv64, aarch64 and x86_64 images panic on purpose after their banner.
-boot-panic = []
-# Makes the images fault on purpose after their banner, for the trap report's live test.
-boot-fault = ["hw/test-fault"]
-# On x86_64, builds page tables from the link symbols, switches to them and maps a user page
-# (spec 033); run with `cargo xtask run --arch x86_64 --paging`. A no-op on aarch64 and riscv64.
-# `hw/test-entry` puts the test program in `.user_text`, so the section has a frame whose mapping
-# rules the paging checks exercise (spec 038 section 4.6); the program is not run.
-boot-paging = ["hw/test-entry"]
-# On aarch64 and riscv64, enters user mode, makes two calls and checks the answers (spec 036);
-# run with `cargo xtask run --arch <arch> --entry`. On x86_64 (#197) the program is mapped at
-# `USER_CODE_ENTRY` with its stack, and the same checks run through ring 3.
-boot-entry = ["hw/test-entry"]
-# On riscv64, reads `hstatus` and `hgatp` in S-mode and reports (spec 044); run with
-# `cargo xtask run --arch riscv64 --hext [--no-h]`. A no-op on aarch64 and x86_64. Yields to
-# `boot-fault`, `boot-panic` and `boot-entry`.
-boot-hext = ["hw/test-hext"]

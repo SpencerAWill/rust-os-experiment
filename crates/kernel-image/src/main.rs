@@ -12,6 +12,12 @@ use abi as _;
 use hw as _;
 use kernel as _;
 
+/// What this image does after the common boot, read from `BOOT_SCENARIO` when it is built; an
+/// unknown name is a compile error (spec 045).
+#[cfg(target_os = "none")]
+const SCENARIO: kernel::boot_scenario::BootScenario =
+    kernel::boot_scenario::BootScenario::parse(option_env!("BOOT_SCENARIO"));
+
 #[cfg(target_os = "none")]
 mod boot;
 #[cfg(target_os = "none")]

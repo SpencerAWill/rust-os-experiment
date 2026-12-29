@@ -1,11 +1,9 @@
 //! The first safe Rust function of the image.
 
-// `boot-paging` does nothing on aarch64 and riscv64 (they run with translation off, spec 033 R9):
-// not a `compile_error!`, because CI lints every crate with `--all-features` on all three targets.
-// `xtask run --paging` refuses those architectures.
+use kernel::boot_scenario::BootScenario;
 
 /// Prints the boot banner and the capability demo's lines, then panics on purpose
-/// (`boot-panic`) or parks. Never returns.
+/// (the `panic` scenario) or parks, or runs the build's other scenario. Never returns.
 ///
 /// `dtb` is passed on, not read. On aarch64 it is `x0` on entry: measured as 0 for a bare ELF under
 /// `-M virt` in M0.4, not read back by this image, and never dereferenced (see the comment on the
@@ -13,7 +11,7 @@
 ///
 /// # Panics
 ///
-/// With the `boot-panic` feature, always, on purpose.
+/// In the `panic` scenario, always, on purpose.
 pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     // First, so that a fault anywhere below is reported (spec 032 R1).
     crate::entry::install_traps();
@@ -33,81 +31,75 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     );
     // The capability table demo; a failed write is ignored for the same reason.
     let _ = kernel::cap::boot_demo(&mut console);
-    #[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
-    let active = paging(&mut console);
-    #[cfg(all(
-        feature = "boot-paging",
-        target_arch = "x86_64",
-        not(all(
-            feature = "boot-entry",
-            not(any(feature = "boot-panic", feature = "boot-fault"))
-        ))
-    ))]
-    let _ = active;
-    // `boot-fault` wins over `boot-panic`: the fault is the test (spec 032 §4.6).
-    #[cfg(feature = "boot-fault")]
-    {
-        let address = test_fault_address();
-        let _ = core::fmt::Write::write_fmt(
-            &mut console,
-            format_args!("fault test: trigger at {address:#x}\n"),
-        );
-        test_fault();
-        // The fault does not return; if the routine does, there is nothing left to do.
-        crate::entry::park()
+    match crate::SCENARIO {
+        BootScenario::Normal => crate::entry::park(),
+        BootScenario::Panic => panic!("deliberate"),
+        BootScenario::Fault => fault(&mut console),
+        BootScenario::Paging => paging_scenario(&mut console),
+        BootScenario::Entry => entry_scenario(&mut console),
+        BootScenario::Hext => hext_scenario(&mut console),
     }
-    // `boot-hext` yields to `boot-fault`, `boot-panic` and `boot-entry` (spec 044 section 4.4);
-    // it does nothing on aarch64 and x86_64.
-    #[cfg(all(
-        feature = "boot-hext",
-        target_arch = "riscv64",
-        not(any(feature = "boot-panic", feature = "boot-fault", feature = "boot-entry"))
-    ))]
-    {
-        let address = hw::riscv64::hext_probe_address();
-        // A failed write is ignored: there is nowhere else to report.
-        let _ = kernel::hext::probe_line(address, &mut console);
-        let probe = crate::entry::hext_probe();
-        let _ = kernel::hext::report(&probe, &mut console);
-        crate::entry::park()
-    }
-    #[cfg(all(feature = "boot-panic", not(feature = "boot-fault")))]
-    panic!("deliberate");
-    // `boot-entry` yields to `boot-fault` and `boot-panic` (spec 036 §4.6).
-    #[cfg(all(
-        feature = "boot-entry",
-        any(target_arch = "riscv64", target_arch = "aarch64"),
-        not(any(feature = "boot-panic", feature = "boot-fault"))
-    ))]
-    enter_user(&mut console);
-    // On x86_64 the user program needs the image tables: the ones `paging` left live, or new ones.
-    #[cfg(all(
-        feature = "boot-entry",
-        target_arch = "x86_64",
-        not(any(feature = "boot-panic", feature = "boot-fault"))
-    ))]
-    {
-        #[cfg(feature = "boot-paging")]
-        let tables = active;
-        #[cfg(not(feature = "boot-paging"))]
-        let tables = entry_tables(&mut console);
-        enter_user_x86(&mut console, tables)
-    }
-    #[cfg(not(any(
-        feature = "boot-panic",
-        feature = "boot-fault",
-        feature = "boot-entry",
-        all(feature = "boot-hext", target_arch = "riscv64")
-    )))]
+}
+
+/// The `fault` scenario: loads from an unmapped address, and the trap report is the test (spec 032
+/// §4.6). Never returns.
+fn fault(console: &mut impl core::fmt::Write) -> ! {
+    let address = test_fault_address();
+    let _ = core::fmt::Write::write_fmt(
+        console,
+        format_args!("fault test: trigger at {address:#x}\n"),
+    );
+    test_fault();
+    // The fault does not return; if the routine does, there is nothing left to do.
+    crate::entry::park()
+}
+
+/// The `paging` scenario: the page-table sequence on `x86_64`, nothing on aarch64 and riscv64 (they
+/// run with translation off, spec 033 R9; `xtask run --paging` refuses those architectures).
+#[cfg(target_arch = "x86_64")]
+fn paging_scenario(console: &mut impl core::fmt::Write) -> ! {
+    let _active = paging(console);
+    crate::entry::park()
+}
+
+/// The `paging` scenario does nothing on aarch64 and riscv64.
+#[cfg(not(target_arch = "x86_64"))]
+fn paging_scenario(_console: &mut impl core::fmt::Write) -> ! {
+    crate::entry::park()
+}
+
+/// The `entry` scenario: enters user mode through this architecture's own step. Never returns.
+#[cfg(any(target_arch = "riscv64", target_arch = "aarch64"))]
+fn entry_scenario(console: &mut impl core::fmt::Write) -> ! {
+    enter_user(console)
+}
+
+/// The `entry` scenario on `x86_64`: the user program needs the image tables, built here silently.
+#[cfg(target_arch = "x86_64")]
+fn entry_scenario(console: &mut impl core::fmt::Write) -> ! {
+    let tables = entry_tables(console);
+    enter_user_x86(console, tables)
+}
+
+/// The `hext` scenario on riscv64: reads `hstatus` and probes `hgatp` (spec 044 section 4.4).
+#[cfg(target_arch = "riscv64")]
+fn hext_scenario(console: &mut impl core::fmt::Write) -> ! {
+    let address = hw::riscv64::hext_probe_address();
+    // A failed write is ignored: there is nowhere else to report.
+    let _ = kernel::hext::probe_line(address, console);
+    let probe = crate::entry::hext_probe();
+    let _ = kernel::hext::report(&probe, console);
+    crate::entry::park()
+}
+
+/// The `hext` scenario does nothing on aarch64 and `x86_64`.
+#[cfg(not(target_arch = "riscv64"))]
+fn hext_scenario(_console: &mut impl core::fmt::Write) -> ! {
     crate::entry::park()
 }
 
 /// Prints the `entry: user mode` line and enters the test program; never returns.
-#[cfg(all(
-    feature = "boot-entry",
-    any(target_arch = "riscv64", target_arch = "aarch64"),
-    not(any(feature = "boot-panic", feature = "boot-fault"))
-))]
+#[cfg(any(target_arch = "riscv64", target_arch = "aarch64"))]
 fn enter_user(console: &mut impl core::fmt::Write) -> ! {
     #[cfg(target_arch = "aarch64")]
     use hw::aarch64 as arch;
@@ -123,11 +115,7 @@ fn enter_user(console: &mut impl core::fmt::Write) -> ! {
 
 /// Prints `entry: FAIL <what>` and `entry: stopped` (what `xtask run --entry` waits for), and
 /// parks.
-#[cfg(all(
-    feature = "boot-entry",
-    target_arch = "x86_64",
-    not(any(feature = "boot-panic", feature = "boot-fault"))
-))]
+#[cfg(target_arch = "x86_64")]
 fn entry_fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> ! {
     // A failed write is ignored: there is nowhere else to report.
     let _ = writeln!(console, "entry: FAIL {what}");
@@ -136,12 +124,7 @@ fn entry_fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_
 }
 
 /// Builds the image tables and switches to them, silently (`--entry` without `--paging`).
-#[cfg(all(
-    feature = "boot-entry",
-    not(feature = "boot-paging"),
-    target_arch = "x86_64",
-    not(any(feature = "boot-panic", feature = "boot-fault"))
-))]
+#[cfg(target_arch = "x86_64")]
 fn entry_tables(console: &mut impl core::fmt::Write) -> crate::entry::ActiveTables {
     let tables = match crate::entry::image_tables() {
         Ok(t) => t,
@@ -157,11 +140,7 @@ fn entry_tables(console: &mut impl core::fmt::Write) -> crate::entry::ActiveTabl
 /// (the data frame, user read-write, never execute) at `USER_STACK` in the live tables (spec 038
 /// section 4.6), prints `entry: user mode`, records the expected pc and enters ring 3; never
 /// returns.
-#[cfg(all(
-    feature = "boot-entry",
-    target_arch = "x86_64",
-    not(any(feature = "boot-panic", feature = "boot-fault"))
-))]
+#[cfg(target_arch = "x86_64")]
 fn enter_user_x86(
     console: &mut impl core::fmt::Write,
     mut tables: crate::entry::ActiveTables,
@@ -234,7 +213,6 @@ fn enter_user_x86(
 }
 
 /// The address of this architecture's faulting instruction.
-#[cfg(feature = "boot-fault")]
 fn test_fault_address() -> usize {
     #[cfg(target_arch = "riscv64")]
     return hw::riscv64::test_fault_address();
@@ -245,7 +223,6 @@ fn test_fault_address() -> usize {
 }
 
 /// Runs this architecture's test fault.
-#[cfg(feature = "boot-fault")]
 fn test_fault() {
     #[cfg(target_arch = "riscv64")]
     hw::riscv64::test_fault();
@@ -256,12 +233,12 @@ fn test_fault() {
 }
 
 /// The value written to the test page and compared on read-back (one constant for both).
-#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+#[cfg(target_arch = "x86_64")]
 const TEST_VALUE: u64 = 0xa5a5_a5a5_a5a5_a5a5;
 
 /// Prints `mm: FAIL <what>`, then the line `mm: stopped` (what `xtask run --paging` waits for, so
 /// the whole failure is in the log), and parks.
-#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+#[cfg(target_arch = "x86_64")]
 fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> ! {
     // A failed write is ignored: there is nowhere else to report.
     let _ = writeln!(console, "mm: FAIL {what}");
@@ -272,7 +249,7 @@ fn fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> 
 /// The `ImageFrame` checks of [`paging`]: user, writable and executable mappings of image frames
 /// are refused, a read-only supervisor mapping is allowed, and `.user_text` is allowed as user
 /// read-execute only.
-#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+#[cfg(target_arch = "x86_64")]
 fn image_frame_checks(
     console: &mut impl core::fmt::Write,
     mapper: &mut crate::entry::ActiveTables,
@@ -378,7 +355,7 @@ fn image_frame_checks(
 }
 
 /// The `.user_text` checks of [`image_frame_checks`], one per permission bit (spec 038 §4.6).
-#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+#[cfg(target_arch = "x86_64")]
 fn user_text_checks(console: &mut impl core::fmt::Write, mapper: &mut crate::entry::ActiveTables) {
     use crate::entry::ActiveMapError;
     use kernel::mem::paging::Perms;
@@ -434,11 +411,11 @@ fn user_text_checks(console: &mut impl core::fmt::Write, mapper: &mut crate::ent
     let _ = writeln!(console, "mm: allowed {user_text:#018x} user read-execute");
 }
 
-/// The `boot-paging` sequence (spec 033 section 4.5 to 4.6): builds tables for the image,
+/// The `paging` scenario's sequence (spec 033 section 4.5 to 4.6): builds tables for the image,
 /// switches to them, maps a user test page, reads it back and checks the upper-half refusal and
 /// the `TableFrame` refusals (mapping a live table frame is refused) and the `ImageFrame`
 /// refusals (a user, writable or executable mapping of an image frame is refused).
-#[cfg(all(feature = "boot-paging", target_arch = "x86_64"))]
+#[cfg(target_arch = "x86_64")]
 fn paging(console: &mut impl core::fmt::Write) -> crate::entry::ActiveTables {
     use crate::entry::ActiveMapError;
     use kernel::mem::paging::{MapError, Perms};
