@@ -40,3 +40,11 @@ tag = "decision"
 text = """
 maintainer: keep the layout as is (entry/{start,arch,arena,limine,paging}, \
 boot/{paging_checks,user_mode}); no top-level modules, no merge of arch into start"""
+
+[[entry]]
+time = "2026-12-29T02:59Z"
+tag = "decision"
+text = """
+spec approved by the maintainer (2026-12-28); layout and unchanged approved-unsafe list confirmed; \
+follow-up issue on a finer check-unsafe approval requested. Comprehension questions were asked; \
+the maintainer approved without answering them"""

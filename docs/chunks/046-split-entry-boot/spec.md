@@ -1,6 +1,6 @@
 # 046: split `entry` and `boot` of `kernel-image` into modules
 
-- **Status:** Draft (2026-12-28)
+- **Status:** Accepted (2026-12-28)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the exokernel core) · **Depends on:** none (#265, chunk 045, is merged) · **Decides:** no ADR
 - **Issue:** #266
 - **Estimated size:** about 150 changed lines, excluding tests, lockfiles and generated files: about 1,250 lines of `entry.rs` and `boot.rs` move unchanged, and about 150 lines are new (module declarations, re-exports, module headers); plus about 40 lines of documents
