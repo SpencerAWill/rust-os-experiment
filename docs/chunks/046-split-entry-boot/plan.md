@@ -18,7 +18,7 @@ Choices the spec leaves to implementation:
 
 ### Step 1: capture the baseline from `main` (R6)
 
-- [ ] **Who:** main session (commands only, no product code).
+- [x] **Who:** main session (commands only, no product code).
 - **Files:** `docs/chunks/046-split-entry-boot/attachments/base-<arch>-<mode>.txt` (new), `log.toml`.
 - **Test first:** n/a (it records the behaviour to keep). It runs at the commit before step 2, a tree with no code change. First check that `target/run/<arch>.log` holds the whole serial output of a run (a plain riscv64 run, then read the log), since that file, not stdout, is what is compared (cold-read note).
 - **Change:** for each of R6's 15 pairs (`normal`, `panic`, `fault`, `entry` on riscv64, aarch64 and x86_64; `paging` on x86_64; `hext` and `hext --no-h` on riscv64): `cargo xtask run --arch <a> <flag>`, copy `target/run/<a>.log` to the attachment, and note the exit status. Per architecture, `cargo xtask build --arch <a>` and the ELF path's `ls -l` size and `size` totals (record the command and its output). Record the count `git grep -hE '\bunsafe\b' -- crates/kernel-image/src | grep -vE '^\s*(//|\*)' | wc -l` (R3). Log each with `cargo xtask log done '<what>' --attach <file>`, naming the commit (specs-4).
@@ -92,4 +92,4 @@ Choices the spec leaves to implementation:
 
 ## 5. Deviations
 
-None yet.
+- Step 1: the unsafe-line count uses `git grep -hwE 'unsafe'` (BSD grep has no `\b`; the plan's form prints 0), and sizes come from the toolchain's `llvm-size` (macOS `size` cannot read ELF). Step 5 uses the same commands.

@@ -55,3 +55,100 @@ tag = "decision"
 text = """
 plan written: 7 steps (baseline, entry ungated, entry x86_64 + guard wrapper, boot split, \
 comparison, docs, final ci)"""
+
+[[entry]]
+time = "2026-12-29T03:02Z"
+tag = "done"
+text = """
+baseline riscv64 normal exit 0, on 2248e4f (main code, no change since the plan) (see \
+attachments/base-riscv64-normal.txt)"""
+
+[[entry]]
+time = "2026-12-29T03:02Z"
+tag = "done"
+text = "baseline aarch64-entry exit 0, on 2248e4f (see attachments/base-aarch64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T03:02Z"
+tag = "done"
+text = "baseline aarch64-fault exit 0, on 2248e4f (see attachments/base-aarch64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline aarch64-normal exit 0, on 2248e4f (see attachments/base-aarch64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline aarch64-panic exit 0, on 2248e4f (see attachments/base-aarch64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-entry exit 0, on 2248e4f (see attachments/base-riscv64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-fault exit 0, on 2248e4f (see attachments/base-riscv64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-hext-no-h exit 0, on 2248e4f (see attachments/base-riscv64-hext-no-h.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-hext exit 0, on 2248e4f (see attachments/base-riscv64-hext.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline riscv64-panic exit 0, on 2248e4f (see attachments/base-riscv64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline sizes exit 0, on 2248e4f (see attachments/base-sizes.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-entry exit 0, on 2248e4f (see attachments/base-x86_64-entry.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-fault exit 0, on 2248e4f (see attachments/base-x86_64-fault.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-normal exit 0, on 2248e4f (see attachments/base-x86_64-normal.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-paging exit 0, on 2248e4f (see attachments/base-x86_64-paging.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = "baseline x86_64-panic exit 0, on 2248e4f (see attachments/base-x86_64-panic.txt)"
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "done"
+text = """
+baseline sizes (ELF bytes; llvm-size text/data/bss): riscv64 1207080 32113/0/1064992; aarch64 \
+1106088 47785/0/1064992; x86_64 1288528 57056/2792/1147608. unsafe-line count 22"""
+
+[[entry]]
+time = "2026-12-29T03:03Z"
+tag = "surprise"
+text = """
+plan step 1's unsafe count command uses \\b, which BSD grep on macOS does not support (prints 0); \
+used git grep -hwE unsafe instead (22). macOS size cannot read ELF: used the toolchain's \
+llvm-size. Step 5 must use the same two commands"""
