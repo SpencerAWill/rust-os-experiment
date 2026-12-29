@@ -40,7 +40,7 @@ Choices the spec leaves open: the formatter is `kernel::hext::report(out, hstatu
 
 ### Step 4: verdicts (R1, R3, R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/image.rs`
 - **Test first:** one test per case of R4, each from a log a naive check passes (xtask-6): missing banner; missing `cap: all checks passed`; a missing line; reordered lines; `bare=no`; `sv39x4=no`; a trap in the positive run; no trap in the negative run; a trap with another cause; a trap with another `pc`; plus a `hext: hstatus` line in the negative log, and a `hext:` line after the report. One passing log per verdict, taken from step 3's captured output (specs-10). The tests fail first because the verdict returns the placeholder error.
 - **Change:** replace the placeholder with `hext_verdict(facts, log, no_h)`, mirroring `fault_verdict`: order check, last lines in the error. Remove any `expect(dead_code)` the step makes unnecessary (xtask-24).

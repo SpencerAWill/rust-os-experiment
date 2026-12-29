@@ -151,3 +151,17 @@ step 3 (b), commit 93d1316: cargo xtask run --arch riscv64 --hext --no-h (-cpu r
 pc=0x0000000080201824 addr=none' with 'hext: probe at 0x80201824' before it, so pc == probe \
 address and OpenSBI delegates cause 2 to S-mode (medeleg bit 2 set: 0x4b109); stval=0x600022f3 is \
 the csrr hstatus encoding; known from the captured run log; assumption (b) held, all three held"""
+
+[[entry]]
+time = "2026-12-29T01:19Z"
+tag = "done"
+text = """
+step 4: hext_verdict(found,facts,arch,banner,no_h,log) in xtask/src/image.rs, 29 tests (one per R4 \
+case) from real log tails; ci --quick exit 0; real --hext and --hext --no-h runs exit 0"""
+
+[[entry]]
+time = "2026-12-29T01:19Z"
+tag = "decision"
+text = """
+hext_verdict split into hext_negative_verdict; positive requires no trap: line anywhere and hext: \
+present as last non-empty line; wait-marker 3 mapped to its own error per run"""
