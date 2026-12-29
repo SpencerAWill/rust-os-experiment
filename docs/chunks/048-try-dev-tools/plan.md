@@ -29,7 +29,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ### Step 3: zizmor against each `check-workflows` rule (R7)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `log.toml` only
 - **Test first:** none; this is a measurement.
 - **Change:** one scratch workflow per rule in `xtask/src/check_workflows.rs`, each run through zizmor with the step 1 arguments. Log one table: rule, flagged or not, audit name. No rule is changed.

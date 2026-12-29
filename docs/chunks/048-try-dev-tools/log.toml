@@ -130,3 +130,11 @@ text = """
 step 2: zizmor job in ci-pass, pinned install in nightly drift, CONTRIBUTING, ci-3 Enforced by; \
 check-workflows failed first with the job absent from ci-pass needs; pinned install-action \
 manifest offers 1.31.1"""
+
+[[entry]]
+time = "2026-12-29T19:32Z"
+tag = "done"
+text = """
+step 3 (R7), commit cb51e89: zizmor default persona flags rules 1 (tag), 2, 3, 4; not rules 1 \
+(docker without digest), 5 (top-level write, write-all, job write), 6, 7 (table attached; input to \
+#270; no rule changed) (see attachments/zizmor-rules.md)"""
