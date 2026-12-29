@@ -49,3 +49,10 @@ tag = "surprise"
 text = """
 spec-reader reports it booted release images with overflow checks on locally and every scenario \
 reached its final line, read by hand not by xtask verdicts; not repeated by the main session"""
+
+[[entry]]
+time = "2026-12-29T17:41Z"
+tag = "decision"
+text = """
+spec approved by the maintainer (reply: approved); the two comprehension questions were asked and \
+not answered"""

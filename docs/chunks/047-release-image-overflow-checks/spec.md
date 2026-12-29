@@ -1,6 +1,6 @@
 # 047: Boot a release-profile image and decide on overflow checks
 
-- **Status:** Draft (2026-12-29)
+- **Status:** Accepted (2026-12-29)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (see [roadmap](../../roadmap.md)) · **Depends on:** #127 (done) · **Decides:** no ADR (reversible; recorded in `Cargo.toml` and the book, §4.2)
 - **Issue:** #264
 - **Estimated size:** about 120 changed lines, excluding tests, lockfiles and generated files
