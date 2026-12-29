@@ -38,7 +38,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 
 ### Step 4: `cargo xtask coverage` (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/coverage.rs` (new), `xtask/src/main.rs`
 - **Test first:** `not_measured(report_json, src_files) -> Vec<PathBuf>` returns the source file absent from a report fixture captured from real `cargo llvm-cov` output (specs-10), and errors on JSON of another shape.
 - **Change:** run the tests once (`cargo llvm-cov nextest --workspace --no-report`), then `cargo llvm-cov report --summary-only` for the table and the JSON report for the file list. Source files are every `.rs` under the workspace members' `src/` (from `cargo metadata`), so spikes are out. Missing tool: `cargo install --locked cargo-llvm-cov`.
@@ -109,3 +109,4 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 ## 5. Deviations
 
 - Step 1: the zizmor arguments add `--collect=all`. By default zizmor skips files a `.gitignore` matches, so a tracked but ignored workflow would not be audited.
+- Step 4: `cargo llvm-cov clean --workspace` runs first, since `--no-report` merges old profile data. The tests run as `cargo xtask test` does (`--all-features`, without `kernel-image`), so its files are listed as not measured. `coverage` left the `dropped_commands_are_unknown` test, now that it is a command.

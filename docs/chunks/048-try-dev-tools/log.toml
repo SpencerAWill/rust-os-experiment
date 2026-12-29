@@ -138,3 +138,33 @@ text = """
 step 3 (R7), commit cb51e89: zizmor default persona flags rules 1 (tag), 2, 3, 4; not rules 1 \
 (docker without digest), 5 (top-level write, write-all, job write), 6, 7 (table attached; input to \
 #270; no rule changed) (see attachments/zizmor-rules.md)"""
+
+[[entry]]
+time = "2026-12-29T19:33Z"
+tag = "decision"
+text = """
+coverage: removed \"coverage\" from main.rs dropped_commands_are_unknown, spec R4 adds that \
+command (step 7 will need the same for \"mutants\")"""
+
+[[entry]]
+time = "2026-12-29T19:35Z"
+tag = "done"
+text = """
+step 4 coverage (uncommitted, on fa74b46): exit 0, 22 files not measured incl. all of crates/hw; \
+temporary uncalled fn took poll.rs functions/missed from 11/1 to 12/2 (reverted); ci --quick 1351 \
+passed (see attachments/coverage-evidence.txt)"""
+
+[[entry]]
+time = "2026-12-29T19:36Z"
+tag = "decision"
+text = """
+coverage runs 'llvm-cov clean --workspace' first (--no-report merges old profraw) and uses the \
+excludes and --all-features of 'xtask test' (kernel-image is no_main), so kernel-image lists as \
+not measured"""
+
+[[entry]]
+time = "2026-12-29T19:36Z"
+tag = "lesson?"
+text = """
+'cargo-llvm-cov --version' fails ('expected subcommand llvm-cov'), so require_tool cannot probe \
+it; use 'cargo llvm-cov --version'. Step 8 doctor needs the same"""

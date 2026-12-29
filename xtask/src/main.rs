@@ -14,6 +14,7 @@ mod check_workflows;
 mod chunk_status;
 mod close_out;
 mod cmd;
+mod coverage;
 #[cfg(test)]
 mod deny_tests;
 mod doctor;
@@ -56,6 +57,7 @@ enum Command {
     CheckSettings,
     CheckDocs,
     CheckUnsafe,
+    Coverage,
     CheckCommits(check_commits::Args),
     Changed(changed::Args),
     Lessons {
@@ -244,7 +246,7 @@ fn parse_tokens(args: &[&str]) -> Result<Command, String> {
 /// Parses command-line arguments (without the program name).
 fn parse(args: &[&str]) -> Result<Command, String> {
     let (name, flags) = args.split_first().ok_or_else(|| {
-        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
+        "missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, coverage, check-commits [--range <r>] [--title-env <VAR>] [--number-optional], changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> \"<text>\" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status \"<text>\" [--chunk <NNN>], log review <agent> <b>/<s>/<n> [\"<text>\"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])"
             .to_string()
     })?;
     let has = |flag: &str| flags.contains(&flag);
@@ -272,6 +274,7 @@ fn parse(args: &[&str]) -> Result<Command, String> {
         "check-settings" => only(&[]).map(|()| Command::CheckSettings),
         "check-docs" => only(&[]).map(|()| Command::CheckDocs),
         "check-unsafe" => only(&[]).map(|()| Command::CheckUnsafe),
+        "coverage" => only(&[]).map(|()| Command::Coverage),
         "check-commits" => parse_check_commits(flags),
         "changed" => parse_changed(flags),
         "lessons" => Ok(Command::Lessons {
@@ -516,6 +519,7 @@ fn execute(command: &Command) -> Result<(), String> {
         Command::CheckSettings => check_settings::run(),
         Command::CheckDocs => check_docs::run(),
         Command::CheckUnsafe => check_unsafe::run(),
+        Command::Coverage => coverage::run(),
         Command::CheckCommits(args) => check_commits::run(args),
         Command::Changed(args) => changed::run(args),
         Command::Lessons { paths } => select::run(paths),
@@ -1054,7 +1058,7 @@ mod tests {
 
     #[test]
     fn dropped_commands_are_unknown() {
-        for name in ["bench", "mutants", "no-std", "fuzz", "coverage"] {
+        for name in ["bench", "mutants", "no-std", "fuzz"] {
             assert!(parse(&[name]).is_err(), "{name} should be unknown");
         }
     }
@@ -1114,6 +1118,12 @@ mod tests {
     fn zizmor_takes_no_flags() {
         assert_eq!(parse(&["zizmor"]), Ok(Command::Zizmor));
         assert!(parse(&["zizmor", "--x"]).is_err());
+    }
+
+    #[test]
+    fn coverage_takes_no_flags() {
+        assert_eq!(parse(&["coverage"]), Ok(Command::Coverage));
+        assert!(parse(&["coverage", "--x"]).is_err());
     }
 
     #[test]
