@@ -271,3 +271,10 @@ lesson? on 'every scenario' claims: dropped, the same instructions cover it. les
 types: added specs-13. lesson? on parallel boots: added xtask-27 (reproduced, 6 of 6 rounds \
 failed). lesson? on the template log title: a check is better, follow-up #284. x86_64 --entry in \
 CI is already #262"""
+
+[[entry]]
+time = "2026-12-29T18:11Z"
+tag = "done"
+text = """
+R5: PR #285 run 52582141164 at 13750c464ee9a7354b21d008ffc39e52f607cd6f: each boot job ran its \
+four release boots and passed; legs 1m15s (x86_64), 46s (aarch64), 1m2s (riscv64)"""

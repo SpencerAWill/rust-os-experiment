@@ -89,7 +89,7 @@ A release boot that fails because optimization exposes a fault in this repositor
 ## 9. Done when
 
 - [x] `cargo xtask run --arch <a> --release` boots on each architecture locally where QEMU runs. (12 release boots at 9bf530a, `log.toml`.)
-- [ ] The PR's `boot` job runs and passes every release boot (R5). (Pending: read from PR #285's run before the merge.)
+- [x] The PR's `boot` job runs and passes every release boot (R5). (Run 52582141164 at 13750c4: legs 1m15s x86_64, 46s aarch64, 1m2s riscv64.)
 - [x] The overflow-check decision is recorded (R3, R7). (`Cargo.toml`, `book/src/running.md`.)
 - [x] `cargo xtask ci` passes. (At 9bf530a, and again at 8d0da22 after the lesson commit.)
 
