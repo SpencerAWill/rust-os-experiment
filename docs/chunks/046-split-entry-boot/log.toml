@@ -173,3 +173,22 @@ tag = "lesson?"
 text = """
 rustfmt writes 'pub(super)  core::cell...' with two spaces for a visibility-qualified tuple field \
 after an attribute; run cargo fmt rather than fixing it by hand"""
+
+[[entry]]
+time = "2026-12-29T03:07Z"
+tag = "done"
+text = """
+step 3: entry/limine.rs and entry/paging.rs created, entry.rs 25 lines; ci --quick, clippy, \
+check-unsafe, run --paging and --entry pass"""
+
+[[entry]]
+time = "2026-12-29T03:07Z"
+tag = "surprise"
+text = "start.rs line 83 comment names executable_address, so the R5 grep lists start.rs too (comment only)"
+
+[[entry]]
+time = "2026-12-29T03:07Z"
+tag = "lesson?"
+text = """
+a pub(super) item cannot be re-exported pub(crate) from the facade; \
+limine::base_revision_supported stays pub(crate) while executable_address is pub(super)"""

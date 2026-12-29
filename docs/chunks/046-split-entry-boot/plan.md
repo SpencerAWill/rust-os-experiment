@@ -36,7 +36,7 @@ Choices the spec leaves to implementation:
 
 ### Step 3: `entry/limine.rs` and `entry/paging.rs` (R1, R3, R4, R5, R7)
 
-- [ ] **Who:** builder.
+- [x] **Who:** builder.
 - **Files:** `crates/kernel-image/src/entry.rs`, `entry/limine.rs`, `entry/paging.rs` (new).
 - **Test first:** `git grep -n 'fn executable_address' crates/kernel-image/src` prints the definition in `entry.rs` with the `ACTIVE_ROOT` check inside it; after the step it MUST print the raw definition in `entry/limine.rs` (no `ACTIVE_ROOT`) and the guarded one in `entry/paging.rs`. Record the "before" output.
 - **Change:** spec 4.1. `limine.rs` (declared `#[cfg(target_arch = "x86_64")] mod limine;`): `BaseRevision`, `BASE_REVISION`, `base_revision_supported`, the request and response types, `EXECUTABLE_ADDRESS_REQUEST`, and `pub(super) fn executable_address() -> Option<(u64, u64)>` without the `ACTIVE_ROOT` test. Its second `SAFETY` comment loses "(in its page tables, which are still the active ones)" as a claim and says the caller must have checked that; the first test of the old function becomes `paging`'s. `paging.rs` (x86_64 gated on its `mod` line, no `cfg` inside): everything else x86_64 in the old `entry.rs` (4.1's table), with a private `fn executable_address() -> Option<(u64, u64)>` that returns `None` when `ACTIVE_ROOT` is non-zero and otherwise calls `super::limine::executable_address()`; every old caller in the file keeps calling `executable_address()` unchanged. `TEST_PAGE`'s doc comment is reworded (it is used by `read_test_page`, not only by `boot`). `entry.rs` becomes only docs, `mod` lines and `pub(crate) use` lines (cfg `target_arch = "x86_64"` where the name exists only there). Moves `use core::sync::atomic::{...}` to `paging.rs`.
@@ -93,3 +93,4 @@ Choices the spec leaves to implementation:
 ## 5. Deviations
 
 - Step 1: the unsafe-line count uses `git grep -hwE 'unsafe'` (BSD grep has no `\b`; the plan's form prints 0), and sizes come from the toolchain's `llvm-size` (macOS `size` cannot read ELF). Step 5 uses the same commands.
+- Step 3: `base_revision_supported` stays `pub(crate)` in `limine.rs` (a `pub(super)` item cannot be re-exported `pub(crate)`); only `executable_address` is `pub(super)`. A comment in `entry/start.rs` names `executable_address` (prose, not a call), so the R5 grep lists it too.
