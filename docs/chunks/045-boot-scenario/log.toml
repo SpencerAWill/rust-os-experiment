@@ -233,3 +233,28 @@ tag = "decision"
 text = """
 log.toml line 155 hand-edited once (one word, a transposed-letters spelling of fault) at the maintainer's \
 request, because typos in CI failed on it; the log tool has no edit"""
+
+[[entry]]
+time = "2026-12-29T02:25Z"
+tag = "done"
+text = """
+R4 full serial comparison at 60d58c7 (review round 1): target/run/<arch>.log of all 15 runs on \
+main's code (5b5dae8) and on the branch, equal after masking hex values and the panic line:col \
+(see attachments/r4-serial.txt); replaces the verdict-and-marker comparison of the 02:10Z entry"""
+
+[[entry]]
+time = "2026-12-29T02:25Z"
+tag = "done"
+text = """
+R6 reverse order at 60d58c7: riscv64 normal, panic, normal in one target dir ended on cap: all \
+checks passed, : deliberate, cap: all checks passed"""
+
+[[entry]]
+time = "2026-12-29T02:26Z"
+tag = "decision"
+text = """
+review round 1 triage: fixed R4 (full serial comparison, should-fix from code and spec), metadata \
+rationale wording (conditional should-fix; spec 4.4, plan, test comment), summary.md module name \
+(docs should-fix), the panic-message test, README and comment nits, long comment lines. Not fixed, \
+nit: the NAMES test finds its line with starts_with (fails loudly if rustfmt wraps it). Security: \
+no findings (two evidence weak spots, closed by the R4 and R6 reruns)"""

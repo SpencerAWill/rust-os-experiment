@@ -1,0 +1,20 @@
+R4 serial comparison, full target/run/<arch>.log of 15 runs: baseline at 5b5dae8 (main's code, detached) against 60d58c7.
+Mask applied to both sides before diff: sed -E 's/0x[0-9a-fA-F]+/0xN/g; s/boot\.rs:[0-9]+:[0-9]+/boot.rs:L:C/; s/frames=[0-9]+/frames=N/'
+Unmasked differences were only addresses, register values and the panic's source line:column.
+Result: every one of the 15 masked logs is identical (lines per log in the baseline below).
+ok aarch64-entry 16 lines
+ok aarch64-fault 24 lines
+ok aarch64-normal 10 lines
+ok aarch64-panic 11 lines
+ok riscv64-entry 80 lines
+ok riscv64-fault 86 lines
+ok riscv64-hext-no-h 87 lines
+ok riscv64-hext 79 lines
+ok riscv64-normal 74 lines
+ok riscv64-panic 75 lines
+ok x86_64-entry 26 lines
+ok x86_64-fault 22 lines
+ok x86_64-normal 12 lines
+ok x86_64-paging 41 lines
+ok x86_64-panic 13 lines
+R6 reverse order, riscv64, one target dir: normal, panic, normal ended on 'cap: all checks passed', ': deliberate', 'cap: all checks passed'.
