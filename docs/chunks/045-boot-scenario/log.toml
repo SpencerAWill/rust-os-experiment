@@ -33,3 +33,10 @@ docs/chunks and lessons alone, adds the x86_64.ld and image.rs comments; (2) con
 is a fixed literal listing the names (E0015 on 1.100.0 for a formatted one); (3) xtask test reads \
 kernel scenario.rs as text, no kernel dependency; (4) metadata is <hash>-<name>, with a unit test \
 that two scenarios differ; (5) ci steps also remove BOOT_SCENARIO from the environment"""
+
+[[entry]]
+time = "2026-12-29T01:55Z"
+tag = "decision"
+text = """
+spec approved by the maintainer with the reply \"continue\" (2026-12-28); comprehension (spec \
+approval): no answers given to the 3 questions"""

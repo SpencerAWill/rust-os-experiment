@@ -1,6 +1,6 @@
 # 045: one build-time boot scenario in place of the `boot-*` features
 
-- **Status:** Draft (2026-12-28)
+- **Status:** Accepted (2026-12-28)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (the exokernel core) · **Depends on:** none (#127, chunk 044, is merged) · **Decides:** no ADR
 - **Issue:** #265
 - **Estimated size:** about 350 changed lines, excluding tests, lockfiles and generated files (`kernel-image` `boot.rs`, `entry.rs` and `trap.rs` about 200, `hw` gates about 30, `xtask` `image.rs` about 60, a new `kernel::scenario` module about 60), plus about 60 lines of documents
