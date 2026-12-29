@@ -126,3 +126,10 @@ tag = "lesson?"
 text = """
 a plan's commit messages are not checked until the full ci: build: is not an accepted type, and ci \
 --quick does not run check-commits"""
+
+[[entry]]
+time = "2026-12-29T17:53Z"
+tag = "done"
+text = """
+simplify pass (single-pass, no Agent tool): one doc-comment wording fix on image::parse_flags; ci \
+--quick passed (1328 passed, 6 skipped)"""

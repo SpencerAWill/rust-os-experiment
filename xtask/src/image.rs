@@ -1208,8 +1208,8 @@ fn set_once(flag: &mut bool, name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Parses what follows `build` or `run`: `--arch <a>` once, `--release` at most once (the last
-/// value returned), and for `run` one of `--panic` and
+/// Parses what follows `build` or `run`: `--arch <a>` once, `--release` at most once (the `bool`
+/// returned), and for `run` one of `--panic`,
 /// `--fault`, `--paging`, `--entry` and `--hext`, at most once; `--paging` and `--entry` only on an
 /// architecture whose table has no refusal, and `--hext` only where `hext_cause` is set (refused
 /// otherwise: the H extension is RISC-V's). `--no-h` (once, `run` only) needs `--hext` and turns
