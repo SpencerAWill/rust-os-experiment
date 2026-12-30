@@ -406,3 +406,50 @@ review round 1 fixes (uncommitted): satp compared with the built root (skipped s
 before, fails now) and tied to the arena line; exact stack-range test in the riscv64 stub; nits \
 except STOP_AFTER_DONE removal; ci --quick 1538 passed; riscv64 paging/entry/fault and aarch64 \
 paging/entry dev+release pass"""
+
+[[entry]]
+time = "2026-12-30T19:51Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2, fix commits 30f4636..8b1c3af: no findings"
+
+[[entry]]
+time = "2026-12-30T19:52Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 4 }
+text = """
+round 2: stack-check fix meets spec 4.6; nits: guard page limit unstated (fixed in hw README), \
+overflow evidence names no commit (specs-4; boots re-run on the final commit), sscratch comment \
+omits the park path, spec alignment sentence stale"""
+
+[[entry]]
+time = "2026-12-30T19:52Z"
+tag = "decision"
+text = """
+round 2 spec nits 3 and 4 not fixed: the park path's sscratch touches no memory, and the spec's \
+alignment sentence changes no rule (plan section 5 records the exact check)"""
+
+[[entry]]
+time = "2026-12-30T19:52Z"
+tag = "lesson?"
+text = """
+a guard-page requirement should state the largest-frame condition it depends on, or require stack \
+probes"""
+
+[[entry]]
+time = "2026-12-30T19:52Z"
+tag = "lesson?"
+text = """
+follow-up: the aarch64 vectors' stack check still tests one bit and misses 16-32 KiB below the \
+stack (crates/hw/src/aarch64.rs)"""
+
+[[entry]]
+time = "2026-12-30T19:54Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2: satp should-fix closed (mutations fail both checks); nit: plan deviation still says the \
+free phys_to_virt was kept (fixed)"""

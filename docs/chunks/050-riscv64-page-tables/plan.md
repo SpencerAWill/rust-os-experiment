@@ -90,7 +90,7 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 ## 5. Deviations
 
 - Step 1 also touched `paging/aarch64.rs` and `paging/x86_64.rs`: one `LEVELS = 4` line each, which the trait constant requires.
-- Step 2 kept the free `phys_to_virt` and `virt_to_phys` as aarch64-only delegates to `AARCH64`, since `hw/aarch64.rs` (not in the step) uses them in constants.
+- Step 2 kept the free `phys_to_virt` and `virt_to_phys` as aarch64-only delegates to `AARCH64`, since `hw/aarch64.rs` (not in the step) uses them in constants. The review fix removed them.
 - Step 4 also edited comments in `entry/arena.rs` and `boot/paging_checks.rs` that the step made false, added `hw::riscv64::satp()` for the switch line, and changed `xtask` tests so riscv64 waits for `mm: stopped` in every mode.
 - Step 5 also changed `boot.rs` (the `entry` scenario takes the tables on riscv64). `CallFrame::STOP_AFTER_DONE` is now false on all three frames and is left in place.
 - Step 7 also edited `book/src/privilege.md`, which its file list does not name.
