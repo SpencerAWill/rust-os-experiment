@@ -1,6 +1,6 @@
 # 052: Run xtask's tool commands from the root and match CI
 
-- **Status:** Draft (2026-12-30)
+- **Status:** Accepted (2026-12-30)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #329
 - **Estimated size:** about 150 changed lines, excluding tests

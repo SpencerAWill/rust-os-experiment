@@ -36,3 +36,15 @@ tag = "decision"
 text = """
 the live mutants run for 052-R4 is by the maintainer at the review pause and blocks the chunk \
 (maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-30T23:24Z"
+tag = "decision"
+text = "spec 052 approved by the maintainer (\"yes\")"
+
+[[entry]]
+time = "2026-12-30T23:24Z"
+tag = "decision"
+text = """
+comprehension (spec approval): three questions asked; the maintainer replied \"yes\" and did not \
+answer them"""
