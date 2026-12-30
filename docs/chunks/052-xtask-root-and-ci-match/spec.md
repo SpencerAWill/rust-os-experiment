@@ -87,7 +87,7 @@ Recorded fact: at `7d9674e`, `RUSTFLAGS="-D warnings" cargo test --doc --release
 | 052-R1 | Unit test on the directory of each tool invocation and of `check-unsafe`'s load; by hand, `typos` from `docs/` catches a misspelling planted in the root `README.md` |
 | 052-R2 | Unit test on the environment of each invocation |
 | 052-R3 | The §4.3 test on the real files, plus one fixture per failure case |
-| 052-R4 | Unit test naming the variable (fails first on the host); the maintainer runs `cargo xtask mutants --file xtask/src/cmd.rs` and the baseline passes |
+| 052-R4 | Unit test naming the variable (fails first on the host); the maintainer runs `cargo xtask mutants --file xtask/src/cmd.rs` at the review pause and the baseline passes, on a commit recorded in `log.toml`; it is run again if a later fix touches `cmd.rs` or `metrics.rs` |
 | 052-R5 | Unit test on the `deny` arguments |
 | 052-R6 | Unit test on the doctest arguments; search for the two deleted names finds nothing under `xtask/` |
 

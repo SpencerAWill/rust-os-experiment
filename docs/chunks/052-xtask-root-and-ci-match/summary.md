@@ -26,5 +26,5 @@ flowchart LR
 ## What the maintainer needs to decide or understand
 
 - Warnings now fail a local `cargo xtask test`, and a `RUSTFLAGS` from your shell is replaced.
-- Switching between `xtask` and plain `cargo` may rebuild.
-- You run one `mutants` command, since the sandbox cannot reach Docker.
+- Each set of warning flags gets its own build.
+- At the review pause you run one `mutants` command, since the sandbox cannot reach Docker.

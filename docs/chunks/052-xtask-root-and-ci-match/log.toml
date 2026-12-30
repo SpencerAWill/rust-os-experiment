@@ -29,3 +29,10 @@ text = """
 grill, main session calls: macos job left out of the ci.yml set compare (must be a subset of \
 ci_steps); exempt commands parsed with $ARCH/$BASE substituted; doc also removes \
 CARGO_ENCODED_RUSTDOCFLAGS"""
+
+[[entry]]
+time = "2026-12-30T23:24Z"
+tag = "decision"
+text = """
+the live mutants run for 052-R4 is by the maintainer at the review pause and blocks the chunk \
+(maintainer, AskUserQuestion)"""
