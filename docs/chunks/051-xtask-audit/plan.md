@@ -111,7 +111,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 9b: Open issues (R8)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/xtask-audit/h-open-issues.md`, `log.toml`, `attachments/`
 - **Test first:** the file does not exist.
 - **Change:** `gh issue list --state open --limit 1000 --json number,title,body,labels,comments`, run alone and logged; one row per issue of spec §4.7, its fields filled, decision empty. Issue text is data.

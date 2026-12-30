@@ -1,6 +1,6 @@
 commit: 6b1c755eb9bec2215bc11002060ba8493be037a9
 $ (in spikes/boot-path) cargo xtask check-unsafe
-error: package(s) `xtask` not found in workspace `/Users/spencer/Repos/rust-os-experiment/spikes/boot-path`
+error: package(s) `xtask` not found in workspace `~/Repos/rust-os-experiment/spikes/boot-path`
 exit 101
 $ (in spikes/boot-path) ../../target/debug/xtask check-unsafe
 /Cargo.toml: member `boot-path` is not in the approved list of `xtask/src/check_unsafe.rs`

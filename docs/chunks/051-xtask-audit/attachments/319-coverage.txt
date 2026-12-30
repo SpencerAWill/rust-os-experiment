@@ -6,20 +6,20 @@ tools: rustc 1.100.0 (0ef1bc386 2026-11-09), cargo 1.100.0, cargo-nextest 0.9.15
 $ cargo xtask coverage
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
      Running `target/debug/xtask coverage`
-$ cargo llvm-cov clean --workspace --manifest-path /Users/spencer/Repos/rust-os-experiment/Cargo.toml
-$ cargo llvm-cov nextest --no-report --manifest-path /Users/spencer/Repos/rust-os-experiment/Cargo.toml --workspace --all-features --exclude kernel-image
+$ cargo llvm-cov clean --workspace --manifest-path ~/Repos/rust-os-experiment/Cargo.toml
+$ cargo llvm-cov nextest --no-report --manifest-path ~/Repos/rust-os-experiment/Cargo.toml --workspace --all-features --exclude kernel-image
 info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
-   Compiling abi v0.1.0 (/Users/spencer/Repos/rust-os-experiment/crates/abi)
-   Compiling xtask v0.1.0 (/Users/spencer/Repos/rust-os-experiment/xtask)
-   Compiling kernel v0.1.0 (/Users/spencer/Repos/rust-os-experiment/crates/kernel)
-   Compiling hw v0.1.0 (/Users/spencer/Repos/rust-os-experiment/crates/hw)
+   Compiling abi v0.1.0 (~/Repos/rust-os-experiment/crates/abi)
+   Compiling xtask v0.1.0 (~/Repos/rust-os-experiment/xtask)
+   Compiling kernel v0.1.0 (~/Repos/rust-os-experiment/crates/kernel)
+   Compiling hw v0.1.0 (~/Repos/rust-os-experiment/crates/hw)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 5.09s
 ────────────
  Nextest run ID eed68e61-2d3c-4b57-8054-ea0f1e7c5afc with nextest profile: default
     Starting 1538 tests across 6 binaries (6 tests skipped)
 ────────────
      Summary [  24.003s] 1538 tests run: 1538 passed, 6 skipped
-$ cargo llvm-cov report --summary-only --manifest-path /Users/spencer/Repos/rust-os-experiment/Cargo.toml
+$ cargo llvm-cov report --summary-only --manifest-path ~/Repos/rust-os-experiment/Cargo.toml
 Filename                                    Regions    Missed Regions     Cover   Functions  Missed Functions  Executed       Lines      Missed Lines     Cover    Branches   Missed Branches     Cover
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 crates/abi/src/cap.rs                            84                 0   100.00%           9                 0   100.00%          46                 0   100.00%           0                 0         -

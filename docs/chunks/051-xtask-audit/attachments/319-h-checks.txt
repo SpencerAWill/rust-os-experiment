@@ -1,0 +1,14 @@
+   1 .claude/skills/lessons-refresh/trials/memory-pass.md
+   5 docs/chunks/003-host-safety/log.toml
+   2 docs/chunks/032-trap-vectors-fault-report/attachments/f0.txt
+   2 docs/chunks/032-trap-vectors-fault-report/attachments/step8.txt
+   1 docs/chunks/046-split-entry-boot/attachments/base-sizes.txt
+ 115 docs/chunks/051-xtask-audit/attachments/319-ci-step-timings.txt
+   7 docs/chunks/051-xtask-audit/attachments/319-coverage.txt
+   1 docs/chunks/051-xtask-audit/attachments/b5.txt
+   1 docs/research/dev-environment.md
+spikes/boot-path/build.rs
+spikes/capability-model/build.rs
+spikes/entry-state/build.rs
+spikes/privilege-model/build.rs
+spikes/testing/build.rs

@@ -621,3 +621,40 @@ tag = "done"
 text = """
 step 9: g-recommendations.md written (X1 to X50); open issues searched with gh issue list --state \
 open (all, and --label area:xtask) on 2026-12-30, at b7a9d6f"""
+
+[[entry]]
+time = "2026-12-30T22:28Z"
+tag = "done"
+text = """
+Listed open issues at 10042ae: gh issue list --state open --limit 1000 --json \
+number,title,body,labels,comments, 97 issues; attachment keeps number, labels, title and comment \
+count (see attachments/319-open-issues.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:29Z"
+tag = "done"
+text = """
+sub-issues of #32 at 2026-12-30: gh api --method GET \
+repos/SpencerAWill/rust-os-experiment/issues/32/sub_issues lists #33 to #41, all closed"""
+
+[[entry]]
+time = "2026-12-30T22:29Z"
+tag = "done"
+text = """
+h-open-issues checks at 10042ae: git grep -nE '(/Users|/home)/[a-z]' -- docs .claude 'crates/*.md' \
+| cut -d: -f1 | sort | uniq -c; git ls-files 'crates/*build.rs' 'spikes/*build.rs' (see \
+attachments/319-h-checks.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:29Z"
+tag = "surprise"
+text = """
+chunk 051's own attachments (319-ci-step-timings, 319-coverage, b5) hold home-directory paths, the \
+leak #276 describes"""
+
+[[entry]]
+time = "2026-12-30T22:29Z"
+tag = "done"
+text = """
+replaced the home directory prefix with ~ in three attachments; set the open-issue cells of X8, \
+X22 and X34 from step 9b's findings"""

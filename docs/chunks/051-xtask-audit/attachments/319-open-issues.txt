@@ -1,0 +1,99 @@
+# gh issue list --state open --limit 1000 --json number,title,body,labels,comments
+# run 2026-12-30; 97 issues; reduced to number, labels, title, comment count (bodies and comments are on GitHub)
+15	ai-assisted	Agent GitHub credential limited to this repository and its Project	0
+16	area:xtask,ai-assisted	Push guarding that runs nothing from the agent-writable tree	0
+23	area:docs,ai-assisted	Keep one copy of the chunk loop's waits	6
+32	ai-assisted	Self-improving chunk loop	0
+45	area:docs,ai-assisted	Log the full ci result before the pause before review, and make resume check it	1
+53	ai-assisted	Enforce the lessons that recurred without a check: specs-4, xtask-6, docs-2, docs-3, docs-8	13
+62	ai-assisted	triage skill: close the open inbox trial gaps (area:docs, dependencies, tree, escaped-from, type labels, partly met asks)	0
+77	area:docs,ai-assisted	lessons-refresh: close the open memory-pass and milestone-pass trial gaps	0
+83	ai-assisted	Make the spike runner's targets per spike so the softfloat core targets can be built and run	0
+85	ai-assisted	Split ADR 0006 into a test-strategy ADR and an unsafe-policy ADR?	0
+87	needs-measurement,research,ai-assisted	Does withholding the address right hide anything from timing?	0
+88	research,ai-assisted	Hardware isolation of shared devices	0
+89	research,ai-assisted	Hardware checks for device filters	0
+90	research,ai-assisted	A virtualization-mode guest kind on the exokernel interface	0
+94	needs-measurement,research,ai-assisted	Measure ADR 0007's costs: crossings, batching and delayed replies	0
+101	research,area:docs,ai-assisted	Define a real-hardware test bench	0
+117	area:xtask,ai-assisted	Check that dependency rows, allow entries and Cargo.lock agree	0
+118	ai-assisted	Have review-security review new and bumped dependency rows	0
+120	area:xtask,ai-assisted	check-unsafe: reject non-workspace path packages named like a core crate	0
+121	area:xtask,ai-assisted	check-unsafe: report unsafe in macro_rules bodies of core crates	0
+122	area:xtask,ai-assisted	Check a workspace member's build.rs beyond unsafe	1
+123	ai-assisted	CI: build, clippy and doc kernel-image per bare-metal triple	0
+124	area:xtask,ai-assisted	check-unsafe: verify the cfg gate of the three hw arch modules	0
+129	area:xtask,ai-assisted	Bound the QEMU boot log and channel in the xtask runner	0
+131	area:xtask,ai-assisted	Harden xtask fetch-limine and run: check-to-use race, staged binary digest	0
+132	area:xtask,ai-assisted	xtask: one control-character escape, and an exact-line marker match in wait_for_marker	0
+138	needs-measurement,area:xtask,ai-assisted	Metrics block: record batches, waits and lesson_covered by severity, and say why figures are missing	0
+141	ai-assisted	Add an escaped-from field to the bug issue form	0
+142	research,ai-assisted	Replay a past chunk with one stage removed	0
+148	ai-assisted	Cap the report length of the six reviewer agents	0
+163	area:xtask,ai-assisted	Workflow tools: chunk claim, spec lint, cached Project ids and other deterministic helpers	2
+164	area:xtask,ai-assisted	Workflow tools for the work stage: test filter, plan tick, commit-step, verify	1
+169	area:xtask,ai-assisted	Cut token use and round trips in chunk stages 5 to 7 (tooling ideas from chunk 028)	1
+170	research,ai-assisted	Research: which release and dependency tools to adopt (git-cliff, release-plz, cargo-semver-checks, others)	1
+184	area:docs,ai-assisted	Interfaces lessons: apply them to the abi and kernel crates	0
+189	research,ai-assisted	Interleavings model: lift its three disclosed limits (fairness, three-core Q4, unattached evidence)	0
+193	ai-assisted	Small fixes: update the ci.yml boot job comment and scope the typos exceptions for sie and TGE	0
+200	ai-assisted	QEMU exit codes for the boot tests on all three architectures	1
+205	ai-assisted	Check that the aarch64 kernel image has no exclusive or LSE atomics	0
+209	research,area:docs,ai-assisted	Research: which interactive explainers are worth building	0
+210	area:docs,ai-assisted	Make the project understandable to a human reader (tracking)	0
+221	ai-assisted	Harden the riscv64 resume check and the enter_user wrappers	0
+224	area:xtask,ai-assisted	check-workflows: pin the ci-pass failing step and reject same-named jobs elsewhere	0
+230	ai-assisted	x86_64: swapgs state and nesting in exception stubs once handlers return	0
+236	ai-assisted	Verify the CI docs-only skip on the first docs-only pull request after chunk 040	0
+237	area:xtask,ai-assisted	Keep jobs that CI skips for docs-only changes from reading docs-only files	0
+243	ai-assisted	chunk skill: add a trial for stage 7 steps 2 to 4 (walkthrough, token calls, --attach)	0
+249	ai-assisted	grill skill: close the draft-spec trial gaps G7 to G9 (Metrics heading answer, tag vs definition, commit with no question)	0
+255	ai-assisted	Grill trial: fixture without spec.md and stop with no options (G11, G12)	0
+256	ai-assisted	lessons-refresh trial: duplicate search counts trial fixtures and chunk logs (G6)	0
+257	ai-assisted	review-replay trial: stage-5 stop on a pre-043 log.md, and a grill fixture on log.toml	0
+258	area:xtask,ai-assisted	xtask log: two review-code nits from chunk 043 (empty attachments dir, literal status)	0
+260	ai-assisted	chore: simplify the boot code and close tooling, documentation and test gaps	1
+261	research,ai-assisted	research: check the repository against OSPS Baseline and the ANSSI Rust guide	0
+267	ai-assisted	Detect kernel stack overflow on each architecture	0
+268	area:docs,ai-assisted	docs: one page of threat model and isolation invariants	0
+269	ai-assisted	Move pure logic from hw and entry into kernel with host tests	0
+270	area:xtask,ai-assisted	xtask: keep or delete each custom check	0
+271	area:xtask,ai-assisted	xtask: split image.rs and log.rs	0
+272	area:docs,ai-assisted	docs: trim READMEs to purpose and invariants	0
+274	area:docs,ai-assisted	docs: make the kernel linker scripts understandable	0
+276	area:xtask,ai-assisted	ci: fail check-docs on home-directory paths in tracked docs	0
+277	area:xtask,ai-assisted	check-unsafe: approve nested modules and name the files that hold unsafe	0
+278	ai-assisted	kernel-image: make limine::executable_address safe to call from any entry module	0
+283	ai-assisted	docs: have the docs reviewer check sibling-flag lists (lesson docs-10)	1
+284	area:xtask,ai-assisted	xtask: reject the template title in a chunk's log.toml	0
+287	ai-assisted	Fuzz the host-testable code	0
+289	ai-assisted	docs: the kernel-image README status line leaves x86_64 out of --entry	0
+291	ai-assisted	ci: job and test timeouts, no cancelled main runs, check nightly tool drift	0
+294	ai-assisted	kernel: take timer and device interrupts	0
+295	ai-assisted	kernel: read the machine's memory map instead of a fixed arena	0
+296	area:xtask,ai-assisted	xtask: one command to debug a failing boot under GDB	0
+297	ai-assisted	infra: detect drift between live GitHub settings and the Pulumi code	0
+298	ai-assisted	test: an in-guest harness for many named cases per boot	0
+299	ai-assisted	ci: a release workflow with images, checksums and provenance	0
+300	area:xtask,ai-assisted	xtask: one command that runs every boot test	0
+301	ai-assisted	ci: control the QEMU version the boot tests use	0
+302	ai-assisted	kernel: enable and test the CPU protections ADR 0003 requires	1
+303	ai-assisted	kernel: domains and the first real core calls	1
+304	ai-assisted	test: same guest scenario, same results on all three architectures	0
+305	ai-assisted	kernel: revocation and domain destruction	2
+306	ai-assisted	test: hostile guest programs the kernel must refuse	2
+307	ai-assisted	ci: boot across QEMU CPU models, memory sizes and core counts	0
+308	ai-assisted	docs: correct stale statements about boot, user mode and testing	0
+310	ai-assisted	kernel: retype, map, unmap and batch calls	0
+311	ai-assisted	kernel: give the x86_64 core a mapping of physical memory	0
+312	research,ai-assisted	Research: speculative-execution protections for the core's mapping of guest memory	0
+313	ai-assisted	kernel: decide whether to randomize the core's address	0
+314	ai-assisted	kernel-image: refuse user mappings of non-RAM frames on x86_64	0
+315	ai-assisted	xtask: a failed build leaves the previous boot's run log	0
+317	ai-assisted	xtask: choose the boot scenario with --scenario <name>	0
+318	ai-assisted	Rename the hw crate to hardware	0
+319	area:xtask,ai-assisted	xtask: audit every command, its options, execution and tests	0
+320	ai-assisted	Probe that user entry zeroes the registers on aarch64 and riscv64	0
+321	ai-assisted	aarch64 stack check accepts a frame 16 to 32 KiB below the stack	0
+322	ai-assisted	Remove the unused stop-after-done path in the entry test	0
+324	ai-assisted	ci: add weekly and monthly workflows beside the nightly	0
