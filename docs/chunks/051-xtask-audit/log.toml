@@ -665,3 +665,10 @@ tag = "done"
 text = """
 051-R1: the command names in xtask/README.md and in the audit index match, 34 each; check-docs 0 \
 problems (see attachments/319-r1.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:31Z"
+tag = "done"
+text = """
+full cargo xtask ci at the end of the work stage: exit 0, 1544 tests passed, 0 skipped, check-docs \
+0 problems"""
