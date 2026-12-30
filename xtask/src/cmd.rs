@@ -8,24 +8,20 @@ use std::process::{Command, Stdio};
 /// Returns `Err` with the failing command line if the process cannot be started
 /// or exits unsuccessfully.
 pub(crate) fn run(program: &str, args: &[&str], env: &[(&str, &str)]) -> Result<(), String> {
-    run_with(None, program, args, env, &[])
+    run_with(&mut command(None, program, args, env, &[]))
 }
 
-/// As `run`, but in `dir` when one is given, and with the variables named in `remove` taken out
-/// of the child's environment.
-pub(crate) fn run_with(
-    dir: Option<&Path>,
-    program: &str,
-    args: &[&str],
-    env: &[(&str, &str)],
-    remove: &[&str],
-) -> Result<(), String> {
-    let line = format!("{program} {}", args.join(" "));
-    match dir {
+/// As `run`, for a command that is already built (see `command`): prints it, with its directory
+/// when it has one, and starts it.
+pub(crate) fn run_with(command: &mut Command) -> Result<(), String> {
+    let mut line = format!("{} ", command.get_program().to_string_lossy());
+    let args: Vec<_> = command.get_args().map(|a| a.to_string_lossy()).collect();
+    line.push_str(&args.join(" "));
+    match command.get_current_dir() {
         Some(dir) => println!("$ (in {}) {line}", dir.display()),
         None => println!("$ {line}"),
     }
-    let status = command(dir, program, args, env, remove)
+    let status = command
         .status()
         .map_err(|e| format!("failed to start `{line}`: {e}"))?;
     if status.success() {
@@ -35,10 +31,12 @@ pub(crate) fn run_with(
     }
 }
 
-/// The `Command` for `run_with`. `BOOT_SCENARIO` is removed first, so a value in the
-/// maintainer's shell neither fails `ci` nor changes which scenario it lints (spec 045 R5); an
-/// explicit entry of `env` still applies, also over a name in `remove`.
-fn command(
+/// A `Command` for `run_with`: `program` with `args`, in `dir` when one is given, with `env` set
+/// and the variables named in `remove` taken out of the child's environment. `BOOT_SCENARIO` is
+/// removed first, so a value in the maintainer's shell neither fails `ci` nor changes which
+/// scenario it lints (spec 045 R5); an explicit entry of `env` still applies, also over a name in
+/// `remove`.
+pub(crate) fn command(
     dir: Option<&Path>,
     program: &str,
     args: &[&str],
@@ -76,6 +74,28 @@ pub(crate) fn require_tool(binary: &str, install_hint: &str) -> Result<(), Strin
 mod tests {
     use std::ffi::OsStr;
     use std::path::Path;
+
+    #[test]
+    fn a_command_that_exits_non_zero_is_an_error() {
+        let mut command = super::command(None, "git", &["--no-such-flag"], &[], &[]);
+        let err = super::run_with(&mut command).unwrap_err();
+        assert!(err.starts_with("command failed"), "{err}");
+        let err = super::run("git", &["--no-such-flag"], &[]).unwrap_err();
+        assert!(err.ends_with("git --no-such-flag"), "{err}");
+    }
+
+    #[test]
+    fn a_command_that_exits_zero_is_ok() {
+        let mut command = super::command(None, "git", &["--version"], &[], &[]);
+        assert_eq!(super::run_with(&mut command), Ok(()));
+        assert_eq!(super::run("git", &["--version"], &[]), Ok(()));
+    }
+
+    #[test]
+    fn a_tool_that_does_not_exist_is_missing() {
+        let err = super::require_tool("xtask-no-such-tool", "install it").unwrap_err();
+        assert_eq!(err, "xtask-no-such-tool missing: run 'install it'");
+    }
 
     #[test]
     fn a_child_never_inherits_boot_scenario() {

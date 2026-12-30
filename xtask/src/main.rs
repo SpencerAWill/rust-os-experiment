@@ -516,19 +516,24 @@ fn tool_runs(command: &Command, root: &Path) -> Vec<ToolRun> {
     }
 }
 
+/// The process that `tool` describes, as `run_tools` starts it.
+fn tool_command(tool: &ToolRun) -> std::process::Command {
+    cmd::command(
+        Some(&tool.dir),
+        tool.program,
+        &as_strs(&tool.args),
+        &tool.env,
+        &tool.remove,
+    )
+}
+
 /// Starts what `tool_runs` says for `command`, from the repository root.
 fn run_tools(command: &Command) -> Result<(), String> {
     for tool in tool_runs(command, &metrics::repository_root()?) {
         if let Some([_, triple]) = tool.args.windows(2).find(|w| w[0] == "--target") {
             println!("clippy for {triple}");
         }
-        run_with(
-            Some(&tool.dir),
-            tool.program,
-            &as_strs(&tool.args),
-            &tool.env,
-            &tool.remove,
-        )?;
+        run_with(&mut tool_command(&tool))?;
     }
     Ok(())
 }
@@ -647,6 +652,7 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ffi::OsStr;
 
     #[test]
     fn deny_runs_two_locked_invocations() {
@@ -724,6 +730,29 @@ mod tests {
         for (triple, run) in targets::TRIPLES.iter().zip(&clippy[1..]) {
             assert!(run.args.iter().any(|a| a == triple), "{run:?}");
         }
+    }
+
+    #[test]
+    fn a_tool_run_reaches_the_command_it_starts() {
+        let tool = ToolRun {
+            program: "cargo",
+            args: to_strings(&["a", "b"]),
+            env: vec![("X", "1")],
+            remove: vec!["Y"],
+            dir: PathBuf::from("/d"),
+        };
+        let command = tool_command(&tool);
+        assert_eq!(command.get_program(), "cargo");
+        assert_eq!(command.get_args().collect::<Vec<_>>(), ["a", "b"]);
+        assert_eq!(command.get_current_dir(), Some(Path::new("/d")));
+        // `get_envs` is sorted by name, and a removed variable is `(name, None)`.
+        let envs: Vec<_> = command.get_envs().collect();
+        let want: [(&OsStr, Option<&OsStr>); 3] = [
+            ("BOOT_SCENARIO".as_ref(), None),
+            ("X".as_ref(), Some("1".as_ref())),
+            ("Y".as_ref(), None),
+        ];
+        assert_eq!(envs, want);
     }
 
     #[test]

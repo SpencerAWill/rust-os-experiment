@@ -193,3 +193,74 @@ tag = "done"
 text = """
 simplify pass: merged cmd::run_in into run_with, shared to_strings in main.rs, ci_sync Line enum \
 replaced by Option<Command>; ci --quick 1559 passed 6 skipped"""
+
+[[entry]]
+time = "2026-12-30T23:46Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 5, nit = 1 }
+text = """
+run_tools seam and run_with exit status untested; names_xtask misses a path-prefixed cargo; \
+doctest claim; mutants run stale; nit: commented macos job key"""
+
+[[entry]]
+time = "2026-12-30T23:46Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "no findings; deny, check-workflows, check-unsafe, xtask tests and locked spike deny run"
+
+[[entry]]
+time = "2026-12-30T23:46Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 2, nit = 2 }
+text = """
+doctest claim; mutants run and full ci predate the simplify commit; nits: ci row overstates, \
+unlogged check cited in spec"""
+
+[[entry]]
+time = "2026-12-30T23:46Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 2, nit = 1 }
+text = """
+all six requirements met; doctest claim; mutants run stale; nit: check-commits not left out of the \
+compare"""
+
+[[entry]]
+time = "2026-12-30T23:47Z"
+tag = "decision"
+text = """
+triage round 1: fix all 5 should-fix and 4 nits; doctest finding is a wording fix (spec 4.2 asks \
+only for the variable, CI behaves the same); mutants rerun by the maintainer on the final commit, \
+asked with the merge go-ahead"""
+
+[[entry]]
+time = "2026-12-30T23:47Z"
+tag = "done"
+text = """
+cache claim of spec 3 checked (scratch crate, cargo 1.100.0): RUSTFLAGS -D warnings, then empty, \
+then -D warnings again: the third build is Fresh"""
+
+[[entry]]
+time = "2026-12-30T23:47Z"
+tag = "decision"
+text = """
+review fix 1: seam first written broken (tool_command passes None,&[],&[]) to see the new test \
+fail; restored next"""
+
+[[entry]]
+time = "2026-12-30T23:48Z"
+tag = "decision"
+text = """
+review fix 2: run_with and require_tool temporarily return Ok(()) to see the new cmd.rs tests \
+fail; restored next"""
+
+[[entry]]
+time = "2026-12-30T23:49Z"
+tag = "done"
+text = """
+stage 5 fixes 1-5 (tool_command seam, run_with/run/require_tool tests, names_xtask substring, \
+macos job name, check-commits left out); each test seen failing; breaks restored; test 1567 passed \
+6 skipped, clippy and fmt clean"""

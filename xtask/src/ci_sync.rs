@@ -18,14 +18,10 @@ mod tests {
         command: Option<Command>,
     }
 
-    /// Whether the line has the words `cargo` and `xtask`, cut at shell metacharacters, so that
-    /// `cargo +nightly xtask` and `$(cargo xtask` are seen too.
+    /// Whether the line has both `cargo` and `xtask` anywhere, so that any other form of the
+    /// call (`cargo +nightly xtask`, `~/.cargo/bin/cargo xtask`) is seen too.
     fn names_xtask(text: &str) -> bool {
-        let has = |word: &str| {
-            text.split(|c: char| c.is_whitespace() || ";&|()<>\"'`=$".contains(c))
-                .any(|w| w == word)
-        };
-        has("cargo") && has("xtask")
+        text.contains("cargo") && text.contains("xtask")
     }
 
     /// The command of a line in one of the recognised forms; `in_block` says that the line belongs
@@ -51,9 +47,9 @@ mod tests {
         parse(&words).ok()
     }
 
-    /// The lines of a workflow that name `cargo xtask`, comments excepted.
-    fn scan(workflow: &str) -> Vec<Found<'_>> {
-        let mut found = Vec::new();
+    /// The names of a workflow's jobs, and its lines that name `cargo xtask`, comments excepted.
+    fn scan(workflow: &str) -> (Vec<&str>, Vec<Found<'_>>) {
+        let (mut jobs, mut found) = (Vec::new(), Vec::new());
         let (mut in_jobs, mut job) = (false, "");
         // The column of the `run` key of the block that is open.
         let mut block = None;
@@ -72,7 +68,9 @@ mod tests {
             if indent == 0 {
                 in_jobs = text == "jobs:";
             } else if in_jobs && indent == 2 {
-                job = text.strip_suffix(':').unwrap_or(text);
+                // Up to the first `:`, so that a comment on the key line is not part of the name.
+                job = text.split_once(':').map_or(text, |(name, _)| name);
+                jobs.push(job);
             }
             if block.is_none() && matches!(text, "run: |" | "- run: |") {
                 block = raw.find("run:");
@@ -83,7 +81,7 @@ mod tests {
                 found.push(Found { job, text, command });
             }
         }
-        found
+        (jobs, found)
     }
 
     /// The value of `RUSTFLAGS` in the workflow-level `env:`.
@@ -102,7 +100,16 @@ mod tests {
         let mut problems = Vec::new();
         let steps = ci_steps(false);
         let mut linux = Vec::new();
-        for Found { job, text, command } in scan(ci_yml) {
+        let (jobs, found) = scan(ci_yml);
+        if !jobs.contains(&"macos") {
+            problems.push("ci.yml has no job named `macos`".to_string());
+        }
+        // `commits.yml` runs `check-commits`, so `ci.yml` is compared with the other steps.
+        let compared: Vec<&Command> = steps
+            .iter()
+            .filter(|step| !matches!(step, Command::CheckCommits(_)))
+            .collect();
+        for Found { job, text, command } in found {
             let Some(command) = command else {
                 problems.push(format!("ci.yml, job `{job}`: unrecognised line `{text}`"));
                 continue;
@@ -120,20 +127,20 @@ mod tests {
                 command,
                 Command::Run { .. } | Command::FetchLimine | Command::Changed(_)
             );
-            if !exempt && !steps.contains(&command) {
+            if !exempt && !compared.contains(&&command) {
                 problems.push(format!("{command:?} is in ci.yml but not in `ci`"));
             }
             linux.push(command);
         }
-        for step in &steps {
-            // `commits.yml` runs this one.
-            if !matches!(step, Command::CheckCommits(_)) && !linux.contains(step) {
+        for step in compared {
+            if !linux.contains(step) {
                 problems.push(format!(
                     "{step:?} is in `ci` but no Linux job of ci.yml runs it"
                 ));
             }
         }
         let checks_commits = scan(commits_yml)
+            .1
             .iter()
             .any(|found| matches!(found.command, Some(Command::CheckCommits(_))));
         if !checks_commits {
@@ -309,6 +316,36 @@ jobs:
             "        with: |\n          cargo xtask doc\n  boot:\n",
         );
         one_problem(&ci, COMMITS, &["unrecognised", "cargo xtask doc"]);
+    }
+
+    #[test]
+    fn unrecognised_path_before_cargo() {
+        unrecognised("      - run: ~/.cargo/bin/cargo xtask coverage");
+    }
+
+    #[test]
+    fn a_commented_macos_key_still_names_the_job() {
+        let ci = edited("      - run: cargo xtask clippy\n", "").replacen(
+            "  macos:\n",
+            "  macos: # dev host\n",
+            1,
+        );
+        one_problem(&ci, COMMITS, &["Clippy", "no Linux job"]);
+    }
+
+    #[test]
+    fn no_job_named_macos() {
+        let ci = edited("  macos:\n", "  darwin:\n");
+        one_problem(&ci, COMMITS, &["no job named `macos`"]);
+    }
+
+    #[test]
+    fn check_commits_in_a_linux_job_of_ci_yml() {
+        let ci = edited(
+            "cargo xtask doc\n",
+            "cargo xtask doc\n      - run: cargo xtask check-commits\n",
+        );
+        one_problem(&ci, COMMITS, &["CheckCommits", "not in `ci`"]);
     }
 
     #[test]
