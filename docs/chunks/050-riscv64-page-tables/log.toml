@@ -40,3 +40,16 @@ specs-6 specs-9 specs-12 xtask-6 xtask-15 xtask-27 docs-8 docs-9 docs-10"""
 time = "2026-12-30T18:52Z"
 tag = "decision"
 text = "tier: full, the change is over the light size and touches unsafe code and CI"
+
+[[entry]]
+time = "2026-12-30T18:53Z"
+tag = "decision"
+text = "dispatched spec-reader as the registered agent"
+
+[[entry]]
+time = "2026-12-30T18:54Z"
+tag = "decision"
+text = """
+cold read, main session's calls: sfence.vma x0,x0 for publish and after map; ELF entry is the \
+physical _start; R5 worded to the firmware range; verdict adds firmware NotRam, guard and sstatus \
+lines; docs list per docs-10"""

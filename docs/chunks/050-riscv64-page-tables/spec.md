@@ -42,6 +42,8 @@ mm: user page 0x0000000040000000 -> 0x0000000080319000
 mm: refused 0xffffffc000000000 UpperHalf
 mm: refused <table frame> TableFrame
 mm: refused <image frame> ImageFrame
+mm: refused <UART> NotRam
+mm: refused <firmware frame> NotRam
 mm: all checks passed
 ```
 
@@ -59,7 +61,7 @@ Addresses are examples; `xtask` lists every line the verdict requires.
 
 ### 4.2 Turning translation on
 
-`_start` runs at physical addresses and in assembly only. It clears `.bss`, fills one static root table with three 1 GiB leaves (identity RAM, and the high aliases of RAM and of the UART's gigabyte), clears `sstatus.SUM` and `MXR`, issues `sfence.vma`, writes `satp` with mode Sv39 and ASID 0, reads it back and parks if the mode did not take, issues `sfence.vma`, moves `sp` and the program counter to the high half and calls `rust_entry`. The early leaves are readable, writable and executable and are replaced by §4.3. The entry point the link script gives QEMU is unverified until plan step 1.
+`_start` runs at physical addresses and in assembly only. It clears `.bss`, fills one static root table with three 1 GiB leaves (identity RAM, and the high aliases of RAM and of the UART's gigabyte), clears `sstatus.SUM` and `MXR`, issues `sfence.vma`, writes `satp` with mode Sv39 and ASID 0, reads it back and parks if the mode did not take, issues `sfence.vma`, moves `sp` and the program counter to the high half and calls `rust_entry`. The early leaves are readable, writable and executable and are replaced by §4.3. The link script MUST make the ELF entry point the physical address of `_start`, so that no QEMU version has to translate a high entry *(main session's call)*; measured in plan step 1, and CI's QEMU may differ from 11.1.3.
 
 ### 4.3 The final tables
 
@@ -83,7 +85,7 @@ A failure prints `mm: FAIL <what>`, `mm: stopped` and parks, as on aarch64.
 
 `kernel::mem::paging` gains a riscv64 `Format`: one root for both halves, and a level count of 3 (the existing formats have 4; the walk takes it from the format). A virtual address is valid when bits 63..38 are all equal; bit 63 marks the upper half. A physical address has 56 bits. A table entry has `R`, `W`, `X`, `U`, `A`, `D` clear. A leaf has `V` and `R`, and `W`, `X`, `U` from `Perms`. Decoding treats `W` without `R` (reserved) as absent, and a leaf above the last level as large. x86_64 and aarch64 behaviour MUST NOT change.
 
-A new or changed mapping is followed by `sfence.vma` before it is relied on, including a mapping added where none was.
+A new or changed mapping is followed by `sfence.vma` with `rs1` = `rs2` = `x0` before it is relied on, including a mapping added where none was. `TableMemory::publish` for riscv64 is the same instruction, not `fence` *(main session's call)*.
 
 ### 4.5 Shared code
 
@@ -117,8 +119,8 @@ aarch64's behaviour and `mm:` lines MUST NOT change.
 - **050-R2** After the final tables are loaded, no mapping MUST be both writable and executable, and each kernel page MUST have the permissions of §4.3.
 - **050-R3** No user mapping MUST reach a kernel frame other than as §4.5's policy allows.
 - **050-R4** `Mapper::map` with the riscv64 format MUST refuse the same cases in the same order as the other formats, and `translate` MUST return what was mapped.
-- **050-R5** No frame below `0x8020_0000` MUST be mapped, and `ActiveTables::map` MUST refuse one (`NotRam`).
-- **050-R6** `--paging` on riscv64 MUST pass only if the log shows the switch, a frame outside the image read back through the direct map, the user mapping, and the `UpperHalf`, `TableFrame`, `ImageFrame` and `NotRam` refusals.
+- **050-R5** In the final tables, no frame of `[0x8000_0000, 0x8020_0000)` MUST be mapped, and `ActiveTables::map` MUST refuse one, as it refuses the UART (`NotRam`).
+- **050-R6** `--paging` on riscv64 MUST pass only if the log shows every line aarch64's verdict requires (the switch, the direct-map read-back, the user mapping and each refusal and check), a `NotRam` refusal of a firmware frame as well as of the UART, a guard-page check and an `sstatus` check *(main session's call)*. The extra lines are riscv64's only.
 - **050-R7** `--entry` on riscv64 MUST run the program from user pages with zeroed registers, make both calls with today's checks, and then fault on a kernel address.
 - **050-R8** The page below the kernel stack MUST NOT be mapped, and a kernel stack overflow MUST park the hart without writing below the stack.
 - **050-R9** `sstatus.SUM` MUST be clear whenever the core's Rust code runs.
@@ -136,7 +138,7 @@ aarch64's behaviour and `mm:` lines MUST NOT change.
 - **Hardware and specification assumptions:** QEMU `virt`, OpenSBI as shipped with QEMU 11.1.3, Sv39 (required by ADR 0003). RISC-V privileged manual (`reference/text/riscv-isa-manual.txt`): `satp`, `sfence.vma`, Sv39, `SUM`, `Svade`. Section numbers are added when each claim is written into code.
 - **Testing level:** host unit tests, QEMU boots.
 - **Performance:** not measured.
-- **Documentation:** ADR 0014; READMEs of `kernel`, `hw`, `kernel-image`, `xtask`; `book/src/memory.md` and `boot.md`.
+- **Documentation:** ADR 0014; READMEs of `kernel`, `hw`, `kernel-image`, `xtask`; `book/src/memory.md`, `boot.md` and `index.md`; `CONTRIBUTING.md` and `SECURITY.md` where they say riscv64 runs with the MMU off or name the `--paging` architectures (lesson docs-10).
 - **Policy changes:** `.github/workflows/ci.yml` (`--paging` for every architecture).
 
 ## 7. Alternatives considered
