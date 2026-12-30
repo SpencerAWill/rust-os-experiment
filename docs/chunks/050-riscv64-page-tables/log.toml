@@ -95,3 +95,32 @@ tag = "decision"
 text = """
 riscv64 decode ignores PTE bits 63..54 (reserved/N/PBMT, a page fault in hardware, manual 4.4.1); \
 the mapper never writes them, as spec 4.4 asks only for W-without-R and large leaves"""
+
+[[entry]]
+time = "2026-12-30T19:11Z"
+tag = "done"
+text = """
+step 2: Layout (AARCH64, RISCV64), check_kernel_map and UserMapPolicy in kernel; aarch64 \
+ActiveTables uses them; 1521 tests, aarch64 --paging/--entry dev+release, ci --quick pass; 8 hand \
+mutations all caught (uncommitted)"""
+
+[[entry]]
+time = "2026-12-30T19:11Z"
+tag = "decision"
+text = """
+step 2: kept free phys_to_virt/virt_to_phys as aarch64 delegates to AARCH64, because hw/aarch64.rs \
+uses them in consts and is not in the step's files; riscv64 code must use RISCV64 methods"""
+
+[[entry]]
+time = "2026-12-30T19:11Z"
+tag = "lesson?"
+text = """
+zsh does not word-split an unquoted $a: a loop over flag sets passed '--paging --release' as one \
+flag and xtask exit 1 looked like a failed release boot"""
+
+[[entry]]
+time = "2026-12-30T19:11Z"
+tag = "surprise"
+text = """
+step 2: xtask/src/image.rs tests read RAM_SIZE and UART_PHYS as text from layout.rs, so those \
+aarch64 consts stay beside the Layout values"""

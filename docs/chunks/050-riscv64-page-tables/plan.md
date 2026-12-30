@@ -22,7 +22,7 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 
 ### Step 2: share the layout, policy and self-check; move aarch64 onto them (R2, R3, R5, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/mem/{layout,image,mod}.rs`, `crates/kernel-image/src/entry/paging_aarch64.rs`, `boot/paging_checks_aarch64.rs`, `boot/user_mode.rs` as needed
 - **Test first:** for a riscv64 layout value, the every-page test of 049 step 2 (count from the RAM size, kernel-5): no page below `0x8020_0000` mapped, guard unmapped, UART mapped, no low-half page, none writable and executable. Policy tests in refusal order (`NotUser`, `NotRam`, `TableFrame`, `ImageFrame`), one per permission bit pattern (kernel-7). Self-check tests with one wrong page each. They fail to compile.
 - **Change:** `pub struct Layout` (offset, RAM start and end, mapped-from address, device pages) with `AARCH64` and `RISCV64` values; `phys_to_virt`, `virt_to_phys`, `in_ram`, `map_kernel` as methods, still the only conversions; `check_kernel_map` (the body of aarch64's `check` less the two running-address tests); a `UserMapPolicy` function returning the refusal. aarch64 uses them.
@@ -90,3 +90,4 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 ## 5. Deviations
 
 - Step 1 also touched `paging/aarch64.rs` and `paging/x86_64.rs`: one `LEVELS = 4` line each, which the trait constant requires.
+- Step 2 kept the free `phys_to_virt` and `virt_to_phys` as aarch64-only delegates to `AARCH64`, since `hw/aarch64.rs` (not in the step) uses them in constants.

@@ -1,8 +1,11 @@
 //! The policy for mapping frames of the kernel image (spec 033 section 4.6, spec 038 section 4.6):
-//! no user, writable or executable alias of an image frame, with two exemptions. This is a pure
-//! function so it has host tests; the image's `ActiveTables::map` calls it.
+//! no user, writable or executable alias of an image frame, with two exemptions. [`UserMapPolicy`]
+//! is the whole refusal order for the live tables of an architecture with a direct map (spec 049
+//! section 4.5, spec 050 section 4.5). These are pure functions so they have host tests; the
+//! image's `ActiveTables::map` calls them.
 
-use super::frame::{FRAME_SIZE, range_contains};
+use super::frame::{FRAME_SIZE, arena_contains, range_contains};
+use super::layout::Layout;
 use super::paging::Perms;
 
 /// The physical ranges the policy needs; each is `[start, end)`.
@@ -43,18 +46,64 @@ pub fn image_frame_allowed(ranges: &ImageRanges, phys: u64, perms: Perms) -> boo
     false
 }
 
-/// Whether a mapping made after boot may use `perms` on aarch64, whatever the frame: only user
-/// mappings may, because the kernel's own map is built once ([`super::layout::map_kernel`]) and
-/// never changes (spec 049 section 4.5).
+/// Whether a mapping made after boot may use `perms` on aarch64 and riscv64, whatever the frame:
+/// only user mappings may, because the kernel's own map is built once
+/// ([`Layout::map_kernel`]) and never changes (spec 049 section 4.5).
 #[must_use]
 pub fn user_only(perms: Perms) -> bool {
     perms.user
+}
+
+/// Why [`UserMapPolicy`] refuses a mapping.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// Not a user mapping: the kernel's own map is built once and never changes.
+    NotUser,
+    /// The frame is not RAM the core uses: a device page, the firmware, or nothing.
+    NotRam,
+    /// The frame is one of the live table frames.
+    TableFrame,
+    /// A frame of the kernel image, other than as [`image_frame_allowed`] permits.
+    ImageFrame,
+}
+
+/// What may be added to the live tables after boot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UserMapPolicy {
+    /// The architecture's layout, for what counts as RAM.
+    pub layout: Layout,
+    /// The image's ranges.
+    pub image: ImageRanges,
+    /// The first byte of the table frames.
+    pub tables_base: u64,
+    /// The number of table frames.
+    pub table_frames: usize,
+}
+
+impl UserMapPolicy {
+    /// The first reason, in the order of [`Refusal`]'s variants, not to map the frame at `phys`
+    /// with `perms`; `None` if the policy allows it (`Mapper::map` may still refuse).
+    #[must_use]
+    pub fn refusal(&self, phys: u64, perms: Perms) -> Option<Refusal> {
+        if !user_only(perms) {
+            Some(Refusal::NotUser)
+        } else if !self.layout.in_ram(phys) {
+            Some(Refusal::NotRam)
+        } else if arena_contains(self.tables_base, self.table_frames, phys) {
+            Some(Refusal::TableFrame)
+        } else if !image_frame_allowed(&self.image, phys, perms) {
+            Some(Refusal::ImageFrame)
+        } else {
+            None
+        }
+    }
 }
 
 #[cfg(test)]
 #[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
 mod tests {
     use super::*;
+    use crate::mem::layout::{AARCH64, RISCV64};
 
     const R: ImageRanges = ImageRanges {
         image: (0x10_0000, 0x40_0000),
@@ -160,5 +209,117 @@ mod tests {
     #[test]
     fn a_frame_next_to_the_data_frame_is_ordinary() {
         assert!(!ok(DATA - 1, true, true, false));
+    }
+
+    /// The policy over an aarch64-like and a riscv64 layout: the image starts the mapped RAM, and
+    /// the table frames (inside the image, as the arena is) end one page before the data frame.
+    fn policies() -> [UserMapPolicy; 2] {
+        [AARCH64, RISCV64].map(|layout| {
+            let base = layout.mapped_from;
+            UserMapPolicy {
+                layout,
+                image: ImageRanges {
+                    image: (base, base + 0x40_0000),
+                    data_frame: base + 0x3f_f000,
+                    user_text: (base + 0x2_0000, base + 0x2_1000),
+                },
+                tables_base: base + 0x30_0000,
+                table_frames: 255,
+            }
+        })
+    }
+
+    fn all_perms() -> impl Iterator<Item = Perms> {
+        (0..16u8).map(|bits| Perms {
+            read: bits & 1 != 0,
+            write: bits & 2 != 0,
+            execute: bits & 4 != 0,
+            user: bits & 8 != 0,
+        })
+    }
+
+    #[test]
+    fn the_policy_refuses_a_non_user_mapping_first() {
+        for policy in policies() {
+            let base = policy.layout.mapped_from;
+            for phys in [
+                0,
+                base,
+                base + 0x30_0000,
+                base + 0x3f_f000,
+                base + 0x80_0000,
+            ] {
+                for perms in all_perms().filter(|p| !p.user) {
+                    assert_eq!(policy.refusal(phys, perms), Some(Refusal::NotUser));
+                }
+            }
+        }
+    }
+
+    /// 050-R5: with the table range and the image stretched over the frame, `NotRam` still wins.
+    #[test]
+    fn the_policy_refuses_a_frame_outside_ram_before_the_later_checks() {
+        for mut policy in policies() {
+            let layout = policy.layout;
+            let outside = [
+                layout.devices[0],
+                layout.mapped_from - 0x1000,
+                layout.ram_end,
+            ];
+            for phys in outside {
+                policy.tables_base = phys;
+                policy.image.image = (phys, phys + 0x1000);
+                for perms in all_perms().filter(|p| p.user) {
+                    assert_eq!(
+                        policy.refusal(phys, perms),
+                        Some(Refusal::NotRam),
+                        "{phys:#x}"
+                    );
+                }
+            }
+        }
+        // The firmware's frame, which is RAM of the machine.
+        let [_, riscv] = policies();
+        assert_eq!(
+            riscv.refusal(0x8000_0000, p(true, false, false)),
+            Some(Refusal::NotRam)
+        );
+    }
+
+    #[test]
+    fn the_policy_refuses_a_table_frame_before_the_image_check() {
+        for policy in policies() {
+            let base = policy.tables_base;
+            for phys in [base, base + 254 * 0x1000] {
+                for perms in all_perms().filter(|p| p.user) {
+                    assert_eq!(policy.refusal(phys, perms), Some(Refusal::TableFrame));
+                }
+            }
+        }
+    }
+
+    /// Every permission pattern on each kind of frame (lesson kernel-7).
+    #[test]
+    fn the_policy_applies_the_image_rule_per_pattern() {
+        for policy in policies() {
+            let base = policy.layout.mapped_from;
+            for perms in all_perms().filter(|p| p.user) {
+                let refused = Some(Refusal::ImageFrame);
+                assert_eq!(policy.refusal(base + 0x1000, perms), refused, "{perms:?}");
+                let text = perms.read && perms.execute && !perms.write;
+                assert_eq!(
+                    policy.refusal(base + 0x2_0000, perms),
+                    if text { None } else { refused },
+                    "{perms:?}"
+                );
+                assert_eq!(
+                    policy.refusal(base + 0x3f_f000, perms),
+                    if perms.execute { refused } else { None },
+                    "{perms:?}"
+                );
+                // RAM outside the image.
+                assert_eq!(policy.refusal(base + 0x80_0000, perms), None, "{perms:?}");
+            }
+        }
     }
 }

@@ -4,11 +4,9 @@
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use kernel::mem::{
-    frame::{Allocator, FRAME_SIZE, arena_contains},
-    image::{ImageRanges, image_frame_allowed, user_only},
-    layout::{
-        ImageSpans, RAM_BASE, RAM_SIZE, UART_PHYS, in_ram, map_kernel, phys_to_virt, virt_to_phys,
-    },
+    frame::{Allocator, FRAME_SIZE},
+    image::{ImageRanges, Refusal, UserMapPolicy},
+    layout::{AARCH64, ImageSpans},
     paging::{Aarch64, MapError, Mapper, Perms},
 };
 
@@ -24,7 +22,7 @@ pub(crate) const TEST_PAGE: u64 = 0x0000_0000_4000_0000;
 
 /// The physical address of the last page of RAM: outside the image and the arena, and used by
 /// nothing else (the device tree is at the start of RAM).
-const DIRECT_MAP_PAGE: u64 = RAM_BASE + RAM_SIZE - FRAME_SIZE;
+const DIRECT_MAP_PAGE: u64 = AARCH64.ram_end - FRAME_SIZE;
 
 unsafe extern "C" {
     /// Link symbols (`aarch64.ld`); only their addresses are used.
@@ -48,9 +46,10 @@ fn address(symbol: &u8) -> u64 {
     core::ptr::from_ref(symbol).addr() as u64
 }
 
-/// The image's physical ranges, as `map_kernel` takes them.
+/// The image's physical ranges, as `Layout::map_kernel` takes them.
 fn image_spans() -> ImageSpans {
-    let span = |start: &u8, end: &u8| (virt_to_phys(address(start)), virt_to_phys(address(end)));
+    let phys = |symbol| AARCH64.virt_to_phys(address(symbol));
+    let span = |start, end| (phys(start), phys(end));
     ImageSpans {
         text: span(&__text_start, &__text_end),
         rodata: span(&__rodata_start, &__rodata_end),
@@ -146,8 +145,7 @@ impl core::fmt::Display for ActiveMapError {
 /// behind the MMU's back.
 pub(crate) struct ActiveTables {
     mapper: ImageMapper,
-    ranges: ImageRanges,
-    arena_phys: u64,
+    policy: UserMapPolicy,
 }
 
 /// Builds the final tables (spec 049 section 4.3) over the arena, checks that they map the
@@ -157,7 +155,7 @@ pub(crate) struct ActiveTables {
 ///
 /// A [`BuildError`] naming what failed; nothing is loaded then.
 pub(crate) fn final_tables() -> Result<ActiveTables, BuildError> {
-    let arena_phys = virt_to_phys((&raw const super::arena::ARENA).addr() as u64);
+    let arena_phys = AARCH64.virt_to_phys((&raw const super::arena::ARENA).addr() as u64);
     // A load and a store, not a swap: one core, and no atomic read-modify-write (lesson
     // kernel-1).
     if TABLES_TAKEN.load(Ordering::Relaxed) {
@@ -174,12 +172,17 @@ pub(crate) fn final_tables() -> Result<ActiveTables, BuildError> {
     let alloc = Allocator::<FRAMES>::new(arena_phys).map_err(BuildError::Allocator)?;
     let mut mapper = Mapper::new_aarch64(tables, alloc).map_err(BuildError::Mapper)?;
     let spans = image_spans();
-    map_kernel(&mut mapper, &spans).map_err(|(v, e)| BuildError::Map(v, e))?;
-    check(&mut mapper, &spans)?;
+    AARCH64
+        .map_kernel(&mut mapper, &spans)
+        .map_err(|(v, e)| BuildError::Map(v, e))?;
+    AARCH64
+        .check_kernel_map(&mut mapper, &spans)
+        .map_err(BuildError::Check)?;
+    check_running()?;
     // SAFETY: EL1 on the only core, with the MMU on and `TTBR0_EL1` still holding the stub's
     // identity map of RAM. Both roots are frames this mapper took from its allocator and zeroed;
-    // the low one is empty, as `map_kernel` maps high addresses only. `check` just verified that
-    // the tables under the high root map every page of the image (the code, with the vectors,
+    // the low one is empty, as `map_kernel` maps high addresses only. `check_kernel_map` and
+    // `check_running` just verified that the tables under the high root map every page of the image (the code, with the vectors,
     // the data, the stack and the arena) at the address it has now, and the UART as `map_kernel`
     // does, with `map_device`; the rest of RAM is Normal memory with the attributes of the early
     // block. Interrupts and `SError` are presumed masked, as QEMU is presumed to enter the kernel
@@ -187,50 +190,25 @@ pub(crate) fn final_tables() -> Result<ActiveTables, BuildError> {
     unsafe { hw::aarch64::switch_tables(mapper.high_root(), mapper.low_root()) };
     Ok(ActiveTables {
         mapper,
-        ranges: ImageRanges {
-            image: (spans.text.0, spans.data.1),
-            data_frame: arena_phys + DATA_FRAME_OFFSET as u64,
-            user_text: spans.user_text,
+        policy: UserMapPolicy {
+            layout: AARCH64,
+            image: ImageRanges {
+                image: (spans.text.0, spans.data.1),
+                data_frame: arena_phys + DATA_FRAME_OFFSET as u64,
+                user_text: spans.user_text,
+            },
+            tables_base: arena_phys,
+            table_frames: FRAMES,
         },
-        arena_phys,
     })
 }
 
-/// Checks that the built tables map every page of the image at `phys_to_virt` of itself with the
-/// permissions of its range, the guard page not at all and the UART, and that the running code
-/// and stack are inside what was checked.
+/// Checks that the running code and stack are inside the ranges `check_kernel_map` covers.
 ///
 /// # Errors
 ///
-/// [`BuildError::Check`] with the first wrong address.
-fn check(mapper: &mut ImageMapper, spans: &ImageSpans) -> Result<(), BuildError> {
-    let kernel = |write, execute| Perms {
-        read: true,
-        write,
-        execute,
-        user: false,
-    };
-    for ((start, end), perms) in [
-        (spans.text, kernel(false, true)),
-        (spans.rodata, kernel(false, false)),
-        (spans.user_text, kernel(false, false)),
-        ((spans.data.0, spans.guard.0), kernel(true, false)),
-        ((spans.guard.1, spans.data.1), kernel(true, false)),
-        ((UART_PHYS, UART_PHYS + FRAME_SIZE), kernel(true, false)),
-    ] {
-        let mut phys = start;
-        while phys < end {
-            let virt = phys_to_virt(phys);
-            if mapper.translate(virt) != Some((phys, perms)) {
-                return Err(BuildError::Check(virt));
-            }
-            phys += FRAME_SIZE;
-        }
-    }
-    let guard = phys_to_virt(spans.guard.0);
-    if mapper.translate(guard).is_some() {
-        return Err(BuildError::Check(guard));
-    }
+/// [`BuildError::Check`] with the address that is outside.
+fn check_running() -> Result<(), BuildError> {
     let local = 0u8;
     let stack = address(&local);
     if !(address(&__stack_bottom)..address(&__stack_top)).contains(&stack) {
@@ -251,12 +229,12 @@ impl ActiveTables {
 
     /// The arena's physical address.
     pub(crate) fn arena_phys(&self) -> u64 {
-        self.arena_phys
+        self.policy.tables_base
     }
 
     /// The physical address of the arena's data frame.
     pub(crate) fn data_frame(&self) -> u64 {
-        self.ranges.data_frame
+        self.policy.image.data_frame
     }
 
     /// Adds a user mapping in the low half to the live tables (spec 049 section 4.5). Refuses,
@@ -270,17 +248,13 @@ impl ActiveTables {
     ///
     /// The first failing check, as an [`ActiveMapError`].
     pub(crate) fn map(&mut self, virt: u64, phys: u64, perms: Perms) -> Result<(), ActiveMapError> {
-        if !user_only(perms) {
-            return Err(ActiveMapError::NotUser);
-        }
-        if !in_ram(phys) {
-            return Err(ActiveMapError::NotRam);
-        }
-        if arena_contains(self.arena_phys, FRAMES, phys) {
-            return Err(ActiveMapError::TableFrame);
-        }
-        if !image_frame_allowed(&self.ranges, phys, perms) {
-            return Err(ActiveMapError::ImageFrame);
+        if let Some(refusal) = self.policy.refusal(phys, perms) {
+            return Err(match refusal {
+                Refusal::NotUser => ActiveMapError::NotUser,
+                Refusal::NotRam => ActiveMapError::NotRam,
+                Refusal::TableFrame => ActiveMapError::TableFrame,
+                Refusal::ImageFrame => ActiveMapError::ImageFrame,
+            });
         }
         let result = self.mapper.map(virt, phys, perms);
         // Also after a failure, which can leave new tables behind.
@@ -304,7 +278,7 @@ impl ActiveTables {
 
     /// Writes `value` to the first word of the arena's data frame (never a table frame).
     pub(crate) fn write_data_word(&mut self, value: u64) {
-        let word = phys_to_virt(self.ranges.data_frame) as *mut u64;
+        let word = AARCH64.phys_to_virt(self.policy.image.data_frame) as *mut u64;
         // SAFETY: the data frame is the arena's last, inside `ARENA`'s bytes and outside the
         // range the table memory reaches, so no table or reference overlaps it; the live tables
         // map it writable in the direct map; it is 4 KiB aligned.
@@ -315,7 +289,7 @@ impl ActiveTables {
     /// for user mode, readable, to the data frame.
     pub(crate) fn read_test_page(&mut self) -> Option<u64> {
         let (frame, perms) = self.mapper.translate(TEST_PAGE)?;
-        if frame != self.ranges.data_frame || !perms.read || !perms.user {
+        if frame != self.policy.image.data_frame || !perms.read || !perms.user {
             return None;
         }
         // SAFETY: the live tables are this mapper's and map `TEST_PAGE` readable to the data
@@ -327,7 +301,7 @@ impl ActiveTables {
     /// Writes `value` to the last page of RAM through the direct map and reads it back:
     /// `(address, value read)`. `None` unless the page is mapped there, supervisor read-write.
     pub(crate) fn direct_map_round_trip(&mut self, value: u64) -> Option<(u64, u64)> {
-        let virt = phys_to_virt(DIRECT_MAP_PAGE);
+        let virt = AARCH64.phys_to_virt(DIRECT_MAP_PAGE);
         let read_write = Perms {
             read: true,
             write: true,
@@ -335,7 +309,7 @@ impl ActiveTables {
             user: false,
         };
         if self.mapper.translate(virt) != Some((DIRECT_MAP_PAGE, read_write))
-            || DIRECT_MAP_PAGE < self.ranges.image.1
+            || DIRECT_MAP_PAGE < self.policy.image.image.1
         {
             return None;
         }
