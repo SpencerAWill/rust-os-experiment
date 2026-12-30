@@ -55,3 +55,18 @@ specs-5, specs-6, specs-11"""
 time = "2026-12-30T20:19Z"
 tag = "decision"
 text = "tier: full, a research chunk is never light"
+
+[[entry]]
+time = "2026-12-30T20:21Z"
+tag = "decision"
+text = """
+cold read (spec-reader, dispatched by name): 6 questions; R2 settled by the maintainer's #270 \
+answer: #270 stays open and carries removals, PR says Refs"""
+
+[[entry]]
+time = "2026-12-30T20:21Z"
+tag = "decision"
+text = """
+main session calls: check definition governs over the list (adds book page check, spike check \
+rules, zizmor ignore ban); doctor and run criteria assessed as commands; unit of R1 is the \
+command; bad-flag run for all, writers run in a scratch clone, the rest marked read, not run"""

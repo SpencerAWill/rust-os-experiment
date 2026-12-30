@@ -2,7 +2,7 @@
 
 - **Status:** Draft (2026-12-30)
 - **Kind:** research · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
-- **Issue:** #319, the chunk issue (the pull request closes it). This chunk also takes over #270's decisions (§4.3).
+- **Issue:** #319, the chunk issue (the pull request closes it). This chunk also makes #270's decisions (§4.3); the removals stay with #270.
 - **Estimated size:** about 1,500 changed lines of documents; no code
 
 ## 1. Summary
@@ -48,7 +48,7 @@ A recommendation has: an ID (`X1`, `X2`, ...), what to change, the findings behi
 
 ### 4.3 Custom checks
 
-A custom check is a rule `xtask` itself implements and can fail on: `check-workflows`, `check-settings`, `check-unsafe`, `check-commits`, `guard-push`, `changed`, the tests in `deny_tests.rs`, and `check-docs` **per rule group** (required READMEs, links, lesson and rule files, skill trials, log and metrics templates and logs, summaries, book pages, `AGENTS.md` length). `trials` and `close-out`'s checks count where they can fail a run (my call). Wrappers of off-the-shelf tools (`deny`, `typos`, `zizmor`, `clippy`) are assessed as commands, not here.
+A custom check is a rule `xtask` itself implements and can fail on. That definition governs; the work starts by listing every check that meets it, and the list includes at least `book`'s page check, `spike check`'s metadata rules, `zizmor`'s ban on ignore comments, `check-workflows`, `check-settings`, `check-unsafe`, `check-commits`, `guard-push`, `changed`, the tests in `deny_tests.rs`, and `check-docs` **per rule group** (required READMEs, links, lesson and rule files, skill trials, log and metrics templates and logs, summaries, book pages, `AGENTS.md` length). `trials` and `close-out`'s checks count where they can fail a run (my call). The off-the-shelf tools' own rules (`deny`, `typos`, `zizmor`, `clippy`) are assessed as commands, not here. `doctor`'s host checks and `run`'s pass criteria check a machine or an image, not the repository, and are assessed as commands too *(main session's call)*.
 
 Each gets: what it protects; lines of code and tests; what it has caught, from chunk logs, review findings, git history and CI runs; whether an off-the-shelf tool would do; and keep, delete, or replace. "No recorded catch" is written as that, with the places searched, never as "has caught nothing".
 
@@ -62,11 +62,15 @@ Output goes to `log.toml` with its commit (attached when long), and the note cit
 
 ### 4.5 The note
 
+The unit of 051-R1 is the command, not the table row: a row naming several commands or subcommands (`fmt`, `clippy`, `doc`; `log`) gets an assessment of each, and two rows for one command (`check-commits`) get one *(main session's call)*.
+
+Every command is run once with an unknown flag. Commands that only read are also run normally; those that write are run in a scratch clone under `$TMPDIR`; those that need the network, the maintainer or `.git/hooks` and cannot run are marked "read, not run" with the reason *(main session's call)*.
+
 `docs/research/xtask-audit/`: `README.md` (index, method, limits, a table from each command to the file that assesses it), one file per command group, one for the custom checks, one for cross-cutting findings, one for the recommendations. Each command has the four headings options, execution, tests and documentation; "no change" is said with what was looked at.
 
 ### 4.6 Decisions and follow-ups
 
-After review, with the pull request open and before the merge go-ahead, the maintainer accepts or rejects each recommendation. The answer is written in the recommendations table. Accepted ones are grouped into pull-request-sized issues, or added by a comment to an open `area:xtask` issue; the table links them. #270 is closed by the pull request if every one of its "keep or delete" decisions is made; accepted removals get their own issue. The pull request gets one more commit for this, then the go-ahead is asked for.
+After review, with the pull request open and before the merge go-ahead, the maintainer accepts or rejects each recommendation. The answer is written in the recommendations table. Accepted ones are grouped into pull-request-sized issues, or added by a comment to an open `area:xtask` issue; the table links them. #270 stays open and carries the accepted removals: the pull request says `Refs #270`, each decision is recorded in a comment on it, and #271 keeps waiting for it. The pull request gets one more commit for this, then the go-ahead is asked for.
 
 ## 5. Requirements
 
@@ -96,7 +100,7 @@ After review, with the pull request open and before the merge go-ahead, the main
 
 | Requirement | Verified by |
 |---|---|
-| 051-R1 | A command comparing the first column of the `xtask/README.md` table with the note's command table, run and logged; `review-spec` |
+| 051-R1 | A command comparing the command names in the first column of the `xtask/README.md` table with the note's command table, run and logged; `review-spec` |
 | 051-R2 | `review-sources` |
 | 051-R3 | `review-spec` |
 | 051-R4 | `review-spec` against the list of §4.3; `review-sources` for the catches |
