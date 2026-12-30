@@ -486,3 +486,42 @@ tag = "lesson?"
 text = """
 a cfg(kani) module is compiled by no nextest run, so cargo-mutants lists its mutants and they can \
 only read as missed; exclude it (test derives the list from sources)"""
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 3: cfg(kani) finding fixed; nit: the test skips cfg(kani) non-module items"
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 3: nits: JSON parse memory not bounded by the byte limit; prune_links check-to-use window \
+not stated (covered xtask-18)"""
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 3: nightly wording fixed; nit: plan says ASCII whitespace"
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 3, architecture portability: fixed; nit: kani test misses non-module and any(kani) forms \
+(covered xtask-6)"""
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "lesson?"
+text = """
+A byte limit on untrusted JSON does not bound the parser's memory: parse into the narrowest type, \
+IgnoredAny when only the count matters (review-security round 3)"""
