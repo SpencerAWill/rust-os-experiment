@@ -253,3 +253,10 @@ text = """
 To show nothing was written below a stack on riscv64: boot with -monitor stdio and -d int, \
 pmemsave the physical range from __bss_end to __stack_bottom (zero in a fresh boot); no port or \
 gdbstub needed in the sandbox"""
+
+[[entry]]
+time = "2026-12-30T19:31Z"
+tag = "done"
+text = """
+step 7: CI runs --paging on all three architectures; stale riscv64 statements fixed; check-docs, \
+check-workflows, typos pass"""

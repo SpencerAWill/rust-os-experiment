@@ -40,18 +40,18 @@ flowchart TD
 Real output on riscv64:
 
 ```text
-fault test: trigger at 0x80200ccc
-trap: riscv64 load access fault cause=0x0000000000000005 pc=0x0000000080200ccc addr=0x0000000008000000
+fault test: trigger at 0xffffffc080204da8
+trap: riscv64 load page fault cause=0x000000000000000d pc=0xffffffc080204da8 addr=0x0000000008000000
 trap: stopped
 ```
 
-The cause name differs per architecture: `load access fault` on riscv64, `data abort current` on aarch64, `page fault` on x86_64. CI checks for the right one. The user-mode call into the core is below.
+The cause name differs per architecture: `load page fault` on riscv64, `data abort current` on aarch64, `page fault` on x86_64. CI checks for the right one. The user-mode call into the core is below.
 
 ### The first user call
 
-On riscv64 the `--entry` run drops to user mode and runs a small test program. The program fills its registers with known values and makes a call (`ECALL`). The trap handler decodes it as a call, checks that the arguments, the saved registers and the return address survived, sets the results and returns to user mode. The program checks its own registers and results, makes a second call that reports a pass, and the core prints `entry: all checks passed`. The call goes through five hook functions that do nothing yet ([ADR 0009](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0009-interposition-placement-and-first-feature.md)).
+On riscv64 the `--entry` run drops to user mode and runs a small test program. The program fills its registers with known values and makes a call (`ECALL`). The trap handler decodes it as a call, checks that the arguments, the saved registers and the return address survived, sets the results and returns to user mode. The program checks its own registers and results and makes a second call that reports a pass. It runs from its own user pages, read and execute only, with a separate stack page, and starts with its general registers zeroed. After the pass it reads a kernel address, so the run ends in a load page fault from U-mode. The call goes through five hook functions that do nothing yet ([ADR 0009](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0009-interposition-placement-and-first-feature.md)).
 
-On aarch64 the program makes the same two calls with `SVC`. It runs from its own user pages, read and execute only, with a separate stack page, and starts with its general registers zeroed. After the pass it reads a kernel address, so the run ends in a data abort from EL0.
+On aarch64 the program makes the same two calls with `SVC`, from pages set up the same way, and its run ends in a data abort from EL0.
 
 On x86_64 the call is `SYSCALL`. The stub swaps in the kernel's per-core record with `swapgs`, switches to the kernel stack and saves the registers. The first call returns by `SYSRET`. The second is sent back by `IRETQ`, the slower path that also restores `cs`, `ss` and the flags, as the core does for a return address `SYSRET` cannot take. Both leave interrupts off. The program then reports a pass and reads a kernel address, so the run ends in the ordinary ring-3 page-fault report, which `xtask` checks (`cs` is the user code selector). The program is a page of its own, mapped user, read and execute only.
 

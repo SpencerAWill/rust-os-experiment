@@ -67,7 +67,7 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 
 ### Step 7: CI and documentation (R6, R10, R11)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/ci.yml`, READMEs of `crates/kernel`, `hw`, `kernel-image`, `xtask`, `book/src/{memory,boot,running,index}.md`, `CONTRIBUTING.md`, `SECURITY.md`
 - **Test first:** `grep -rn -E "MMU|satp|riscv64 boots|!= 'riscv64'|x86_64 and aarch64" book/src crates xtask .github CONTRIBUTING.md SECURITY.md README.md` lists the stale statements (docs-10).
 - **Change:** drop the two `if: matrix.arch != 'riscv64'`; fix each stale statement.
