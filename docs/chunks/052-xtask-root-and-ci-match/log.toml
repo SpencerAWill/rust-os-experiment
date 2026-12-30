@@ -108,7 +108,7 @@ from docs/ exit 0 (not committed)"""
 time = "2026-12-30T23:31Z"
 tag = "done"
 text = """
-step 4 verify: plant in root README.md reported (teh, recieve, seperate) by 'cargo xtask typos' \
+step 4 verify: plant in root README.md reported (three planted misspellings) by 'cargo xtask typos' \
 from docs/ (exit 1), removed, typos exit 0, git diff shows no README change; check-unsafe from \
 docs/: 0 problems"""
 
@@ -156,3 +156,10 @@ tag = "lesson?"
 text = """
 a log line that quotes a planted misspelling fails the typos check on the committed log (the \
 docs-4 case again, step 4)"""
+
+[[entry]]
+time = "2026-12-30T23:37Z"
+tag = "decision"
+text = """
+hand-edited one log line that quoted planted misspellings and failed typos; maintainer approved \
+(AskUserQuestion); docs-4 recurred"""
