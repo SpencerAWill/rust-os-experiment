@@ -13,7 +13,7 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 
 ### Step 1: riscv64 entry format (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/mem/paging.rs`, `paging/riscv64.rs` (new)
 - **Test first:** riscv64-format tests as the aarch64 ones: one per `MapError` in order with tables unchanged, a call that fails two checks, `map` then `translate` per permission set, the PTE bits (`V R W X U G A D`, PPN at bits 53:10), one root for both halves, 3 levels, `W` without `R` absent, a large leaf refused. They fail to compile.
 - **Change:** `Format` gains `const LEVELS: usize`; `map`, `leaf_present` and `translate` walk that many, with the leaf at the last (x86_64, aarch64: 4). `pub struct Riscv64`; `Mapper::new_riscv64`, `root()`, `map_device` (same bits as `map` for this format). `G` on every non-user leaf, `A` on every leaf, `D` when writable. No existing test edited.
@@ -89,4 +89,4 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 
 ## 5. Deviations
 
-None.
+- Step 1 also touched `paging/aarch64.rs` and `paging/x86_64.rs`: one `LEVELS = 4` line each, which the trait constant requires.

@@ -41,6 +41,7 @@ impl sealed::Sealed for Aarch64 {}
 
 impl Format for Aarch64 {
     const ROOTS: usize = 2;
+    const LEVELS: usize = 4;
 
     // Bits 63..48 select the half and are not a sign extension of bit 47 (D8.2.4).
     fn is_valid(virt: u64) -> bool {

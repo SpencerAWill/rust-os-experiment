@@ -76,3 +76,22 @@ text = "lessons added at planning: kernel-3 kernel-8 docs-4"
 time = "2026-12-30T19:00Z"
 tag = "done"
 text = "plan accepted"
+
+[[entry]]
+time = "2026-12-30T19:03Z"
+tag = "decision"
+text = "dispatching builder as the registered agent for the plan steps"
+
+[[entry]]
+time = "2026-12-30T19:07Z"
+tag = "done"
+text = """
+step 1: Riscv64 Sv39 format and Format::LEVELS in kernel::mem::paging; 21 new host tests; cargo \
+xtask test and ci --quick pass"""
+
+[[entry]]
+time = "2026-12-30T19:07Z"
+tag = "decision"
+text = """
+riscv64 decode ignores PTE bits 63..54 (reserved/N/PBMT, a page fault in hardware, manual 4.4.1); \
+the mapper never writes them, as spec 4.4 asks only for W-without-R and large leaves"""
