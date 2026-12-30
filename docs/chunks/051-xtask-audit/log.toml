@@ -828,3 +828,114 @@ tag = "done"
 agent = "review-sources"
 findings = { blocker = 0, should_fix = 0, nit = 1 }
 text = "round 4, d5b03b6; nit fixed by the main session"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "done"
+text = """
+full cargo xtask ci at 6449ba2d5514f71681503223d2cd9fd75a95eb16: exit 0, 1538 passed and 6 skipped \
+(debug), 1544 passed (release), check-docs 0 problems"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "lesson?"
+text = """
+short commit hashes were flagged by typos twice in this stage (in the note, then in a log line): \
+the docs-4 case again"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "recurred: docs-4; kept Not enforced: a local typos run after the log line is the guard and was run"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding B5 'check-docs passed' (should-fix): lesson docs-3 sharpened (read pass or fail from the \
+exit line); recurred: docs-3"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding h-open-issues stale comparison section (should-fix): recurred: docs-5; review-docs caught \
+it, enforcement unchanged"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding summary.md bypass sentence (should-fix): recurred: docs-5; review-docs caught it, \
+enforcement unchanged"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding missing provenance line (should-fix): none: docs/README.md Conventions states it and was \
+not followed"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding unmeasured check modules not listed (should-fix): none: spec 4.4 states it and was not \
+followed"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding E21 missed recorded catch (should-fix): none: spec 4.3 asks for the places searched; the \
+match was misread, covered now by docs-11's read-each-match rule"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "finding CI run count (should-fix): recurred: docs-3 (hand count)"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding paths-filter option described unfairly (should-fix): none: the researcher agent's citation \
+rule exists; the README was read incompletely"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "finding #276 stale file list (should-fix): recurred: specs-4"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding unmeasured-files wording partly false, round 2 (should-fix): recurred: docs-5 (a claim \
+about E22 applied to one row's file that it did not fit)"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "finding #276 URL counted as a home path, round 2 (should-fix): lesson docs-11 added"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "finding #276 'no longer finds', round 3 (should-fix): lesson docs-11 added"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+recurred: docs-3 and specs-4 keep Not enforced (follow-up #53): the spec's non-goals forbid \
+.claude/ and xtask/ changes in this chunk; commented on #53"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+lesson? outcomes: B5 line recurred: xtask-1 (check-unsafe, one entry, no enforcement due); base \
+ref -> xtask-31; --locked -> xtask-32; host-only check -> xtask-33; repository owner -> docs-12; \
+two search lines -> docs-11; reviewers' stale-comment line covered by docs-5, exit-line line \
+folded into docs-3"""
