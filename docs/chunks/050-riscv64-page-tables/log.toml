@@ -53,3 +53,11 @@ text = """
 cold read, main session's calls: sfence.vma x0,x0 for publish and after map; ELF entry is the \
 physical _start; R5 worded to the firmware range; verdict adds firmware NotRam, guard and sstatus \
 lines; docs list per docs-10"""
+
+[[entry]]
+time = "2026-12-30T18:58Z"
+tag = "decision"
+text = """
+maintainer: share by safety (policy, layout, format, self-check in kernel; build, switch, scenario \
+once in kernel-image); core never sets SUM; review is enough for register zeroing, follow-up issue \
+for a probe on both"""

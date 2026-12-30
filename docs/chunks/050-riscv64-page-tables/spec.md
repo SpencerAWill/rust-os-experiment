@@ -7,7 +7,7 @@
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
-"Mine" marks a decision the maintainer has not made; the grill takes each one. Decided by the maintainer on 2026-12-30: the core runs in the high half inside a direct map of RAM, as on aarch64 (ADR 0013); the kernel stack gets a guard page; the paging policy and layout are shared with aarch64 in host-tested code, and x86_64 stays until #311.
+Decided by the maintainer on 2026-12-30: the core runs in the high half inside a direct map of RAM, as on aarch64 (ADR 0013); the kernel stack gets a guard page; the paging policy and layout are shared with aarch64 (§4.5), and x86_64 stays until #311; the core never sets `SUM`; review is the check for register zeroing.
 
 ## 1. Summary
 
@@ -24,6 +24,7 @@ Goals:
 
 Non-goals:
 
+- A guest probe that the registers are zeroed on entry: review is the check, as on aarch64 (maintainer); a follow-up issue asks for one on both.
 - CPU protections and refusing a CPU without a required feature (#302), including `scounteren`.
 - x86_64 changes (#311); per-domain address spaces, `map` as a core call, ASIDs (#303, #310).
 - Superpages in the final tables; `Svpbmt`, `Sv48`; secondary harts.
@@ -55,7 +56,7 @@ Addresses are examples; `xtask` lists every line the verdict requires.
 
 - Sv39. `KERNEL_OFFSET` = `0xffff_ffc0_0000_0000`, the lowest upper-half address. Kernel virtual address = `KERNEL_OFFSET` + physical address.
 - The image is linked at `KERNEL_OFFSET + 0x8020_0000` and loaded at `0x8020_0000`.
-- RAM is `0x8000_0000` for 256 MiB. The direct map and every "is it RAM" check cover `[0x8020_0000, 0x9000_0000)` only *(mine)*: the first 2 MiB hold OpenSBI, which the core neither maps nor hands out.
+- RAM is `0x8000_0000` for 256 MiB. The direct map and every "is it RAM" check cover `[0x8020_0000, 0x9000_0000)` only *(main session's call)*: the first 2 MiB hold OpenSBI, which the core neither maps nor hands out.
 - QEMU places the devicetree at `0x8fe0_0000` (measured, `log.toml`); nothing reads it, and it is mapped like other RAM. The direct-map check keeps using the last page of RAM, which is above it.
 - The UART's page is mapped at `KERNEL_OFFSET + 0x1000_0000`, read-write. Without `Svpbmt` the platform's memory attributes make it device memory; the entry has no device bit.
 
@@ -77,7 +78,7 @@ As on aarch64: `kmain`, after installing the trap vector and in every scenario, 
 
 Every kernel leaf has `U` clear and `G` set. Every leaf, user or kernel, is created with `A` set, and with `D` set when writable, so an implementation that faults instead of setting them (`Svade`) behaves as QEMU does. The new root maps no low address, so the identity map is gone; the switch needs no trampoline, since the code runs at addresses both tables map. The `satp` write is preceded and followed by `sfence.vma`.
 
-The upper-half entries of the root table are written while building and MUST NOT change afterwards *(mine)*: a later chunk's new address space copies them once.
+The upper-half entries of the root table are written while building and MUST NOT change afterwards *(main session's call)*: a later chunk's new address space copies them once.
 
 A failure prints `mm: FAIL <what>`, `mm: stopped` and parks, as on aarch64.
 
@@ -89,11 +90,13 @@ A new or changed mapping is followed by `sfence.vma` with `rs1` = `rs2` = `x0` b
 
 ### 4.5 Shared code
 
-In `kernel`, host-tested, used by both aarch64 and riscv64 *(shape is mine)*:
+Used by both aarch64 and riscv64, split by whether the code needs `unsafe` (maintainer). In `kernel`, host-tested:
 
 - the layout: offset, mappable RAM range and device pages as one per-architecture value, from which `phys_to_virt`, `virt_to_phys`, `in_ram` and `map_kernel` follow;
 - the live-table policy now in `kernel-image`'s aarch64 `ActiveTables::map` (the refusals of spec 049 §4.5, in the same order);
-- one `--paging` scenario for the two, with the architecture's specifics passed in.
+- the self-check that the built tables map the image as the layout says.
+
+In `kernel-image`, one copy for the two, not host-tested: building and switching the tables, `ActiveTables` and its `unsafe` reads and writes, and the `--paging` scenario, with the architecture's specifics passed in.
 
 aarch64's behaviour and `mm:` lines MUST NOT change.
 
@@ -102,7 +105,7 @@ aarch64's behaviour and `mm:` lines MUST NOT change.
 - The test program moves to `.user_text`, is mapped user read-execute at a low address and uses the arena's data frame as its stack. It MUST NOT take the address of any kernel symbol.
 - `enter_user` zeroes `x1` to `x31` (all but the user `sp`) before `sret`.
 - After a passing verdict the program loads from a kernel address and the run ends in the fault report, as on aarch64.
-- The core never sets `sstatus.SUM` *(mine)*: it reaches user frames through the direct map. So `--paging` shows the user mapping by `translate`, and `--entry` is the run in which the hardware uses it.
+- The core never sets `sstatus.SUM` (maintainer): it reaches user frames through the direct map. So `--paging` shows the user mapping by `translate`, and `--entry` is the run in which the hardware uses it.
 - The trap stub tests, before it writes a frame for a trap from S-mode, that the frame lies in the kernel stack, and parks silently if not; no register is lost. The stack is aligned to make the test cheap. With that test no store in the two `sscratch` windows can fault, and the stub's comment says so.
 
 ### 4.7 The fault test
