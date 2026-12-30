@@ -61,3 +61,8 @@ text = """
 maintainer: share by safety (policy, layout, format, self-check in kernel; build, switch, scenario \
 once in kernel-image); core never sets SUM; review is enough for register zeroing, follow-up issue \
 for a probe on both"""
+
+[[entry]]
+time = "2026-12-30T19:00Z"
+tag = "decision"
+text = "maintainer approved the spec and ADR 0014; the comprehension questions were not answered"

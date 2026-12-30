@@ -1,6 +1,6 @@
 # ADR 0014: The core's address layout and mapping of physical memory on riscv64
 
-Status: Proposed (2026-12-30), in [chunk 050](../chunks/050-riscv64-page-tables/spec.md) ([#293](https://github.com/SpencerAWill/rust-os-experiment/issues/293)).
+Status: Accepted (2026-12-30), in [chunk 050](../chunks/050-riscv64-page-tables/spec.md) ([#293](https://github.com/SpencerAWill/rust-os-experiment/issues/293)).
 
 ## In plain words
 

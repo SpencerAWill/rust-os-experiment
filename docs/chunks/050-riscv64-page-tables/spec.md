@@ -1,6 +1,6 @@
 # 050: riscv64 page tables: Sv39, high-half kernel and a direct map
 
-- **Status:** Draft (2026-12-30)
+- **Status:** Accepted (2026-12-30)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** [ADR 0014](../../adr/0014-riscv64-address-layout.md)
 - **Issue:** #293, the chunk issue (the pull request closes it)
 - **Estimated size:** about 1200 changed lines, excluding tests, lockfiles and generated files
