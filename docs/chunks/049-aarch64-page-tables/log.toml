@@ -1,0 +1,593 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "<NNN> log: <title>"
+status = "Historical: PR #316 (2026-12-30)"
+
+[[entry]]
+time = "2026-12-30T16:49Z"
+tag = "decision"
+text = """
+aarch64 kernel goes in the high half (TTBR1), user space under TTBR0 (maintainer chose A over an \
+identity map)"""
+
+[[entry]]
+time = "2026-12-30T16:51Z"
+tag = "decision"
+text = """
+ADR 0007 item 20 for aarch64: map all of RAM into the high half now, supervisor only, never \
+executable; RAM fixed by the runner (-m 128M), no devicetree parsing (maintainer chose A)"""
+
+[[entry]]
+time = "2026-12-30T16:51Z"
+tag = "done"
+text = """
+lessons: kernel mem, hw aarch64, kernel-image, xtask image/targets, ci.yml -> kernel-1 kernel-2 \
+kernel-4 kernel-5 kernel-7 kernel-9 specs-1 specs-6 specs-9 xtask-6 xtask-15 docs-9 docs-10"""
+
+[[entry]]
+time = "2026-12-30T16:51Z"
+tag = "decision"
+text = "tier: full, size over the light limit and new unsafe code"
+
+[[entry]]
+time = "2026-12-30T16:52Z"
+tag = "surprise"
+text = """
+draft spec swapped TTBR1 from 1 GiB blocks to 4 KiB pages in place; needs break-before-make (Arm \
+ARM D8.17.1), spec 4.3 fixed"""
+
+[[entry]]
+time = "2026-12-30T16:53Z"
+tag = "decision"
+text = """
+guard page below the aarch64 kernel stack; ADR 0013 for the layout; #311 opened for the x86_64 \
+direct map (maintainer)"""
+
+[[entry]]
+time = "2026-12-30T16:55Z"
+tag = "decision"
+text = """
+cold read applied, main session calls: map 256 MiB (the existing -m), stack bounds check in the \
+current-EL vectors, ActiveTables on aarch64 takes low-half user mappings only, aarch64 entry \
+resumes after the verdict and faults, 48-bit PhysOutOfRange, mm: FAIL in every scenario, one \
+address conversion"""
+
+[[entry]]
+time = "2026-12-30T16:55Z"
+tag = "surprise"
+text = """
+a guard page alone does not stop an aarch64 stack overflow: each vector lowers sp before storing, \
+so nested faults walk past it"""
+
+[[entry]]
+time = "2026-12-30T17:01Z"
+tag = "decision"
+text = """
+spec 049 and ADR 0013 approved by the maintainer; follow-ups #312 (speculation research) and #313 \
+(address randomization), PAN stays #302; comprehension questions asked, not answered"""
+
+[[entry]]
+time = "2026-12-30T17:02Z"
+tag = "done"
+text = "lessons: new plan paths add none that bear beyond those logged"
+
+[[entry]]
+time = "2026-12-30T17:02Z"
+tag = "done"
+text = "plan written, 7 steps"
+
+[[entry]]
+time = "2026-12-30T17:44Z"
+tag = "decision"
+text = """
+049 step 1: aarch64 mapper is built with new_aarch64; a second 'new' would make the existing \
+untyped Mapper::new calls ambiguous. paging.rs keeps the walk and x86 tests; formats are in \
+paging/{x86_64,aarch64}.rs"""
+
+[[entry]]
+time = "2026-12-30T17:44Z"
+tag = "decision"
+text = """
+049 step 1: map_device refuses user or execute with a new MapError::DeviceAccess, checked after \
+WriteExecute; kernel::mem::paging::MAIR_EL1 (attr0 device, attr1 normal WB) is what step 3's stub \
+must write"""
+
+[[entry]]
+time = "2026-12-30T17:44Z"
+tag = "surprise"
+text = """
+049: aarch64 translate ignores APTable/UXNTable/PXNTable (map writes none); mem/mod.rs still says \
+'x86_64 page tables' (not in step 1's files, fix in step 2)"""
+
+[[entry]]
+time = "2026-12-30T17:44Z"
+tag = "done"
+text = """
+049 step 1: Aarch64 table format in kernel::mem::paging; xtask test 1458 passed, ci --quick ok, \
+x86_64 --paging passes; x86 tests unchanged"""
+
+[[entry]]
+time = "2026-12-30T17:47Z"
+tag = "done"
+text = """
+Step 2: mem/layout.rs (constants, phys_to_virt/virt_to_phys, ImageSpans, map_kernel) and \
+image::user_only; xtask test 1466 pass, ci --quick ok; tests fail with the guard skip removed or \
+the last RAM page dropped"""
+
+[[entry]]
+time = "2026-12-30T17:47Z"
+tag = "decision"
+text = """
+Step 2: ImageSpans holds physical [start,end) page-aligned ranges, guard included; map_kernel does \
+not read .data (RW like all other RAM) and does not check alignment, so step 4's link symbols must \
+be page-aligned. NotUser error belongs to the image's ActiveMapError (step 4)"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "surprise"
+text = """
+QEMU 11.1.3 -kernel enters at physical 0x40200000 whether the ELF e_entry is that or the high \
+0xffff000040200000 (in_asm trace of both): it translates an entry inside a segment. The link \
+script still gives the physical symbol _start_phys (plan step 3)"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "done"
+text = """
+step 3 measured (QEMU 11.1.3 info roms): dtb at 0x40000000 size 0x100000, image segment at \
+0x40200000 size 0x114000, no overlap. ELF .bss 0x2020 bytes (0x2000 is the two early tables), \
+.text 0x9e54, .rodata 0x1c4d, .data 0"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "done"
+text = """
+step 3: aarch64 runs in the high half on early tables; normal, --panic, --fault pass dev and \
+release, x86_64 and riscv64 normal boot pass, ci --quick passes; load_address test seen failing \
+first"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "lesson?"
+text = """
+a QEMU loader behaviour or version written into a comment needs a measurement first: the e_entry \
+assumption (QEMU does not translate a high entry) was wrong on 11.1.3"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "surprise"
+text = """
+aarch64 --entry between steps 3 and 5: EL0 takes an instruction abort lower (ESR 0x8200000d, \
+permission fault level 1) at hw_test_user before any svc; xtask fails on the unexpected exception"""
+
+[[entry]]
+time = "2026-12-30T17:57Z"
+tag = "surprise"
+text = """
+049 step 4: with final tables the --fault load of 0xc000000 is a level 0 translation fault (ESR \
+0x96000004, was 0x96000010); --entry now faults at EL0 with ESR 0x8200000f (level 3 permission) \
+until step 5"""
+
+[[entry]]
+time = "2026-12-30T17:57Z"
+tag = "decision"
+text = """
+049 step 4: kmain switches tables before the banner (so every verdict's log holds an mm: FAIL); \
+--paging prints arena and ttbr1 later. One ImageFrame line per (write,execute) pattern covers \
+text, bss, stack, data frame (execute) and user_text once non-empty; verdict needs all 14 lines. \
+RunFacts.paging_refusal became enum Paging"""
+
+[[entry]]
+time = "2026-12-30T17:57Z"
+tag = "surprise"
+text = """
+049 step 4: crates/kernel-image/src/entry/arena.rs SAFETY comment on 'unsafe impl Sync for Arena' \
+names only the x86_64 table memory and write_data_word; aarch64 now uses it too (file not in step \
+4; needs a comment fix)"""
+
+[[entry]]
+time = "2026-12-30T17:57Z"
+tag = "lesson?"
+text = """
+zsh does not split an unquoted $f into words: a boot loop over flag strings ran xtask with \
+'--fault --release' as one argument and looked like release failures; use $=f or a function with \
+\"$@\""""
+
+[[entry]]
+time = "2026-12-30T17:58Z"
+tag = "done"
+text = """
+049 step 4: final aarch64 tables by break-before-make in every scenario, ActiveTables, --paging; \
+dev and release normal/--panic/--fault/--paging pass, x86_64 --paging and riscv64 boot pass, ci \
+--quick 1470 passed; xtask tests seen failing first"""
+
+[[entry]]
+time = "2026-12-30T18:03Z"
+tag = "done"
+text = """
+step 5: aarch64 program runs from .user_text at EL0 and faults on the image start (ESR 0x9200000f, \
+level 3 permission fault); --entry and --paging dev+release, normal/panic/fault, x86_64/riscv64 \
+entry, ci --quick pass"""
+
+[[entry]]
+time = "2026-12-30T18:03Z"
+tag = "decision"
+text = """
+step 5: also touched boot.rs (kmain owns ActiveTables), entry/arch.rs (hw aarch64 enter_user now \
+takes no args, kernel-4) and entry/arena.rs; updated two tests that pinned aarch64 stopping after \
+done / only x86_64 ending in a fault"""
+
+[[entry]]
+time = "2026-12-30T18:03Z"
+tag = "surprise"
+text = """
+aarch64 enter_user does not zero general registers, so EL0 now sees leftover kernel register \
+values at first entry (x86_64 zeroes them, spec 038 R13); not in spec 049, left as is"""
+
+[[entry]]
+time = "2026-12-30T18:03Z"
+tag = "lesson?"
+text = """
+once a user program is confined, stale SAFETY notes and unzeroed registers at first entry become \
+leaks: recheck each 'shares kernel memory' assumption when isolation arrives"""
+
+[[entry]]
+time = "2026-12-30T18:04Z"
+tag = "decision"
+text = """
+spec 049 amendment: aarch64 enter_user zeroes x0 to x30 (R10, plan step 8, run before step 6); the \
+maintainer chose this over a follow-up issue"""
+
+[[entry]]
+time = "2026-12-30T18:06Z"
+tag = "done"
+text = """
+step 8: aarch64 enter_user zeroes x0..x30 before eret (R10), block is noreturn; --entry dev and \
+release pass, ci --quick exit 0, llvm-objdump of both ELFs shows 31 movs from xzr then eret"""
+
+[[entry]]
+time = "2026-12-30T18:06Z"
+tag = "surprise"
+text = """
+before step 8 the debug ELF of enter_user left kernel-set x8, x9, x10 (and caller values \
+elsewhere) at eret; the --entry fault dump shows the program's own sentinels, so it is no evidence \
+of zeroed entry registers: the check is the disassembly"""
+
+[[entry]]
+time = "2026-12-30T18:06Z"
+tag = "lesson?"
+text = """
+an asm! block that must clear every GPR before eret/iretq is noreturn: x18, x19 and x29 cannot be \
+operands but a noreturn template may overwrite them; give inputs fixed registers and read them \
+before the first zeroing mov"""
+
+[[entry]]
+time = "2026-12-30T18:07Z"
+tag = "surprise"
+text = """
+049 step 6, before the check: 'python3 -I <scratch>/dump_below_stack.py <aarch64 debug image> \
+llvm-nm <out>' (QEMU virt cortex-a72, 5s then monitor pmemsave [__bss_end,__stack_bottom), temp \
+recursion in fault scenario): guard 0 nonzero, but canary below the guard 1623 of 32752 bytes \
+nonzero; handler ran from a frame below the guard and reported (esr 0x96000047, sp ...4021ef40 in \
+guard)"""
+
+[[entry]]
+time = "2026-12-30T18:08Z"
+tag = "done"
+text = """
+049 step 6 after the check, same command: canary 0 of 32752 and guard 0 of 4096 bytes nonzero; \
+core parked in hw_trap_park (PC ...78a4, sp ...4021feb0 in guard), no report; 16 vector entries \
+each 32 bytes (limit 128), identical but for index, per llvm-objdump; temp recursion to be removed"""
+
+[[entry]]
+time = "2026-12-30T18:08Z"
+tag = "lesson?"
+text = """
+a parked aarch64 guest's memory can be read without a debugger or port: run qemu with '-monitor \
+stdio -serial file:...' under a host-side timeout and pipe 'stop', 'info registers', 'pmemsave \
+<phys> <len> <file>', 'quit'; zero-initialised padding between __bss_end and the guard serves as a \
+canary"""
+
+[[entry]]
+time = "2026-12-30T18:10Z"
+tag = "done"
+text = """
+049 step 7: CI runs --paging on aarch64 (dev and release); book and crate READMEs updated; \
+check-docs and check-workflows pass"""
+
+[[entry]]
+time = "2026-12-30T18:11Z"
+tag = "done"
+text = """
+fixed unresolved EntryFault intra-doc link in xtask/src/image.rs; cargo doc -D warnings and ci \
+--quick pass"""
+
+[[entry]]
+time = "2026-12-30T18:13Z"
+tag = "done"
+text = "Reworded two comments in paging/aarch64.rs so typos passes; full cargo xtask ci exit 0"
+
+[[entry]]
+time = "2026-12-30T18:18Z"
+tag = "decision"
+text = "stage 5 entered on resume; builder and reviewers dispatched by their registered agent names"
+
+[[entry]]
+time = "2026-12-30T18:19Z"
+tag = "done"
+text = """
+Simplify pass (review): user_text returns only the phys address, one is_hex18/is_hex_line in the \
+xtask verdicts, KERNEL_OFFSET instead of a copy in the aarch64 paging checks, two stale comments; \
+ci --quick and six aarch64/x86_64 boots pass"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 2, nit = 4 }
+text = """
+at b39f918: UART/non-RAM user mapping; SECURITY.md, CONTRIBUTING.md, book index stale; nits xtask \
+README, mm: FAIL timeout, boot.md, Mode::Entry doc"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "at b39f918: aarch64 ActiveTables::map accepts a user mapping of non-RAM frames"
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 2, nit = 3 }
+text = """
+architecture portability, concurrency and memory ordering at b39f918: no barrier before linking a \
+new table; RAM_SIZE untested copy of -m"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 10, nit = 3 }
+text = "at b39f918: stale x86_64-only statements, spec 4.5 wording, ADR 0007 pointer"
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 3, nit = 4 }
+text = """
+at b39f918: all ten requirements have code; spec 4.5 wording, boot matrix not logged at final \
+code, stale READMEs"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "lesson?"
+text = """
+a frame policy for user mappings is an allowlist of what may be mapped (RAM minus tables and \
+image): 'outside the image' also includes device pages"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "lesson?"
+text = """
+a page-table walk that links a new table into live tables needs a barrier between zeroing it and \
+storing its descriptor on weakly ordered architectures; x86_64 ordering and QEMU zeroed RAM hide \
+the omission"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "lesson?"
+text = """
+when a chunk changes what an architecture isolates or which boots CI runs, the docs-10 grep should \
+also cover SECURITY.md, CONTRIBUTING.md and book/src/index.md"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "lesson?"
+text = """
+a README naming a spec section as the list of expected output lines goes wrong once the plan adds \
+lines; point at the verdict function"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "decision"
+text = """
+triage of round 1: all should-fix fixed; nits fixed except layout names in kernel::mem (left to \
+#293), the one-bit stack test window (recorded deviation), log line -m 128M (superseded by a later \
+entry) and the MapError texts (plan step 1 asked); the UART refusal, spec 4.5 wording and the ADR \
+0007 annotation wait for the maintainer"""
+
+[[entry]]
+time = "2026-12-30T18:28Z"
+tag = "done"
+text = """
+review fixes: TableMemory::publish (dsb ishst on aarch64) between zeroing and linking a table; \
+RAM_SIZE tied to -m by an xtask test; stack size ASSERT; mm: stopped fails every aarch64 mode; \
+comments and SECURITY/CONTRIBUTING/book index"""
+
+[[entry]]
+time = "2026-12-30T18:28Z"
+tag = "decision"
+text = """
+TableMemory::publish is required, not a default no-op, so a new architecture must choose; x86_64's \
+is empty"""
+
+[[entry]]
+time = "2026-12-30T18:28Z"
+tag = "lesson?"
+text = """
+a barrier for live page tables has two places: after writing entries, and between zeroing a new \
+table and linking it (dsb ishst); QEMU boots pass without the second, so only a recording \
+TableMemory test or review finds it"""
+
+[[entry]]
+time = "2026-12-30T18:28Z"
+tag = "decision"
+text = """
+maintainer approved (AskUserQuestion, 2026-12-30): amend spec 049 and refuse non-RAM user mappings \
+now (NotRam, x86_64 follow-up issue at close-out); amend 4.5 to match the code on high-half \
+requests; annotate ADR 0007"""
+
+[[entry]]
+time = "2026-12-30T18:30Z"
+tag = "done"
+text = """
+049-R11: aarch64 ActiveTables::map refuses non-RAM frames (NotRam; kernel::mem::layout::in_ram), \
+guest line for the UART page required by xtask; boot first failed with 'mm: FAIL UART map w=false \
+x=false gave Ok(())'; ci --quick and all aarch64 boots, dev and release, pass"""
+
+[[entry]]
+time = "2026-12-30T18:30Z"
+tag = "lesson?"
+text = """
+cargo xtask run leaves target/run/<arch>.log from the previous boot when the image build fails: \
+check the exit and build output before reading the log as this run's evidence"""
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = "round 2 at 2224544: round 1 fixes verified; spec section 6 cited the wrong backlog item"
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 2: UART mapping fixed; x86_64 publish has no compiler fence"
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 2: both findings fixed; spec section 3 sample abridged"
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+architecture portability, concurrency and memory ordering, round 2: both findings fixed; comment \
+width and x86_64 compiler fence"""
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = "round 2: findings fixed, 049-R11 evidenced"
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "lesson?"
+text = """
+an empty architecture hook for a memory-ordering contract should still be a compiler fence, or say \
+it claims only CPU order: strongly ordered describes the CPU, not the compiler"""
+
+[[entry]]
+time = "2026-12-30T18:34Z"
+tag = "done"
+text = """
+review nits: x86_64 ArenaTables::publish now a compiler_fence; aarch64 stub comment rewrapped; ci \
+--quick and x86_64 --paging pass"""
+
+[[entry]]
+time = "2026-12-30T18:34Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = "round 3 at 6e321c8: the spec citation is fixed; ADR 0013 repeated it"
+
+[[entry]]
+time = "2026-12-30T18:36Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 4 at 5ae2bba: ADR 0013 citation fixed, no findings"
+
+[[entry]]
+time = "2026-12-30T18:36Z"
+tag = "done"
+text = """
+stage 5: at 5ae2bba full cargo xtask ci exit 0, and every boot command of the CI boot job passed \
+on riscv64, aarch64 and x86_64, dev and --release (28 runs, all exit 0)"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+recurred: kernel-4 (UART and non-RAM user mapping; unzeroed entry registers); added the allowlist \
+sentence; Not enforced reason stands, review caught it"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+recurred: docs-10 (stale x86_64-only and MMU-off statements in the book, kernel-image README, \
+CONTRIBUTING.md, SECURITY.md, boot.md link address); widened the rule; .claude/agents not writable \
+here (#283), commented there"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "recurred: docs-9 (xtask README run row stale); Not enforced reason stands"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+recurred: docs-8 (MMU off and masked interrupts stated as read; ADR 0007 pointer missing); \
+commented on #53"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+recurred: docs-5 (ADR 0007 item cited for the direct map in spec 6 and ADR 0013); review-docs, its \
+enforcement, caught it: no change"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+specs-7 edited (not a recurrence): a plan's reading of a spec sentence had no Deviation or \
+amendment (spec 4.5)"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "added: kernel-10 (table publish barrier and compiler fence)"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "recurred: specs-11 (boot matrix not logged at the final code); Not enforced reason stands"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "recurred: xtask-15 (RAM_SIZE an untested copy of -m; now tested); Not enforced reason stands"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "recurred: tooling-15 (zsh word splitting in a boot loop); second entry, wrote Not enforced reason"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+lesson? lines dropped: e_entry (covered by docs-8), noreturn asm (recorded in the code), pmemsave \
+recipe (kept in the log, not costly to miss), README naming a spec section (fixed, low cost); \
+stale target/run log after a failed build goes to a follow-up issue (enforce in xtask)"""
+
+[[entry]]
+time = "2026-12-30T18:42Z"
+tag = "decision"
+text = """
+comprehension (merge): three questions asked (direct map offset, changing a mapping, user mapping \
+of device registers); the maintainer gave the go-ahead without answering"""

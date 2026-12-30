@@ -14,7 +14,7 @@ use crate::metrics::repository_root;
 use crate::limine::{ARCHIVE, LIMINE_SHA256};
 use crate::qemu::{COMMON, run_one_any};
 use crate::spike::compile::{elf_from_messages, is_removed};
-use crate::targets::{Arch, Boot, RunFacts};
+use crate::targets::{Arch, Boot, Paging, RunFacts};
 
 /// What a `run` expects of the boot (spec 032 section 4.7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,11 +25,12 @@ pub(crate) enum Mode {
     Panic,
     /// The image faults on purpose (`BOOT_SCENARIO=fault`) and the trap report must match.
     Fault,
-    /// The image builds page tables, switches to them and maps a user page (`BOOT_SCENARIO=paging`,
-    /// `x86_64` only; spec 033 section 4.7).
+    /// The image checks its page tables and maps a user page (`BOOT_SCENARIO=paging`, `x86_64`
+    /// and `aarch64`; spec 033 section 4.7, spec 049 section 4.7).
     Paging,
     /// The image enters user mode, makes two calls and judges the answers (`BOOT_SCENARIO=entry`,
-    /// `aarch64` and `riscv64`; spec 036 R8).
+    /// `x86_64`, `aarch64` and `riscv64`; spec 036 R8). On `x86_64` and `aarch64` the run ends in
+    /// the user program's fault report (spec 038 section 4.6, spec 049 section 4.6).
     Entry,
     /// The image reads `hstatus` and `hgatp` in S-mode and reports (`BOOT_SCENARIO=hext`, `riscv64`;
     /// spec 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
@@ -387,7 +388,19 @@ fn mode_args(mode: Mode) -> &'static [&'static str] {
 /// is not waited for, the report comes after it. `Hext { no_h: false }`: `hext: present` (0), then
 /// `cap: FAIL` (1), `trap: nested` (2) and `trap: stopped` (3). `Hext { no_h: true }`: `trap: stopped`
 /// (0), `cap: FAIL` (1), `trap: nested` (2) and `hext: present` (3), which is a failure there.
+///
+/// aarch64 builds its final tables in every mode, so there every mode but `Paging` (which has it at
+/// index 1) also waits for `mm: stopped`, after the mode's own markers; [`judge`] fails on it.
 fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
+    let mut markers = mode_markers(facts, mode);
+    if facts.paging == Paging::Aarch64 && mode != Mode::Paging {
+        markers.push(PAGING_STOPPED.to_string());
+    }
+    markers
+}
+
+/// The markers of `mode` itself, as [`wait_markers`] lists them.
+fn mode_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
     match mode {
         Mode::Panic => vec![
             marker(facts, true),
@@ -410,8 +423,8 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
         ],
         // `entry: stopped` is the last line of both a pass and an `entry: FAIL` (xtask-14); the
         // two trap lines are those of `Paging`.
-        Mode::Entry if facts.entry_ends_in_fault => vec![
-            // x86_64 (spec 038 section 4.6): the run ends in the ring-3 fault report, so the
+        Mode::Entry if facts.entry_ends_in_fault.is_some() => vec![
+            // x86_64 and aarch64: the run ends in the user program's fault report, so the
             // pass is the report's last line (0); `entry: stopped` is a failure (1).
             TRAP_STOPPED.to_string(),
             format!("{ENTRY_STOPPED}\n"),
@@ -476,6 +489,23 @@ const PAGING_READ_BACK: &str = " read back ";
 const PAGING_REFUSED: &str = "mm: refused ";
 /// The refusal's error name: a user page over a kernel address.
 const PAGING_REFUSED_ERROR: &str = " UpperHalf";
+/// The aarch64-only parts (spec 049 section 3): the arena line and its frame count.
+const PAGING_ARENA: &str = "mm: arena phys=";
+const PAGING_FRAMES: &str = " frames=";
+/// The image's arena has 256 frames, of which the last is the data frame.
+const PAGING_ARENA_FRAMES: u32 = 255;
+/// Start of the direct-map line; [`PAGING_READ_BACK`] and the value follow.
+const PAGING_DIRECT: &str = "mm: direct map ";
+/// Start and end of the guard-page line.
+const PAGING_GUARD: &str = "mm: guard page ";
+const PAGING_UNMAPPED: &str = " unmapped";
+/// The other refusals' ends; [`PAGING_IMAGE_FRAME`] is followed by `<bool> x=<bool>`.
+const PAGING_TABLE_FRAME: &str = " TableFrame";
+const PAGING_NOT_USER: &str = " NotUser";
+const PAGING_IMAGE_FRAME: &str = " ImageFrame user=true w=";
+/// The refusal of the UART page: `kernel::mem::layout::UART_PHYS` (a test reads that file) and
+/// the error name.
+const PAGING_UART_NOT_RAM: &str = "0x0000000009000000 NotRam";
 /// The last line of a passing run (a whole line, xtask-14).
 const PAGING_PASS: &str = "mm: all checks passed";
 /// A failure line (`mm: FAIL <what>`); any log line starting with it fails the run.
@@ -780,12 +810,78 @@ fn hext_negative_verdict(
     Ok(())
 }
 
-/// Judges a `--paging` run (spec 033 R11). `found` indexes [`wait_markers`] for `Mode::Paging`.
-/// Passes only when the log has the banner, `cap: all checks passed`, then in this order whole
-/// lines `mm: tables switched ...`, `mm: user page 0x<v> -> 0x<p> read back <value>` with the
-/// written value, `mm: refused 0x<v> UpperHalf`, and `mm: all checks passed`.
+/// Whether `text` is `0x` and 16 hex digits.
+fn is_hex18(text: &str) -> bool {
+    text.len() == 18 && hex_prefix(text).is_some()
+}
+
+/// Whether `line` is `prefix`, then `0x` and 16 hex digits, then exactly `suffix`.
+fn is_hex_line(line: &str, prefix: &str, suffix: &str) -> bool {
+    line.strip_prefix(prefix)
+        .and_then(|r| r.strip_suffix(suffix))
+        .is_some_and(is_hex18)
+}
+
+/// A line's description (for the error) and the test of it.
+type LineCheck = (String, Box<dyn Fn(&str) -> bool>);
+
+/// The lines of an aarch64 `--paging` run, in order, as printed by
+/// `crates/kernel-image/src/boot/paging_checks_aarch64.rs`.
+fn aarch64_paging_lines() -> Vec<LineCheck> {
+    let hex = |prefix: String, suffix: String| -> LineCheck {
+        let what = format!("{prefix}0x<a>{suffix}");
+        (
+            what,
+            Box::new(move |l: &str| is_hex_line(l, &prefix, &suffix)),
+        )
+    };
+    let value = format!("{PAGING_VALUE:#018x}");
+    let mut lines = vec![
+        hex(
+            PAGING_ARENA.to_string(),
+            format!("{PAGING_FRAMES}{PAGING_ARENA_FRAMES}"),
+        ),
+        hex(format!("{PAGING_SWITCHED} ttbr1="), String::new()),
+        hex(
+            PAGING_DIRECT.to_string(),
+            format!("{PAGING_READ_BACK}{value}"),
+        ),
+        hex(PAGING_GUARD.to_string(), PAGING_UNMAPPED.to_string()),
+    ];
+    let user_value = value.clone();
+    lines.push((
+        format!("{PAGING_USER}0x<v> -> 0x<p>{PAGING_READ_BACK}{value}"),
+        Box::new(move |l: &str| user_page_value(l) == Some(&user_value)),
+    ));
+    let refused = |error: &str| hex(PAGING_REFUSED.to_string(), error.to_string());
+    lines.push(refused(PAGING_REFUSED_ERROR));
+    // The high root and one more allocated table frame.
+    lines.push(refused(PAGING_TABLE_FRAME));
+    lines.push(refused(PAGING_TABLE_FRAME));
+    lines.push(refused(PAGING_NOT_USER));
+    let not_ram = format!("{PAGING_REFUSED}{PAGING_UART_NOT_RAM}");
+    lines.push((
+        not_ram.clone(),
+        Box::new(move |l: &str| l == not_ram.as_str()),
+    ));
+    for (write, execute) in [(false, false), (true, false), (false, true), (true, true)] {
+        lines.push(refused(&format!("{PAGING_IMAGE_FRAME}{write} x={execute}")));
+    }
+    lines.push((
+        PAGING_PASS.to_string(),
+        Box::new(|l: &str| l == PAGING_PASS),
+    ));
+    lines
+}
+
+/// Judges a `--paging` run (spec 033 R11, spec 049 R5). `found` indexes [`wait_markers`] for
+/// `Mode::Paging`. Passes only when the log has the banner, `cap: all checks passed`, then in
+/// order the whole lines of `form`: on `x86_64` `mm: tables switched ...`, the user page read
+/// back, the `UpperHalf` refusal and the pass line; on aarch64 every line of
+/// [`aarch64_paging_lines`].
 fn paging_verdict(
     found: Result<Option<usize>, String>,
+    form: Paging,
     banner: &str,
     log: &str,
 ) -> Result<(), String> {
@@ -831,6 +927,16 @@ fn paging_verdict(
             .find(|(_, l)| ok(l))
             .map(|(i, _)| i + 1)
     };
+    if form == Paging::Aarch64 {
+        let mut next = cap + 1;
+        for (what, ok) in aarch64_paging_lines() {
+            let Some(after) = find(next, &*ok) else {
+                return fail(format!("no `{what}` line in its place"));
+            };
+            next = after;
+        }
+        return Ok(());
+    }
     let Some(next) = find(cap + 1, &|l| {
         l.starts_with(&format!("{PAGING_SWITCHED} cr3=0x"))
     }) else {
@@ -844,7 +950,9 @@ fn paging_verdict(
             "no `{PAGING_USER}0x<v> -> 0x<p>{PAGING_READ_BACK}{want}` line after the switch"
         ));
     };
-    let Some(next) = find(next, &|l| refusal_is_upper_half(l)) else {
+    let Some(next) = find(next, &|l| {
+        is_hex_line(l, PAGING_REFUSED, PAGING_REFUSED_ERROR)
+    }) else {
         return fail(format!(
             "no `{PAGING_REFUSED}0x<v>{PAGING_REFUSED_ERROR}` line after the user page"
         ));
@@ -913,26 +1021,13 @@ fn entry_verdict(
     Ok(())
 }
 
-/// The `entry:` lines an `x86_64` `--entry` run prints before the fault report (spec 038 section
-/// 3), whole lines after `entry: user mode pc=0x..`, in order. Copies of `kernel::call`'s
-/// `LINE_*` constants; a test reads that file.
-const ENTRY_X86_LINES: [&str; 4] = [
-    "entry: call 0x7e570001 args ok regs ok pc ok",
-    "entry: call 0x7e570003 args ok regs ok pc ok",
-    "entry: guest verdict pass",
-    "entry: user fault next",
-];
-/// The head of the report line of the ring-3 load (`kernel::trap::report`'s format).
-const ENTRY_X86_REPORT: &str = "trap: x86_64 page fault cause=0x";
-/// The report's `cs` for ring 3, in the report's own `{:#018x}` form (xtask-15).
-const ENTRY_X86_CS: &str = "0x0000000000000023";
-
-/// Judges an `x86_64` `--entry` run (spec 038 section 4.6). `found` indexes [`wait_markers`] for
-/// `Mode::Entry` with `entry_ends_in_fault`. Passes only when the log has the banner,
-/// `cap: all checks passed`, then in order `entry: user mode pc=0x..`, the four of
-/// [`ENTRY_X86_LINES`], the page-fault report whose `addr=` is the image start (the load
-/// address, as `{:#018x}`) and whose `cs` is [`ENTRY_X86_CS`], and `trap: stopped`; and no
-/// `entry: FAIL`, `entry: stopped` or `trap: nested` line.
+/// Judges an `--entry` run that ends in the user program's fault (spec 038 section 4.6, spec 049
+/// section 4.6). `found` indexes [`wait_markers`] for `Mode::Entry` with `entry_ends_in_fault`.
+/// Passes only when the log has the banner, `cap: all checks passed`, then in order
+/// `entry: user mode pc=0x..`, the architecture's [`EntryFault`](crate::targets::EntryFault) lines, its fault report whose
+/// `addr=` is the image start (the load address, as `{:#018x}`) and whose user-mode field has the
+/// expected value, and `trap: stopped`; and no `entry: FAIL`, `entry: stopped` or `trap: nested`
+/// line.
 fn entry_fault_verdict(
     found: Result<Option<usize>, String>,
     facts: &RunFacts,
@@ -940,6 +1035,9 @@ fn entry_fault_verdict(
     log: &str,
 ) -> Result<(), String> {
     let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    let Some(expected) = facts.entry_ends_in_fault else {
+        return fail("this architecture's run does not end in a fault".to_string());
+    };
     let lines: Vec<&str> = log.lines().collect();
     if let Some(line) = lines.iter().find(|l| l.starts_with(TRAP_NESTED.trim_end())) {
         return fail(format!(
@@ -951,7 +1049,7 @@ fn entry_fault_verdict(
         return fail(format!("the kernel reported `{}`", escape_control(line)));
     }
     if matches!(found, Ok(Some(1 | 2))) {
-        return fail("the run stopped before the ring-3 fault report".to_string());
+        return fail("the run stopped before the user-mode fault report".to_string());
     }
     outcome(found.map(|f| f.is_some()), log)?;
     if !log.contains(banner) {
@@ -960,19 +1058,23 @@ fn entry_fault_verdict(
     if !lines.contains(&"cap: all checks passed") {
         return fail("`cap: all checks passed` is missing".to_string());
     }
+    // The wait ends on `trap: stopped`, so a later `entry: stopped` is only seen if it came first.
+    if lines.contains(&ENTRY_STOPPED) {
+        return fail(format!("the run printed `{ENTRY_STOPPED}`"));
+    }
     let mut previous: Option<(usize, &str)> = None;
     let wanted = std::iter::once(ENTRY_USER_MODE)
-        .chain(ENTRY_X86_LINES)
-        .chain([ENTRY_X86_REPORT]);
+        .chain(expected.lines.iter().copied())
+        .chain([expected.report_head]);
     for want in wanted {
         let at = lines.iter().position(|l| match want {
             ENTRY_USER_MODE => user_mode_line_ok(l),
-            ENTRY_X86_REPORT => l.starts_with(want),
+            _ if want == expected.report_head => l.starts_with(want),
             _ => *l == want,
         });
         let Some(at) = at else {
-            return fail(if want == ENTRY_X86_REPORT {
-                format!("the page-fault report (`{want}..`) is missing")
+            return fail(if want == expected.report_head {
+                format!("the fault report (`{want}..`) is missing")
             } else {
                 format!("the `{want}` line is missing")
             });
@@ -997,13 +1099,14 @@ fn entry_fault_verdict(
             "the report's addr is {head_addr:?}, expected the image start {expected_addr}"
         ));
     }
-    let cs = lines[at + 1..at + stopped]
+    let (field, value) = expected.user_field;
+    let found_value = lines[at + 1..at + stopped]
         .iter()
         .flat_map(|l| l.split_whitespace())
-        .find_map(|f| f.strip_prefix("cs="));
-    if cs != Some(ENTRY_X86_CS) {
+        .find_map(|f| f.strip_prefix(field)?.strip_prefix('='));
+    if found_value != Some(value) {
         return fail(format!(
-            "the report's cs is {cs:?}, expected {ENTRY_X86_CS} (ring 3)"
+            "the report's {field} is {found_value:?}, expected {value} (user mode)"
         ));
     }
     Ok(())
@@ -1023,15 +1126,7 @@ fn user_page_value(line: &str) -> Option<&str> {
     let rest = line.strip_prefix(PAGING_USER)?;
     let (virt, rest) = rest.split_once(" -> ")?;
     let (phys, value) = rest.split_once(PAGING_READ_BACK)?;
-    let hex18 = |t: &str| t.len() == 18 && hex_prefix(t).is_some();
-    (hex18(virt) && hex18(phys) && hex18(value)).then_some(value)
-}
-
-/// Whether `line` is exactly `mm: refused 0x<v> UpperHalf`.
-fn refusal_is_upper_half(line: &str) -> bool {
-    line.strip_prefix(PAGING_REFUSED)
-        .and_then(|r| r.strip_suffix(PAGING_REFUSED_ERROR))
-        .is_some_and(|v| v.len() == 18 && hex_prefix(v).is_some())
+    (is_hex18(virt) && is_hex18(phys) && is_hex18(value)).then_some(value)
 }
 
 /// The exit result of `run`: `Ok` only when the marker appeared; otherwise an error with the last
@@ -1124,18 +1219,44 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
     let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
     let found = run_one_any(facts.qemu, args, &wanted, DEADLINE, log);
     let text = std::fs::read_to_string(log).unwrap_or_default();
+    judge(arch, mode, facts, banner, found, &text)
+}
+
+/// Judges a finished wait of `mode` on `arch` from its log.
+fn judge(
+    arch: Arch,
+    mode: Mode,
+    facts: &RunFacts,
+    banner: &str,
+    found: Result<Option<usize>, String>,
+    text: &str,
+) -> Result<(), String> {
+    let stopped_at = wait_markers(facts, mode)
+        .iter()
+        .position(|m| m == PAGING_STOPPED);
+    if mode != Mode::Paging && matches!(found, Ok(Some(i)) if Some(i) == stopped_at) {
+        let line = text
+            .lines()
+            .find(|l| l.starts_with(PAGING_FAIL))
+            .unwrap_or(PAGING_FAIL);
+        return Err(format!(
+            "the kernel reported `{}`; last lines of the log:\n{}",
+            escape_control(line),
+            log_tail(text)
+        ));
+    }
     match mode {
-        Mode::Entry if facts.entry_ends_in_fault => {
-            entry_fault_verdict(found, facts, banner, &text)
+        Mode::Entry if facts.entry_ends_in_fault.is_some() => {
+            entry_fault_verdict(found, facts, banner, text)
         }
-        Mode::Entry => entry_verdict(found, banner, &text),
-        Mode::Fault => fault_verdict(found, facts, arch.name(), banner, &text),
-        Mode::Hext { no_h } => hext_verdict(found, facts, arch.name(), banner, no_h, &text),
-        Mode::Paging => paging_verdict(found, banner, &text),
+        Mode::Entry => entry_verdict(found, banner, text),
+        Mode::Fault => fault_verdict(found, facts, arch.name(), banner, text),
+        Mode::Hext { no_h } => hext_verdict(found, facts, arch.name(), banner, no_h, text),
+        Mode::Paging => paging_verdict(found, facts.paging, banner, text),
         Mode::Normal | Mode::Panic => {
             let panic = mode == Mode::Panic;
-            verdict(found, panic, banner, &text)?;
-            location_outcome(panic, &text)
+            verdict(found, panic, banner, text)?;
+            location_outcome(panic, text)
         }
     }
 }
@@ -1291,7 +1412,7 @@ pub(crate) fn parse_flags(
         );
     }
     if mode == Mode::Paging
-        && let Some(why) = arch.run_facts().and_then(|f| f.paging_refusal)
+        && let Some(Paging::Refused(why)) = arch.run_facts().map(|f| f.paging)
     {
         return Err(format!(
             "`--paging` is not available on {}: {why}",
@@ -1320,7 +1441,7 @@ mod tests {
         Mode, PAGING_FAIL, PAGING_PASS, PAGING_REFUSED, PAGING_STOPPED, PAGING_SWITCHED,
         PAGING_USER, PAGING_VALUE,
     };
-    use crate::targets::Arch;
+    use crate::targets::{Arch, Paging};
     use crate::{Command, parse};
 
     #[test]
@@ -2098,7 +2219,7 @@ mod tests {
     fn aarch64_marker_names_its_load_address() {
         // Mutation: the riscv64 address, or the marker built from a constant.
         let facts = Arch::Aarch64.run_facts().unwrap();
-        assert_eq!(super::marker(&facts, false), "image at 0x40200000");
+        assert_eq!(super::marker(&facts, false), "image at 0xffff000040200000");
         assert_eq!(super::marker(&facts, true), ": deliberate");
     }
 
@@ -2578,22 +2699,24 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     fn paging_verdict(found: Result<Option<usize>, String>, log: &str) -> Result<(), String> {
-        super::paging_verdict(found, X86_BANNER, log)
+        super::paging_verdict(found, Paging::X86_64, X86_BANNER, log)
     }
 
     #[test]
-    fn paging_flag_parses_for_x86_64_run_only() {
-        let want = Ok(Command::Run {
-            arch: Arch::X86_64,
-            mode: Mode::Paging,
-            repeat: None,
-            release: false,
-        });
-        assert_eq!(parse(&["run", "--arch", "x86_64", "--paging"]), want);
-        assert_eq!(parse(&["run", "--paging", "--arch", "x86_64"]), want);
+    fn paging_flag_parses_for_run_on_x86_64_and_aarch64() {
+        for arch in [Arch::X86_64, Arch::Aarch64] {
+            let want = Ok(Command::Run {
+                arch,
+                mode: Mode::Paging,
+                repeat: None,
+                release: false,
+            });
+            assert_eq!(parse(&["run", "--arch", arch.name(), "--paging"]), want);
+            assert_eq!(parse(&["run", "--paging", "--arch", arch.name()]), want);
+        }
         for bad in [
             &["build", "--arch", "x86_64", "--paging"][..],
-            &["run", "--arch", "aarch64", "--paging"],
+            &["build", "--arch", "aarch64", "--paging"],
             &["run", "--arch", "riscv64", "--paging"],
             &["run", "--arch", "x86_64", "--paging", "--panic"],
             &["run", "--arch", "x86_64", "--fault", "--paging"],
@@ -2641,6 +2764,33 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let grouped: Vec<&str> = (0..4).map(|i| &hex[i * 4..i * 4 + 4]).collect();
         let literal = format!("0x{}", grouped.join("_"));
         assert!(src.contains(&literal), "paging_checks.rs lacks `{literal}`");
+    }
+
+    /// Every literal the aarch64 verdict copies is one the kernel prints (xtask-15).
+    #[test]
+    fn aarch64_paging_markers_are_the_literals_the_kernel_prints() {
+        let src = include_str!("../../crates/kernel-image/src/boot/paging_checks_aarch64.rs");
+        for needle in [
+            "\"mm: arena phys={arena_phys:#018x} frames={FRAMES}\"",
+            "\"mm: tables switched ttbr1={:#018x}\"",
+            "\"mm: direct map {virt:#018x} read back {read:#018x}\"",
+            "\"mm: guard page {guard:#018x} unmapped\"",
+            "\"mm: user page {TEST_PAGE:#018x} -> {data:#018x} read back {read:#018x}\"",
+            "\"mm: refused {upper:#018x} UpperHalf\"",
+            "\"mm: refused {table:#018x} TableFrame\"",
+            "\"mm: refused {data:#018x} NotUser\"",
+            "\"mm: refused {UART_PHYS:#018x} NotRam\"",
+            "\"mm: refused {first:#018x} ImageFrame user=true w={write} x={execute}\"",
+            "\"mm: all checks passed\"",
+            "\"mm: FAIL {what}\"",
+            "\"mm: stopped\"",
+            "0xa5a5_a5a5_a5a5_a5a5",
+        ] {
+            assert!(
+                src.contains(needle),
+                "paging_checks_aarch64.rs lacks `{needle}`"
+            );
+        }
     }
 
     #[test]
@@ -2724,6 +2874,77 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         assert!(err.contains("did not appear"), "{err}");
     }
 
+    /// The banner of an aarch64 run.
+    const A64_BANNER: &str = "image at 0xffff000040200000";
+    /// A passing aarch64 `--paging` log (spec 049 section 3), one line per element.
+    const A64_PAGING: [&str; 15] = [
+        "mm: arena phys=0x000000004021a000 frames=255",
+        "mm: tables switched ttbr1=0x000000004021a000",
+        "mm: direct map 0xffff00004ffff000 read back 0xa5a5a5a5a5a5a5a5",
+        "mm: guard page 0xffff000040215000 unmapped",
+        "mm: user page 0x0000000040000000 -> 0x0000000040319000 read back 0xa5a5a5a5a5a5a5a5",
+        "mm: refused 0xffff000000000000 UpperHalf",
+        "mm: refused 0x000000004021a000 TableFrame",
+        "mm: refused 0x000000004021f000 TableFrame",
+        "mm: refused 0x0000000040319000 NotUser",
+        "mm: refused 0x0000000009000000 NotRam",
+        "mm: refused 0x0000000040200000 ImageFrame user=true w=false x=false",
+        "mm: refused 0x0000000040200000 ImageFrame user=true w=true x=false",
+        "mm: refused 0x0000000040200000 ImageFrame user=true w=false x=true",
+        "mm: refused 0x0000000040200000 ImageFrame user=true w=true x=true",
+        "mm: all checks passed",
+    ];
+
+    fn a64_paging_log(lines: &[&str]) -> String {
+        format!(
+            "{A64_BANNER}\ncap: all checks passed\n{}\n",
+            lines.join("\n")
+        )
+    }
+
+    fn a64_paging_verdict(log: &str) -> Result<(), String> {
+        super::paging_verdict(Ok(Some(0)), Paging::Aarch64, A64_BANNER, log)
+    }
+
+    #[test]
+    fn paging_verdict_passes_a_full_aarch64_log() {
+        assert_eq!(a64_paging_verdict(&a64_paging_log(&A64_PAGING)), Ok(()));
+    }
+
+    #[test]
+    fn paging_verdict_rejects_an_aarch64_log_with_any_line_removed() {
+        for (gone, line) in A64_PAGING.iter().enumerate() {
+            let mut lines = A64_PAGING.to_vec();
+            lines.remove(gone);
+            let log = a64_paging_log(&lines);
+            assert!(a64_paging_verdict(&log).is_err(), "passed without `{line}`");
+        }
+    }
+
+    #[test]
+    fn paging_verdict_rejects_an_altered_aarch64_line() {
+        for (index, from, to) in [
+            (0, "frames=255", "frames=254"),
+            (1, "ttbr1", "cr3"),
+            (2, "a5a5a5a5a5a5a5a5", "a5a5a5a5a5a5a5a4"),
+            (3, " unmapped", " mapped"),
+            (4, "a5a5a5a5a5a5a5a5", "0000000000000000"),
+            (5, "UpperHalf", "NotUser"),
+            (8, "NotUser", "ImageFrame"),
+            (9, "NotRam", "ImageFrame"),
+            // Another page than the UART's.
+            (9, "0x0000000009000000", "0x0000000009001000"),
+            (10, "w=false x=false", "w=false x=false ok"),
+            (14, "passed", "passed twice"),
+        ] {
+            let changed = A64_PAGING[index].replace(from, to);
+            let mut lines = A64_PAGING;
+            lines[index] = &changed;
+            let log = a64_paging_log(&lines);
+            assert!(a64_paging_verdict(&log).is_err(), "passed with `{changed}`");
+        }
+    }
+
     // `--entry` (spec 036 R8). The line texts are copies of `kernel::call`'s `LINE_*` constants
     // and of the two formats it writes (`deny.toml` bans xtask from depending on `kernel`); a
     // test below reads the file that prints them (lesson xtask-15).
@@ -2778,14 +2999,81 @@ pc=0x0000000080201234 addr=0x0000000008000000";
                 "{arch:?}"
             );
         }
-        // Only x86_64 ends its run in the ring-3 fault report.
+        // x86_64 and aarch64 end their run in the user program's fault report.
         for arch in Arch::ALL {
             assert_eq!(
-                arch.run_facts().unwrap().entry_ends_in_fault,
-                arch == Arch::X86_64,
+                arch.run_facts().unwrap().entry_ends_in_fault.is_some(),
+                arch != Arch::Riscv64,
                 "{arch:?}"
             );
         }
+    }
+
+    #[test]
+    fn aarch64_boots_that_are_not_paging_fail_on_a_table_build_failure() {
+        // aarch64 builds its final tables in every scenario, so a failure there must end the
+        // wait and fail the run, not wait for the deadline. Mutation: the marker left out of
+        // one mode, or the found index not judged.
+        let text = "mm: FAIL no arena\nmm: stopped\nafter\n";
+        let facts = Arch::Aarch64.run_facts().unwrap();
+        for mode in [Mode::Normal, Mode::Panic, Mode::Fault, Mode::Entry] {
+            let (found, log) = wait_over_on(Arch::Aarch64, mode, text);
+            assert!(!log.contains("after"), "{mode:?}: {log}");
+            let err =
+                super::judge(Arch::Aarch64, mode, &facts, BANNER, Ok(found), &log).unwrap_err();
+            assert!(
+                err.starts_with("the kernel reported `mm: FAIL no arena`"),
+                "{mode:?}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn x86_64_and_riscv64_non_paging_waits_have_no_table_failure_marker() {
+        for arch in [Arch::X86_64, Arch::Riscv64] {
+            let facts = arch.run_facts().unwrap();
+            for mode in [Mode::Normal, Mode::Panic, Mode::Fault, Mode::Entry] {
+                let markers = super::wait_markers(&facts, mode);
+                assert!(!markers.contains(&"mm: stopped\n".to_string()), "{arch:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn layout_ram_size_equals_the_runners_memory_flag() {
+        // `kernel::mem::layout::RAM_SIZE` is what aarch64 maps; it must be what QEMU gives.
+        // Mutation: `-m` or `RAM_SIZE` changed alone.
+        let src = include_str!("../../crates/kernel/src/mem/layout.rs");
+        let hex = src
+            .lines()
+            .find_map(|l| l.strip_prefix("pub const RAM_SIZE: u64 = 0x"))
+            .and_then(|r| r.strip_suffix(';'))
+            .expect("no `pub const RAM_SIZE: u64 = 0x..;` in layout.rs");
+        let size = u64::from_str_radix(&hex.replace('_', ""), 16).unwrap();
+        let flags = crate::qemu::COMMON;
+        let at = flags.iter().position(|f| *f == "-m").unwrap();
+        assert_eq!(format!("{}M", size >> 20), flags[at + 1]);
+        assert!(size.is_multiple_of(1 << 20), "{size:#x}");
+    }
+
+    #[test]
+    fn the_not_ram_line_names_the_uart_page_of_layout_rs() {
+        // Mutation: the verdict's address or `UART_PHYS` changed alone (lesson xtask-15).
+        let src = include_str!("../../crates/kernel/src/mem/layout.rs");
+        let hex = src
+            .lines()
+            .find_map(|l| l.strip_prefix("pub const UART_PHYS: u64 = 0x"))
+            .and_then(|r| r.strip_suffix(';'))
+            .expect("no `pub const UART_PHYS: u64 = 0x..;` in layout.rs");
+        let uart = u64::from_str_radix(&hex.replace('_', ""), 16).unwrap();
+        let line = format!("mm: refused {uart:#018x} NotRam");
+        assert!(A64_PAGING.contains(&line.as_str()), "{line}");
+        assert!(
+            super::aarch64_paging_lines()
+                .iter()
+                .any(|(_, matches)| matches(&line)),
+            "{line}"
+        );
     }
 
     #[test]
@@ -3092,12 +3380,12 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         // run stopped before the report (spec 038 section 4.6).
         let err = x86_verdict(Ok(Some(1)), "entry: stopped\n").unwrap_err();
         assert!(
-            err.contains("stopped before the ring-3 fault report"),
+            err.contains("stopped before the user-mode fault report"),
             "{err}"
         );
         let err = x86_verdict(Ok(Some(2)), "entry: stopped\n").unwrap_err();
         assert!(
-            err.contains("stopped before the ring-3 fault report"),
+            err.contains("stopped before the user-mode fault report"),
             "{err}"
         );
     }
@@ -3116,7 +3404,9 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             })
             .expect("trap.rs defines SEL_USER_CODE as a hex literal");
         let selector = u64::from_str_radix(hex, 16).unwrap();
-        assert_eq!(format!("{selector:#018x}"), super::ENTRY_X86_CS);
+        let facts = Arch::X86_64.run_facts().unwrap();
+        let (field, value) = facts.entry_ends_in_fault.unwrap().user_field;
+        assert_eq!((field, format!("{selector:#018x}").as_str()), ("cs", value));
     }
 
     #[test]
@@ -3216,6 +3506,155 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         assert!(err.contains("`cap: all checks passed` is missing"), "{err}");
         let err = x86_verdict(Ok(None), "").unwrap_err();
         assert!(err.contains("did not appear"), "{err}");
+    }
+
+    // `--entry` on aarch64 (spec 049 section 4.6): the report is a data abort from EL0.
+    const A64_ENTRY_HEAD: &str = "entry: user mode pc=0x0000000040100000 sp=0x0000000040105000\n\
+        entry: call 0x7e570001 args ok regs ok pc ok\n\
+        entry: guest verdict pass\n\
+        entry: user fault next\n";
+    const A64_IMAGE_START: &str = "0xffff000040200000";
+    const A64_LOWER: &str = "0x0000000000000008";
+
+    /// The report of an EL0 load from `addr`, in `kernel::trap::report`'s layout.
+    fn a64_report(cause: &str, addr: &str, source: &str) -> String {
+        use std::fmt::Write as _;
+        let mut out = format!(
+            "trap: aarch64 {cause} cause=0x000000009200000f pc=0x0000000040100200 addr={addr}\n"
+        );
+        let names: Vec<String> = (0..31)
+            .map(|n| format!("x{n}"))
+            .chain(["sp", "elr", "spsr", "esr", "far", "source"].map(String::from))
+            .collect();
+        for (n, name) in names.iter().enumerate() {
+            let sep = if n == 0 {
+                "  "
+            } else if n % 4 == 0 {
+                "\n  "
+            } else {
+                " "
+            };
+            let value = if name == "source" {
+                source.to_string()
+            } else {
+                format!("{:#018x}", n as u64)
+            };
+            write!(out, "{sep}{name}={value}").unwrap();
+        }
+        out.push_str("\ntrap: stopped\n");
+        out
+    }
+
+    fn a64_good() -> String {
+        format!(
+            "{A64_ENTRY_HEAD}{}",
+            a64_report("data abort lower", A64_IMAGE_START, A64_LOWER)
+        )
+    }
+
+    fn a64_verdict(found: Result<Option<usize>, String>, entry: &str) -> Result<(), String> {
+        let facts = Arch::Aarch64.run_facts().unwrap();
+        super::entry_fault_verdict(found, &facts, BANNER, &entry_log(entry))
+    }
+
+    #[test]
+    fn aarch64_entry_wait_ends_on_the_report_the_failure_or_a_nested_trap() {
+        let facts = Arch::Aarch64.run_facts().unwrap();
+        assert_eq!(
+            super::wait_markers(&facts, Mode::Entry),
+            [
+                "trap: stopped\n",
+                "entry: stopped\n",
+                "trap: nested\n",
+                "mm: stopped\n"
+            ]
+        );
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_passes_a_full_log() {
+        assert_eq!(a64_verdict(Ok(Some(0)), &a64_good()), Ok(()));
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_a_missing_report() {
+        let err = a64_verdict(Ok(Some(0)), A64_ENTRY_HEAD).unwrap_err();
+        assert!(
+            err.starts_with("the fault report (`trap: aarch64 data abort lower"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_each_missing_line() {
+        for line in A64_ENTRY_HEAD
+            .lines()
+            .filter(|l| !l.starts_with("entry: user mode"))
+        {
+            let log = a64_good().replace(&format!("{line}\n"), "");
+            let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+            assert!(
+                err.starts_with(&format!("the `{line}` line is missing")),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_entry_stopped() {
+        let log = format!("{}entry: stopped\n", a64_good());
+        let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the run printed `entry: stopped`"), "{err}");
+        let err = a64_verdict(Ok(Some(1)), "entry: stopped\n").unwrap_err();
+        assert!(err.starts_with("the run stopped before"), "{err}");
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_a_wrong_addr() {
+        let log = format!(
+            "{A64_ENTRY_HEAD}{}",
+            a64_report("data abort lower", "0x0000000010000000", A64_LOWER)
+        );
+        let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the report's addr is"), "{err}");
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_a_fault_from_the_kernel() {
+        let log = format!(
+            "{A64_ENTRY_HEAD}{}",
+            a64_report("data abort current", A64_IMAGE_START, A64_LOWER)
+        );
+        let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the fault report"), "{err}");
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_a_vector_entry_that_is_not_lower_el() {
+        let log = format!(
+            "{A64_ENTRY_HEAD}{}",
+            a64_report("data abort lower", A64_IMAGE_START, "0x0000000000000004")
+        );
+        let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the report's source is"), "{err}");
+    }
+
+    #[test]
+    fn aarch64_entry_report_lines_are_the_kernels() {
+        let src = include_str!("../../crates/kernel/src/trap.rs");
+        assert!(src.contains("0x24 => \"data abort lower\""));
+        assert!(src.contains("x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30,"));
+        assert!(src.contains("sp, elr, spsr, esr, far, source,"));
+        let call = include_str!("../../crates/kernel/src/call.rs");
+        for line in A64_ENTRY_HEAD
+            .lines()
+            .filter(|l| !l.starts_with("entry: user mode"))
+        {
+            assert!(
+                call.contains(&format!("\"{line}\"")),
+                "call.rs lacks `{line}`"
+            );
+        }
     }
 
     fn repeat_of(args: &[&str]) -> Result<Option<u32>, String> {

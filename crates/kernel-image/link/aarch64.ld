@@ -1,7 +1,14 @@
-/* Link script for the aarch64 image on QEMU `virt`: one loadable segment 2 MiB into RAM (RAM
- * starts at 0x4000_0000, where QEMU may place the device tree), VMA = LMA (the MMU is presumed off at entry, not read back; the
- * higher-half link comes with paging). The segment is RWE for now; W^X comes with paging. */
-ENTRY(_start)
+/* Link script for the aarch64 image on QEMU `virt`. The image is linked in the high half, at
+ * KERNEL_OFFSET + 0x4020_0000 (spec 049 section 4.1), and loaded 2 MiB into RAM (RAM starts at
+ * 0x4000_0000, where QEMU places the device tree). `_start` runs at physical addresses, turns the
+ * MMU on and jumps high. The one segment is RWE: the permissions come from the page tables.
+ * `.text`, `.rodata`, `.user_text` and `.data` start on page boundaries so that the tables can
+ * map each with its own permissions. */
+ENTRY(_start_phys)
+
+/* A copy of `kernel::mem::layout::KERNEL_OFFSET`: a link script cannot read a Rust constant. It
+ * gives each section its physical load address. */
+KERNEL_OFFSET = 0xffff000000000000;
 
 PHDRS
 {
@@ -10,23 +17,38 @@ PHDRS
 
 SECTIONS
 {
-    . = 0x40200000;
+    . = 0xffff000040200000;
     __image_start = .;
 
-    .text : ALIGN(4) {
-        *(.text._start)
+    .text : AT(ADDR(.text) - KERNEL_OFFSET) ALIGN(4096) {
+        __text_start = .;
+        KEEP(*(.text._start))
         *(.text .text.*)
     } :image
+    . = ALIGN(4096);
+    __text_end = .;
 
-    .rodata : ALIGN(8) {
+    .rodata : AT(ADDR(.rodata) - KERNEL_OFFSET) ALIGN(4096) {
+        __rodata_start = .;
         *(.rodata .rodata.*)
     } :image
+    . = ALIGN(4096);
+    __rodata_end = .;
 
-    .data : ALIGN(8) {
+    /* The user test program's own pages. */
+    .user_text : AT(ADDR(.user_text) - KERNEL_OFFSET) ALIGN(4096) {
+        __user_text_start = .;
+        KEEP(*(.user_text))
+        . = ALIGN(4096);
+        __user_text_end = .;
+    } :image
+
+    .data : AT(ADDR(.data) - KERNEL_OFFSET) ALIGN(4096) {
+        __data_start = .;
         *(.data .data.*)
     } :image
 
-    .bss (NOLOAD) : ALIGN(8) {
+    .bss (NOLOAD) : AT(ADDR(.bss) - KERNEL_OFFSET) ALIGN(8) {
         __bss_start = .;
         *(.bss .bss.*)
         *(COMMON)
@@ -34,14 +56,19 @@ SECTIONS
         __bss_end = .;
     } :image
 
-    .stack (NOLOAD) : ALIGN(16) {
+    /* The 16 KiB kernel stack, aligned to 32 KiB so that one bit of `sp` says whether it is
+     * inside, with the guard page directly below it (spec 049 section 4.3). */
+    .stack ALIGN(. + 4096, 32768) (NOLOAD) : AT(ADDR(.stack) - KERNEL_OFFSET) {
+        __stack_bottom = .;
         . += 16K;
         __stack_top = .;
     } :image
+    __guard_start = __stack_bottom - 4096;
+    __guard_end = __stack_bottom;
 
     /* The frame allocator's arena (chunk 033): 256 frames, 1 MiB, from the `.arena` static in
      * `entry`. NOLOAD (no file bytes); `. = ...` fails the link if the static grows. */
-    .arena (NOLOAD) : ALIGN(4096) {
+    .arena (NOLOAD) : AT(ADDR(.arena) - KERNEL_OFFSET) ALIGN(4096) {
         __arena_start = .;
         *(.arena)
         . = __arena_start + 0x100000;
@@ -49,6 +76,14 @@ SECTIONS
     } :image
 
     __image_end = .;
+
+    /* The entry point as QEMU's loader needs it: the physical address of `_start`. */
+    _start_phys = _start - KERNEL_OFFSET;
+
+    ASSERT(__guard_start >= __bss_end, "the guard page overlaps .bss")
+    ASSERT(__stack_top - __stack_bottom == 16K, "the stack must be 16 KiB (STACK_BIT in hw::aarch64)")
+    ASSERT(__stack_bottom % 32768 == 0, "the stack must be aligned to 32 KiB")
+    ASSERT(__image_end % 4096 == 0, "the image must end on a page boundary")
 
     /DISCARD/ : {
         *(.eh_frame .eh_frame_hdr .comment)

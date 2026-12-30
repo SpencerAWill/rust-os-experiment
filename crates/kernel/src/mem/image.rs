@@ -43,6 +43,14 @@ pub fn image_frame_allowed(ranges: &ImageRanges, phys: u64, perms: Perms) -> boo
     false
 }
 
+/// Whether a mapping made after boot may use `perms` on aarch64, whatever the frame: only user
+/// mappings may, because the kernel's own map is built once ([`super::layout::map_kernel`]) and
+/// never changes (spec 049 section 4.5).
+#[must_use]
+pub fn user_only(perms: Perms) -> bool {
+    perms.user
+}
+
 #[cfg(test)]
 #[allow(clippy::missing_panics_doc)] // test functions assert; they are not API
 mod tests {
@@ -133,6 +141,20 @@ mod tests {
         assert!(!ok(DATA, false, false, true));
         assert!(!ok(DATA, true, false, true));
         assert!(!ok(DATA, true, true, true));
+    }
+
+    #[test]
+    fn user_only_refuses_each_non_user_bit_pattern() {
+        // All sixteen patterns of the four bits.
+        for bits in 0..16u8 {
+            let perms = Perms {
+                read: bits & 1 != 0,
+                write: bits & 2 != 0,
+                execute: bits & 4 != 0,
+                user: bits & 8 != 0,
+            };
+            assert_eq!(user_only(perms), bits >= 8, "{perms:?}");
+        }
     }
 
     #[test]

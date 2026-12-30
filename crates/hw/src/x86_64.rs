@@ -785,6 +785,14 @@ impl kernel::mem::paging::TableMemory for ArenaTables {
         // `&mut self` keeps the returned reference unique for its lifetime.
         Some(unsafe { &mut *ptr })
     }
+
+    // The fence is for the compiler, which may otherwise reorder the table writes; it emits no
+    // instruction. On x86_64 the CPU does not reorder ordinary writes to write-back memory with
+    // other writes (Intel SDM 325462-093, Vol. 3A 11.2.2); that the table walk observes them in
+    // that order too is unverified.
+    fn publish(&mut self) {
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+    }
 }
 
 /// The user address the test program (the `.user_text` section's first byte) is mapped at, and

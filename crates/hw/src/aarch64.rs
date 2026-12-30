@@ -4,11 +4,16 @@ use core::fmt;
 use core::mem::{offset_of, size_of};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
+use kernel::mem::layout::{UART_PHYS, phys_to_virt, virt_to_phys};
 use kernel::trap::{Aarch64Frame, Resume};
 
-/// Where QEMU `virt` maps the first PL011 (an assumption about the machine, not read from the
-/// device tree).
-const UART_BASE: usize = 0x0900_0000;
+/// The kernel address of QEMU `virt`'s first PL011, in the high half (an assumption about the
+/// machine, not read from the device tree).
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "this module is compiled for aarch64 only, where `usize` has 64 bits"
+)]
+const UART_BASE: usize = phys_to_virt(UART_PHYS) as usize;
 /// Offset of the flag register, `UARTFR`.
 const UARTFR: usize = 0x18;
 /// `UARTFR` bit 5, `TXFF`: the transmit FIFO (or holding register) is full.
@@ -25,9 +30,9 @@ impl Uart {
     ///
     /// # Safety
     ///
-    /// The code must run on the QEMU `virt` machine, where the PL011 is mapped at
-    /// `0x0900_0000` (data register at offset 0, flag register at offset `0x18`, both
-    /// 4-byte aligned) and nothing else uses that range.
+    /// The code must run on the QEMU `virt` machine, with the PL011 mapped as Device memory at
+    /// the kernel address of `0x0900_0000` (data register at offset 0, flag register at offset
+    /// `0x18`, both 4-byte aligned) and nothing else using that range.
     pub unsafe fn new() -> Self {
         Uart(())
     }
@@ -80,8 +85,22 @@ static HANDLER: AtomicUsize = AtomicUsize::new(0);
 /// Bytes the stub reserves for the frame: its size rounded up to the 16-byte stack alignment.
 const FRAME_BYTES: usize = size_of::<Aarch64Frame>().next_multiple_of(16);
 
+/// The bit of `sp` that is clear in the kernel stack and set in the 16 KiB below it: the link
+/// script makes the stack 16 KiB, aligned to 32 KiB (spec 049 section 4.3).
+const STACK_BIT: u32 = (16 * 1024_u32).trailing_zeros();
+
 // The vector table and trap stub (spec 032 R1, §4.4). `VBAR_EL1` needs 2 KiB alignment; each of
-// the 16 entries is 0x80 bytes. Every entry reserves the frame on the current stack, saves
+// the 16 entries is 0x80 bytes. Every entry reserves the frame on the current stack and, before
+// writing anything to it, checks that it lies in the kernel stack (spec 049 R9): an overflow
+// that hits the unmapped guard page would otherwise fault again in the vector, each time lowering
+// `sp` by a frame, until it walked past the guard into `.bss` and wrote there. The check is one
+// bit of the new `sp` (`STACK_BIT`); a failing entry parks with no memory access. No register is
+// free and memory must not be touched, so x0 is held in `TPIDR_EL1` meanwhile (a software
+// register the PE makes no use of, Arm ARM DDI 0487 M.d, D24.2.204; nothing else here uses it,
+// and no exception can come between the `msr` and the `mrs`, which only test `sp`). The check
+// does not catch an `sp` 16 to 32 KiB below the stack, which only a single frame of more than a
+// page could jump to past the guard. Entries 8 to 15 come from a lower EL with `SP_EL1` at the
+// stack top, so they always pass. Every entry then saves
 // x0 and x1, puts its index (0 to 15) in x0 and branches to the common stub, which saves the
 // rest into an `Aarch64Frame` (offsets from `offset_of!`) and calls the installed handler with
 // a pointer to it. If the handler returns `Resume` (1) and the entry was 8 (synchronous, lower
@@ -96,6 +115,10 @@ core::arch::global_asm!(
     ".macro hw_vec idx",
     ".balign 0x80",
     "sub sp, sp, #{frame_bytes}",
+    "msr tpidr_el1, x0",
+    "mov x0, sp",
+    "tbnz x0, #{stack_bit}, hw_trap_park",
+    "mrs x0, tpidr_el1",
     "stp x0, x1, [sp, #{o_x0}]",
     "mov x0, #\\idx",
     "b hw_trap_common",
@@ -178,8 +201,11 @@ core::arch::global_asm!(
     "ldp x0, x1, [sp, #{o_x0}]",
     "add sp, sp, #{frame_bytes}",
     "eret",
+    // Also where a vector goes, with no register or memory written, on a stack overflow.
+    "hw_trap_park:",
     "2: wfi",
     "b 2b",
+    stack_bit = const STACK_BIT,
     frame_bytes = const FRAME_BYTES,
     o_x0 = const offset_of!(Aarch64Frame, x0),
     o_x2 = const offset_of!(Aarch64Frame, x2),
@@ -231,9 +257,157 @@ pub unsafe fn install(handler: Handler) {
     }
 }
 
-// The test fault (spec 032 §4.6): a load from 0xc000000, which `virt` leaves unmapped between
-// the GIC and the PCIe window start (measured in plan step 4: ESR 0x96000010, FAR = the
-// address). The label is the faulting instruction's address.
+/// Bytes in a page table.
+const TABLE_BYTES: u64 = 4096;
+
+/// Table memory for [`kernel::mem::paging::Mapper`] over the arena, reached through the direct
+/// map (spec 049 section 4.1).
+#[derive(Debug)]
+pub struct ArenaTables {
+    /// The arena's physical address; 4 KiB aligned.
+    phys_base: u64,
+    /// The bytes of the range.
+    len: usize,
+}
+
+impl ArenaTables {
+    /// Table memory over the `len` bytes at physical address `phys_base`. `None` if
+    /// `phys_base` is not 4 KiB aligned, or the range reaches bit 48.
+    ///
+    /// # Safety
+    ///
+    /// `phys_base..phys_base + len` must be RAM that is mapped writable at `phys_to_virt` of
+    /// itself for as long as the returned value is used, and a frame of it that `table` is asked
+    /// for must be a table frame that nothing accesses but the MMU while the returned reference
+    /// is alive (other frames of the range may be accessed elsewhere).
+    #[must_use]
+    pub unsafe fn new(phys_base: u64, len: usize) -> Option<Self> {
+        let in_range = phys_base
+            .checked_add(len as u64)
+            .is_some_and(|end| end <= 1 << 48);
+        (phys_base.is_multiple_of(TABLE_BYTES) && in_range).then_some(Self { phys_base, len })
+    }
+}
+
+impl kernel::mem::paging::TableMemory for ArenaTables {
+    fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]> {
+        let off = phys.checked_sub(self.phys_base)?;
+        if !phys.is_multiple_of(TABLE_BYTES) || (self.len as u64).checked_sub(off)? < TABLE_BYTES {
+            return None;
+        }
+        let ptr = phys_to_virt(phys) as *mut [u64; 512];
+        // SAFETY: the check puts the whole 4 KiB frame inside the range of `new`, whose
+        // contract makes it mapped, writable and, for a table frame, ours alone; `phys` is 4
+        // KiB aligned and the direct map keeps the alignment, so the pointer is aligned for
+        // `u64`. `&mut self` keeps the returned reference unique for its lifetime.
+        Some(unsafe { &mut *ptr })
+    }
+
+    // The walk is a separate observer, and a write to a table is guaranteed to be observable
+    // by it only after a `dsb` (Arm ARM DDI 0487 M.d, D8.2.6.1, RSPVBD): without one here it
+    // could follow the link to a new table and read the frame's old contents.
+    fn publish(&mut self) {
+        // SAFETY: a barrier only; no register or memory the compiler uses is changed. Not
+        // `nomem`, so the compiler cannot move the zeroing or the link across it.
+        unsafe { core::arch::asm!("dsb ishst", options(nostack, preserves_flags)) };
+    }
+}
+
+/// Makes earlier writes of new (previously invalid) table entries visible to the table walk.
+///
+/// The entries include those that link newly allocated tables; that such a table is seen zeroed
+/// no later than its link is [`ArenaTables`]' `publish`, which `Mapper` calls between the two.
+///
+/// An invalid entry is never cached in a TLB (Arm ARM DDI 0487 M.d, D8.16, RXCLRD), so a new
+/// mapping needs no TLB invalidation, only `dsb ishst` for the walk to see the writes (D8.2.6)
+/// and `isb` for the instructions after it. A changed or removed entry needs more than this.
+pub fn publish_table_writes() {
+    // SAFETY: barriers only; no register or memory the compiler uses is changed. Not `nomem`,
+    // so the compiler cannot move the table writes past it.
+    unsafe { core::arch::asm!("dsb ishst", "isb", options(nostack, preserves_flags)) };
+}
+
+// The first half of the table switch (spec 049 section 4.3). It runs at its physical address,
+// reached through the identity map in `TTBR0_EL1`, because no high address is mapped while
+// `TTBR1_EL1` holds the empty table. It touches no memory, so no stack, and returns through `x30`,
+// which holds the caller's high address. `x0` is the new `TTBR1_EL1` root, `x1` the empty table.
+// The sequence is break-before-make (Arm ARM DDI 0487 M.d, D8.17.1, RDDMVT), with the whole of
+// `TTBR1_EL1`'s range in the place of one entry:
+// - `dsb ish`: the new tables' writes are visible to the walk (D8.2.6) before they are used.
+// - `msr ttbr1_el1, x1`, `isb`: the old translations are replaced by invalid ones (step 1; the
+//   `isb` makes the register write take effect, D24.1.2).
+// - `dsb ish`: completes it (step 2).
+// - `tlbi vmalle1is` (C5.5.78): invalidates every stage 1 EL1&0 entry, walk caches included
+//   (step 3).
+// - `dsb ish`: the invalidation has completed (step 4); `isb`.
+// - `msr ttbr1_el1, x0`, `isb`: the new root (step 5; step 6 is the `isb`, since what is
+//   written is a register, and the tables under it are already visible), in effect before the
+//   return to the high half.
+core::arch::global_asm!(
+    ".section .text.switch_ttbr1,\"ax\"",
+    ".balign 4",
+    ".global hw_switch_ttbr1",
+    "hw_switch_ttbr1:",
+    "dsb ish",
+    "msr ttbr1_el1, x1",
+    "isb",
+    "dsb ish",
+    "tlbi vmalle1is",
+    "dsb ish",
+    "isb",
+    "msr ttbr1_el1, x0",
+    "isb",
+    "ret",
+);
+
+unsafe extern "C" {
+    fn hw_switch_ttbr1();
+}
+
+/// Replaces the live translation tables: `TTBR1_EL1` gets `high_root` by break-before-make run
+/// from the identity map (spec 049 section 4.3), then `TTBR0_EL1` gets `low_root`, which
+/// removes the identity map, and the TLB is invalidated again.
+///
+/// # Safety
+///
+/// Call it at EL1 on the only core, with the MMU on and `TTBR0_EL1` mapping the image's code at
+/// its physical addresses, executable. `high_root` and `low_root` must be the physical addresses
+/// of 4 KiB level 0 tables of a 4 KiB granule, 48-bit regime, with `low_root` empty. The tables
+/// under `high_root` must map, at the addresses the current tables use, the running code, the
+/// stack, the vectors, the UART (as Device memory) and everything else that is still to be
+/// accessed, with memory types equal to the current ones. Exceptions that could be taken during
+/// the switch (interrupts, `SError`) must be masked or absent.
+pub unsafe fn switch_tables(high_root: u64, low_root: u64) {
+    let routine = virt_to_phys(hw_switch_ttbr1 as unsafe extern "C" fn() as usize as u64);
+    // SAFETY: by the contract, `routine` (in the image's text) is mapped at its physical
+    // address and the new tables map the return address and all that follows. The routine
+    // changes only `TTBR1_EL1` and the TLB, uses `x0`, `x1` and `x30`, declared below, and no
+    // stack. `TTBR0_EL1` is written only after it has returned to the high half: `msr`, `isb`
+    // puts the empty table in place, `tlbi vmalle1is` (C5.5.78) removes the identity map's
+    // entries, `dsb ish` completes it and `isb` discards what was fetched before. Nothing
+    // replaces them, so no second break-before-make is needed. The block is not `nomem`, so
+    // the compiler cannot move the table writes after it (lesson kernel-2).
+    unsafe {
+        core::arch::asm!(
+            "blr {routine}",
+            "msr ttbr0_el1, x1",
+            "isb",
+            "tlbi vmalle1is",
+            "dsb ish",
+            "isb",
+            routine = in(reg) routine,
+            in("x0") high_root,
+            in("x1") low_root,
+            out("x30") _,
+            options(nostack),
+        );
+    }
+}
+
+// The test fault (spec 032 §4.6): a load from 0xc000000, which `virt` leaves without a device
+// between the GIC and the PCIe window start, and which no table maps: the low half is empty
+// after the final tables (measured in chunk 049: ESR 0x96000004, a level 0 translation fault,
+// FAR = the address). The label is the faulting instruction's address.
 core::arch::global_asm!(
     ".section .text.test_fault,\"ax\"",
     ".balign 4",
@@ -267,12 +441,35 @@ pub fn test_fault() {
     }
 }
 
-// The user-mode test program (spec 036 §4.4): sets `NZCV`, loads sentinels, `svc #0`, spills x0 to
-// x30, `sp` and `NZCV` to its stack with aligned stores, compares them with what they must hold
-// and reports a mask (bit n for xn, bit 31 `sp`, bit 32 `NZCV`) in a second call. Constants are
-// built from 16-bit pieces (`movz`/`movk`); the sentinel and argument bases have only their top
-// 16 bits set, which the const asserts below check. Data accesses are aligned (MMU off: Device
-// memory) and no atomic read-modify-write is used (lesson kernel-1).
+/// The user address the test program (the `.user_text` section's first byte) is mapped at, and
+/// where [`enter_user`] starts it (spec 049 section 4.6). Clear of the `paging` scenario's
+/// scratch mappings.
+pub const USER_CODE_ENTRY: u64 = 0x4010_0000;
+/// The user address of the stack page (one page, read-write, not executable).
+pub const USER_STACK: u64 = 0x4010_4000;
+/// The top of the user stack page: the `SP_EL0` [`enter_user`] starts the program with.
+pub const USER_STACK_TOP: u64 = USER_STACK + TABLE_BYTES;
+/// The kernel address the program loads from after its last call, to fault at EL0: the start of
+/// the image (the physical load address of `aarch64.ld`, in the high half). A constant, because
+/// the program takes no kernel symbol's address; the image checks it against its own start.
+pub const USER_FAULT_ADDRESS: u64 = phys_to_virt(0x4020_0000);
+
+const _: () = {
+    // The program and its stack are on different pages, with the page below the stack unmapped.
+    assert!(USER_CODE_ENTRY.is_multiple_of(TABLE_BYTES) && USER_STACK.is_multiple_of(TABLE_BYTES));
+    assert!(USER_CODE_ENTRY < USER_STACK);
+    // The program's `sp` check builds the value from two 16-bit pieces.
+    assert!(USER_STACK_TOP >> 32 == 0);
+};
+
+// The user-mode test program (spec 036 §4.4, spec 049 §4.6), position independent, in its own
+// page-aligned section `.user_text` (the linker script gives it page bounds). It sets `NZCV`,
+// loads sentinels, `svc #0`, spills x0 to x30, `sp` and `NZCV` to its stack with aligned stores,
+// compares them with what they must hold and reports a mask (bit n for xn, bit 31 `sp`, bit 32
+// `NZCV`) in a second call. Once that returns it loads from `USER_FAULT_ADDRESS`, a kernel page,
+// which faults at EL0. It touches nothing but its own stack. Constants are built from 16-bit
+// pieces (`movz`/`movk`); the sentinel and argument bases have only their top 16 bits set, which
+// the const asserts below check. No atomic read-modify-write is used (lesson kernel-1).
 /// A constant's bit pattern as the signed immediate `global_asm!` takes.
 const fn as_i64(v: u64) -> i64 {
     i64::from_ne_bytes(v.to_ne_bytes())
@@ -292,10 +489,11 @@ const _: () = {
 };
 
 core::arch::global_asm!(
-    ".section .text.test_entry,\"ax\"",
-    ".balign 4",
+    ".section .user_text,\"ax\"",
+    ".balign 16",
     ".global hw_test_user",
     ".global hw_test_user_after_call",
+    ".global hw_test_user_end",
     // `chk slot, n, hi, mid, lo, low`: bit n of x2 |= (saved value at slot != the constant).
     ".macro chk slot, n, hi, mid, lo, low",
     "ldr x0, [sp, #\\slot]",
@@ -397,8 +595,8 @@ core::arch::global_asm!(
     "str x0, [sp, #256]",
     "mov x2, #0",
     // `sp` must be the stack top less the 272 bytes taken.
-    "adrp x0, hw_test_user_stack_top",
-    "add x0, x0, :lo12:hw_test_user_stack_top",
+    "movz x0, #{top_hi}, lsl #16",
+    "movk x0, #{top_lo}",
     "sub x0, x0, #272",
     "mov x1, sp",
     "cmp x0, x1",
@@ -447,16 +645,15 @@ core::arch::global_asm!(
     "movz x8, #{done_mid}, lsl #16",
     "movk x8, #{done_low}",
     "svc #0",
-    // Not reached: the core parks after the second call.
-    "1: wfi",
-    "b 1b",
-    // The user stack: 4 KiB, 4 KiB aligned, in the zero-initialised data.
-    ".section .bss.test_entry_stack,\"aw\",@nobits",
-    ".balign 4096",
-    ".global hw_test_user_stack_top",
-    "hw_test_user_stack:",
-    ".space 4096",
-    "hw_test_user_stack_top:",
+    // The core resumed after the last call: load from a kernel page, which faults at EL0.
+    "movz x0, #{fault_3}, lsl #48",
+    "movk x0, #{fault_2}, lsl #32",
+    "movk x0, #{fault_1}, lsl #16",
+    "movk x0, #{fault_0}",
+    "ldr x1, [x0]",
+    // Not reached: the load faults and the core parks.
+    "1: b 1b",
+    "hw_test_user_end:",
     sent_hi = const piece(kernel::call::SENTINEL_BASE, 48),
     arg_hi = const piece(kernel::call::ARG_BASE, 48),
     check_mid = const piece(kernel::call::CALL_CHECK, 16),
@@ -468,68 +665,134 @@ core::arch::global_asm!(
     value_mid = const piece(kernel::call::CHECK_VALUE, 32),
     value_lo = const piece(kernel::call::CHECK_VALUE, 16),
     value_low = const piece(kernel::call::CHECK_VALUE, 0),
+    top_hi = const piece(USER_STACK_TOP, 16),
+    top_lo = const piece(USER_STACK_TOP, 0),
+    fault_3 = const piece(USER_FAULT_ADDRESS, 48),
+    fault_2 = const piece(USER_FAULT_ADDRESS, 32),
+    fault_1 = const piece(USER_FAULT_ADDRESS, 16),
+    fault_0 = const piece(USER_FAULT_ADDRESS, 0),
 );
 
 unsafe extern "C" {
     fn hw_test_user();
     fn hw_test_user_after_call();
-    static hw_test_user_stack_top: u8;
+    fn hw_test_user_end();
+    /// The first byte of `.user_text` (linker script).
+    static __user_text_start: u8;
 }
 
-/// The entry address of the user test program (spec 036 §4.4).
+/// The offset of the instruction after the program's first `svc` from its entry: its user address
+/// is `USER_CODE_ENTRY + test_user_after_call_offset()` once the section is mapped there.
 #[must_use]
-pub fn test_user_entry() -> usize {
+pub fn test_user_after_call_offset() -> usize {
+    hw_test_user_after_call as unsafe extern "C" fn() as usize
+        - hw_test_user as unsafe extern "C" fn() as usize
+}
+
+/// The length in bytes of the program's code (inside the `.user_text` section's pages).
+#[must_use]
+pub fn test_user_len() -> usize {
+    hw_test_user_end as unsafe extern "C" fn() as usize
+        - hw_test_user as unsafe extern "C" fn() as usize
+}
+
+/// The image address of the program's first instruction (`hw_test_user`).
+#[must_use]
+pub fn test_user_entry_address() -> usize {
     hw_test_user as unsafe extern "C" fn() as usize
 }
 
-/// The address of the instruction after the program's first `svc`.
+/// The image address of the first byte of `.user_text` (4 KiB aligned).
 #[must_use]
-pub fn test_user_after_call() -> usize {
-    hw_test_user_after_call as unsafe extern "C" fn() as usize
+pub fn user_text_start() -> usize {
+    core::ptr::addr_of!(__user_text_start) as usize
 }
 
-/// The top of the program's 4 KiB user stack.
-#[must_use]
-pub fn test_user_stack_top() -> usize {
-    core::ptr::addr_of!(hw_test_user_stack_top) as usize
+/// Removes every TLB entry for the page of `virt`, in all address spaces (`TLBI VAAE1IS`, Arm
+/// ARM DDI 0487 M.d, C5.5.54; the operand is VA[55:12]).
+pub fn invalidate_page(virt: u64) {
+    let operand = (virt >> 12) & ((1 << 44) - 1);
+    // SAFETY: invalidating a TLB entry changes no translation the tables do not already give; no
+    // register or memory the compiler uses is changed. `dsb ishst` first makes earlier table
+    // writes visible to the walk, `dsb ish` completes the invalidation and `isb` discards what
+    // was fetched before. Not `nomem`, so the compiler cannot move the table writes past it.
+    unsafe {
+        core::arch::asm!(
+            "dsb ishst",
+            "tlbi vaae1is, {0}",
+            "dsb ish",
+            "isb",
+            in(reg) operand,
+            options(nostack, preserves_flags)
+        );
+    }
 }
 
-/// Enters EL0 at `pc` with the user stack pointer `sp` (spec 036 §4.3): sets `SP_EL0`, `ELR_EL1`
-/// and `SPSR_EL1` (`EL0t`, `DAIF` masked), selects `SP_EL1`, resets it to the kernel stack top
-/// and executes `eret`. The MMU stays off.
+/// Enters EL0 at [`USER_CODE_ENTRY`] with `SP_EL0` = [`USER_STACK_TOP`] (spec 049 section 4.6):
+/// sets `SP_EL0`, `ELR_EL1` and `SPSR_EL1` (`EL0t`, `DAIF` masked), selects `SP_EL1`, resets it
+/// to the kernel stack top and executes `eret`. It takes no arguments: the entry and the stack
+/// are this module's constants, so no caller can hand it a kernel address.
 ///
 /// # Safety
 ///
-/// Call it once at EL1 with `install` done. `pc` must be the entry of code that is safe to run
-/// at EL0 on physical addresses, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
-/// General registers are not cleared: kernel values are visible to the user program (it shares
-/// kernel memory; a stated non-goal of spec 036).
-pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
+/// Call it once at EL1 with `install` done and the live tables mapping [`USER_CODE_ENTRY`] to
+/// the `.user_text` section (user, read, execute) and [`USER_STACK`] to a page the user may read
+/// and write; nothing returns here. `x0` to `x30` are zeroed before `eret` (spec 049 R10), so no
+/// kernel value reaches the program in a general register.
+pub unsafe fn enter_user() -> ! {
     // SAFETY: `SP_EL0`, `ELR_EL1`, `SPSR_EL1` and `SPSel` are EL1 registers the kernel owns.
     // `__stack_top` is the linker script's kernel stack top; traps from EL0 use `SP_EL1`, so it
     // is set to that top (after `SPSel` = 1, so `mov sp` writes `SP_EL1`). `SPSR_EL1` = 0x3c0 is
-    // `M` = `EL0t` with `D`, `A`, `I` and `F` set. The block ends in `eret` and never falls
-    // through (the loop after it is for the type). It is not `nomem`: the register writes
-    // change what the following trap does with memory.
+    // `M` = `EL0t` with `D`, `A`, `I` and `F` set. The operands are in `x0` and `x1` and the
+    // scratch is `x2`; all are read before the `mov`s that zero `x0` to `x30`. The block ends in
+    // `eret` and never falls through, so it is `noreturn` and may overwrite any register,
+    // including those Rust reserves. It is not `nomem`: the register writes change what the
+    // following trap does with memory.
     unsafe {
         core::arch::asm!(
             "msr spsel, #1",
-            "msr sp_el0, {usp}",
-            "msr elr_el1, {pc}",
-            "mov {tmp}, #0x3c0",
-            "msr spsr_el1, {tmp}",
-            "adrp {tmp}, __stack_top",
-            "add {tmp}, {tmp}, :lo12:__stack_top",
-            "mov sp, {tmp}",
+            "msr sp_el0, x1",
+            "msr elr_el1, x0",
+            "mov x2, #0x3c0",
+            "msr spsr_el1, x2",
+            "adrp x2, __stack_top",
+            "add x2, x2, :lo12:__stack_top",
+            "mov sp, x2",
+            "mov x0, xzr",
+            "mov x1, xzr",
+            "mov x2, xzr",
+            "mov x3, xzr",
+            "mov x4, xzr",
+            "mov x5, xzr",
+            "mov x6, xzr",
+            "mov x7, xzr",
+            "mov x8, xzr",
+            "mov x9, xzr",
+            "mov x10, xzr",
+            "mov x11, xzr",
+            "mov x12, xzr",
+            "mov x13, xzr",
+            "mov x14, xzr",
+            "mov x15, xzr",
+            "mov x16, xzr",
+            "mov x17, xzr",
+            "mov x18, xzr",
+            "mov x19, xzr",
+            "mov x20, xzr",
+            "mov x21, xzr",
+            "mov x22, xzr",
+            "mov x23, xzr",
+            "mov x24, xzr",
+            "mov x25, xzr",
+            "mov x26, xzr",
+            "mov x27, xzr",
+            "mov x28, xzr",
+            "mov x29, xzr",
+            "mov x30, xzr",
             "eret",
-            pc = in(reg) pc,
-            usp = in(reg) sp,
-            tmp = out(reg) _,
-            options(nostack)
+            in("x0") USER_CODE_ENTRY,
+            in("x1") USER_STACK_TOP,
+            options(noreturn)
         );
-    }
-    // Not reached: `eret` left for EL0.
-    loop {
-        wait_for_interrupt();
     }
 }

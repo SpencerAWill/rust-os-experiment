@@ -41,7 +41,8 @@ pub(crate) fn hext_probe() -> kernel::hext::HextProbe {
 #[cfg(target_arch = "aarch64")]
 pub(crate) fn console() -> impl core::fmt::Write {
     // SAFETY: this image is built to run only on the QEMU `virt` machine (spec 021 §4.2), where
-    // the PL011 is at the address `Uart::new` requires and nothing else uses it.
+    // the PL011 is at physical 0x0900_0000 and nothing else uses it; the stub's early tables map
+    // it as Device memory at the kernel address `Uart::new` requires, before any Rust runs.
     unsafe { hw::aarch64::Uart::new() }
 }
 
@@ -72,10 +73,11 @@ pub(crate) fn park() -> ! {
 /// Enters `hw`'s own user-mode test program on its own stack; never returns.
 pub(crate) fn enter_user() -> ! {
     // SAFETY: called once from `kmain` after `install_traps`, at the privilege level the
-    // stub's hand-off gives (S-mode on riscv64, EL1 on aarch64). The entry and the stack top
-    // passed are the ones `hw` exports for its own test program and its own 4 KiB stack (read
-    // here, not taken from the caller). On x86_64 `enter_user` takes no arguments and runs after
-    // `kmain` mapped `USER_CODE_ENTRY` and `USER_STACK` (ring 0 from Limine's entry state).
+    // stub's hand-off gives (S-mode on riscv64, EL1 on aarch64). On riscv64 the entry and the
+    // stack top passed are the ones `hw` exports for its own test program and its own 4 KiB
+    // stack (read here, not taken from the caller). On aarch64 and x86_64 `enter_user` takes no
+    // arguments and runs after `kmain` mapped `USER_CODE_ENTRY` and `USER_STACK` (ring 0 from
+    // Limine's entry state on x86_64).
     unsafe {
         #[cfg(target_arch = "riscv64")]
         hw::riscv64::enter_user(
@@ -83,10 +85,7 @@ pub(crate) fn enter_user() -> ! {
             hw::riscv64::test_user_stack_top(),
         );
         #[cfg(target_arch = "aarch64")]
-        hw::aarch64::enter_user(
-            hw::aarch64::test_user_entry(),
-            hw::aarch64::test_user_stack_top(),
-        );
+        hw::aarch64::enter_user();
         #[cfg(target_arch = "x86_64")]
         hw::x86_64::enter_user();
     }

@@ -1,34 +1,35 @@
-//! `x86_64` 4-level page tables: entry encoding, [`Mapper::map`] and [`Mapper::translate`] over a
-//! [`TableMemory`] (Intel SDM vol 3A ch 5, Tables 5-15 to 5-20). 4 KiB pages only.
+//! 4-level page tables with 4 KiB pages only: [`Mapper::map`] and [`Mapper::translate`] over a
+//! [`TableMemory`]. The walk and the checks are shared; a [`Format`] ([`X86_64`], the default, or
+//! [`Aarch64`]) says which addresses are valid, how entries are encoded and which root each half
+//! of the address space uses.
+
+mod aarch64;
+mod x86_64;
 
 use core::fmt;
+use core::marker::PhantomData;
 
 use super::frame::{AllocError, Allocator, FRAME_SIZE};
 
-const PRESENT: u64 = 1;
-const WRITABLE: u64 = 1 << 1;
-const USER: u64 = 1 << 2;
-/// The page-size bit (bit 7): in levels 4 to 2 it makes the entry a large page, not a table.
-const HUGE: u64 = 1 << 7;
-const NO_EXECUTE: u64 = 1 << 63;
-/// Bits 51:12, the physical address of the next table or the page.
-const ADDR_MASK: u64 = 0x000f_ffff_ffff_f000;
-/// The first address of the upper half of a canonical address space.
-const UPPER_HALF: u64 = 0x0000_8000_0000_0000;
-/// Shifts of the table index at levels 4, 3, 2 and 1.
+pub use aarch64::{Aarch64, MAIR_EL1};
+pub use x86_64::X86_64;
+#[cfg(test)]
+use x86_64::{ADDR_MASK, HUGE, NO_EXECUTE, PRESENT, UPPER_HALF, USER, WRITABLE};
+
+/// Shifts of the table index at levels 4, 3, 2 and 1 (both formats: 4 KiB pages, 512 entries).
 const SHIFTS: [u32; 4] = [39, 30, 21, 12];
 
 /// The permissions of a mapped page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)] // four independent flags, as the hardware has them
 pub struct Perms {
-    /// Readable. `x86_64` cannot map a page unreadable, so `false` is refused.
+    /// Readable. No format here maps a page unreadable, so `false` is refused.
     pub read: bool,
     /// Writable.
     pub write: bool,
-    /// Executable (NX clear).
+    /// Executable (at the page's own privilege level).
     pub execute: bool,
-    /// Reachable from user mode (U/S set).
+    /// Reachable from user mode.
     pub user: bool,
 }
 
@@ -36,6 +37,12 @@ pub struct Perms {
 pub trait TableMemory {
     /// The page table at `phys`, or `None` if `phys` is not a table frame this memory can reach.
     fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]>;
+
+    /// Orders the writes made to tables so far before any later write, as the table walk sees
+    /// them. [`Mapper`] calls it after zeroing a new table and before writing the entry that
+    /// links it, since that entry may go into a table the hardware is walking. Empty where the
+    /// architecture needs no barrier for that.
+    fn publish(&mut self);
 }
 
 /// Why [`Mapper::new`] or [`Mapper::map`] refused.
@@ -43,9 +50,11 @@ pub trait TableMemory {
 pub enum MapError {
     /// The virtual or physical address is not 4 KiB aligned.
     Misaligned,
-    /// The physical address has a bit set at 52 or above (the entry holds bits 51:12).
+    /// The physical address does not fit an entry: a bit is set at 52 or above (`x86_64`), or at
+    /// 48 or above (aarch64).
     PhysOutOfRange,
-    /// Bits 63..48 of the virtual address are not a copy of bit 47.
+    /// Bits 63..48 of the virtual address are not a copy of bit 47 (`x86_64`), or are neither
+    /// all 0 nor all 1 (aarch64).
     NonCanonical,
     /// A user page at an upper-half address.
     UpperHalf,
@@ -57,22 +66,25 @@ pub enum MapError {
     WriteExecute,
     /// The frame allocator ran out while walking; tables already taken stay allocated.
     OutOfFrames,
-    /// The table memory refused a table (or an entry is a large page).
+    /// The table memory refused a table (or an entry is a large or block page).
     BadTable,
+    /// A device page was asked for as a user or executable page.
+    DeviceAccess,
 }
 
 impl fmt::Display for MapError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Misaligned => "address is not 4 KiB aligned",
-            Self::PhysOutOfRange => "physical address has a bit set at 52 or above",
+            Self::PhysOutOfRange => "physical address is out of range",
             Self::NonCanonical => "virtual address is not canonical",
             Self::UpperHalf => "a user page cannot be mapped in the upper half",
             Self::AlreadyMapped => "the page is already mapped",
-            Self::Unreadable => "a page cannot be unreadable on x86_64",
+            Self::Unreadable => "a page cannot be unreadable",
             Self::WriteExecute => "a page cannot be both writable and executable",
             Self::OutOfFrames => "no free frame for a page table",
             Self::BadTable => "the table memory refused a table",
+            Self::DeviceAccess => "a device page cannot be a user or executable page",
         })
     }
 }
@@ -84,39 +96,140 @@ fn index(virt: u64, level: usize) -> usize {
     ((virt >> SHIFTS[level]) & 0x1ff) as usize
 }
 
-/// Whether bits 63..48 of `virt` are a copy of bit 47.
-fn is_canonical(virt: u64) -> bool {
-    let top = virt >> 47; // 17 bits: all zero or all one
-    top == 0 || top == 0x1_ffff
+/// What one table entry means at its level, as a [`Format`] decodes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Entry {
+    /// Nothing is mapped through this entry.
+    Absent,
+    /// The next table, and what this entry still allows below it.
+    Table {
+        /// The next table's physical address.
+        next: u64,
+        /// Writable pages are possible below.
+        write: bool,
+        /// User pages are possible below.
+        user: bool,
+        /// Executable pages are possible below.
+        execute: bool,
+    },
+    /// A large or block page above the last level, which this module does not build.
+    Large,
+    /// A 4 KiB page: the last level only.
+    Leaf {
+        /// The page's frame.
+        frame: u64,
+        /// The permissions the entry itself gives.
+        perms: Perms,
+    },
 }
 
-/// A page-table builder over `mem`, taking table frames from `alloc`.
+mod sealed {
+    /// Only this module's formats implement [`super::Format`].
+    pub trait Sealed {}
+}
+
+/// An architecture's page-table entry format and address rules.
+pub trait Format: sealed::Sealed {
+    /// The number of root tables (1, or 2 when each half has its own).
+    const ROOTS: usize;
+    /// Whether `virt` is an address the MMU translates.
+    fn is_valid(virt: u64) -> bool;
+    /// Whether the valid address `virt` is in the upper half.
+    fn is_upper(virt: u64) -> bool;
+    /// Whether an entry can hold the page-aligned `phys`.
+    fn phys_in_range(phys: u64) -> bool;
+    /// Which root (below [`Self::ROOTS`]) translates the valid address `virt`.
+    fn root_slot(virt: u64) -> usize;
+    /// The entry that links to the table at `next`, restricting nothing below it.
+    fn table_entry(next: u64) -> u64;
+    /// The leaf entry for `frame` with `perms`; `device` asks for device memory, in a format that
+    /// has it.
+    fn leaf_entry(frame: u64, perms: Perms, device: bool) -> u64;
+    /// What `entry` at `level` (0 root, 3 leaf) means.
+    fn decode(entry: u64, level: usize) -> Entry;
+}
+
+/// A page-table builder over `mem`, taking table frames from `alloc`, writing the format `F`.
 #[derive(Debug)]
-pub struct Mapper<M: TableMemory, const FRAMES: usize> {
+pub struct Mapper<M: TableMemory, const FRAMES: usize, F: Format = X86_64> {
     mem: M,
     alloc: Allocator<FRAMES>,
-    root: u64,
+    /// The first [`Format::ROOTS`] are in use.
+    roots: [u64; 2],
+    format: PhantomData<F>,
 }
 
-impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
+impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES, X86_64> {
     /// A mapper over `mem` whose root table is a frame it takes from `alloc` (the lowest free
     /// one); the root is zeroed.
     ///
     /// # Errors
     ///
     /// `OutOfFrames` if `alloc` has no free frame; `BadTable` if `mem` cannot reach the root.
-    pub fn new(mut mem: M, mut alloc: Allocator<FRAMES>) -> Result<Self, MapError> {
-        let root = alloc
-            .alloc()
-            .map_err(|AllocError::Exhausted| MapError::OutOfFrames)?;
-        let table = mem.table(root).ok_or(MapError::BadTable)?;
-        *table = [0; 512];
-        Ok(Self { mem, alloc, root })
+    // `x86_64` only, so that `Mapper::new` needs no type annotation for the format.
+    pub fn new(mem: M, alloc: Allocator<FRAMES>) -> Result<Self, MapError> {
+        Self::with_roots(mem, alloc)
     }
 
     /// The physical address of the root table (the value for CR3).
     pub fn root(&self) -> u64 {
-        self.root
+        self.roots[0]
+    }
+}
+
+impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES, Aarch64> {
+    /// A mapper over `mem` with one root table for each half, both zeroed frames it takes from
+    /// `alloc`.
+    ///
+    /// # Errors
+    ///
+    /// `OutOfFrames` if `alloc` has too few free frames; `BadTable` if `mem` cannot reach a root.
+    pub fn new_aarch64(mem: M, alloc: Allocator<FRAMES>) -> Result<Self, MapError> {
+        Self::with_roots(mem, alloc)
+    }
+
+    /// The physical address of the low half's root table (the value for `TTBR0_EL1`).
+    pub fn low_root(&self) -> u64 {
+        self.roots[0]
+    }
+
+    /// The physical address of the high half's root table (the value for `TTBR1_EL1`).
+    pub fn high_root(&self) -> u64 {
+        self.roots[1]
+    }
+
+    /// [`Self::map`] for a page of Device-nGnRnE memory, which only a supervisor, never
+    /// executable page can be. The checks are `map`'s, with `DeviceAccess` (`user` or `execute`)
+    /// after `WriteExecute`.
+    ///
+    /// # Errors
+    ///
+    /// The first failing check, as a [`MapError`].
+    pub fn map_device(&mut self, virt: u64, phys: u64, perms: Perms) -> Result<(), MapError> {
+        self.map_page(virt, phys, perms, true)
+    }
+}
+
+impl<M: TableMemory, const FRAMES: usize, F: Format> Mapper<M, FRAMES, F> {
+    /// Takes and zeroes the format's root tables.
+    ///
+    /// # Errors
+    ///
+    /// `OutOfFrames` or `BadTable`, as for `new`.
+    fn with_roots(mut mem: M, mut alloc: Allocator<FRAMES>) -> Result<Self, MapError> {
+        let mut roots = [0; 2];
+        for root in roots.iter_mut().take(F::ROOTS) {
+            *root = alloc
+                .alloc()
+                .map_err(|AllocError::Exhausted| MapError::OutOfFrames)?;
+            *mem.table(*root).ok_or(MapError::BadTable)? = [0; 512];
+        }
+        Ok(Self {
+            mem,
+            alloc,
+            roots,
+            format: PhantomData,
+        })
     }
 
     /// The frame allocator, read only.
@@ -146,68 +259,79 @@ impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
         &mut self.mem
     }
 
-    /// Map the 4 KiB page at `virt` to the frame at `phys` with `perms`. Checks run in the order
-    /// `Unreadable`, `WriteExecute`, `Misaligned`, `PhysOutOfRange`, `NonCanonical`, `UpperHalf`,
-    /// `AlreadyMapped`, then `OutOfFrames` and `BadTable` while walking. Only the last two can
-    /// leave new tables.
+    /// Map the 4 KiB page at `virt` to the frame at `phys` with `perms`, as normal memory.
+    /// Checks run in the order `Unreadable`, `WriteExecute`, `Misaligned`, `PhysOutOfRange`,
+    /// `NonCanonical`, `UpperHalf`, `AlreadyMapped`, then `OutOfFrames` and `BadTable` while
+    /// walking. Only the last two can leave new tables.
     ///
     /// # Errors
     ///
     /// The first failing check, as a [`MapError`].
     pub fn map(&mut self, virt: u64, phys: u64, perms: Perms) -> Result<(), MapError> {
+        self.map_page(virt, phys, perms, false)
+    }
+
+    /// The body of [`Self::map`] and, for `device`, of `map_device`.
+    ///
+    /// # Errors
+    ///
+    /// The first failing check.
+    fn map_page(
+        &mut self,
+        virt: u64,
+        phys: u64,
+        perms: Perms,
+        device: bool,
+    ) -> Result<(), MapError> {
         if !perms.read {
             return Err(MapError::Unreadable);
         }
         if perms.write && perms.execute {
             return Err(MapError::WriteExecute);
         }
+        if device && (perms.user || perms.execute) {
+            return Err(MapError::DeviceAccess);
+        }
         if !virt.is_multiple_of(FRAME_SIZE) || !phys.is_multiple_of(FRAME_SIZE) {
             return Err(MapError::Misaligned);
         }
-        if phys & !ADDR_MASK & !(FRAME_SIZE - 1) != 0 {
+        if !F::phys_in_range(phys) {
             return Err(MapError::PhysOutOfRange);
         }
-        if !is_canonical(virt) {
+        if !F::is_valid(virt) {
             return Err(MapError::NonCanonical);
         }
-        if perms.user && virt >= UPPER_HALF {
+        if perms.user && F::is_upper(virt) {
             return Err(MapError::UpperHalf);
         }
         // A read-only walk first: allocate nothing until the leaf is known to be free.
         if self.leaf_present(virt)? {
             return Err(MapError::AlreadyMapped);
         }
-        let mut table = self.root;
+        let mut table = self.roots[F::root_slot(virt)];
         for level in 0..3 {
             let i = index(virt, level);
             let entry = self.mem.table(table).ok_or(MapError::BadTable)?[i];
-            table = if entry & PRESENT == 0 {
-                let frame = self
-                    .alloc
-                    .alloc()
-                    .map_err(|AllocError::Exhausted| MapError::OutOfFrames)?;
-                *self.mem.table(frame).ok_or(MapError::BadTable)? = [0; 512];
-                self.mem.table(table).ok_or(MapError::BadTable)?[i] =
-                    frame | PRESENT | WRITABLE | USER;
-                frame
-            } else if entry & HUGE != 0 {
-                // Unreachable: `leaf_present` above already refuses a large page. Kept as defence.
-                return Err(MapError::BadTable);
-            } else {
-                entry & ADDR_MASK
+            table = match F::decode(entry, level) {
+                Entry::Absent => {
+                    let frame = self
+                        .alloc
+                        .alloc()
+                        .map_err(|AllocError::Exhausted| MapError::OutOfFrames)?;
+                    *self.mem.table(frame).ok_or(MapError::BadTable)? = [0; 512];
+                    // The walk must not see the link before the zeros.
+                    self.mem.publish();
+                    self.mem.table(table).ok_or(MapError::BadTable)?[i] = F::table_entry(frame);
+                    frame
+                }
+                Entry::Table { next, .. } => next,
+                // Unreachable: `leaf_present` above already refuses a large page, and no format
+                // decodes a leaf above the last level. Kept as defence.
+                Entry::Large | Entry::Leaf { .. } => return Err(MapError::BadTable),
             };
         }
-        let mut leaf = (phys & ADDR_MASK) | PRESENT;
-        if perms.write {
-            leaf |= WRITABLE;
-        }
-        if perms.user {
-            leaf |= USER;
-        }
-        if !perms.execute {
-            leaf |= NO_EXECUTE;
-        }
-        self.mem.table(table).ok_or(MapError::BadTable)?[index(virt, 3)] = leaf;
+        self.mem.table(table).ok_or(MapError::BadTable)?[index(virt, 3)] =
+            F::leaf_entry(phys, perms, device);
         Ok(())
     }
 
@@ -217,58 +341,62 @@ impl<M: TableMemory, const FRAMES: usize> Mapper<M, FRAMES> {
     ///
     /// `BadTable` if a table cannot be reached or an entry is a large page.
     fn leaf_present(&mut self, virt: u64) -> Result<bool, MapError> {
-        let mut table = self.root;
+        let mut table = self.roots[F::root_slot(virt)];
         for level in 0..4 {
             let entry = self.mem.table(table).ok_or(MapError::BadTable)?[index(virt, level)];
-            if entry & PRESENT == 0 {
-                return Ok(false);
+            match F::decode(entry, level) {
+                Entry::Absent => return Ok(false),
+                Entry::Leaf { .. } => return Ok(true),
+                Entry::Large => return Err(MapError::BadTable),
+                Entry::Table { next, .. } => table = next,
             }
-            if level == 3 {
-                return Ok(true);
-            }
-            if entry & HUGE != 0 {
-                return Err(MapError::BadTable);
-            }
-            table = entry & ADDR_MASK;
         }
         Ok(false)
     }
 
-    /// The frame and permissions `virt` maps to, or `None` if unmapped, non-canonical, or the
-    /// walk cannot be read or meets a table frame the allocator does not hold allocated. The
+    /// The frame and permissions `virt` maps to, or `None` if unmapped, not a valid address, or
+    /// the walk cannot be read or meets a table frame the allocator does not hold allocated. The
     /// page offset of `virt` is ignored: the result is the page's frame.
     ///
-    /// The permissions are the effective ones, as the MMU combines the levels: writable and
-    /// user only if every level says so, executable only if no level sets no-execute.
+    /// The permissions are the effective ones: the leaf's, less what a table entry above it
+    /// takes away (`x86_64`'s writable, user and no-execute bits). The aarch64 format writes no
+    /// hierarchical restriction and does not read one. The memory type is not reported.
     pub fn translate(&mut self, virt: u64) -> Option<(u64, Perms)> {
-        if !is_canonical(virt) {
+        if !F::is_valid(virt) {
             return None;
         }
-        let mut table = self.root;
-        let (mut write, mut user, mut no_execute) = (true, true, false);
+        let mut table = self.roots[F::root_slot(virt)];
+        let (mut may_write, mut may_user, mut may_execute) = (true, true, true);
         for level in 0..4 {
             if !self.alloc.is_allocated(table) {
                 return None;
             }
             let entry = self.mem.table(table)?[index(virt, level)];
-            if entry & PRESENT == 0 || (level < 3 && entry & HUGE != 0) {
-                return None;
+            match F::decode(entry, level) {
+                Entry::Absent | Entry::Large => return None,
+                Entry::Table {
+                    next,
+                    write,
+                    user,
+                    execute,
+                } => {
+                    may_write &= write;
+                    may_user &= user;
+                    may_execute &= execute;
+                    table = next;
+                }
+                Entry::Leaf { frame, perms } => {
+                    return Some((
+                        frame,
+                        Perms {
+                            read: perms.read,
+                            write: perms.write && may_write,
+                            execute: perms.execute && may_execute,
+                            user: perms.user && may_user,
+                        },
+                    ));
+                }
             }
-            write &= entry & WRITABLE != 0;
-            user &= entry & USER != 0;
-            no_execute |= entry & NO_EXECUTE != 0;
-            if level == 3 {
-                return Some((
-                    entry & ADDR_MASK,
-                    Perms {
-                        read: true,
-                        write,
-                        execute: !no_execute,
-                        user,
-                    },
-                ));
-            }
-            table = entry & ADDR_MASK;
         }
         None
     }
@@ -293,6 +421,8 @@ mod tests {
             }
             self.0.get_mut(usize::try_from(i).ok()?)
         }
+
+        fn publish(&mut self) {}
     }
 
     fn mapper() -> Mapper<Mem, N> {

@@ -1,6 +1,6 @@
 # Boot
 
-Status: Living (2026-12-24)
+Status: Living (2026-12-30)
 
 ## What this is
 
@@ -15,9 +15,9 @@ Someone must also load the image. On riscv64 and aarch64, QEMU loads it directly
 | | riscv64 | aarch64 | x86_64 |
 |---|---|---|---|
 | Loaded by | OpenSBI, via QEMU | QEMU | Limine |
-| Image at | `0x8020_0000` | `0x4020_0000` | `0xffff_ffff_8020_0000` |
+| Image at | `0x8020_0000` | `0xffff_0000_4020_0000` (loaded at `0x4020_0000`) | `0xffff_ffff_8020_0000` |
 | Mode on entry | S-mode | EL1 | ring 0, long mode |
-| Translation | off | presumed off | on, Limine's tables |
+| Translation | off | presumed off (not read back); the stub turns it on | on, Limine's tables |
 
 ## How it works
 
@@ -35,8 +35,8 @@ sequenceDiagram
   K->>U: banner, capability demo
 ```
 
-1. **The loader** copies the image to its link address and jumps to `_start`. OpenSBI passes the hart id and device-tree address in registers.
-2. **The stub** sets `sp`, clears `.bss` and jumps to `rust_entry`. The aarch64 stub first parks the processor unless it is at EL1. The x86_64 stub moves from Limine's stack to the image's own and calls `rust_entry(0, 0)`: hart 0, no device tree.
+1. **The loader** copies the image into memory (on aarch64 to `0x4020_0000`, below its link address) and jumps to `_start`. OpenSBI passes the hart id and device-tree address in registers.
+2. **The stub** sets `sp`, clears `.bss` and jumps to `rust_entry`. The aarch64 stub first parks the processor unless it is at EL1, then builds two early tables, turns translation on and moves to high addresses; `kmain` replaces those tables with the real ones ([memory](memory.md)). The x86_64 stub moves from Limine's stack to the image's own and calls `rust_entry(0, 0)`: hart 0, no device tree.
 3. **`kmain` installs the trap vectors first.** Until it does, no trap handler exists, so a fault produces no report. Afterwards any fault prints a report ([privilege](privilege.md)).
 4. **It prints a banner and runs the capability demo,** then parks. The device-tree address is passed in and not read yet.
 
@@ -48,7 +48,7 @@ kernel-image: riscv64 booted, hart 0, image at 0x80200000
 
 ### Tests read the same log
 
-The build variable `BOOT_SCENARIO` picks one behaviour after the demo: `normal` (the default) parks, `panic` panics, `fault` loads from an unmapped address, and `paging` (x86_64 only) runs the [memory](memory.md) sequence; `entry` drops to user mode and makes two calls into the core (see [privilege](privilege.md)), and `hext` (riscv64 only) probes the H extension from S-mode (see [running](running.md)). An unknown name is a compile error. The `xtask` runner boots each under QEMU and passes if a marker line appears in the serial log before a deadline.
+The build variable `BOOT_SCENARIO` picks one behaviour after the demo: `normal` (the default) parks, `panic` panics, `fault` loads from an unmapped address, and `paging` (x86_64 and aarch64) runs the [memory](memory.md) sequence; `entry` drops to user mode and makes two calls into the core (see [privilege](privilege.md)), and `hext` (riscv64 only) probes the H extension from S-mode (see [running](running.md)). An unknown name is a compile error. The `xtask` runner boots each under QEMU and passes if a marker line appears in the serial log before a deadline.
 
 ## Terms
 
