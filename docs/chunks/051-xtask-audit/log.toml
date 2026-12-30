@@ -948,3 +948,10 @@ maintainer (AskUserQuestion, PR #328): accepted all 50 recommendations (X9, X12,
 included, and all 10 other policy rows) and all 12 issue changes; keep rows recorded as accepted \
 since the question said they stay; new issues #329 to #345, comments on #45 #53 #122 #123 #132 \
 #138 #163 #164 #169 #270 #271 #276 #277 #300 #315 #317, label area:xtask added to #123 #315 #317"""
+
+[[entry]]
+time = "2026-12-30T23:10Z"
+tag = "decision"
+text = """
+comprehension (merge): skipped by the maintainer, who gave the go-ahead: squash-merge once CI \
+succeeds"""
