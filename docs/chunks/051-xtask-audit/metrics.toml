@@ -5,9 +5,9 @@
 code = 0
 security = 0
 docs = 2
-spec = 2
+spec = 3
 conditional = 0
-sources = 2
+sources = 3
 trial_replay = 0
 
 [findings.code]
@@ -37,7 +37,7 @@ nit = 0
 
 [findings.sources]
 blocker = 0
-should_fix = 6
+should_fix = 7
 nit = 9
 
 [findings.trial_replay]
