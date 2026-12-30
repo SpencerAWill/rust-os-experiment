@@ -322,6 +322,8 @@ fn check_message(message: &str, number_optional: bool) -> Vec<String> {
     else {
         return vec!["the message has no subject line".to_owned()];
     };
+    // git strips this after the hook has run.
+    let subject = subject.trim_end();
     // Accepted here only: the first three are squashed away before a merge, and `--range`
     // skips merge commits.
     if ["fixup!", "squash!", "amend!", "Merge "]
@@ -994,8 +996,9 @@ mod tests {
     /// `(message, the text the one problem must hold, or `None` when accepted)`.
     #[test]
     fn message_table() {
-        let cases: [(&str, Option<&str>); 20] = [
+        let cases: [(&str, Option<&str>); 21] = [
             ("feat: a (#1)\n", None),
+            ("feat: a (#1) \t\n", None),
             ("\n  \n# comment\nfeat: a (#1)\n\nbody\n", None),
             ("feat: a (#1)\nupdate stuff\n", None),
             ("update stuff\nfeat: a (#1)\n", Some("\"update stuff\"")),

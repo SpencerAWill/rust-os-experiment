@@ -38,7 +38,11 @@ cp -R /deps/. \"$CARGO_HOME/registry/\"
 mkdir -p /out/mutants.out
 cd /work
 exec cargo mutants --test-tool nextest -j 1 --copy-vcs=true --all-features \
---exclude 'crates/kernel-image/**' --output /out \"$@\"
+--exclude 'crates/kernel-image/**' \
+--exclude 'crates/hw/src/x86_64.rs' --exclude 'crates/hw/src/x86_64/**' \
+--exclude 'crates/hw/src/aarch64.rs' --exclude 'crates/hw/src/aarch64/**' \
+--exclude 'crates/hw/src/riscv64.rs' --exclude 'crates/hw/src/riscv64/**' \
+--output /out \"$@\"
 ";
 
 /// What the fetch container runs: cargo wants a target in every package, so each gets an empty
@@ -49,6 +53,14 @@ find /tmp/fetch -name Cargo.toml -execdir sh -c 'mkdir -p src && : > src/lib.rs'
 cd /tmp/fetch
 cargo fetch --locked
 ";
+
+/// What the run says before it starts. The container is Linux, where these modules of `hw` are
+/// cfg'd out, so their mutants could only read as missed; `SCRIPT` excludes them.
+const NOT_MEASURED: &str = "not measured: crates/kernel-image and the bare-metal modules of \
+crates/hw/src (x86_64, aarch64, riscv64)";
+
+/// How long `docker kill`, `inspect` and `rm` may take: a hung daemon never answers.
+const DOCKER_DEADLINE: Duration = Duration::from_secs(10);
 
 /// Where `--diff` writes its diff, under the repository root.
 const DIFF_FILE: &str = "target/mutants/in.diff";
@@ -202,6 +214,34 @@ fn outcome(code: Option<i32>, watchdog_killed: bool) -> Result<String, String> {
     }
 }
 
+/// The closing line of a run that cargo-mutants passed without testing anything, which it does
+/// for a selection that holds no mutant.
+fn no_mutants(select: &Select) -> Result<String, String> {
+    match select {
+        Select::File(glob) => Err(format!(
+            "no mutants: `--file {}` matches none; bare-metal modules and kernel-image are not \
+             measured",
+            escape(glob)
+        )),
+        Select::Diff(_) => Ok("no mutants in the changed lines that are measured".to_string()),
+    }
+}
+
+/// Whether the `mutants.json` in `out` lists nothing. cargo-mutants writes `[]`, or no file when
+/// the diff holds no mutant.
+fn lists_no_mutants(out: &Path) -> Result<bool, String> {
+    let path = out.join("mutants.json");
+    let fail = |e: String| format!("cannot read {}: {e}", shown(&path));
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(true),
+        Err(e) => return Err(fail(e.to_string())),
+    };
+    let list: Vec<serde_json::Value> =
+        serde_json::from_str(&text).map_err(|e| fail(e.to_string()))?;
+    Ok(list.is_empty())
+}
+
 /// Waits for `child`. Once `limit` has passed, calls `kill` at each `poll` until the child ends,
 /// and after [`KILL_ATTEMPTS`] calls kills the child itself. The second value says whether the
 /// limit was reached.
@@ -283,6 +323,75 @@ fn prune_links(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// The copied results under `results`, with every link removed; `None` if there are none.
+///
+/// Mutated code can replace the whole results directory with a link, which `docker cp` copies as
+/// a link. It is removed before anything follows it.
+fn collect(results: &Path) -> Result<Option<PathBuf>, String> {
+    let out = results.join("mutants.out");
+    match std::fs::symlink_metadata(&out) {
+        Ok(meta) if meta.is_dir() => {
+            prune_links(&out)?;
+            Ok(Some(out))
+        }
+        Ok(_) => {
+            removal(std::fs::remove_file(&out), &out)?;
+            Err(format!(
+                "the copied {} was not a directory (a link or a file); removed",
+                shown(&out)
+            ))
+        }
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("cannot inspect {}: {e}", shown(&out))),
+    }
+}
+
+/// Whether `{{.State.Running}}` says that the container has stopped.
+fn require_stopped(running: &str) -> Result<(), String> {
+    if running.trim() == "false" {
+        Ok(())
+    } else {
+        Err("the container is not confirmed stopped, so nothing is copied out of it".to_string())
+    }
+}
+
+/// The standard output of `command`, which is killed once `limit` has passed. Only for commands
+/// that print little: the pipe is read after the exit.
+fn output_within(command: &mut Command, limit: Duration) -> Result<String, String> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("cannot start the command: {e}"))?;
+    let start = Instant::now();
+    while child
+        .try_wait()
+        .map_err(|e| format!("cannot wait for the command: {e}"))?
+        .is_none()
+    {
+        if start.elapsed() >= limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!("the command did not finish in {limit:?}"));
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("cannot read the command's output: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("the command failed ({})", out.status));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// [`output_within`] for `docker` with `args`, within [`DOCKER_DEADLINE`].
+fn docker_within(args: &[&str]) -> Result<String, String> {
+    output_within(Command::new("docker").args(args), DOCKER_DEADLINE)
+        .map_err(|e| format!("`docker {}`: {e}", args.join(" ")))
+}
+
 /// The standard output of git in `root`, whose exit status must be `expect`.
 fn git(root: &Path, env: &[(&str, &str)], args: &[&str], expect: i32) -> Result<Vec<u8>, String> {
     let out = metrics::git_command(root, &strings(args))
@@ -357,16 +466,6 @@ fn docker_output(args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// Runs `docker` with `args`, its output discarded; whether it succeeded.
-fn docker_quiet(args: &[&str]) -> bool {
-    Command::new("docker")
-        .args(args)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
-}
-
 /// Removes the containers an interrupted run left.
 fn remove_leftovers() -> Result<(), String> {
     let filter = format!("label={LABEL}");
@@ -383,8 +482,8 @@ struct Container(String);
 impl Drop for Container {
     fn drop(&mut self) {
         // The fetch container has usually removed itself.
-        if !docker_quiet(&["rm", "--force", &self.0]) {
-            eprintln!("note: `docker rm --force {}` did not succeed", self.0);
+        if let Err(e) = docker_within(&["rm", "--force", &self.0]) {
+            eprintln!("note: {e}");
         }
     }
 }
@@ -425,6 +524,7 @@ pub(crate) fn run(args: &Args) -> Result<(), String> {
         run_tool("docker", &fetch, &[])?;
     }
 
+    println!("{NOT_MEASURED}");
     let name = format!("{LABEL}-{pid}");
     let run = run_args(source, &name, args.minutes, &selection(&args.select));
     let container = Container(name.clone());
@@ -442,23 +542,30 @@ pub(crate) fn run(args: &Args) -> Result<(), String> {
         Duration::from_secs(u64::from(args.minutes) * 60),
         Duration::from_millis(500),
         &mut || {
-            docker_quiet(&["kill", &name]);
+            // A failed kill is tried again, then the client is killed.
+            let _ = docker_within(&["kill", &name]);
         },
     )?;
-    let outcome = outcome(status.code(), killed);
 
     // Partial results are worth having after a failure too.
     let from = format!("{name}:/out/mutants.out");
     let to = results.display().to_string();
-    let copied = run_tool("docker", &["cp", &from, &to], &[]);
-    let out = results.join("mutants.out");
-    if out.is_dir() {
-        prune_links(&out)?;
-        println!("results: {}", shown(&out));
+    let copied = docker_within(&["inspect", "--format", "{{.State.Running}}", &name])
+        .and_then(|running| require_stopped(&running))
+        .and_then(|()| run_tool("docker", &["cp", &from, &to], &[]));
+    let out = collect(&results)?;
+    if let Some(out) = &out {
+        println!("results: {}", shown(out));
     }
     drop(container);
-    let line = outcome?;
+    let ran = outcome(status.code(), killed)?;
     copied?;
+    // Status 0 is also what cargo-mutants gives when it found nothing to test.
+    let line = if status.code() == Some(0) && lists_no_mutants(&results.join("mutants.out"))? {
+        no_mutants(&args.select)?
+    } else {
+        ran
+    };
     println!("{line}");
     Ok(())
 }
@@ -769,6 +876,114 @@ mod tests {
         std::os::unix::fs::symlink("/etc/hosts", t.root().join("Cargo.lock")).unwrap();
         let err = fetch_args(&t.root(), "n", &[]).unwrap_err();
         assert!(err.contains("symlink"), "{err}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn results_that_are_a_link_are_removed_and_not_followed() {
+        let t = Temp::new("root-link");
+        t.write("victim/kept", "x");
+        let inner = t.root().join("victim/link");
+        std::os::unix::fs::symlink("/etc/hosts", &inner).unwrap();
+        let results = t.root().join("results");
+        std::fs::create_dir_all(&results).unwrap();
+        let out = results.join("mutants.out");
+        std::os::unix::fs::symlink(t.root().join("victim"), &out).unwrap();
+        let err = collect(&results).unwrap_err();
+        assert!(err.contains("not a directory"), "{err}");
+        assert!(std::fs::symlink_metadata(&inner).is_ok(), "followed");
+        assert!(std::fs::symlink_metadata(&out).is_err(), "left");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn copied_results_are_pruned_and_absent_ones_are_none() {
+        let t = Temp::new("collect");
+        assert_eq!(collect(&t.root()), Ok(None));
+        t.write("mutants.out/mutants.json", "[]");
+        let link = t.root().join("mutants.out/link");
+        std::os::unix::fs::symlink("/etc/hosts", &link).unwrap();
+        assert_eq!(collect(&t.root()), Ok(Some(t.root().join("mutants.out"))));
+        assert!(std::fs::symlink_metadata(link).is_err());
+    }
+
+    #[test]
+    fn only_a_container_that_says_it_is_not_running_is_stopped() {
+        assert!(require_stopped("false\n").is_ok());
+        for state in ["true\n", "", "<no value>"] {
+            assert!(require_stopped(state).is_err(), "{state:?}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_past_its_deadline_is_given_up() {
+        let start = Instant::now();
+        let result = output_within(Command::new("sleep").arg("5"), Duration::from_millis(100));
+        assert!(result.unwrap_err().contains("did not finish"));
+        assert!(start.elapsed() < Duration::from_secs(4));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_within_its_deadline_gives_its_output_or_its_failure() {
+        let limit = Duration::from_secs(30);
+        assert_eq!(
+            output_within(Command::new("echo").arg("false"), limit),
+            Ok("false\n".to_string())
+        );
+        assert!(output_within(&mut Command::new("false"), limit).is_err());
+    }
+
+    #[test]
+    fn bare_metal_modules_are_excluded() {
+        // The list comes from `hw` itself, so a new architecture cannot be left out.
+        let lib = include_str!("../../crates/hw/src/lib.rs");
+        let mut lines = lib.lines();
+        let mut modules = Vec::new();
+        while let Some(line) = lines.next() {
+            if line.starts_with("#[cfg(all(target_os = \"none\"") {
+                let item = lines.find(|l| l.starts_with("pub mod ")).unwrap();
+                modules.push(&item["pub mod ".len()..item.len() - 1]);
+            }
+        }
+        assert_eq!(modules.len(), 3, "{modules:?}");
+        for m in modules {
+            for glob in [
+                format!("--exclude 'crates/hw/src/{m}.rs'"),
+                format!("--exclude 'crates/hw/src/{m}/**'"),
+            ] {
+                assert!(SCRIPT.contains(&glob), "{glob}");
+            }
+            assert!(NOT_MEASURED.contains(m), "{m}");
+        }
+    }
+
+    #[test]
+    fn an_empty_or_absent_mutant_list_has_no_mutants() {
+        let t = Temp::new("listed");
+        assert_eq!(lists_no_mutants(&t.root()), Ok(true));
+        t.write("mutants.json", "[]\n");
+        assert_eq!(lists_no_mutants(&t.root()), Ok(true));
+        t.write("mutants.json", "[{\"file\": \"a.rs\"}]");
+        assert_eq!(lists_no_mutants(&t.root()), Ok(false));
+        t.write("mutants.json", "[");
+        assert!(lists_no_mutants(&t.root()).is_err());
+    }
+
+    #[test]
+    fn a_file_glob_without_mutants_fails_and_a_diff_without_mutants_says_so() {
+        let err = no_mutants(&Select::File("a/*.rs".into())).unwrap_err();
+        assert!(
+            err.contains("no mutants") && err.contains("a/*.rs"),
+            "{err}"
+        );
+        assert!(err.contains("not measured"), "{err}");
+        let line = no_mutants(&Select::Diff("main".into())).unwrap();
+        assert!(
+            line.contains("no mutants") && !line.contains("missed"),
+            "{line}"
+        );
     }
 
     #[test]

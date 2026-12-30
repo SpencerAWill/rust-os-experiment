@@ -299,3 +299,111 @@ text = """
 simplify pass: mutants/coverage share member_manifests, coverage reuses zizmor::files_under, \
 mutants reuses hooks::shown, flag_value/removal/docker_quiet helpers; cargo xtask ci and coverage \
 exit 0; mutants not run (needs the maintainer)"""
+
+[[entry]]
+time = "2026-12-30T14:41Z"
+tag = "decision"
+text = """
+review: dispatched the registered reviewer agents at 1db61e4; conditional perspective architecture \
+portability only; interfaces n/a (none), concurrency n/a (watchdog is a process timeout), \
+performance n/a (no hot path or claim); cargo xtask trials printed none"""
+
+[[entry]]
+time = "2026-12-30T14:42Z"
+tag = "lesson?"
+text = """
+A host tool that reads source without evaluating cfg (cargo-mutants) reports bare-metal-only code \
+as missed; exclude files the host does not compile and print them as not measured \
+(review-conditional)"""
+
+[[entry]]
+time = "2026-12-30T14:42Z"
+tag = "lesson?"
+text = """
+A cleanup that removes links from an untrusted copied tree must check the tree's root with \
+symlink_metadata too: is_dir and read_dir follow a link there; test with the root as the link \
+(review-security)"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 2, nit = 3 }
+text = """
+hw bare-metal mutants reported missed; --file matching nothing succeeds; nits: trailing space in \
+hook, wrong zizmor version reads as missing, watchdog can block in docker kill"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 1, should_fix = 0, nit = 1 }
+text = """
+prune_links follows a symlinked results root (covered xtask-18); nit: copy from a possibly running \
+container"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 2, nit = 3 }
+text = "nightly pin not described in CONTRIBUTING and maintainers; AGENTS.md lacks the zizmor gate"
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 2, nit = 1 }
+text = "R5 mutants run stale after the simplify commit; Deviations incomplete"
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = "architecture portability: hw mutants reported missed; nit: linked worktree"
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "lesson?"
+text = """
+A wrapper that turns a tool's exit status into a verdict checks the tool processed at least one \
+item: cargo-mutants exits 0 when the filter matched none (review-code)"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "lesson?"
+text = """
+A commit-msg hook sees the message before git's whitespace cleanup, so a check shared with a git \
+log reader trims trailing whitespace first (review-code)"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "decision"
+text = """
+review triage: fix all findings. A --file glob with no mutants fails (spec 4.3 allows empty \
+success only for a diff); hw bare-metal modules are excluded and printed as not measured; linked \
+worktree limit is documented, not refused; R5 and the step 1, 4, 6 bad-input runs are repeated on \
+the final code"""
+
+[[entry]]
+time = "2026-12-30T14:53Z"
+tag = "done"
+text = """
+review fixes: mutants (root link in results, stopped check, bare-metal excludes, no-mutants \
+message, docker deadlines), hook trailing space, zizmor wrong version; ci --quick 1430 passed, \
+check-docs 0; Docker paths unrun"""
+
+[[entry]]
+time = "2026-12-30T14:53Z"
+tag = "surprise"
+text = """
+ci --quick once failed refs and qemu past_its_deadline tests (limit about 2 s, took 2.07 and 2.21 \
+s); both passed alone and on a full rerun"""
+
+[[entry]]
+time = "2026-12-30T14:53Z"
+tag = "lesson?"
+text = """
+docker cp copies a symlink as a link: check the copied root with symlink_metadata before is_dir or \
+read_dir follow it on the host"""

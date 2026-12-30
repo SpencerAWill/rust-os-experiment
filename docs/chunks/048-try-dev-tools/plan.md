@@ -114,3 +114,7 @@ One `xtask` module per tool, each with its decisions in pure functions that host
 - Step 7: `--in-place` conflicts with `-j`, so cargo-mutants copies `/work` again (`--copy-vcs=true`). Added: `--all-features`, `kernel-image` excluded, `NEXTEST_NO_TESTS=pass`, toolchain components and targets and `procps` in the image, a non-root user, dropped capabilities, and removal of links from the results. `--diff` includes untracked `.rs` files; `--file` with `--diff` is refused. A mutant timeout (cargo-mutants exit 3) succeeds with a note, like a missed mutant.
 - Step 8: `zizmor.rs` and `hooks.rs` changed too, so `doctor` reuses the pin and the hook lookup. The hook also warns when `core.hooksPath` is set or the hook is foreign, a symlink or not executable.
 - Step 9: `xtask/README.md` names commands without the `cargo xtask` prefix, so the step's grep matches `mutants` there.
+- Step 5: `--message-file` also takes `--number-optional`.
+- Step 6: `install-hooks` also refuses a symlinked hooks directory and writes by temporary file and rename (xtask-18).
+- Step 7: the fetch step refuses a symlinked manifest, and a repository path holding a comma, quote or line break is refused.
+- Review: a `--file` glob that matches no mutant fails (spec §4.3 allows success with none only for a diff). The bare-metal `hw` modules are excluded and printed as not measured. Results are copied only from a container confirmed stopped, and a results folder that is a link is removed. A run from a linked git worktree is documented as unsupported.

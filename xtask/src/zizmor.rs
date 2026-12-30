@@ -85,19 +85,26 @@ fn scan(root: &Path) -> Result<Vec<Finding>, String> {
     Ok(findings)
 }
 
+/// The message for a zizmor that is not the pin; `found` is what `--version` printed, if it ran.
+fn pin_error(found: Option<&str>) -> String {
+    let what = match found {
+        Some(found) => format!("is not the one on PATH: found \"{}\"", escape(found.trim())),
+        None => "missing".to_string(),
+    };
+    format!("zizmor {ZIZMOR_PIN} {what}: run '{}'", install_line())
+}
+
 /// Checks that the zizmor on `PATH` is the pinned version, whatever installed it.
 fn require_pin() -> Result<(), String> {
-    let pinned = Command::new("zizmor")
+    let found = Command::new("zizmor")
         .arg("--version")
         .output()
-        .is_ok_and(|o| o.status.success() && is_pinned(&String::from_utf8_lossy(&o.stdout)));
-    if pinned {
-        Ok(())
-    } else {
-        Err(format!(
-            "zizmor {ZIZMOR_PIN} missing: run '{}'",
-            install_line()
-        ))
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+    match found {
+        Some(found) if is_pinned(&found) => Ok(()),
+        found => Err(pin_error(found.as_deref())),
     }
 }
 
@@ -191,6 +198,17 @@ mod tests {
     #[test]
     fn a_version_with_the_pin_as_prefix_is_rejected() {
         assert!(!is_pinned("zizmor 1.31.10\n"));
+    }
+
+    #[test]
+    fn a_wrong_version_is_named_escaped_and_a_missing_one_is_missing() {
+        let wrong = pin_error(Some("zizmor 1.0.0\u{1b}[2J\n"));
+        assert!(
+            wrong.contains("found \"zizmor 1.0.0\\u{001b}[2J\""),
+            "{wrong}"
+        );
+        assert!(!wrong.contains("missing") && wrong.contains(&install_line()));
+        assert!(pin_error(None).contains("missing"));
     }
 
     #[test]
