@@ -584,3 +584,10 @@ text = """
 lesson? lines dropped: e_entry (covered by docs-8), noreturn asm (recorded in the code), pmemsave \
 recipe (kept in the log, not costly to miss), README naming a spec section (fixed, low cost); \
 stale target/run log after a failed build goes to a follow-up issue (enforce in xtask)"""
+
+[[entry]]
+time = "2026-12-30T18:42Z"
+tag = "decision"
+text = """
+comprehension (merge): three questions asked (direct map offset, changing a mapping, user mapping \
+of device registers); the maintainer gave the go-ahead without answering"""
