@@ -1,77 +1,104 @@
-# <NNN>: <title>
+# 052: Run xtask's tool commands from the root and match CI
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
-
-Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+- **Status:** Draft (2026-12-30)
+- **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
+- **Issue:** #329
+- **Estimated size:** about 150 changed lines, excluding tests
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+Five recommendations of the [`xtask` audit](../../research/xtask-audit/g-recommendations.md) (X1, X2, X4, X28, X38), accepted by the maintainer. Today some commands act on the current directory, local builds allow warnings that CI denies, and no test keeps `ci` and `ci.yml` in step. Afterwards a local `cargo xtask` run checks the same tree with the same warning rules as CI.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals: all five items of #329 done.
 
-## 3. Guide-level explanation (optional for a small chunk)
+Non-goals: the audit's other recommendations; any change to `.github/workflows/`; a test filter for `test` (#164); running ignored doctests under `--include-ignored`.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+## 3. Guide-level explanation
+
+- From any directory in the repository, `cargo xtask fmt`, `clippy`, `doc`, `test`, `typos` and `check-unsafe` check the whole repository.
+- A compiler warning now fails `cargo xtask test` and `test --release` locally. Switching between `xtask` and a plain `cargo build` (or an editor) MAY rebuild.
+- `cargo xtask test --release` runs the doctests in release too.
+- Adding a `cargo xtask` step to `ci.yml` without adding it to `ci` (or the reverse) fails a test.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Repository root (X2)
+
+`fmt`, `clippy` (host and per triple), `doc` and `test` (nextest and doctests) MUST start `cargo` in `metrics::repository_root()`; `typos` MUST start there; `check-unsafe` MUST load the workspace from there. Outside a git repository each fails with that helper's error.
+
+### 4.2 Warning flags (X28, part 1)
+
+Every `cargo` run of `fmt`, `clippy`, `doc` and `test` MUST set `RUSTFLAGS` to `-D warnings` and remove `CARGO_ENCODED_RUSTFLAGS`, which would take precedence. A `RUSTFLAGS` from the caller's shell is replaced, not appended to (my call: CI's value exactly). `doc` keeps `RUSTDOCFLAGS`. `build`, `run` and `spike` keep their cleaned environment; `coverage` and `mutants` are unchanged.
+
+### 4.3 `ci` and the workflows (X28, part 2)
+
+A test MUST read `ci.yml` and `commits.yml` and check:
+
+1. The commands of `ci.yml`'s `cargo xtask` steps, parsed with `parse`, are the same set as `ci_steps(false)` without `check-commits`. The only other forms allowed are `run` and `fetch-limine` (the boot job, which `ci` does not do) and `changed` (the job filter).
+2. `commits.yml` runs `check-commits`.
+3. `ci.yml`'s workflow-level `RUSTFLAGS` equals the value of §4.2.
+
+Any line of `ci.yml` that names `cargo xtask` in a form the test does not recognise MUST fail it (comments excepted). Order and repetition are not compared. A step that calls `cargo` without `xtask` is not seen.
+
+### 4.4 Small fixes
+
+- **X1:** `metrics::scrub_git_env` MUST also remove `GIT_INTERNAL_SUPER_PREFIX`, which git 2.39 (the `mutants` image) lists as local and the host's git does not.
+- **X4:** `spike check`'s `cargo deny` call MUST pass `--locked`.
+- **X38:** `test --release` MUST pass `--release` to the doctest run. `workspace_has_library` and `has_library_target` are deleted; a workspace with no library target then fails `test`.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **052-R1** The commands of §4.1 MUST act on the repository root from any directory in the repository.
+- **052-R2** The cargo runs of §4.2 MUST set `-D warnings` and remove `CARGO_ENCODED_RUSTFLAGS`.
+- **052-R3** The test of §4.3 MUST fail when a `cargo xtask` command is in only one of `ci_steps` and `ci.yml`, when the flags differ, or on an unrecognised form.
+- **052-R4** `scrub_git_env` MUST remove `GIT_INTERNAL_SUPER_PREFIX`.
+- **052-R5** `spike check` MUST NOT rewrite a stale spike `Cargo.lock`; it fails.
+- **052-R6** `test --release` MUST run doctests in release, and the library-detection code MUST be gone.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** none; `xtask` forbids it.
+- **Privilege and trust boundaries:** `ci.yml` is read by a test as text; nothing is executed from it.
+- **Architecture portability:** the per-triple clippy runs get the same flags on all three, as in CI.
+- **Concurrency and memory ordering:** n/a, no concurrent code.
+- **Interfaces and ABI:** n/a, developer tool with no consumers.
+- **Goals and scenarios (ADR 0003):** no effect; host tooling only.
+- **Hardware and specification assumptions:** n/a.
+- **Testing level:** host unit tests; a live `mutants` run by the maintainer (needs Docker, which the agent sandbox cannot reach).
+- **Performance:** not measured. Doctests compile twice in CI; changed flags rebuild.
+- **Documentation:** `xtask/README.md` (command rows); `CONTRIBUTING.md` if it states any changed behaviour.
+- **Policy changes:** local `test`, `test --release` and `fmt`/`clippy`/`doc` runs now deny compiler warnings; the required `test` check also runs doctests in release (X38); a `cargo xtask` step in `ci.yml` must be in `ci` (new test). `CONTRIBUTING.md` "What CI enforces" MAY be edited to say so.
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **Flags only under `cargo xtask ci`:** a lone `cargo xtask test` would not match CI. Rejected by the maintainer (2026-12-30).
+- **Flags in `.cargo/config.toml`:** also denies warnings for every plain `cargo build` and editor check.
+- **Make `ci.yml` call `cargo xtask ci`:** one list, but loses parallel jobs and the per-job docs-only skip.
+- **Parse the workflow as YAML:** a new dependency for a few `run:` lines.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 052-R1 | Unit test on the directory of each tool invocation and of `check-unsafe`'s load; by hand, `typos` from `docs/` catches a misspelling planted in the root `README.md` |
+| 052-R2 | Unit test on the environment of each invocation |
+| 052-R3 | The §4.3 test on the real files, plus one fixture per failure case |
+| 052-R4 | Unit test naming the variable (fails first on the host); the maintainer runs `cargo xtask mutants --file xtask/src/cmd.rs` and the baseline passes |
+| 052-R5 | Unit test on the `deny` arguments |
+| 052-R6 | Unit test on the doctest arguments; search for the two deleted names finds nothing under `xtask/` |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] 052-R1 to R6 verified as above.
+- [ ] `cargo xtask ci` passes.
+- [ ] `xtask/README.md` matches the behaviour.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+The audit's findings A3, A7, A8, A12, A13, A17, A19, B5 and D18, in [`docs/research/xtask-audit/`](../../research/xtask-audit/README.md).

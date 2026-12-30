@@ -1,3 +1,23 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
-title = "<NNN> log: <title>"
-status = "Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out."
+title = "052 log: Run xtask's tool commands from the root and match CI"
+status = "Living (2026-12-30)"
+
+[[entry]]
+time = "2026-12-30T23:22Z"
+tag = "done"
+text = """
+lessons: xtask/src/{main,metrics,spike,check_unsafe,cmd}.rs xtask/README.md CONTRIBUTING.md \
+.github/workflows/ci.yml docs/chunks/** -> xtask-1, xtask-6, xtask-9, xtask-11, xtask-22, \
+xtask-23, xtask-28, xtask-32, docs-9, specs-1, specs-3, specs-8, specs-11, specs-13"""
+
+[[entry]]
+time = "2026-12-30T23:22Z"
+tag = "decision"
+text = "tier: full, condition 2 fails (xtask/ is not docs-only)"
+
+[[entry]]
+time = "2026-12-30T23:22Z"
+tag = "decision"
+text = """
+X28: every xtask cargo step (fmt, clippy, doc, test) sets RUSTFLAGS=-D warnings, not only ci \
+(maintainer, AskUserQuestion)"""
