@@ -1,0 +1,22 @@
+Read 2026-12-30 with read-only GET calls ('gh run' is not excluded from the sandbox, 'gh api' is):
+gh api "repos/SpencerAWill/rust-os-experiment/actions/runs?per_page=1" --jq '[.total_count, .workflow_runs[0].created_at]'
+  [813,"2026-12-30T20:15:16Z"]
+gh api "repos/SpencerAWill/rust-os-experiment/actions/runs?status=failure&per_page=100" --paginate (27 runs), then per run
+gh api repos/SpencerAWill/rust-os-experiment/actions/runs/<id>/jobs, failed job: failed step(s)
+Not looked at: cancelled runs, earlier attempts of re-run runs.
+
+52505960885 Nightly main: boot-repeat (aarch64): apt-get install
+52427993712 CI main: boot (aarch64): apt-get install; ci-pass
+52413636315 CI chunk/253-log-toml: boot (aarch64): apt-get install; ci-pass
+51734423545, 51733486847, 51688224813 Nightly scratch/201-forced-failure: forced failures, jobs not read
+51684365376 CI main: boot (riscv64): apt-get install; ci-pass
+51655894664 CI chunk/202: fmt: "Run exit 1" (head fca88b3, the forced case of docs/chunks/037 log); ci-pass
+51651753581, 51651277680, 49577163720 CI: typos: cargo xtask typos
+51456666618 CI main: boot (riscv64): apt-get install
+51079300585 CI dependabot: boot (riscv64): apt-get install
+50508910927 Commits chunk/162 (head 144421f): cargo xtask check-commits (the deliberate retitle, docs/chunks/029 log)
+49588171095, 49587301048, 49585154197 CI chunk/115: boot (run), test, macos (cargo xtask test)
+48112275582, 48111713526, 47950102259, 47945931538 CI chunk/6, 48079243264, 48079159244 dependabot: deny: cargo xtask deny
+51079300633, 51079246086, 50509536420, 50509531906, 46672285316, 46672252271: CodeQL dependabot, jobs not read
+
+Custom-check steps that failed: check-commits once (deliberate). None of check-workflows, check-settings, check-unsafe, check-docs, book, zizmor, spike check, changed.

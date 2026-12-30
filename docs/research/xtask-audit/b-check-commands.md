@@ -1,6 +1,6 @@
 # xtask audit: repository check commands
 
-Status: Reference: not a decision (2026-12-30). The part of the xtask audit ([#319](https://github.com/spwill/rust-os-experiment/issues/319)) on `check-workflows`, `check-settings`, `check-unsafe`, `check-commits`, `check-docs`, `changed`, `guard-push` and `install-hooks`.
+Status: Reference: not a decision (2026-12-30). The part of the xtask audit ([#319](https://github.com/SpencerAWill/rust-os-experiment/issues/319)) on `check-workflows`, `check-settings`, `check-unsafe`, `check-commits`, `check-docs`, `changed`, `guard-push` and `install-hooks`.
 
 `file:line` citations are at commit `5c714d4` for `xtask/`; the runs were made at `9462103`, where `xtask/` is the same. Whether each check should stay is not judged here.
 
@@ -42,7 +42,7 @@ Finds the repository root, reads every `.yml` and `.yaml` file in `.github/workf
 
 ### Tests
 
-64 tests (test counts); 99.45% of lines covered (coverage). One of them targets reading from the wrong directory (`xtask/src/check_workflows.rs:930`). Gaps in what the `ci-pass` rule looks at are already filed as [#224](https://github.com/spwill/rust-os-experiment/issues/224). No other gap was looked for beyond reading the rules and coverage.
+64 tests (test counts); 99.45% of lines covered (coverage). One of them targets reading from the wrong directory (`xtask/src/check_workflows.rs:930`). Gaps in what the `ci-pass` rule looks at are already filed as [#224](https://github.com/SpencerAWill/rust-os-experiment/issues/224). No other gap was looked for beyond reading the rules and coverage.
 
 ### Documentation
 
@@ -88,7 +88,7 @@ A file that does not parse is reported as `cannot parse` at its line and the run
 
 ### Tests
 
-38 tests (test counts); 97.12% of lines covered (coverage). `load` is tested from the crate directory, a subdirectory and another member (`xtask/src/check_unsafe.rs:1856-1874`), all inside the root workspace, so B5 is not exercised. Known gaps in the rules are filed: [#120](https://github.com/spwill/rust-os-experiment/issues/120), [#121](https://github.com/spwill/rust-os-experiment/issues/121), [#122](https://github.com/spwill/rust-os-experiment/issues/122), [#124](https://github.com/spwill/rust-os-experiment/issues/124), [#277](https://github.com/spwill/rust-os-experiment/issues/277).
+38 tests (test counts); 97.12% of lines covered (coverage). `load` is tested from the crate directory, a subdirectory and another member (`xtask/src/check_unsafe.rs:1856-1874`), all inside the root workspace, so B5 is not exercised. Known gaps in the rules are filed: [#120](https://github.com/SpencerAWill/rust-os-experiment/issues/120), [#121](https://github.com/SpencerAWill/rust-os-experiment/issues/121), [#122](https://github.com/SpencerAWill/rust-os-experiment/issues/122), [#124](https://github.com/SpencerAWill/rust-os-experiment/issues/124), [#277](https://github.com/SpencerAWill/rust-os-experiment/issues/277).
 
 ### Documentation
 
@@ -138,7 +138,7 @@ Lists files with `git ls-files --cached --others --exclude-standard`, drops syml
 
 - **B11.** The README row is one table cell of 1,014 characters holding about ten rule groups (`xtask/README.md:41`), which is hard to use as a reference. The limits it states (300 and 1,000 words, chunks 034 on, Dropped and Superseded exempt) match `xtask/src/check_docs/summary.rs:9-39` and `xtask/src/check_docs/book.rs:12`. The required directories are only in the code (`xtask/src/check_docs.rs:34-52`). Not every rule in the row was checked against its submodule here.
 
-Home-directory paths in tracked documents are not checked; that is [#276](https://github.com/spwill/rust-os-experiment/issues/276).
+Home-directory paths in tracked documents are not checked; that is [#276](https://github.com/SpencerAWill/rust-os-experiment/issues/276).
 
 ## changed
 
@@ -154,7 +154,7 @@ Takes the paths of `git diff --no-renames --name-only -z <base>...HEAD` and prin
 
 ### Tests
 
-42 tests (test counts); 98.36% of lines covered (coverage). They cover renames in both directions, the merge base, the base fallbacks and the path set (`xtask/src/changed.rs:156` on). B8 applies. A test reading a docs-only file would go unnoticed; that is [#237](https://github.com/spwill/rust-os-experiment/issues/237).
+42 tests (test counts); 98.36% of lines covered (coverage). They cover renames in both directions, the merge base, the base fallbacks and the path set (`xtask/src/changed.rs:156` on). B8 applies. A test reading a docs-only file would go unnoticed; that is [#237](https://github.com/SpencerAWill/rust-os-experiment/issues/237).
 
 ### Documentation
 
@@ -172,7 +172,7 @@ Reads a hook's JSON on stdin, takes `tool_input.command` and `cwd`, asks git for
 
 A finding in this module was withheld.
 
-The route by which the hook runs code from the writable tree is filed as [#16](https://github.com/spwill/rust-os-experiment/issues/16).
+The route by which the hook runs code from the writable tree is filed as [#16](https://github.com/SpencerAWill/rust-os-experiment/issues/16).
 
 ### Tests
 

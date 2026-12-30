@@ -1,6 +1,6 @@
 # xtask audit: boot and host commands
 
-Status: Reference: not a decision (2026-12-30). The part of the xtask audit ([#319](https://github.com/spwill/rust-os-experiment/issues/319)) on `build`, `run`, `fetch-limine`, `spike run`, `spike check`, `doctor` and `refs`.
+Status: Reference: not a decision (2026-12-30). The part of the xtask audit ([#319](https://github.com/SpencerAWill/rust-os-experiment/issues/319)) on `build`, `run`, `fetch-limine`, `spike run`, `spike check`, `doctor` and `refs`.
 
 `file:line` citations are at commit `5c714d4` for `xtask/`; the runs were made at `418a00e`, where `xtask/` is the same.
 
@@ -26,7 +26,7 @@ None of these modules' tests is among the 20 slowest ([319-slowest-tests.txt](..
 
 `--arch <x86_64|aarch64|riscv64>` once, `--release` at most once; a mode flag, an unknown architecture and a missing value are refused with the valid names (`xtask/src/image.rs:1395`; tree runs). It shares its parser with `run`.
 
-- **D3.** No workflow, hook or editor task calls `build`: a `git grep` for `xtask build` outside the chunk folders, the changelog and `xtask/` finds only an ADR, research notes and the roadmap ([319-d-build-callers.txt](../../chunks/051-xtask-audit/attachments/319-d-build-callers.txt)), and `.zed/tasks.json` has no entry. CI builds the images through `run` (`.github/workflows/ci.yml`, `boot`), and `ci` runs neither (`xtask/src/main.rs:489-518`), so a link-script break is not seen by local `ci`. That `ci` boots nothing is [#300](https://github.com/spwill/rust-os-experiment/issues/300).
+- **D3.** No workflow, hook or editor task calls `build`: a `git grep` for `xtask build` outside the chunk folders, the changelog and `xtask/` finds only an ADR, research notes and the roadmap ([319-d-build-callers.txt](../../chunks/051-xtask-audit/attachments/319-d-build-callers.txt)), and `.zed/tasks.json` has no entry. CI builds the images through `run` (`.github/workflows/ci.yml`, `boot`), and `ci` runs neither (`xtask/src/main.rs:489-518`), so a link-script break is not seen by local `ci`. That `ci` boots nothing is [#300](https://github.com/SpencerAWill/rust-os-experiment/issues/300).
 
 ### Execution
 
@@ -48,9 +48,9 @@ The README row matches the arguments built (`xtask/src/image.rs:83-118`) and the
 
 `--arch`, `--release`, at most one of `--panic`, `--fault`, `--paging`, `--entry`, `--hext`, plus `--no-h` (with `--hext`) or `--repeat <N>` (1 to 100, plain mode only) (`xtask/src/image.rs:1395`). Each refused combination named the rule (tree runs).
 
-- **D4.** The five mode flags are one choice (`BOOT_SCENARIO`) spelled as five switches with their own exclusivity rule. Replacing them with `--scenario <name>` is [#317](https://github.com/spwill/rust-os-experiment/issues/317).
+- **D4.** The five mode flags are one choice (`BOOT_SCENARIO`) spelled as five switches with their own exclusivity rule. Replacing them with `--scenario <name>` is [#317](https://github.com/SpencerAWill/rust-os-experiment/issues/317).
 
-Missing modes are filed: all boots in one command [#300](https://github.com/spwill/rust-os-experiment/issues/300), a GDB mode [#296](https://github.com/spwill/rust-os-experiment/issues/296). `ci.yml` spells out ten boot steps per architecture (`.github/workflows/ci.yml`, `boot`).
+Missing modes are filed: all boots in one command [#300](https://github.com/SpencerAWill/rust-os-experiment/issues/300), a GDB mode [#296](https://github.com/SpencerAWill/rust-os-experiment/issues/296). `ci.yml` spells out ten boot steps per architecture (`.github/workflows/ci.yml`, `boot`).
 
 - **D5.** No workflow passes `--hext` or `--no-h` (`grep -rn hext .github` finds nothing), so only the verdict's unit tests run in CI, not the boot. Both passed by hand on riscv64 (boot runs).
 
@@ -58,13 +58,13 @@ Missing modes are filed: all boots in one command [#300](https://github.com/spwi
 
 Looks up the architecture's facts, on x86_64 requires the pinned Limine files and firmware, builds, stages the volume, removes the old log, starts QEMU with a 20 s deadline and kills it on the first marker, then judges the whole log (`xtask/src/image.rs:1218-1335`; `xtask/src/qemu.rs:249`). The plain run, `--fault`, `--paging` and `--entry` exited 0 on all three architectures, as did `--panic` and `--repeat 2` (run on aarch64) and both `--hext` forms (riscv64); x86_64 without the Limine files failed before building and named the fix (boot runs).
 
-- **D6.** A failed build leaves the previous boot's log in `target/run/<arch>.log`: after a type error, the riscv64 log was unchanged (failure runs; the log is removed only in `boot_once`, `xtask/src/image.rs:1262-1279`). Filed as [#315](https://github.com/spwill/rust-os-experiment/issues/315); `ci.yml` removes the log before each step.
-- **D7.** A QEMU that exits at once is reported as `the marker did not appear within 20 s`. A stand-in `qemu-system-riscv64` that printed one line and exited gave that message after 0.2 s (failure runs). The wait returns the same value for end of input and for the deadline (`xtask/src/qemu.rs:155`), and QEMU's exit status is not read. `spike run` words it the same way, which [spikes/testing/README.md](../../../spikes/testing/README.md) records. Exit statuses as a verdict are [#200](https://github.com/spwill/rust-os-experiment/issues/200).
+- **D6.** A failed build leaves the previous boot's log in `target/run/<arch>.log`: after a type error, the riscv64 log was unchanged (failure runs; the log is removed only in `boot_once`, `xtask/src/image.rs:1262-1279`). Filed as [#315](https://github.com/SpencerAWill/rust-os-experiment/issues/315); `ci.yml` removes the log before each step.
+- **D7.** A QEMU that exits at once is reported as `the marker did not appear within 20 s`. A stand-in `qemu-system-riscv64` that printed one line and exited gave that message after 0.2 s (failure runs). The wait returns the same value for end of input and for the deadline (`xtask/src/qemu.rs:155`), and QEMU's exit status is not read. `spike run` words it the same way, which [spikes/testing/README.md](../../../spikes/testing/README.md) records. Exit statuses as a verdict are [#200](https://github.com/SpencerAWill/rust-os-experiment/issues/200).
 - **D8.** The success line prints the first wait marker, not what was judged. A passing `--fault`, `--entry` or `--hext --no-h` run reads ``marker `trap: stopped` seen``, which looks like a failure, and in `--paging`, `--entry` and `--hext` the marker's newline is printed inside the backticks (boot runs; `xtask/src/image.rs:394`, `xtask/src/image.rs:1336`).
 - **D9.** A failure prints the last 10 lines of the log but not its path (`xtask/src/image.rs:1191-1203`; failure runs); `spike run` and `doctor` print the path (`xtask/src/spike.rs:291-355`, `xtask/src/doctor/boot.rs:100`). A passing run does not name it either.
 - **D10.** `run`'s QEMU has no `-name` tag (`xtask/src/image.rs:234-256`), and the leftover sweep kills only processes tagged `xtask-doctor-` or `xtask-spike-` (`xtask/src/qemu.rs:91`). If `xtask` is killed without unwinding, a `run` QEMU stays and no later command finds it (from the code; not reproduced).
 
-The boot log and channel are unbounded ([#129](https://github.com/spwill/rust-os-experiment/issues/129)); the staged `BOOTX64.EFI` is not digest-checked ([#131](https://github.com/spwill/rust-os-experiment/issues/131)); markers match as substrings ([#132](https://github.com/spwill/rust-os-experiment/issues/132)). Two runs of one architecture share `target/run/` (lesson [xtask-27](../../lessons/xtask.md)); nothing in `run` enforces one at a time (read `xtask/src/image.rs:1218-1335`).
+The boot log and channel are unbounded ([#129](https://github.com/SpencerAWill/rust-os-experiment/issues/129)); the staged `BOOTX64.EFI` is not digest-checked ([#131](https://github.com/SpencerAWill/rust-os-experiment/issues/131)); markers match as substrings ([#132](https://github.com/SpencerAWill/rust-os-experiment/issues/132)). Two runs of one architecture share `target/run/` (lesson [xtask-27](../../lessons/xtask.md)); nothing in `run` enforces one at a time (read `xtask/src/image.rs:1218-1335`).
 
 ### Tests
 
@@ -106,7 +106,7 @@ The README row matches the code. It says "run once per clone"; the command does 
 
 `<topic> [--arch aarch64|riscv64]`. A bad topic lists the spikes, and an architecture with no run lists those the spike has (tree runs).
 
-- **D15.** Spikes have their own architecture type, with no x86_64 and with other triples (`aarch64-unknown-none`, `riscv64gc-unknown-none-elf`) than `build` and `run` use (`xtask/src/spike/metadata.rs:13-20`, `xtask/src/targets.rs:12-16`, `xtask/src/targets.rs:147-153`). `--arch x86_64` is "unknown architecture" here and valid for `run`. The softfloat and imac targets are [#83](https://github.com/spwill/rust-os-experiment/issues/83).
+- **D15.** Spikes have their own architecture type, with no x86_64 and with other triples (`aarch64-unknown-none`, `riscv64gc-unknown-none-elf`) than `build` and `run` use (`xtask/src/spike/metadata.rs:13-20`, `xtask/src/targets.rs:12-16`, `xtask/src/targets.rs:147-153`). `--arch x86_64` is "unknown architecture" here and valid for `run`. The softfloat and imac targets are [#83](https://github.com/SpencerAWill/rust-os-experiment/issues/83).
 
 ### Execution
 

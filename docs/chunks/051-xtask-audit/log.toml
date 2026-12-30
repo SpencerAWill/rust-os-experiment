@@ -549,3 +549,47 @@ tag = "done"
 text = """
 mutants --file xtask/src/zizmor.rs at 9462103 (clone with one added line in metrics.rs): 22 of 22 \
 tested in 80s: 5 missed, 15 caught, 2 unviable (see attachments/319-mutants-zizmor.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:18Z"
+tag = "done"
+text = """
+step 7: CI history read for custom-check failures (813 runs, 27 failed; only check-commits once, a \
+deliberate retitle) at c2a9210 (see attachments/319-e-ci-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:18Z"
+tag = "done"
+text = """
+step 7: at c2a9210, zizmor 1.31.1 --no-ignores reports a finding that a 'zizmor: ignore' comment \
+silences (exit 14 against 0 without the flag) (see attachments/zz-noignores.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:18Z"
+tag = "done"
+text = """
+step 7: catches searched in every docs/chunks/*/log.toml but 051 (pattern search), git log (97 \
+commits), 226 issues' titles and bodies, 98 pull request bodies; comments on issues and pull \
+requests and session transcripts not read (at c2a9210)"""
+
+[[entry]]
+time = "2026-12-30T22:20Z"
+tag = "surprise"
+text = """
+a-ci-and-tools, b, c and d link issues as github.com/spwill/rust-os-experiment; the repository is \
+SpencerAWill/rust-os-experiment (git remote; gh api on the spwill path returns 404), at c2a9210. \
+e-custom-checks uses the real owner"""
+
+[[entry]]
+time = "2026-12-30T22:20Z"
+tag = "done"
+text = """
+step 7: wrote docs/research/xtask-audit/e-custom-checks.md (E1-E22b, five fields and a verdict \
+each), at c2a9210"""
+
+[[entry]]
+time = "2026-12-30T22:20Z"
+tag = "lesson?"
+text = """
+a research note's GitHub links take the owner from 'git remote -v', not from memory: four \
+xtask-audit files guessed it wrong and check-docs does not follow URLs"""

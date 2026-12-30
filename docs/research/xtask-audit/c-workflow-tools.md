@@ -1,6 +1,6 @@
 # xtask audit: workflow commands
 
-Status: Reference: not a decision (2026-12-30). The part of the xtask audit ([#319](https://github.com/spwill/rust-os-experiment/issues/319)) on `lessons`, `trials`, `metrics`, `tokens`, `log`, `chunk status`, `close-out` and `pr-body`.
+Status: Reference: not a decision (2026-12-30). The part of the xtask audit ([#319](https://github.com/SpencerAWill/rust-os-experiment/issues/319)) on `lessons`, `trials`, `metrics`, `tokens`, `log`, `chunk status`, `close-out` and `pr-body`.
 
 `file:line` citations are at commit `5c714d4` for `xtask/`; the runs were made at `a1c8c98`, where `xtask/` is the same. Source files named without a directory are in `xtask/src/`.
 
@@ -83,7 +83,7 @@ For every chunk folder, reads `log.toml` and `metrics.toml` and asks git for com
 
 - **C7.** Without the pull request refs, the stage-time columns are mostly empty: the run here had a `refs/pull/<n>/head is not local` note for every merged chunk from 024 to 050, which prints `-` for those times (timings attachment).
 
-The `rounds` column name and missing `notes:` cases are filed as [#138](https://github.com/spwill/rust-os-experiment/issues/138); totals from `log review` lines as [#169](https://github.com/spwill/rust-os-experiment/issues/169).
+The `rounds` column name and missing `notes:` cases are filed as [#138](https://github.com/SpencerAWill/rust-os-experiment/issues/138); totals from `log review` lines as [#169](https://github.com/SpencerAWill/rust-os-experiment/issues/169).
 
 ### Tests
 
@@ -141,7 +141,7 @@ The chunk is `--chunk`, else the one whose `spec.md` the branch added (`log.rs:3
 - **C17.** `log status` checks only the start of the text: `Living (nonsense` and `Historical: PR #not-a-number` were both written (clone runs; `logfile.rs:349-352`). The second names no pull request, which `metrics` would report as such (`metrics.rs:302`, `metrics.rs:689`).
 - **C18.** `log metrics ids add` checks the shape of an ID, not that the lesson exists: `nosuch-999` was accepted (clone runs; `log.rs:929-936`).
 
-Two related nits are filed as [#258](https://github.com/spwill/rust-os-experiment/issues/258); no command sets the log's title, [#284](https://github.com/spwill/rust-os-experiment/issues/284).
+Two related nits are filed as [#258](https://github.com/SpencerAWill/rust-os-experiment/issues/258); no command sets the log's title, [#284](https://github.com/SpencerAWill/rust-os-experiment/issues/284).
 
 ### Tests
 
@@ -155,7 +155,7 @@ The README row (`xtask/README.md:48`) holds all six forms in one cell. Its signa
 
 ### Options
 
-`--chunk <NNN>` only (`chunk_status.rs:29-56`). `chunk` has one subcommand. No change: looked at the parser and tree runs. A new `chunk claim` is asked in [#163](https://github.com/spwill/rust-os-experiment/issues/163).
+`--chunk <NNN>` only (`chunk_status.rs:29-56`). `chunk` has one subcommand. No change: looked at the parser and tree runs. A new `chunk claim` is asked in [#163](https://github.com/SpencerAWill/rust-os-experiment/issues/163).
 
 ### Execution
 
@@ -164,7 +164,7 @@ Reads the chunk folder, runs `git`, including `ls-remote`, the one network use, 
 - **C19.** A lettered plan step loses its letter: `### Step 9b` is numbered `9`, so a file only step 9b names was tagged `(step 9)` (`chunk_status.rs:199-204`; step 9b probe). This chunk's plan has such a step.
 - **C20.** The Git error for a failed command is its first stderr line with no command or command-line name: `xtask: fatal: ambiguous argument 'main..HEAD': ...` from `pr-body` (clone runs; `chunk_status.rs:262-274`). `log` names the `git` call (`log.rs:432-438`).
 
-[#164](https://github.com/spwill/rust-os-experiment/issues/164) asks for changes to this output.
+[#164](https://github.com/SpencerAWill/rust-os-experiment/issues/164) asks for changes to this output.
 
 ### Tests
 

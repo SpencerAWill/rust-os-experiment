@@ -1,6 +1,6 @@
 # xtask audit: ci and tool wrappers
 
-Status: Reference: not a decision (2026-12-30). The part of the xtask audit ([#319](https://github.com/spwill/rust-os-experiment/issues/319)) on `ci`, `fmt`, `clippy`, `doc`, `test`, `book`, `deny`, `typos`, `zizmor`, `coverage` and `mutants`.
+Status: Reference: not a decision (2026-12-30). The part of the xtask audit ([#319](https://github.com/SpencerAWill/rust-os-experiment/issues/319)) on `ci`, `fmt`, `clippy`, `doc`, `test`, `book`, `deny`, `typos`, `zizmor`, `coverage` and `mutants`.
 
 `file:line` citations are at commit `5c714d4` for `xtask/`; the runs were made at `6b1c755` or earlier commits where `xtask/` is the same. Whether each custom check inside these commands should stay is not judged here.
 
@@ -35,8 +35,8 @@ Tool output streams through, each external command is echoed as `$ <line>`, and 
 
 The full run adds, in order, `test --release --include-ignored`, `doc`, `book`, `check-workflows`, `zizmor`, `check-settings`, `check-docs`, `check-unsafe`, `check-commits`, `typos`, `deny` and `spike check` (`xtask/src/main.rs:497-515`). Steps run in the `xtask` process and stop at the first failure (`xtask/src/main.rs:598`). The 15 steps summed to 53.09 s, of which the two test steps were 40.67 s and `spike check` 4.58 s; this is not a cold build and not one `ci` process (step times). The test step's time is set by one kernel model test, 23.48 s in debug ([slowest tests](../../chunks/051-xtask-audit/attachments/319-slowest-tests.txt)).
 
-- **A5.** There is no closing summary and no per-step time or heading: the loop is a bare `try_for_each` (`xtask/src/main.rs:598`). Logging the result is filed as [#45](https://github.com/spwill/rust-os-experiment/issues/45).
-- **A6.** `ci` boots nothing. The `boot` job (five scenarios, dev and release, on three architectures) is needed by the required `ci-pass` check and has no counterpart in `ci_steps` (`.github/workflows/ci.yml:198-286`, `xtask/src/main.rs:489-518`). Filed as [#300](https://github.com/spwill/rust-os-experiment/issues/300).
+- **A5.** There is no closing summary and no per-step time or heading: the loop is a bare `try_for_each` (`xtask/src/main.rs:598`). Logging the result is filed as [#45](https://github.com/SpencerAWill/rust-os-experiment/issues/45).
+- **A6.** `ci` boots nothing. The `boot` job (five scenarios, dev and release, on three architectures) is needed by the required `ci-pass` check and has no counterpart in `ci_steps` (`.github/workflows/ci.yml:198-286`, `xtask/src/main.rs:489-518`). Filed as [#300](https://github.com/SpencerAWill/rust-os-experiment/issues/300).
 - **A7.** CI sets `RUSTFLAGS: -D warnings` for every job (`.github/workflows/ci.yml:20`); `xtask` sets no `RUSTFLAGS` (`xtask/src/main.rs:520-600`). Clippy's `-D warnings` runs cover the dev profile only (`xtask/src/main.rs:406-414`), so a compiler warning that appears only in a release build fails CI's `test --release` job and not a local `ci`. Not demonstrated by a run.
 - **A8.** The list of checks is written twice: `ci_steps`, which the nightly runs (`.github/workflows/nightly.yml:93`), and the separate jobs of `ci.yml`, which call the commands one by one. No test compares them (the only `ci_steps` tests compare it with a literal list, `xtask/src/main.rs:1168-1245`).
 
@@ -98,7 +98,7 @@ None (`xtask/src/main.rs:308`). No change beyond A2.
 
 `cargo doc --workspace --no-deps --all-features` with `RUSTDOCFLAGS=-D warnings`, for the host only (`xtask/src/main.rs:542-546`). 1.57 s warm (step times).
 
-- **A11.** Code behind a bare-metal `cfg` is not documented, so its doc errors pass. In the clone, a broken intra-doc link added to `crates/hw/src/riscv64.rs` passed `cargo xtask doc` with exit 0, and `cargo doc -p hw --target riscv64imac-unknown-none-elf` with the same flags failed on it (clone runs). [#123](https://github.com/spwill/rust-os-experiment/issues/123) asks exactly this question for `kernel-image`; the run shows the gap is real and also covers `hw`.
+- **A11.** Code behind a bare-metal `cfg` is not documented, so its doc errors pass. In the clone, a broken intra-doc link added to `crates/hw/src/riscv64.rs` passed `cargo xtask doc` with exit 0, and `cargo doc -p hw --target riscv64imac-unknown-none-elf` with the same flags failed on it (clone runs). [#123](https://github.com/SpencerAWill/rust-os-experiment/issues/123) asks exactly this question for `kernel-image`; the run shows the gap is real and also covers `hw`.
 
 ### Tests
 
@@ -112,7 +112,7 @@ The parser and `ci_steps` tests only. Nothing asserts `-D warnings` is set.
 
 ### Options
 
-`--release` and `--include-ignored` (`xtask/src/main.rs:304-307`). There is no test-name filter; that is [#164](https://github.com/spwill/rust-os-experiment/issues/164).
+`--release` and `--include-ignored` (`xtask/src/main.rs:304-307`). There is no test-name filter; that is [#164](https://github.com/SpencerAWill/rust-os-experiment/issues/164).
 
 ### Execution
 
@@ -186,7 +186,7 @@ Requires `typos` and runs it with no arguments (`xtask/src/main.rs:555-558`). 0.
 
 - **A17.** It checks the current directory, and outside the root the exclusions stop applying. With a misspelling in the root `README.md`: from `xtask/` it exited 0; from `docs/` it missed it and reported errors inside the excluded `chunks/*/attachments/`; from the root it reported it and exited 1 (clone runs). A wrapper that passes on an input it never looked at is what lesson [xtask-28](../../lessons/xtask.md) warns about.
 
-Scoping two global word exceptions is filed as [#193](https://github.com/spwill/rust-os-experiment/issues/193).
+Scoping two global word exceptions is filed as [#193](https://github.com/SpencerAWill/rust-os-experiment/issues/193).
 
 ### Tests
 
@@ -208,7 +208,7 @@ Finds the root, requires `zizmor --version` to be exactly 1.31.1, refuses any `z
 
 - **A18.** `.github/dependabot.yml` is not audited. zizmor also takes Dependabot configs, composite actions and pre-commit files as input ([zizmor usage](https://docs.zizmor.sh/usage/), read 2026-12-30), and given `.github` it audits `dependabot.yml`; `xtask` passes `.github/workflows` only. At `6b1c755` the wider run had no finding, with 23 suppressed by the default persona (tree runs). The repository has no action file under `.github/` today.
 
-Sharing one escaping helper is [#132](https://github.com/spwill/rust-os-experiment/issues/132); it was not assessed here.
+Sharing one escaping helper is [#132](https://github.com/SpencerAWill/rust-os-experiment/issues/132); it was not assessed here.
 
 ### Tests
 
@@ -265,4 +265,4 @@ The README row (`xtask/README.md:39`) matches the limits, the exclusions and the
 
 ## Tool versions
 
-- **A24.** Versions are pinned three different ways, or not at all. `zizmor` and the two book tools are pinned in `xtask` and written again in `ci.yml` and `nightly.yml` (`.github/workflows/ci.yml:120-154`, `.github/workflows/nightly.yml:79-87`), with no test comparing them. `cargo-nextest`, `cargo-deny` and `typos` are installed by name with no version (`.github/workflows/ci.yml:91`, `.github/workflows/ci.yml:179`; the nightly says "latest versions on purpose"), and local runs accept any version (`xtask/src/cmd.rs:50-63`), while `mutants` pins nextest 0.9.151 in its image (`xtask/mutants/Dockerfile`). Nightly drift checking is in [#291](https://github.com/spwill/rust-os-experiment/issues/291).
+- **A24.** Versions are pinned three different ways, or not at all. `zizmor` and the two book tools are pinned in `xtask` and written again in `ci.yml` and `nightly.yml` (`.github/workflows/ci.yml:120-154`, `.github/workflows/nightly.yml:79-87`), with no test comparing them. `cargo-nextest`, `cargo-deny` and `typos` are installed by name with no version (`.github/workflows/ci.yml:91`, `.github/workflows/ci.yml:179`; the nightly says "latest versions on purpose"), and local runs accept any version (`xtask/src/cmd.rs:50-63`), while `mutants` pins nextest 0.9.151 in its image (`xtask/mutants/Dockerfile`). Nightly drift checking is in [#291](https://github.com/SpencerAWill/rust-os-experiment/issues/291).

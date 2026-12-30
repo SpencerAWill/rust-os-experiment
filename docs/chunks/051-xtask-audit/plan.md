@@ -86,7 +86,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 7: Custom checks (R4)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/xtask-audit/e-custom-checks.md`
 - **Test first:** the file does not exist.
 - **Change:** first an inventory of every check meeting spec §4.3 (from the code, `check-docs` per rule group); then each check's five fields and verdict. Catches searched in: chunk logs and reviews, `git log`, issues and pull requests, CI runs (`gh run list`, run alone); name what was searched.
