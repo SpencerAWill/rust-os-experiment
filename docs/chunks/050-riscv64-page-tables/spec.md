@@ -1,6 +1,6 @@
 # 050: riscv64 page tables: Sv39, high-half kernel and a direct map
 
-- **Status:** Accepted (2026-12-30)
+- **Status:** Implemented (PR #323, 2026-12-30)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** [ADR 0014](../../adr/0014-riscv64-address-layout.md)
 - **Issue:** #293, the chunk issue (the pull request closes it)
 - **Estimated size:** about 1200 changed lines, excluding tests, lockfiles and generated files
@@ -167,10 +167,10 @@ aarch64's behaviour and `mm:` lines MUST NOT change.
 
 ## 9. Done when
 
-- [ ] `--paging` passes on riscv64, dev and release.
-- [ ] `--entry` passes on riscv64 with translation on and ends in the expected fault.
-- [ ] Every other boot passes on all three architectures.
-- [ ] `cargo xtask ci` passes.
+- [x] `--paging` passes on riscv64, dev and release. Run on `a25a1c5`; code unchanged since.
+- [x] `--entry` passes on riscv64 with translation on and ends in the expected fault. Run on `a25a1c5`.
+- [x] Every other boot passes on all three architectures. 34 boots on `a25a1c5`, none failed.
+- [x] `cargo xtask ci` passes. Exit 0 locally on `a25a1c5` (1538 passed, 6 skipped).
 
 ## 10. Open questions
 
