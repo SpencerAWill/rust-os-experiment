@@ -3,7 +3,7 @@
 
 [rounds]
 code = 3
-security = 3
+security = 4
 docs = 3
 spec = 2
 conditional = 3
@@ -18,7 +18,7 @@ nit = 5
 [findings.security]
 blocker = 1
 should_fix = 0
-nit = 5
+nit = 6
 
 [findings.docs]
 blocker = 0

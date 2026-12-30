@@ -1,0 +1,22 @@
+== zizmor bad input, scratch clone at d90b0c0, exit 1
+error[template-injection]: code injection via template expansion
+  --> $TMPDIR/bad-048/.github/workflows/commits.yml:48:24
+   |
+48 |       - run: echo "${{ github.event.pull_request.title }}"
+   |         ---            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ may expand into attacker-controllable code
+   |         |
+   |         this run block
+   |
+   = note: audit confidence → High
+xtask: command failed (exit status: 14): zizmor --offline --no-config --strict-collection --collect=all $TMPDIR/bad-048/.github/workflows
+== coverage, scratch clone at d90b0c0 plus a temporary uncalled fn in poll.rs, exit 0
+Filename                                 Regions    Missed Regions     Cover   Functions  Missed Functions  Executed       Lines      Missed Lines     Cover    Branches   Missed Branches     Cover
+crates/kernel/src/poll.rs                     78                 8    89.74%          12                 2    83.33%          58                 8    86.21%           0                 0         -
+not measured (22 files):
+== hook, scratch clone at d90b0c0
+installed $TMPDIR/bad-048/.git/hooks/commit-msg
+commit message "update stuff": no `<type>:` at the start
+xtask: 1 subject(s) do not follow `<type>[(<scope>)][!]: <description> (#<n>)`
+bad commit exit 1
+[chunk/286-try-dev-tools be582b8] test: try the hook (#286)
+good commit exit 0

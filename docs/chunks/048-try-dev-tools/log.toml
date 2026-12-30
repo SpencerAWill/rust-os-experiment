@@ -532,3 +532,77 @@ tag = "done"
 text = """
 review nits in xtask/src/mutants.rs: kani guard parses with syn and refuses cfg(kani) code outside \
 file modules (4 red first), IgnoredAny, prune_links window comment"""
+
+[[entry]]
+time = "2026-12-30T15:06Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+nit fix commit d90b0c0: nit left unfixed: the test-only kani guard ignores not(...); no such \
+predicate exists in the tree and it has no security effect"""
+
+[[entry]]
+time = "2026-12-30T15:06Z"
+tag = "done"
+text = """
+bad-input runs for steps 1, 4 and 6 repeated on d90b0c0 in a scratch clone: zizmor exit 1 \
+(template-injection), coverage shows poll.rs functions missed 2 of 12, hook rejects 'update stuff' \
+(see attachments/final-bad-inputs.txt)"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+recurred: xtask-18 (security blocker: link at the root of the copied results); Not enforced reason \
+kept, no follow-up issue to comment; new point added as xtask-29"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+recurred: docs-5 (nightly 'latest versions' not re-applied to the zizmor pin, then to the book \
+tools); enforced by review-docs, which caught both; kept"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+recurred: docs-1 (AGENTS.md CI gate list lacked zizmor); not enforced now: a checklist item would \
+not settle the duplicate copies of #23; comment added on #23"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+finding none: hw and cfg(kani) mutants reported missed: now enforced by \
+bare_metal_modules_are_excluded and kani_modules_are_excluded; no lesson"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+finding none: R5 run stale after a fix (specs-4): the instruction exists and the repeat is \
+scheduled before the merge"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+finding none: work-stage additions missing from plan Deviations: stage 4 already says to record \
+them as they happen"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+finding traced: --file matching nothing succeeded: lesson xtask-28; zizmor .gitignore lesson? \
+folded into it"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+dropped lesson? cargo-llvm-cov --version probe: visible in coverage.rs and doctor.rs; macOS bfs \
+find -execdir: host-specific, not likely to recur; hook trailing whitespace: enforced by \
+message_table"""
