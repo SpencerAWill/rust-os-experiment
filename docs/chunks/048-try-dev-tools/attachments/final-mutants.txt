@@ -1,0 +1,6 @@
+== maintainer's run on ec68a15 plus a temporary uncalled fn in poll.rs (reverted after), cargo xtask mutants --file crates/kernel/src/poll.rs, exit 0
+6 mutants tested in 3m: 4 missed, 2 caught
+crates/kernel/src/poll.rs:76:5: replace untested_for_mutants -> u32 with 0
+crates/kernel/src/poll.rs:76:5: replace untested_for_mutants -> u32 with 1
+crates/kernel/src/poll.rs:76:7: replace + with - in untested_for_mutants
+crates/kernel/src/poll.rs:76:7: replace + with * in untested_for_mutants

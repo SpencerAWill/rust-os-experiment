@@ -606,3 +606,10 @@ text = """
 dropped lesson? cargo-llvm-cov --version probe: visible in coverage.rs and doctor.rs; macOS bfs \
 find -execdir: host-specific, not likely to recur; hook trailing whitespace: enforced by \
 message_table"""
+
+[[entry]]
+time = "2026-12-30T15:32Z"
+tag = "done"
+text = """
+R5 repeated by the maintainer on ec68a15: 6 mutants, 2 caught, 4 missed, all in the temporary \
+uncalled fn; exit 0; fn reverted (see attachments/final-mutants.txt)"""

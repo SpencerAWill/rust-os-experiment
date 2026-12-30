@@ -105,7 +105,7 @@ cargo xtask install-hooks                            # the maintainer, once per 
 ## 9. Done when
 
 - [x] Each of the four has its decision, reason and evidence recorded (§1, §7; log).
-- [ ] Each tool has been shown reporting its bad input, with the output in the log. Pending for `mutants`: shown on 4151996, to be repeated before the merge (§8 R5). zizmor, coverage and the hook were repeated on d90b0c0.
+- [x] Each tool has been shown reporting its bad input, with the output in the log (zizmor, coverage and the hook on d90b0c0; `mutants` on ec68a15).
 - [x] ci-3 has `*Enforced by:*` (`docs/lessons/ci.md`).
 - [x] `cargo xtask ci` passes (local run, exit 0, 1447 tests with the ignored ones).
 
