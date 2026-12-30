@@ -111,3 +111,34 @@ text = """
 step 4 verify: plant in root README.md reported (teh, recieve, seperate) by 'cargo xtask typos' \
 from docs/ (exit 1), removed, typos exit 0, git diff shows no README change; check-unsafe from \
 docs/: 0 problems"""
+
+[[entry]]
+time = "2026-12-30T23:33Z"
+tag = "decision"
+text = """
+052 step 5: before the verify, deleting the line 'run: cargo xtask doc' from \
+.github/workflows/ci.yml (to be undone)"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "surprise"
+text = """
+052 step 5: no_other_command_reaches_fetch_limine scans any source above '#[cfg(test)] mod tests', \
+so a cfg(test) module naming FetchLimine failed it; ci_sync.rs keeps all its code inside mod \
+tests, guard unchanged"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "lesson?"
+text = """
+A file declared #[cfg(test)] mod x in main.rs is still scanned as production by the source guards \
+unless its code sits in '#[cfg(test)] mod tests'; run the whole cargo xtask test, not a name \
+filter, before calling a new module done"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "done"
+text = """
+052 step 5: xtask/src/ci_sync.rs compares ci_steps with ci.yml and commits.yml (17 tests); \
+deleting the ci.yml doc step failed the real-files test naming Doc, restored; xtask test 1559 \
+passed, clippy and fmt clean; not committed"""

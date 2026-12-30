@@ -12,6 +12,8 @@ mod check_settings;
 mod check_unsafe;
 mod check_workflows;
 mod chunk_status;
+#[cfg(test)]
+mod ci_sync;
 mod close_out;
 mod cmd;
 mod coverage;

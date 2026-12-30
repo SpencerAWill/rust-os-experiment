@@ -47,7 +47,7 @@ Three small fixes first, then one pure function that says how each tool is start
 
 ### Step 5: `ci` matches the workflows (R3)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/ci_sync.rs` (new, `#[cfg(test)] mod` in `main.rs`)
 - **Test first:** `fn problems(ci_yml: &str, commits_yml: &str) -> Vec<String>`, one fixture test per row, each failing against a stub that returns nothing: a command only in `ci_steps`; only in `ci.yml`; only in `macos` and not in `ci_steps`; different or absent `RUSTFLAGS`; an unrecognised `cargo xtask` form; a bad flag on an exempt command; `commits.yml` without `check-commits`; a step dropped from a Linux job but still in `macos`. Plus one test that the two real files give no problem.
 - **Change:** spec §4.3. A line scanner, no YAML dependency. Recognised forms are a closed set: `run: cargo xtask <words>` (with or without `- `), a `run: |` block line `cargo xtask <words>`, and `result=$(cargo xtask changed --base "$BASE")`; `$ARCH`, `"$ARCH"`, `"$BASE"` are replaced by sample values before `parse`. Comment lines are skipped. Job names are the two-space keys under `jobs:`.
