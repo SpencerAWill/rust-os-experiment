@@ -443,3 +443,47 @@ tag = "lesson?"
 text = """
 cargo xtask run leaves target/run/<arch>.log from the previous boot when the image build fails: \
 check the exit and build output before reading the log as this run's evidence"""
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = "round 2 at 2224544: round 1 fixes verified; spec section 6 cited the wrong backlog item"
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 2: UART mapping fixed; x86_64 publish has no compiler fence"
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 2: both findings fixed; spec section 3 sample abridged"
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+architecture portability, concurrency and memory ordering, round 2: both findings fixed; comment \
+width and x86_64 compiler fence"""
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = "round 2: findings fixed, 049-R11 evidenced"
+
+[[entry]]
+time = "2026-12-30T18:33Z"
+tag = "lesson?"
+text = """
+an empty architecture hook for a memory-ordering contract should still be a compiler fence, or say \
+it claims only CPU order: strongly ordered describes the CPU, not the compiler"""

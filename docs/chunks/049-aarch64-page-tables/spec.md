@@ -47,7 +47,7 @@ mm: refused <image frame> ImageFrame user=true w=true x=false
 mm: all checks passed
 ```
 
-Addresses are examples. `--entry` prints today's lines up to the verdict, then `entry: user fault next`; the program reads a kernel address and the ordinary fault report appears, as on x86_64.
+Addresses are examples and the sample is abridged: `aarch64_paging_lines` in `xtask/src/image.rs` lists every line the verdict requires. `--entry` prints today's lines up to the verdict, then `entry: user fault next`; the program reads a kernel address and the ordinary fault report appears, as on x86_64.
 
 ## 4. Reference-level design
 
@@ -95,7 +95,7 @@ The walk, `map`, `translate` and `MapError` stay in one `Mapper`, generic over a
 
 ### 4.5 Image-frame policy
 
-The live tables are reached only through a safe `ActiveTables`, as on x86_64. On aarch64 it accepts only user mappings in the low half. A supervisor request is refused, whatever the frame (a new error, `NotUser`) *(main session's call)*, since the direct map is built once, before `ActiveTables` exists; a high-half user request is refused by `Mapper::map` (`UpperHalf`). A mapping of a frame outside RAM (the UART and every other device page) is refused (a new error, `NotRam`). A mapping of a table frame is refused (`TableFrame`), and a mapping of an image frame is refused (`ImageFrame`) by `kernel::mem::image` except the data frame (never executable) and `.user_text` (user read-execute only). The x86_64 rules, which also allow a read-only supervisor alias, do not change.
+The live tables are reached only through a safe `ActiveTables`, as on x86_64. On aarch64 it accepts only user mappings in the low half. A supervisor request is refused, whatever the frame (a new error, `NotUser`) *(main session's call)*, since the direct map is built once, before `ActiveTables` exists; a high-half user request that passes the checks below is refused by `Mapper::map` (`UpperHalf`). A mapping of a frame outside RAM (the UART and every other device page) is refused (a new error, `NotRam`). A mapping of a table frame is refused (`TableFrame`), and a mapping of an image frame is refused (`ImageFrame`) by `kernel::mem::image` except the data frame (never executable) and `.user_text` (user read-execute only). The x86_64 rules, which also allow a read-only supervisor alias, do not change.
 
 *Amendment of 2026-12-30 (second; approved by the maintainer):* the high-half wording above now matches the code, and the `NotRam` refusal is new (049-R11). x86_64's `ActiveTables::map` is not changed by this chunk.
 
@@ -130,7 +130,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 - **Architecture portability:** the walk and allocator are shared; the format is per architecture; riscv64 (#293) adds a third.
 - **Concurrency and memory ordering:** one core. Table writes are followed by `dsb`/`isb` before the MMU relies on them; a changed or removed entry needs `tlbi`. Memory becomes Normal cacheable, so atomics would work, but no code changes to use them.
 - **Interfaces and ABI:** none frozen. `KERNEL_OFFSET` is internal.
-- **Goals and scenarios (ADR 0003):** the direct map means a core bug or speculative read can reach any guest's memory; that hardening is left open ([#95](https://github.com/SpencerAWill/rust-os-experiment/issues/95), item 29). A fixed `KERNEL_OFFSET` rules out address randomization until changed.
+- **Goals and scenarios (ADR 0003):** the direct map means a core bug or speculative read can reach any guest's memory; that hardening is left open ([#312](https://github.com/SpencerAWill/rust-os-experiment/issues/312)). A fixed `KERNEL_OFFSET` rules out address randomization until changed.
 - **Hardware and specification assumptions:** QEMU `virt`, `cortex-a72`, RAM at `0x4000_0000`. Arm ARM DDI 0487 M.d: D8.1 (registers, address sizes), D8.2.4 (`TTBR` selection), D8.2.8 (4 KiB granule), D8.3.1 (descriptors), D8.4 (permissions), D8.5.1 (Access flag), D8.6 (memory attributes), D8.17.1 (break-before-make). QEMU's `-kernel` loader places a segment by its physical address (`p_paddr`, measured in chunk 021, ADR 0005's aarch64 annotation). Unverified until plan step 1: the entry point to give it when virtual and load addresses differ, and that the devicetree does not overlap the image.
 - **Testing level:** host unit tests (both formats, the layout table of §4.3), QEMU boots.
 - **Performance:** not measured.
@@ -162,7 +162,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 
 ## 9. Done when
 
-- [ ] `--paging` passes on aarch64, dev and release (R2 to R5, R9).
+- [ ] `--paging` passes on aarch64, dev and release (R2 to R5, R9, R11).
 - [ ] `--entry` passes on aarch64 with translation on and ends in the expected fault (R1, R6).
 - [ ] Every other boot passes on all three architectures (R7).
 - [ ] `cargo xtask ci` passes.
