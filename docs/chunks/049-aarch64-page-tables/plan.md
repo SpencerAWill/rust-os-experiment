@@ -61,7 +61,7 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 ### Step 6: stack bounds check (R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/aarch64.rs`
 - **Test first:** add temporary unbounded recursion to the `fault` scenario and run it **before** the change; log what happens.
 - **Change:** in every vector, after `sub sp`, test that `sp` is inside the stack (the 32 KiB alignment makes it one bit) without losing a register, else `wfi` for ever; each entry stays within 0x80 bytes.
@@ -104,3 +104,4 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 - Step 4: the tables are switched before the banner, so a failure shows in every scenario's log. The `ImageFrame` line is printed once per `(write, execute)` pattern. The `.user_text` checks run only from step 5, when the section is filled. Step 5 also corrects the `SAFETY` comment on `Arena`'s `Sync` in `entry/arena.rs`, which names only the x86_64 accessors.
 - Step 5: `boot.rs` and `entry/arch.rs` also changed, since `kmain` owns `ActiveTables` and `enter_user` takes no arguments (kernel-4). `entry_ends_in_fault` became `Option<EntryFault>`, and two tests of the old behaviour were updated.
 - Step 8 was added after step 5 by the spec amendment of 2026-12-30 (R10). It runs before step 6.
+- Step 6: the temporary recursion went in `kernel-image/src/boot.rs` and was removed. The check holds `x0` in `TPIDR_EL1`, so later per-CPU code must not use that register without changing the vectors. An `sp` 16 to 32 KiB below the stack passes the one-bit test; only a frame larger than the 4 KiB guard can get there.

@@ -259,3 +259,30 @@ text = """
 an asm! block that must clear every GPR before eret/iretq is noreturn: x18, x19 and x29 cannot be \
 operands but a noreturn template may overwrite them; give inputs fixed registers and read them \
 before the first zeroing mov"""
+
+[[entry]]
+time = "2026-12-30T18:07Z"
+tag = "surprise"
+text = """
+049 step 6, before the check: 'python3 -I <scratch>/dump_below_stack.py <aarch64 debug image> \
+llvm-nm <out>' (QEMU virt cortex-a72, 5s then monitor pmemsave [__bss_end,__stack_bottom), temp \
+recursion in fault scenario): guard 0 nonzero, but canary below the guard 1623 of 32752 bytes \
+nonzero; handler ran from a frame below the guard and reported (esr 0x96000047, sp ...4021ef40 in \
+guard)"""
+
+[[entry]]
+time = "2026-12-30T18:08Z"
+tag = "done"
+text = """
+049 step 6 after the check, same command: canary 0 of 32752 and guard 0 of 4096 bytes nonzero; \
+core parked in hw_trap_park (PC ...78a4, sp ...4021feb0 in guard), no report; 16 vector entries \
+each 32 bytes (limit 128), identical but for index, per llvm-objdump; temp recursion to be removed"""
+
+[[entry]]
+time = "2026-12-30T18:08Z"
+tag = "lesson?"
+text = """
+a parked aarch64 guest's memory can be read without a debugger or port: run qemu with '-monitor \
+stdio -serial file:...' under a host-side timeout and pipe 'stop', 'info registers', 'pmemsave \
+<phys> <len> <file>', 'quit'; zero-initialised padding between __bss_end and the guard serves as a \
+canary"""

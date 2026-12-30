@@ -85,8 +85,22 @@ static HANDLER: AtomicUsize = AtomicUsize::new(0);
 /// Bytes the stub reserves for the frame: its size rounded up to the 16-byte stack alignment.
 const FRAME_BYTES: usize = size_of::<Aarch64Frame>().next_multiple_of(16);
 
+/// The bit of `sp` that is clear in the kernel stack and set in the 16 KiB below it: the link
+/// script makes the stack 16 KiB, aligned to 32 KiB (spec 049 section 4.3).
+const STACK_BIT: u32 = (16 * 1024_u32).trailing_zeros();
+
 // The vector table and trap stub (spec 032 R1, §4.4). `VBAR_EL1` needs 2 KiB alignment; each of
-// the 16 entries is 0x80 bytes. Every entry reserves the frame on the current stack, saves
+// the 16 entries is 0x80 bytes. Every entry reserves the frame on the current stack and, before
+// writing anything to it, checks that it lies in the kernel stack (spec 049 R9): an overflow
+// that hits the unmapped guard page would otherwise fault again in the vector, each time lowering
+// `sp` by a frame, until it walked past the guard into `.bss` and wrote there. The check is one
+// bit of the new `sp` (`STACK_BIT`); a failing entry parks with no memory access. No register is
+// free and memory must not be touched, so x0 is held in `TPIDR_EL1` meanwhile (a software
+// register the PE makes no use of, Arm ARM DDI 0487 M.d, D24.2.204; nothing else here uses it,
+// and no exception can come between the `msr` and the `mrs`, which only test `sp`). The check
+// does not catch an `sp` 16 to 32 KiB below the stack, which only a single frame of more than a
+// page could jump to past the guard. Entries 8 to 15 come from a lower EL with `SP_EL1` at the
+// stack top, so they always pass. Every entry then saves
 // x0 and x1, puts its index (0 to 15) in x0 and branches to the common stub, which saves the
 // rest into an `Aarch64Frame` (offsets from `offset_of!`) and calls the installed handler with
 // a pointer to it. If the handler returns `Resume` (1) and the entry was 8 (synchronous, lower
@@ -101,6 +115,10 @@ core::arch::global_asm!(
     ".macro hw_vec idx",
     ".balign 0x80",
     "sub sp, sp, #{frame_bytes}",
+    "msr tpidr_el1, x0",
+    "mov x0, sp",
+    "tbnz x0, #{stack_bit}, hw_trap_park",
+    "mrs x0, tpidr_el1",
     "stp x0, x1, [sp, #{o_x0}]",
     "mov x0, #\\idx",
     "b hw_trap_common",
@@ -183,8 +201,11 @@ core::arch::global_asm!(
     "ldp x0, x1, [sp, #{o_x0}]",
     "add sp, sp, #{frame_bytes}",
     "eret",
+    // Also where a vector goes, with no register or memory written, on a stack overflow.
+    "hw_trap_park:",
     "2: wfi",
     "b 2b",
+    stack_bit = const STACK_BIT,
     frame_bytes = const FRAME_BYTES,
     o_x0 = const offset_of!(Aarch64Frame, x0),
     o_x2 = const offset_of!(Aarch64Frame, x2),
