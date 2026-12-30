@@ -529,11 +529,16 @@ fn tool_command(tool: &ToolRun) -> std::process::Command {
 
 /// Starts what `tool_runs` says for `command`, from the repository root.
 fn run_tools(command: &Command) -> Result<(), String> {
-    for tool in tool_runs(command, &metrics::repository_root()?) {
+    run_all(&tool_runs(command, &metrics::repository_root()?))
+}
+
+/// Starts each of `tools` in order and stops at the first that fails.
+fn run_all(tools: &[ToolRun]) -> Result<(), String> {
+    for tool in tools {
         if let Some([_, triple]) = tool.args.windows(2).find(|w| w[0] == "--target") {
             println!("clippy for {triple}");
         }
-        run_with(&mut tool_command(&tool))?;
+        run_with(&mut tool_command(tool))?;
     }
     Ok(())
 }
@@ -753,6 +758,20 @@ mod tests {
             ("Y".as_ref(), None),
         ];
         assert_eq!(envs, want);
+    }
+
+    #[test]
+    fn a_failing_tool_run_is_an_error() {
+        // xtask-6. Mutation: the result of `run_with` discarded.
+        let tool = ToolRun {
+            program: "git",
+            args: to_strings(&["--no-such-flag"]),
+            env: Vec::new(),
+            remove: Vec::new(),
+            dir: std::env::temp_dir(),
+        };
+        let err = run_all(&[tool]).unwrap_err();
+        assert!(err.starts_with("command failed"), "{err}");
     }
 
     #[test]

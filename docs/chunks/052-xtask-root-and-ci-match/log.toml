@@ -264,3 +264,54 @@ text = """
 stage 5 fixes 1-5 (tool_command seam, run_with/run/require_tool tests, names_xtask substring, \
 macos job name, check-commits left out); each test seen failing; breaks restored; test 1567 passed \
 6 skipped, clippy and fmt clean"""
+
+[[entry]]
+time = "2026-12-30T23:54Z"
+tag = "decision"
+text = """
+temporary break: run_all will first discard run_with's result (let _ =) in xtask/src/main.rs to \
+see a_failing_tool_run_is_an_error fail, then restore"""
+
+[[entry]]
+time = "2026-12-30T23:54Z"
+tag = "done"
+text = """
+run_tools loop moved to run_all(&[ToolRun]); test a_failing_tool_run_is_an_error added, seen \
+failing with the error discarded, break restored; test 1568 passed, clippy and fmt --check exit 0"""
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+text = """
+typos plant repeated on 21e4dd0 plus prose edits: run from docs/, exit 1 naming the root \
+README.md, plant removed (052-R1)"""
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = "round 2: the four findings fixed; nits: run_tools error path untested, macos rule unrecorded"
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 2: doctest fix true; nit: ci row overstates the commits.yml check"
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 2: requirements met bar the mutants rerun; macos rule unrecorded, typos plant predates code \
+(no severity given, taken as nits)"""
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2 on 8b7cd87..21e4dd0: no findings"

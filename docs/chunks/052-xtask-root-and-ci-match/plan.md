@@ -84,4 +84,5 @@ Three small fixes first, then one pure function that says how each tool is start
 
 ## 5. Deviations
 
-None.
+- Spec §4.3: the test also fails when `ci.yml` has no job named `macos`, so that renaming that job cannot turn off the rule that leaves it out (review).
+- Spec §3 says a compiler warning now fails `cargo xtask test`. Code inside doctests is the exception: `RUSTFLAGS` does not reach it (review). §4.2 and R2 are unaffected.
