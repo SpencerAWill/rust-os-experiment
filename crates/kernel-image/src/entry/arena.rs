@@ -13,11 +13,11 @@ pub(super) struct Arena(
 );
 
 // SAFETY: the kernel reaches the static only through `ArenaTables` for the table frames
-// (x86_64: `hw::x86_64::ArenaTables`, made once by `arena_tables` in `entry/paging.rs`; aarch64:
-// `hw::aarch64::ArenaTables`, made once by `final_tables` in `entry/paging_aarch64.rs`) and
-// through `write_data_word` for the last frame, which `ArenaTables` cannot reach, on the single
-// boot core; no reference to the bytes is made anywhere else. The user program's stack is that
-// last frame, written while no kernel code holds a reference to it. riscv64 does not access it.
+// (x86_64: `hw::x86_64::ArenaTables`, made once by `arena_tables` in `entry/paging.rs`; aarch64
+// and riscv64: `hw`'s `ArenaTables`, made once by `final_tables` in `entry/paging_high.rs`) and
+// through `write_data_word` (x86_64 and aarch64) for the last frame, which `ArenaTables` cannot
+// reach, on the single boot core; no reference to the bytes is made anywhere else. The user
+// program's stack is that last frame, written while no kernel code holds a reference to it.
 unsafe impl Sync for Arena {}
 
 /// The arena, in the `.arena` section (`NOLOAD`, 1 MiB, from the link script).

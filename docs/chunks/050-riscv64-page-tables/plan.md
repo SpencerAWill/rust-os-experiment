@@ -40,7 +40,7 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 
 ### Step 4: final tables and `--paging` (R2, R3, R5, R6, R8, R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/riscv64.rs`, `crates/kernel-image/src/entry.rs`, `entry/paging_aarch64.rs` -> `entry/paging_high.rs`, `boot.rs`, `boot/paging_checks_aarch64.rs` -> `boot/paging_checks_high.rs`, `xtask/src/{targets,image}.rs`
 - **Test first:** `xtask` verdict tests for the riscv64 lines, one per removed line, and `--paging` parsing for riscv64; they fail.
 - **Change:** `hw`: `ArenaTables` through the direct map, `publish` = `sfence.vma x0, x0`; `publish_table_writes`; `unsafe fn switch_tables(root)` with `sfence.vma` before and after, not `nomem` (kernel-2); `sstatus()` read. Image: the two aarch64 files become one each for both architectures, per-architecture facts behind `cfg`. riscv64 adds these lines: `mm: tables switched satp=0x..`, `mm: refused <firmware frame> NotRam` (probe `0x8000_0000`), `mm: sstatus SUM clear`; its user-page line has no `read back` (spec §4.6).
@@ -91,3 +91,4 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 
 - Step 1 also touched `paging/aarch64.rs` and `paging/x86_64.rs`: one `LEVELS = 4` line each, which the trait constant requires.
 - Step 2 kept the free `phys_to_virt` and `virt_to_phys` as aarch64-only delegates to `AARCH64`, since `hw/aarch64.rs` (not in the step) uses them in constants.
+- Step 4 also edited comments in `entry/arena.rs` and `boot/paging_checks.rs` that the step made false, added `hw::riscv64::satp()` for the switch line, and changed `xtask` tests so riscv64 waits for `mm: stopped` in every mode.

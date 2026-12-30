@@ -146,3 +146,40 @@ tag = "decision"
 text = """
 step 3: the riscv64 --paging refusal text in xtask/src/targets.rs ('the MMU stays off ... satp is \
 Bare') is now stale and left for step 4, which removes it"""
+
+[[entry]]
+time = "2026-12-30T19:18Z"
+tag = "done"
+text = """
+step 4 tests seen failing: paging_checks_high.rs missing; no variant Paging::Riscv64 (xtask \
+compile errors)"""
+
+[[entry]]
+time = "2026-12-30T19:20Z"
+tag = "decision"
+text = """
+step 4: comment-only edits outside the named files (entry/arena.rs SAFETY comment, \
+boot/paging_checks.rs path); riscv64 paging lines follow aarch64's order with firmware NotRam \
+after the UART and sstatus last; added hw::riscv64::satp() to print the live value"""
+
+[[entry]]
+time = "2026-12-30T19:20Z"
+tag = "done"
+text = """
+step 4: --paging, normal, --panic, --fault, --hext (+--no-h) pass on riscv64 dev+release; aarch64 \
+and x86_64 --paging/--entry pass; ci --quick exit 0; riscv64 --entry fails with cause 0xc as \
+expected until step 5"""
+
+[[entry]]
+time = "2026-12-30T19:20Z"
+tag = "surprise"
+text = """
+step 4: riscv64 now waits for 'mm: stopped' in every mode, so three existing xtask wait-marker \
+tests and the 'no table failure marker on riscv64' test had to change"""
+
+[[entry]]
+time = "2026-12-30T19:20Z"
+tag = "lesson?"
+text = """
+an architecture that starts building tables in every boot must join wait_markers' 'mm: stopped' \
+match in xtask/src/image.rs, or a build failure only shows as a 20 s timeout"""

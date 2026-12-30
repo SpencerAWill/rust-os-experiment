@@ -4,14 +4,14 @@ use kernel::boot_scenario::BootScenario;
 
 #[cfg(target_arch = "x86_64")]
 mod paging_checks;
-#[cfg(target_arch = "aarch64")]
-mod paging_checks_aarch64;
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
+mod paging_checks_high;
 mod user_mode;
 
 #[cfg(target_arch = "x86_64")]
 use paging_checks::scenario as paging_scenario;
-#[cfg(target_arch = "aarch64")]
-use paging_checks_aarch64::scenario as paging_scenario;
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
+use paging_checks_high::scenario as paging_scenario;
 
 /// Prints the boot banner and the capability demo's lines, then panics on purpose
 /// (the `panic` scenario) or parks, or runs the build's other scenario. Never returns.
@@ -27,12 +27,13 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
     // First, so that a fault anywhere below is reported (spec 032 R1).
     crate::entry::install_traps();
     let mut console = crate::entry::console();
-    // Every aarch64 scenario runs on the final tables, not on the stub's early ones (spec 049
-    // section 4.3); this is before the banner, so a failure is in the log of every run.
-    #[cfg(target_arch = "aarch64")]
+    // Every aarch64 and riscv64 scenario runs on the final tables, not on the stub's early ones
+    // (spec 049 section 4.3, spec 050 section 4.3); this is before the banner, so a failure is in
+    // the log of every run.
+    #[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
     let tables = match crate::entry::final_tables() {
         Ok(tables) => tables,
-        Err(e) => paging_checks_aarch64::fail(&mut console, format_args!("{e}")),
+        Err(e) => paging_checks_high::fail(&mut console, format_args!("{e}")),
     };
     #[cfg(target_arch = "x86_64")]
     if !crate::entry::base_revision_supported() {
@@ -53,9 +54,9 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
         BootScenario::Normal => crate::entry::park(),
         BootScenario::Panic => panic!("deliberate"),
         BootScenario::Fault => fault(&mut console),
-        #[cfg(target_arch = "aarch64")]
+        #[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
         BootScenario::Paging => paging_scenario(&mut console, tables),
-        #[cfg(not(target_arch = "aarch64"))]
+        #[cfg(target_arch = "x86_64")]
         BootScenario::Paging => paging_scenario(&mut console),
         #[cfg(target_arch = "aarch64")]
         BootScenario::Entry => user_mode::scenario(&mut console, tables),
@@ -75,12 +76,6 @@ fn fault(console: &mut impl core::fmt::Write) -> ! {
     );
     test_fault();
     // The fault does not return; if the routine does, there is nothing left to do.
-    crate::entry::park()
-}
-
-/// The `paging` scenario does nothing on riscv64.
-#[cfg(target_arch = "riscv64")]
-fn paging_scenario(_console: &mut impl core::fmt::Write) -> ! {
     crate::entry::park()
 }
 

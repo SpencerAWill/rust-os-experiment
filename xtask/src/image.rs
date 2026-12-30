@@ -25,8 +25,8 @@ pub(crate) enum Mode {
     Panic,
     /// The image faults on purpose (`BOOT_SCENARIO=fault`) and the trap report must match.
     Fault,
-    /// The image checks its page tables and maps a user page (`BOOT_SCENARIO=paging`, `x86_64`
-    /// and `aarch64`; spec 033 section 4.7, spec 049 section 4.7).
+    /// The image checks its page tables and maps a user page (`BOOT_SCENARIO=paging`, every
+    /// architecture; spec 033 section 4.7, spec 049 section 4.7, spec 050 section 4.8).
     Paging,
     /// The image enters user mode, makes two calls and judges the answers (`BOOT_SCENARIO=entry`,
     /// `x86_64`, `aarch64` and `riscv64`; spec 036 R8). On `x86_64` and `aarch64` the run ends in
@@ -389,11 +389,11 @@ fn mode_args(mode: Mode) -> &'static [&'static str] {
 /// `cap: FAIL` (1), `trap: nested` (2) and `trap: stopped` (3). `Hext { no_h: true }`: `trap: stopped`
 /// (0), `cap: FAIL` (1), `trap: nested` (2) and `hext: present` (3), which is a failure there.
 ///
-/// aarch64 builds its final tables in every mode, so there every mode but `Paging` (which has it at
-/// index 1) also waits for `mm: stopped`, after the mode's own markers; [`judge`] fails on it.
+/// aarch64 and riscv64 build their final tables in every mode, so there every mode but `Paging`
+/// (which has it at index 1) also waits for `mm: stopped`, after the mode's own markers; [`judge`] fails on it.
 fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
     let mut markers = mode_markers(facts, mode);
-    if facts.paging == Paging::Aarch64 && mode != Mode::Paging {
+    if matches!(facts.paging, Paging::Aarch64 | Paging::Riscv64) && mode != Mode::Paging {
         markers.push(PAGING_STOPPED.to_string());
     }
     markers
@@ -506,6 +506,11 @@ const PAGING_IMAGE_FRAME: &str = " ImageFrame user=true w=";
 /// The refusal of the UART page: `kernel::mem::layout::UART_PHYS` (a test reads that file) and
 /// the error name.
 const PAGING_UART_NOT_RAM: &str = "0x0000000009000000 NotRam";
+/// The riscv64 refusals of the UART and of a firmware frame (the RISC-V layout in `layout.rs`; a
+/// test reads that file), and the `sstatus` line.
+const PAGING_RISCV_UART_NOT_RAM: &str = "0x0000000010000000 NotRam";
+const PAGING_RISCV_FIRMWARE_NOT_RAM: &str = "0x0000000080000000 NotRam";
+const PAGING_SUM_CLEAR: &str = "mm: sstatus SUM clear";
 /// The last line of a passing run (a whole line, xtask-14).
 const PAGING_PASS: &str = "mm: all checks passed";
 /// A failure line (`mm: FAIL <what>`); any log line starting with it fails the run.
@@ -825,9 +830,10 @@ fn is_hex_line(line: &str, prefix: &str, suffix: &str) -> bool {
 /// A line's description (for the error) and the test of it.
 type LineCheck = (String, Box<dyn Fn(&str) -> bool>);
 
-/// The lines of an aarch64 `--paging` run, in order, as printed by
-/// `crates/kernel-image/src/boot/paging_checks_aarch64.rs`.
-fn aarch64_paging_lines() -> Vec<LineCheck> {
+/// The lines of an aarch64 or riscv64 `--paging` run, in order, as printed by
+/// `crates/kernel-image/src/boot/paging_checks_high.rs`. riscv64's user-page line has no read
+/// back, and it has two lines of its own.
+fn high_half_paging_lines(riscv: bool) -> Vec<LineCheck> {
     let hex = |prefix: String, suffix: String| -> LineCheck {
         let what = format!("{prefix}0x<a>{suffix}");
         (
@@ -841,44 +847,70 @@ fn aarch64_paging_lines() -> Vec<LineCheck> {
             PAGING_ARENA.to_string(),
             format!("{PAGING_FRAMES}{PAGING_ARENA_FRAMES}"),
         ),
-        hex(format!("{PAGING_SWITCHED} ttbr1="), String::new()),
+        if riscv {
+            // `satp.MODE` 8 (Sv39) is the first hex digit.
+            let prefix = format!("{PAGING_SWITCHED} satp=");
+            (
+                format!("{prefix}0x8<a>"),
+                Box::new(move |l: &str| {
+                    is_hex_line(l, &prefix, "") && l[prefix.len()..].starts_with("0x8")
+                }),
+            )
+        } else {
+            hex(format!("{PAGING_SWITCHED} ttbr1="), String::new())
+        },
         hex(
             PAGING_DIRECT.to_string(),
             format!("{PAGING_READ_BACK}{value}"),
         ),
         hex(PAGING_GUARD.to_string(), PAGING_UNMAPPED.to_string()),
     ];
-    let user_value = value.clone();
-    lines.push((
-        format!("{PAGING_USER}0x<v> -> 0x<p>{PAGING_READ_BACK}{value}"),
-        Box::new(move |l: &str| user_page_value(l) == Some(&user_value)),
-    ));
+    if riscv {
+        lines.push((
+            format!("{PAGING_USER}0x<v> -> 0x<p>"),
+            Box::new(|l: &str| {
+                l.strip_prefix(PAGING_USER)
+                    .and_then(|r| r.split_once(" -> "))
+                    .is_some_and(|(v, p)| is_hex18(v) && is_hex18(p))
+            }),
+        ));
+    } else {
+        let user_value = value.clone();
+        lines.push((
+            format!("{PAGING_USER}0x<v> -> 0x<p>{PAGING_READ_BACK}{value}"),
+            Box::new(move |l: &str| user_page_value(l) == Some(&user_value)),
+        ));
+    }
     let refused = |error: &str| hex(PAGING_REFUSED.to_string(), error.to_string());
     lines.push(refused(PAGING_REFUSED_ERROR));
     // The high root and one more allocated table frame.
     lines.push(refused(PAGING_TABLE_FRAME));
     lines.push(refused(PAGING_TABLE_FRAME));
     lines.push(refused(PAGING_NOT_USER));
-    let not_ram = format!("{PAGING_REFUSED}{PAGING_UART_NOT_RAM}");
-    lines.push((
-        not_ram.clone(),
-        Box::new(move |l: &str| l == not_ram.as_str()),
-    ));
+    let whole =
+        |line: String| -> LineCheck { (line.clone(), Box::new(move |l: &str| l == line.as_str())) };
+    if riscv {
+        for page in [PAGING_RISCV_UART_NOT_RAM, PAGING_RISCV_FIRMWARE_NOT_RAM] {
+            lines.push(whole(format!("{PAGING_REFUSED}{page}")));
+        }
+    } else {
+        lines.push(whole(format!("{PAGING_REFUSED}{PAGING_UART_NOT_RAM}")));
+    }
     for (write, execute) in [(false, false), (true, false), (false, true), (true, true)] {
         lines.push(refused(&format!("{PAGING_IMAGE_FRAME}{write} x={execute}")));
     }
-    lines.push((
-        PAGING_PASS.to_string(),
-        Box::new(|l: &str| l == PAGING_PASS),
-    ));
+    if riscv {
+        lines.push(whole(PAGING_SUM_CLEAR.to_string()));
+    }
+    lines.push(whole(PAGING_PASS.to_string()));
     lines
 }
 
 /// Judges a `--paging` run (spec 033 R11, spec 049 R5). `found` indexes [`wait_markers`] for
 /// `Mode::Paging`. Passes only when the log has the banner, `cap: all checks passed`, then in
 /// order the whole lines of `form`: on `x86_64` `mm: tables switched ...`, the user page read
-/// back, the `UpperHalf` refusal and the pass line; on aarch64 every line of
-/// [`aarch64_paging_lines`].
+/// back, the `UpperHalf` refusal and the pass line; on aarch64 and riscv64 every line of
+/// [`high_half_paging_lines`].
 fn paging_verdict(
     found: Result<Option<usize>, String>,
     form: Paging,
@@ -927,9 +959,9 @@ fn paging_verdict(
             .find(|(_, l)| ok(l))
             .map(|(i, _)| i + 1)
     };
-    if form == Paging::Aarch64 {
+    if form != Paging::X86_64 {
         let mut next = cap + 1;
-        for (what, ok) in aarch64_paging_lines() {
+        for (what, ok) in high_half_paging_lines(form == Paging::Riscv64) {
             let Some(after) = find(next, &*ok) else {
                 return fail(format!("no `{what}` line in its place"));
             };
@@ -1331,8 +1363,7 @@ fn set_once(flag: &mut bool, name: &str) -> Result<(), String> {
 
 /// Parses what follows `build` or `run`: `--arch <a>` once, `--release` at most once (the `bool`
 /// returned), and for `run` one of `--panic`,
-/// `--fault`, `--paging`, `--entry` and `--hext`, at most once; `--paging` and `--entry` only on an
-/// architecture whose table has no refusal, and `--hext` only where `hext_cause` is set (refused
+/// `--fault`, `--paging`, `--entry` and `--hext`, at most once, and `--hext` only where `hext_cause` is set (refused
 /// otherwise: the H extension is RISC-V's). `--no-h` (once, `run` only) needs `--hext` and turns
 /// the extension off in QEMU for the negative run. `run` also takes `--repeat <N>` (1 to 100, once, not
 /// with a mode flag): it boots the one built image `N` times.
@@ -1410,14 +1441,6 @@ pub(crate) fn parse_flags(
             "`--repeat` cannot be combined with `--panic`, `--fault`, `--paging`, `--entry` or `--hext`"
                 .to_string(),
         );
-    }
-    if mode == Mode::Paging
-        && let Some(Paging::Refused(why)) = arch.run_facts().map(|f| f.paging)
-    {
-        return Err(format!(
-            "`--paging` is not available on {}: {why}",
-            arch.name()
-        ));
     }
     if no_h {
         if mode != (Mode::Hext { no_h: false }) {
@@ -2334,12 +2357,18 @@ mod tests {
                 "cap: all checks passed",
                 "cap: FAIL",
                 "trap: stopped\n",
-                "trap: nested\n"
+                "trap: nested\n",
+                "mm: stopped\n"
             ]
         );
         assert_eq!(
             super::wait_markers(&facts, Mode::Panic),
-            [": deliberate", "trap: stopped\n", "trap: nested\n"]
+            [
+                ": deliberate",
+                "trap: stopped\n",
+                "trap: nested\n",
+                "mm: stopped\n"
+            ]
         );
     }
 
@@ -2505,7 +2534,12 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         let facts = Arch::Riscv64.run_facts().unwrap();
         assert_eq!(
             super::wait_markers(&facts, Mode::Fault),
-            ["trap: stopped", "cap: FAIL", "trap: nested"]
+            [
+                "trap: stopped",
+                "cap: FAIL",
+                "trap: nested",
+                "mm: stopped\n"
+            ]
         );
     }
 
@@ -2703,8 +2737,8 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
     }
 
     #[test]
-    fn paging_flag_parses_for_run_on_x86_64_and_aarch64() {
-        for arch in [Arch::X86_64, Arch::Aarch64] {
+    fn paging_flag_parses_for_run_on_all_three_architectures() {
+        for arch in Arch::ALL {
             let want = Ok(Command::Run {
                 arch,
                 mode: Mode::Paging,
@@ -2717,15 +2751,13 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         for bad in [
             &["build", "--arch", "x86_64", "--paging"][..],
             &["build", "--arch", "aarch64", "--paging"],
-            &["run", "--arch", "riscv64", "--paging"],
+            &["build", "--arch", "riscv64", "--paging"],
             &["run", "--arch", "x86_64", "--paging", "--panic"],
             &["run", "--arch", "x86_64", "--fault", "--paging"],
             &["run", "--arch", "x86_64", "--paging", "--paging"],
         ] {
             assert!(parse(bad).is_err(), "{bad:?} must be refused");
         }
-        let err = parse(&["run", "--arch", "riscv64", "--paging"]).unwrap_err();
-        assert!(err.contains("MMU"), "{err}");
     }
 
     #[test]
@@ -2769,7 +2801,7 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
     /// Every literal the aarch64 verdict copies is one the kernel prints (xtask-15).
     #[test]
     fn aarch64_paging_markers_are_the_literals_the_kernel_prints() {
-        let src = include_str!("../../crates/kernel-image/src/boot/paging_checks_aarch64.rs");
+        let src = include_str!("../../crates/kernel-image/src/boot/paging_checks_high.rs");
         for needle in [
             "\"mm: arena phys={arena_phys:#018x} frames={FRAMES}\"",
             "\"mm: tables switched ttbr1={:#018x}\"",
@@ -2788,7 +2820,7 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         ] {
             assert!(
                 src.contains(needle),
-                "paging_checks_aarch64.rs lacks `{needle}`"
+                "paging_checks_high.rs lacks `{needle}`"
             );
         }
     }
@@ -3010,6 +3042,147 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
     }
 
     #[test]
+    fn riscv64_boots_that_are_not_paging_fail_on_a_table_build_failure() {
+        // riscv64 builds its final tables in every scenario too (spec 050 section 4.3).
+        let text = "mm: FAIL no arena\nmm: stopped\nafter\n";
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        for mode in [
+            Mode::Normal,
+            Mode::Panic,
+            Mode::Fault,
+            Mode::Entry,
+            Mode::Hext { no_h: false },
+            Mode::Hext { no_h: true },
+        ] {
+            let (found, log) = wait_over_on(Arch::Riscv64, mode, text);
+            assert!(!log.contains("after"), "{mode:?}: {log}");
+            let err =
+                super::judge(Arch::Riscv64, mode, &facts, BANNER, Ok(found), &log).unwrap_err();
+            assert!(
+                err.starts_with("the kernel reported `mm: FAIL no arena`"),
+                "{mode:?}: {err}"
+            );
+        }
+    }
+
+    /// The banner of a riscv64 run.
+    const RV_BANNER: &str = "image at 0xffffffc080200000";
+    /// A passing riscv64 `--paging` log (spec 050 section 3), one line per element.
+    const RV_PAGING: [&str; 17] = [
+        "mm: arena phys=0x000000008021a000 frames=255",
+        "mm: tables switched satp=0x800000000008021a",
+        "mm: direct map 0xffffffc08ffff000 read back 0xa5a5a5a5a5a5a5a5",
+        "mm: guard page 0xffffffc080215000 unmapped",
+        "mm: user page 0x0000000040000000 -> 0x0000000080319000",
+        "mm: refused 0xffffffc000000000 UpperHalf",
+        "mm: refused 0x000000008021a000 TableFrame",
+        "mm: refused 0x000000008021f000 TableFrame",
+        "mm: refused 0x0000000080319000 NotUser",
+        "mm: refused 0x0000000010000000 NotRam",
+        "mm: refused 0x0000000080000000 NotRam",
+        "mm: refused 0x0000000080200000 ImageFrame user=true w=false x=false",
+        "mm: refused 0x0000000080200000 ImageFrame user=true w=true x=false",
+        "mm: refused 0x0000000080200000 ImageFrame user=true w=false x=true",
+        "mm: refused 0x0000000080200000 ImageFrame user=true w=true x=true",
+        "mm: sstatus SUM clear",
+        "mm: all checks passed",
+    ];
+
+    fn rv_paging_verdict(lines: &[&str]) -> Result<(), String> {
+        let log = format!(
+            "{RV_BANNER}\ncap: all checks passed\n{}\n",
+            lines.join("\n")
+        );
+        super::paging_verdict(Ok(Some(0)), Paging::Riscv64, RV_BANNER, &log)
+    }
+
+    #[test]
+    fn paging_verdict_passes_a_full_riscv64_log() {
+        assert_eq!(rv_paging_verdict(&RV_PAGING), Ok(()));
+    }
+
+    #[test]
+    fn paging_verdict_rejects_a_riscv64_log_with_any_line_removed() {
+        for (gone, line) in RV_PAGING.iter().enumerate() {
+            let mut lines = RV_PAGING.to_vec();
+            lines.remove(gone);
+            assert!(
+                rv_paging_verdict(&lines).is_err(),
+                "passed without `{line}`"
+            );
+        }
+    }
+
+    #[test]
+    fn paging_verdict_rejects_an_altered_riscv64_line() {
+        for (index, from, to) in [
+            (0, "frames=255", "frames=254"),
+            (1, "satp", "ttbr1"),
+            // Another mode than Sv39.
+            (1, "0x8", "0x0"),
+            (
+                4,
+                "0x0000000080319000",
+                "0x0000000080319000 read back 0xa5a5a5a5a5a5a5a5",
+            ),
+            (9, "0x0000000010000000", "0x0000000009000000"),
+            (10, "0x0000000080000000", "0x0000000080001000"),
+            (10, "NotRam", "ImageFrame"),
+            (15, "clear", "set"),
+            (16, "passed", "passed twice"),
+        ] {
+            let changed = RV_PAGING[index].replace(from, to);
+            let mut lines = RV_PAGING;
+            lines[index] = &changed;
+            assert!(
+                rv_paging_verdict(&lines).is_err(),
+                "passed with `{changed}`"
+            );
+        }
+    }
+
+    /// Every riscv64 literal the verdict copies is one the kernel prints (xtask-15).
+    #[test]
+    fn riscv64_paging_markers_are_the_literals_the_kernel_prints() {
+        let src = include_str!("../../crates/kernel-image/src/boot/paging_checks_high.rs");
+        for needle in [
+            "\"mm: tables switched satp={:#018x}\"",
+            "\"mm: user page {TEST_PAGE:#018x} -> {data:#018x}\"",
+            "\"mm: refused {FIRMWARE_FRAME:#018x} NotRam\"",
+            "\"mm: sstatus SUM clear\"",
+        ] {
+            assert!(
+                src.contains(needle),
+                "paging_checks_high.rs lacks `{needle}`"
+            );
+        }
+    }
+
+    /// The two `NotRam` probes are the RISC-V layout's device page and RAM start (xtask-15).
+    #[test]
+    fn the_riscv64_not_ram_lines_name_addresses_of_layout_rs() {
+        let src = include_str!("../../crates/kernel/src/mem/layout.rs");
+        let block = src
+            .split_once("pub const RISCV64: Layout = Layout {")
+            .and_then(|(_, rest)| rest.split_once("};"))
+            .map(|(block, _)| block)
+            .expect("no `RISCV64` layout in layout.rs");
+        for (field, suffix, index) in [("devices: &[0x", "]", 9), ("ram_start: 0x", "", 10)] {
+            let hex = block
+                .lines()
+                .find_map(|l| l.trim().strip_prefix(field))
+                .and_then(|r| r.strip_suffix(','))
+                .and_then(|r| r.strip_suffix(suffix))
+                .expect(field);
+            let value = u64::from_str_radix(&hex.replace('_', ""), 16).unwrap();
+            assert_eq!(
+                RV_PAGING[index],
+                format!("mm: refused {value:#018x} NotRam")
+            );
+        }
+    }
+
+    #[test]
     fn aarch64_boots_that_are_not_paging_fail_on_a_table_build_failure() {
         // aarch64 builds its final tables in every scenario, so a failure there must end the
         // wait and fail the run, not wait for the deadline. Mutation: the marker left out of
@@ -3029,8 +3202,8 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
     }
 
     #[test]
-    fn x86_64_and_riscv64_non_paging_waits_have_no_table_failure_marker() {
-        for arch in [Arch::X86_64, Arch::Riscv64] {
+    fn x86_64_non_paging_waits_have_no_table_failure_marker() {
+        for arch in [Arch::X86_64] {
             let facts = arch.run_facts().unwrap();
             for mode in [Mode::Normal, Mode::Panic, Mode::Fault, Mode::Entry] {
                 let markers = super::wait_markers(&facts, mode);
@@ -3069,7 +3242,7 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         let line = format!("mm: refused {uart:#018x} NotRam");
         assert!(A64_PAGING.contains(&line.as_str()), "{line}");
         assert!(
-            super::aarch64_paging_lines()
+            super::high_half_paging_lines(false)
                 .iter()
                 .any(|(_, matches)| matches(&line)),
             "{line}"
@@ -3081,7 +3254,12 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         let facts = Arch::Riscv64.run_facts().unwrap();
         assert_eq!(
             super::wait_markers(&facts, Mode::Entry),
-            ["entry: stopped\n", "trap: stopped\n", "trap: nested\n"]
+            [
+                "entry: stopped\n",
+                "trap: stopped\n",
+                "trap: nested\n",
+                "mm: stopped\n"
+            ]
         );
     }
 

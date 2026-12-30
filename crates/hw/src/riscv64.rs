@@ -279,6 +279,119 @@ pub unsafe fn install(handler: Handler) {
     };
 }
 
+/// Bytes in a page table.
+const TABLE_BYTES: u64 = 4096;
+
+/// Table memory for [`kernel::mem::paging::Mapper`] over the arena, reached through the direct
+/// map (spec 050 section 4.1).
+#[derive(Debug)]
+pub struct ArenaTables {
+    /// The arena's physical address; 4 KiB aligned.
+    phys_base: u64,
+    /// The bytes of the range.
+    len: usize,
+}
+
+impl ArenaTables {
+    /// Table memory over the `len` bytes at physical address `phys_base`. `None` if
+    /// `phys_base` is not 4 KiB aligned, or the range reaches bit 56.
+    ///
+    /// # Safety
+    ///
+    /// `phys_base..phys_base + len` must be RAM that is mapped writable at
+    /// `RISCV64.phys_to_virt` of itself for as long as the returned value is used, and a frame of
+    /// it that `table` is asked for must be a table frame that nothing accesses but the MMU while
+    /// the returned reference is alive (other frames of the range may be accessed elsewhere).
+    #[must_use]
+    pub unsafe fn new(phys_base: u64, len: usize) -> Option<Self> {
+        let in_range = phys_base
+            .checked_add(len as u64)
+            .is_some_and(|end| end <= 1 << 56);
+        (phys_base.is_multiple_of(TABLE_BYTES) && in_range).then_some(Self { phys_base, len })
+    }
+}
+
+impl kernel::mem::paging::TableMemory for ArenaTables {
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "this module is compiled for riscv64 only, where `usize` has 64 bits"
+    )]
+    fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]> {
+        let off = phys.checked_sub(self.phys_base)?;
+        if !phys.is_multiple_of(TABLE_BYTES) || (self.len as u64).checked_sub(off)? < TABLE_BYTES {
+            return None;
+        }
+        let ptr = RISCV64.phys_to_virt(phys) as usize as *mut [u64; 512];
+        // SAFETY: the check puts the whole 4 KiB frame inside the range of `new`, whose
+        // contract makes it mapped, writable and, for a table frame, ours alone; `phys` is 4
+        // KiB aligned and the direct map keeps the alignment, so the pointer is aligned for
+        // `u64`. `&mut self` keeps the returned reference unique for its lifetime.
+        Some(unsafe { &mut *ptr })
+    }
+
+    // Implicit reads by the address translation are ordered after earlier writes only by
+    // `sfence.vma`, not by `fence` (RISC-V privileged manual 4.2.1): without one here the walk
+    // could follow the link to a new table and read the frame's old contents.
+    fn publish(&mut self) {
+        publish_table_writes();
+    }
+}
+
+/// Orders earlier page-table writes before later translations, on this hart: `sfence.vma x0, x0`
+/// (RISC-V privileged manual 4.2.1), which also covers an entry that was not valid before.
+pub fn publish_table_writes() {
+    // SAFETY: a fence only; no register or memory the compiler uses is changed. Not `nomem`,
+    // so the compiler cannot move the table writes past it.
+    unsafe { core::arch::asm!("sfence.vma x0, x0", options(nostack)) };
+}
+
+/// Replaces the live translation tables: `satp` gets mode Sv39, ASID 0 and the page number of
+/// `root` (RISC-V privileged manual 4.1.11), with `sfence.vma x0, x0` before, so that the table
+/// writes are ordered ahead of the walks that read them, and after, since writing `satp` implies
+/// no ordering and flushes nothing (4.2.1).
+///
+/// # Safety
+///
+/// Call it in S-mode on the only hart, with translation already in Sv39. `root` must be the
+/// physical address of a 4 KiB Sv39 root table whose tables map, at the addresses the current
+/// ones use, the running code, the stack, the trap stub and its data, the UART and everything
+/// else that is still to be accessed.
+pub unsafe fn switch_tables(root: u64) {
+    /// `satp.MODE` 8, Sv39 (4.1.11, table 118).
+    const SV39: u64 = 8 << 60;
+    let satp = SV39 | (root >> 12);
+    // SAFETY: by the contract, the new tables map the next instruction and all that follows, so
+    // execution continues. `satp` is a supervisor CSR the kernel owns. The block is not
+    // `nomem`, so the compiler cannot move the table writes after it (lesson kernel-2).
+    unsafe {
+        core::arch::asm!(
+            "sfence.vma x0, x0",
+            "csrw satp, {satp}",
+            "sfence.vma x0, x0",
+            satp = in(reg) satp,
+            options(nostack)
+        );
+    }
+}
+
+/// The value of `satp`.
+#[must_use]
+pub fn satp() -> u64 {
+    let value: u64;
+    // SAFETY: reading `satp` in S-mode changes nothing.
+    unsafe { core::arch::asm!("csrr {0}, satp", out(reg) value, options(nomem, nostack)) };
+    value
+}
+
+/// The value of `sstatus`.
+#[must_use]
+pub fn sstatus() -> u64 {
+    let value: u64;
+    // SAFETY: reading `sstatus` in S-mode changes nothing.
+    unsafe { core::arch::asm!("csrr {0}, sstatus", out(reg) value, options(nomem, nostack)) };
+    value
+}
+
 // The test fault (spec 032 §4.6, spec 050 §4.7): a load from 0x8000000, a low address the page
 // tables do not map (measured in chunk 050: scause 13, load page fault).
 // `norvc` keeps the faulting instruction a fixed 4 bytes; the label is its address.
@@ -569,8 +682,8 @@ pub fn test_user_stack_top() -> usize {
 /// the kernel stack top in `sscratch` (the stub's U-mode invariant), clears `sstatus.SPP` and
 /// `SPIE` (user mode) and zeroes `sie`, so no S-level interrupt is enabled while the program
 /// runs (in U-mode `sie` alone gates them, privileged ISA 3.1.6.1), then executes `sret`. `satp`
-/// is left as it is: the stub's early tables map nothing for U-mode, so until the program has
-/// pages of its own its first fetch faults.
+/// is left as it is: the kernel's tables map nothing for U-mode, so until the program has pages
+/// of its own its first fetch faults.
 ///
 /// # Safety
 ///

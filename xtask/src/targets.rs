@@ -28,12 +28,12 @@ pub(crate) enum Boot {
 /// How an architecture answers `--paging`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Paging {
-    /// Refused, with the reason.
-    Refused(&'static str),
     /// The `x86_64` lines (spec 033 section 4.7).
     X86_64,
     /// The aarch64 lines (spec 049 sections 3 and 4.7).
     Aarch64,
+    /// The riscv64 lines (spec 050 sections 3 and 4.8).
+    Riscv64,
 }
 
 /// The expectations of the fault report that ends an `--entry` run. The line and report texts are
@@ -88,8 +88,8 @@ pub(crate) struct RunFacts {
     pub(crate) fault_cause: &'static str,
     /// Whether that fault reports an address (`addr=0x...`) and not `addr=none`.
     pub(crate) fault_addr: bool,
-    /// What a `--paging` run prints here, or why it is refused (spec 033 section 4.7, spec 049
-    /// section 4.7).
+    /// What a `--paging` run prints here (spec 033 section 4.7, spec 049 section 4.7, spec 050
+    /// section 4.8).
     pub(crate) paging: Paging,
     /// What the fault report of an `--entry` run that ends in the user program's fault must show,
     /// or `None` where the run ends in `entry: stopped` (spec 038 section 4.6, spec 049 section
@@ -149,7 +149,7 @@ impl Arch {
                 boot: Boot::Kernel,
                 fault_cause: "load page fault",
                 fault_addr: true,
-                paging: Paging::Refused("the MMU stays off on riscv64 (`satp` is Bare)"),
+                paging: Paging::Riscv64,
                 entry_ends_in_fault: None,
                 hext_cause: Some("illegal instruction"),
             }),

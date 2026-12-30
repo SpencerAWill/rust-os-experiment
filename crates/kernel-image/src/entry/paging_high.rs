@@ -1,14 +1,33 @@
-//! The aarch64 final tables (spec 049 sections 4.3 and 4.5): building them over the arena,
-//! switching to them, and the live tables' safe handle.
+//! The final tables of aarch64 and riscv64 (spec 049 sections 4.3 and 4.5, spec 050 sections 4.3
+//! and 4.5): building them over the arena, switching to them, and the live tables' safe handle.
 
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use kernel::mem::{
     frame::{Allocator, FRAME_SIZE},
     image::{ImageRanges, Refusal, UserMapPolicy},
-    layout::{AARCH64, ImageSpans},
-    paging::{Aarch64, MapError, Mapper, Perms},
+    layout::{ImageSpans, Layout},
+    paging::{MapError, Mapper, Perms},
 };
+
+#[cfg(target_arch = "aarch64")]
+use hw::aarch64 as arch;
+#[cfg(target_arch = "riscv64")]
+use hw::riscv64 as arch;
+
+/// This architecture's direct-map layout.
+#[cfg(target_arch = "aarch64")]
+pub(crate) const LAYOUT: Layout = kernel::mem::layout::AARCH64;
+/// This architecture's direct-map layout.
+#[cfg(target_arch = "riscv64")]
+pub(crate) const LAYOUT: Layout = kernel::mem::layout::RISCV64;
+
+/// This architecture's page-table format.
+#[cfg(target_arch = "aarch64")]
+type ArchFormat = kernel::mem::paging::Aarch64;
+/// This architecture's page-table format.
+#[cfg(target_arch = "riscv64")]
+type ArchFormat = kernel::mem::paging::Riscv64;
 
 /// The byte offset of the arena's last frame, the one data frame. It is outside the range the
 /// page-table memory gets, so it can never be a table frame.
@@ -21,11 +40,12 @@ pub(crate) const FRAMES: usize = DATA_FRAME_OFFSET / 4096;
 pub(crate) const TEST_PAGE: u64 = 0x0000_0000_4000_0000;
 
 /// The physical address of the last page of RAM: outside the image and the arena, and used by
-/// nothing else (the device tree is at the start of RAM).
-const DIRECT_MAP_PAGE: u64 = AARCH64.ram_end - FRAME_SIZE;
+/// nothing else (the device tree is at the start of RAM on aarch64, and below this page on
+/// riscv64, at `0x8fe0_0000`, measured in chunk 050).
+const DIRECT_MAP_PAGE: u64 = LAYOUT.ram_end - FRAME_SIZE;
 
 unsafe extern "C" {
-    /// Link symbols (`aarch64.ld`); only their addresses are used.
+    /// Link symbols (`aarch64.ld`, `riscv64.ld`); only their addresses are used.
     safe static __text_start: u8;
     safe static __text_end: u8;
     safe static __rodata_start: u8;
@@ -48,7 +68,7 @@ fn address(symbol: &u8) -> u64 {
 
 /// The image's physical ranges, as `Layout::map_kernel` takes them.
 fn image_spans() -> ImageSpans {
-    let phys = |symbol| AARCH64.virt_to_phys(address(symbol));
+    let phys = |symbol| LAYOUT.virt_to_phys(address(symbol));
     let span = |start, end| (phys(start), phys(end));
     ImageSpans {
         text: span(&__text_start, &__text_end),
@@ -84,7 +104,7 @@ pub(crate) fn guard_page() -> u64 {
 static TABLES_TAKEN: AtomicBool = AtomicBool::new(false);
 
 /// The mapper type of the final tables.
-type ImageMapper = Mapper<hw::aarch64::ArenaTables, FRAMES, Aarch64>;
+type ImageMapper = Mapper<arch::ArenaTables, FRAMES, ArchFormat>;
 
 /// Why [`final_tables`] could not build or load the tables.
 #[derive(Debug)]
@@ -155,7 +175,7 @@ pub(crate) struct ActiveTables {
 ///
 /// A [`BuildError`] naming what failed; nothing is loaded then.
 pub(crate) fn final_tables() -> Result<ActiveTables, BuildError> {
-    let arena_phys = AARCH64.virt_to_phys((&raw const super::arena::ARENA).addr() as u64);
+    let arena_phys = LAYOUT.virt_to_phys((&raw const super::arena::ARENA).addr() as u64);
     // A load and a store, not a swap: one core, and no atomic read-modify-write (lesson
     // kernel-1).
     if TABLES_TAKEN.load(Ordering::Relaxed) {
@@ -163,35 +183,51 @@ pub(crate) fn final_tables() -> Result<ActiveTables, BuildError> {
     }
     TABLES_TAKEN.store(true, Ordering::Relaxed);
     // SAFETY: `ARENA` is the `.arena` static, `ARENA_SIZE` bytes of RAM inside the image, mapped
-    // writable now by the stub's early block and after the switch by `map_kernel`, both at
-    // `phys_to_virt` of its physical address. The range given is the table frames only; the one
-    // other access to the arena, `write_data_word`, is to the last frame, outside it. The
-    // `TABLES_TAKEN` flag makes this the only `ArenaTables` for the arena.
-    let tables = unsafe { hw::aarch64::ArenaTables::new(arena_phys, DATA_FRAME_OFFSET) }
+    // writable now by the stub's early tables and after the switch by `map_kernel`, both at
+    // `phys_to_virt` of its physical address. The range given is the table frames only; the
+    // other accesses to the arena (aarch64: `write_data_word`) are to the last frame, outside it.
+    // The `TABLES_TAKEN` flag makes this the only `ArenaTables` for the arena.
+    let tables = unsafe { arch::ArenaTables::new(arena_phys, DATA_FRAME_OFFSET) }
         .ok_or(BuildError::NoArena)?;
     let alloc = Allocator::<FRAMES>::new(arena_phys).map_err(BuildError::Allocator)?;
-    let mut mapper = Mapper::new_aarch64(tables, alloc).map_err(BuildError::Mapper)?;
+    #[cfg(target_arch = "aarch64")]
+    let mapper = Mapper::new_aarch64(tables, alloc);
+    #[cfg(target_arch = "riscv64")]
+    let mapper = Mapper::new_riscv64(tables, alloc);
+    let mut mapper = mapper.map_err(BuildError::Mapper)?;
     let spans = image_spans();
-    AARCH64
+    LAYOUT
         .map_kernel(&mut mapper, &spans)
         .map_err(|(v, e)| BuildError::Map(v, e))?;
-    AARCH64
+    LAYOUT
         .check_kernel_map(&mut mapper, &spans)
         .map_err(BuildError::Check)?;
     check_running()?;
+    #[cfg(target_arch = "aarch64")]
     // SAFETY: EL1 on the only core, with the MMU on and `TTBR0_EL1` still holding the stub's
     // identity map of RAM. Both roots are frames this mapper took from its allocator and zeroed;
     // the low one is empty, as `map_kernel` maps high addresses only. `check_kernel_map` and
-    // `check_running` just verified that the tables under the high root map every page of the image (the code, with the vectors,
-    // the data, the stack and the arena) at the address it has now, and the UART as `map_kernel`
-    // does, with `map_device`; the rest of RAM is Normal memory with the attributes of the early
-    // block. Interrupts and `SError` are presumed masked, as QEMU is presumed to enter the kernel
-    // (not read back).
-    unsafe { hw::aarch64::switch_tables(mapper.high_root(), mapper.low_root()) };
+    // `check_running` just verified that the tables under the high root map every page of the
+    // image (the code, with the vectors, the data, the stack and the arena) at the address it has
+    // now, and the UART as `map_kernel` does, with `map_device`; the rest of RAM is Normal memory
+    // with the attributes of the early block. Interrupts and `SError` are presumed masked, as QEMU
+    // is presumed to enter the kernel (not read back).
+    unsafe {
+        arch::switch_tables(mapper.high_root(), mapper.low_root());
+    }
+    #[cfg(target_arch = "riscv64")]
+    // SAFETY: S-mode on the only hart, in Sv39 on the stub's early tables. The root is a frame
+    // this mapper took from its allocator and zeroed. `check_kernel_map` and `check_running` just
+    // verified that the tables under it map every page of the image (the code, with the trap
+    // stub, the data, the stack and the arena) at the address it has now, and the UART, so what
+    // runs next and what it accesses stay mapped.
+    unsafe {
+        arch::switch_tables(mapper.root());
+    }
     Ok(ActiveTables {
         mapper,
         policy: UserMapPolicy {
-            layout: AARCH64,
+            layout: LAYOUT,
             image: ImageRanges {
                 image: (spans.text.0, spans.data.1),
                 data_frame: arena_phys + DATA_FRAME_OFFSET as u64,
@@ -223,8 +259,15 @@ fn check_running() -> Result<(), BuildError> {
 
 impl ActiveTables {
     /// The high half's root table's physical address (the value in `TTBR1_EL1`).
+    #[cfg(target_arch = "aarch64")]
     pub(crate) fn root(&self) -> u64 {
         self.mapper.high_root()
+    }
+
+    /// The one root table's physical address.
+    #[cfg(target_arch = "riscv64")]
+    pub(crate) fn root(&self) -> u64 {
+        self.mapper.root()
     }
 
     /// The arena's physical address.
@@ -258,7 +301,7 @@ impl ActiveTables {
         }
         let result = self.mapper.map(virt, phys, perms);
         // Also after a failure, which can leave new tables behind.
-        hw::aarch64::publish_table_writes();
+        arch::publish_table_writes();
         result.map_err(ActiveMapError::Map)
     }
 
@@ -277,8 +320,9 @@ impl ActiveTables {
     }
 
     /// Writes `value` to the first word of the arena's data frame (never a table frame).
+    #[cfg(target_arch = "aarch64")]
     pub(crate) fn write_data_word(&mut self, value: u64) {
-        let word = AARCH64.phys_to_virt(self.policy.image.data_frame) as *mut u64;
+        let word = LAYOUT.phys_to_virt(self.policy.image.data_frame) as *mut u64;
         // SAFETY: the data frame is the arena's last, inside `ARENA`'s bytes and outside the
         // range the table memory reaches, so no table or reference overlaps it; the live tables
         // map it writable in the direct map; it is 4 KiB aligned.
@@ -287,6 +331,9 @@ impl ActiveTables {
 
     /// Reads the first word of the test page at [`TEST_PAGE`]. `None` unless the page is mapped
     /// for user mode, readable, to the data frame.
+    ///
+    /// aarch64 only: riscv64 never sets `sstatus.SUM`, so S-mode cannot read a user page.
+    #[cfg(target_arch = "aarch64")]
     pub(crate) fn read_test_page(&mut self) -> Option<u64> {
         let (frame, perms) = self.mapper.translate(TEST_PAGE)?;
         if frame != self.policy.image.data_frame || !perms.read || !perms.user {
@@ -301,7 +348,7 @@ impl ActiveTables {
     /// Writes `value` to the last page of RAM through the direct map and reads it back:
     /// `(address, value read)`. `None` unless the page is mapped there, supervisor read-write.
     pub(crate) fn direct_map_round_trip(&mut self, value: u64) -> Option<(u64, u64)> {
-        let virt = AARCH64.phys_to_virt(DIRECT_MAP_PAGE);
+        let virt = LAYOUT.phys_to_virt(DIRECT_MAP_PAGE);
         let read_write = Perms {
             read: true,
             write: true,
@@ -316,7 +363,8 @@ impl ActiveTables {
         let word = virt as *mut u64;
         // SAFETY: the live tables map the page read-write (checked), and it is RAM above the
         // image (checked), so no Rust object is in it: the kernel uses no memory outside the
-        // image, and the device tree is at the start of RAM. The address is 4 KiB aligned.
+        // image, and nothing reads the device tree (`DIRECT_MAP_PAGE`). The address is 4 KiB
+        // aligned.
         unsafe {
             word.write_volatile(value);
             Some((virt, word.read_volatile()))
