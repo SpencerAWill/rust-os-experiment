@@ -44,7 +44,7 @@ pub const LINE_CHECK_OK: &str = "entry: call 0x7e570001 args ok regs ok pc ok";
 pub const LINE_CHECK_SLOW_OK: &str = "entry: call 0x7e570003 args ok regs ok pc ok";
 /// The line a passing [`CALL_DONE`] prints first.
 pub const LINE_VERDICT_PASS: &str = "entry: guest verdict pass";
-/// The line an `x86_64` run prints after a passing verdict: the program then faults on purpose.
+/// The line an `x86_64` or aarch64 run prints after a passing verdict: the program then faults on purpose.
 pub const LINE_USER_FAULT_NEXT: &str = "entry: user fault next";
 /// The line printed after a passing verdict.
 pub const LINE_ALL_PASSED: &str = "entry: all checks passed";
@@ -69,17 +69,19 @@ fn fail(w: &mut dyn Write, what: &dyn fmt::Display) {
 
 /// What a frame offers the dispatch.
 pub trait CallFrame: Frame {
-    /// Whether a passing [`CALL_DONE`] ends the run (`entry: stopped`). True except on `x86_64`,
-    /// whose run ends in the program's deliberate fault. The same constant also gates the
-    /// [`CALL_CHECK_SLOW`] stage and the return-path trace checks ([`CallFrame::prior_return`]):
-    /// a frame that does not stop after done has them, one that does has neither. A frame that
-    /// sets this to `false` must override [`CallFrame::prior_return`] (the default `None` fails
-    /// the return-path checks) and, if its program sets flags, [`CallFrame::flags_ok`].
+    /// Whether a passing [`CALL_DONE`] ends the run (`entry: stopped`). True unless the run ends
+    /// in the program's deliberate fault (`x86_64`, aarch64), where the core prints
+    /// [`LINE_USER_FAULT_NEXT`] and resumes.
     const STOP_AFTER_DONE: bool = true;
+    /// Whether the test has the [`CALL_CHECK_SLOW`] stage and the return-path trace checks
+    /// ([`CallFrame::prior_return`]): `x86_64` only. A frame that sets this must override
+    /// [`CallFrame::prior_return`] (the default `None` fails the checks) and, if its program sets
+    /// flags, [`CallFrame::flags_ok`].
+    const SLOW_RETURN_CHECKS: bool = false;
     /// The trace the entry stub left of how the previous call returned (`x86_64` only: the
     /// frame's `error_code`, [`crate::trap::RETURN_PATH_SYSRET`] or `RETURN_PATH_IRET`, 0 before
     /// any return); `None` for a frame that has no such trace. A frame whose
-    /// [`CallFrame::STOP_AFTER_DONE`] is `false` must return `Some` here: the slow-call and
+    /// [`CallFrame::SLOW_RETURN_CHECKS`] is `true` must return `Some` here: the slow-call and
     /// done checks compare it with the path they expect.
     fn prior_return(&self) -> Option<u64> {
         None
@@ -115,6 +117,7 @@ macro_rules! first_mismatch {
 }
 
 impl CallFrame for Aarch64Frame {
+    const STOP_AFTER_DONE: bool = false;
     fn user_call(&self) -> Option<bool> {
         // ESR_EL1.EC 0x15 is SVC from AArch64; vector entry 8 is synchronous from a lower EL.
         if (self.esr >> 26) & 0x3f != 0x15 || self.source != 8 {
@@ -169,6 +172,7 @@ impl CallFrame for Aarch64Frame {
 
 impl CallFrame for X86Frame {
     const STOP_AFTER_DONE: bool = false;
+    const SLOW_RETURN_CHECKS: bool = true;
     fn user_call(&self) -> Option<bool> {
         // A `SYSCALL` frame only. `cs` is synthetic (the stub pushes the constant user selector,
         // 0x23, not the hardware's value), so the RPL test is a placeholder guard against a
@@ -351,7 +355,7 @@ pub fn handle<F: CallFrame, H: Hooks>(
     } else {
         Outcome::Resume
     };
-    let has_slow = !F::STOP_AFTER_DONE;
+    let has_slow = F::SLOW_RETURN_CHECKS;
     let (status, value, outcome) = if !known {
         (invalid, 0, resume)
     } else if (number == CALL_CHECK && check.stage == Stage::Check)
@@ -857,6 +861,36 @@ mod tests {
         assert_eq!(CALL_DONE, 0x7e57_0002);
     }
 
+    // aarch64 resumes after the verdict (spec 049 §4.6) and has no slow call.
+
+    #[test]
+    fn aarch64_passing_done_announces_the_user_fault_and_resumes() {
+        let mut c = EntryCheck::new(PC);
+        let (o, _, out) = run(&mut arm(CALL_CHECK), &mut c);
+        assert_eq!(
+            (o, out),
+            (Outcome::Resume, std::format!("{LINE_CHECK_OK}\n"))
+        );
+        assert_eq!(c.stage, Stage::Done, "no slow-call stage");
+        let mut f = arm(CALL_DONE);
+        f.x0 = 0;
+        let (o, hooks, out) = run(&mut f, &mut c);
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(hooks, GOOD_HOOKS);
+        assert_eq!(
+            out,
+            std::format!("{LINE_VERDICT_PASS}\n{LINE_USER_FAULT_NEXT}\n")
+        );
+    }
+
+    #[test]
+    fn aarch64_has_no_slow_call() {
+        let mut c = EntryCheck::new(PC);
+        c.stage = Stage::CheckSlow;
+        let (o, _, out) = run(&mut arm(CALL_CHECK_SLOW), &mut c);
+        assert_eq!((o, out), (Outcome::Resume, String::new()));
+    }
+
     // x86_64 (spec 038 §4.5, R1, R2, R4, R5, R8, R11).
 
     const X86_PC: u64 = PC;
@@ -1083,8 +1117,10 @@ mod tests {
             std::format!("entry: FAIL guest mask=0x4\n{LINE_STOPPED}\n")
         );
         const {
-            assert!(Aarch64Frame::STOP_AFTER_DONE && Riscv64Frame::STOP_AFTER_DONE);
-            assert!(!X86Frame::STOP_AFTER_DONE);
+            assert!(Riscv64Frame::STOP_AFTER_DONE);
+            assert!(!X86Frame::STOP_AFTER_DONE && !Aarch64Frame::STOP_AFTER_DONE);
+            assert!(X86Frame::SLOW_RETURN_CHECKS);
+            assert!(!Aarch64Frame::SLOW_RETURN_CHECKS && !Riscv64Frame::SLOW_RETURN_CHECKS);
         }
     }
 

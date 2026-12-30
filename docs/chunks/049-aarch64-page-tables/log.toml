@@ -199,3 +199,33 @@ text = """
 049 step 4: final aarch64 tables by break-before-make in every scenario, ActiveTables, --paging; \
 dev and release normal/--panic/--fault/--paging pass, x86_64 --paging and riscv64 boot pass, ci \
 --quick 1470 passed; xtask tests seen failing first"""
+
+[[entry]]
+time = "2026-12-30T18:03Z"
+tag = "done"
+text = """
+step 5: aarch64 program runs from .user_text at EL0 and faults on the image start (ESR 0x9200000f, \
+level 3 permission fault); --entry and --paging dev+release, normal/panic/fault, x86_64/riscv64 \
+entry, ci --quick pass"""
+
+[[entry]]
+time = "2026-12-30T18:03Z"
+tag = "decision"
+text = """
+step 5: also touched boot.rs (kmain owns ActiveTables), entry/arch.rs (hw aarch64 enter_user now \
+takes no args, kernel-4) and entry/arena.rs; updated two tests that pinned aarch64 stopping after \
+done / only x86_64 ending in a fault"""
+
+[[entry]]
+time = "2026-12-30T18:03Z"
+tag = "surprise"
+text = """
+aarch64 enter_user does not zero general registers, so EL0 now sees leftover kernel register \
+values at first entry (x86_64 zeroes them, spec 038 R13); not in spec 049, left as is"""
+
+[[entry]]
+time = "2026-12-30T18:03Z"
+tag = "lesson?"
+text = """
+once a user program is confined, stale SAFETY notes and unzeroed registers at first entry become \
+leaks: recheck each 'shares kernel memory' assumption when isolation arrives"""

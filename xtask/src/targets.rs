@@ -36,6 +36,42 @@ pub(crate) enum Paging {
     Aarch64,
 }
 
+/// The expectations of the fault report that ends an `--entry` run. The line and report texts are
+/// copies of the kernel's (tests in `image.rs` read `call.rs` and `trap.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct EntryFault {
+    /// The whole `entry:` lines after `entry: user mode`, in order.
+    pub(crate) lines: &'static [&'static str],
+    /// The start of the report's head line.
+    pub(crate) report_head: &'static str,
+    /// The register that shows the fault came from user mode, and its value in the report's own
+    /// `{:#018x}` form.
+    pub(crate) user_field: (&'static str, &'static str),
+}
+
+/// `x86_64`: a ring-3 page fault; `cs` is the user code selector.
+const X86_64_ENTRY_FAULT: EntryFault = EntryFault {
+    lines: &[
+        "entry: call 0x7e570001 args ok regs ok pc ok",
+        "entry: call 0x7e570003 args ok regs ok pc ok",
+        "entry: guest verdict pass",
+        "entry: user fault next",
+    ],
+    report_head: "trap: x86_64 page fault cause=0x",
+    user_field: ("cs", "0x0000000000000023"),
+};
+
+/// aarch64: a data abort from EL0; `source` 8 is the synchronous entry from a lower EL.
+const AARCH64_ENTRY_FAULT: EntryFault = EntryFault {
+    lines: &[
+        "entry: call 0x7e570001 args ok regs ok pc ok",
+        "entry: guest verdict pass",
+        "entry: user fault next",
+    ],
+    report_head: "trap: aarch64 data abort lower cause=0x",
+    user_field: ("source", "0x0000000000000008"),
+};
+
 /// What booting the image of one architecture under QEMU needs (spec 020 section 4.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct RunFacts {
@@ -55,9 +91,10 @@ pub(crate) struct RunFacts {
     /// What a `--paging` run prints here, or why it is refused (spec 033 section 4.7, spec 049
     /// section 4.7).
     pub(crate) paging: Paging,
-    /// Whether an `--entry` run ends in the ring-3 fault report and not in `entry: stopped`
-    /// (spec 038 section 4.6: `x86_64` only; the others stop after the guest's verdict).
-    pub(crate) entry_ends_in_fault: bool,
+    /// What the fault report of an `--entry` run that ends in the user program's fault must show,
+    /// or `None` where the run ends in `entry: stopped` (spec 038 section 4.6, spec 049 section
+    /// 4.6).
+    pub(crate) entry_ends_in_fault: Option<EntryFault>,
     /// The cause name the negative `--hext` run (`--no-h`) expects in the trap report, or `None`
     /// where `--hext` is refused (spec 044 section 4.5).
     pub(crate) hext_cause: Option<&'static str>,
@@ -113,7 +150,7 @@ impl Arch {
                 fault_cause: "load access fault",
                 fault_addr: true,
                 paging: Paging::Refused("the MMU stays off on riscv64 (`satp` is Bare)"),
-                entry_ends_in_fault: false,
+                entry_ends_in_fault: None,
                 hext_cause: Some("illegal instruction"),
             }),
             Arch::Aarch64 => Some(RunFacts {
@@ -131,7 +168,7 @@ impl Arch {
                 fault_cause: "data abort current",
                 fault_addr: true,
                 paging: Paging::Aarch64,
-                entry_ends_in_fault: false,
+                entry_ends_in_fault: Some(AARCH64_ENTRY_FAULT),
                 hext_cause: None,
             }),
             Arch::X86_64 => Some(RunFacts {
@@ -142,7 +179,7 @@ impl Arch {
                 fault_cause: "page fault",
                 fault_addr: true,
                 paging: Paging::X86_64,
-                entry_ends_in_fault: true,
+                entry_ends_in_fault: Some(X86_64_ENTRY_FAULT),
                 hext_cause: None,
             }),
         }

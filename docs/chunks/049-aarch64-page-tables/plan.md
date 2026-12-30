@@ -52,7 +52,7 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 ### Step 5: user mode from its own pages (R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/aarch64.rs` (test program into `.user_text`), `crates/kernel/src/call.rs`, `crates/kernel-image/src/boot/user_mode.rs`, `trap.rs` if needed, `xtask/src/{targets,image}.rs`
 - **Test first:** host test that an `Aarch64Frame` passing `CALL_DONE` prints `entry: guest verdict pass`, `entry: user fault next` and resumes, with no slow-call stage; `xtask` verdict tests for the aarch64 fault form (missing report, `entry: stopped` present, wrong `addr`, report not from EL0). They fail.
 - **Change:** `STOP_AFTER_DONE` false for aarch64; the slow call and return-path checks move to their own constant, x86_64 only. The program is position-independent, takes no kernel symbol's address, uses `USER_CODE_ENTRY` and `USER_STACK` / `USER_STACK_TOP` (the data frame), and after `CALL_DONE` loads from the image start given as a constant. Image maps both through `ActiveTables`, then `tlbi`. Set aarch64 `entry_ends_in_fault`; `entry_fault_verdict` takes its lines, report head and lower-EL evidence from the architecture table (xtask-15).
@@ -93,3 +93,4 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 - Step 1: the aarch64 constructor is `new_aarch64`, since a second `new` would make existing `Mapper::new` calls ambiguous. `map_device` refuses a user or executable page with a new `MapError::DeviceAccess`, checked after `WriteExecute`; `map` is unchanged. `paging::MAIR_EL1` holds the value step 3's stub writes.
 - Step 4: the tables are switched before the banner, so a failure shows in every scenario's log. The `ImageFrame` line is printed once per `(write, execute)` pattern. The `.user_text` checks run only from step 5, when the section is filled. Step 5 also corrects the `SAFETY` comment on `Arena`'s `Sync` in `entry/arena.rs`, which names only the x86_64 accessors.
+- Step 5: `boot.rs` and `entry/arch.rs` also changed, since `kmain` owns `ActiveTables` and `enter_user` takes no arguments (kernel-4). `entry_ends_in_fault` became `Option<EntryFault>`, and two tests of the old behaviour were updated.

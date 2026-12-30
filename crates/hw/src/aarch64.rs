@@ -408,12 +408,35 @@ pub fn test_fault() {
     }
 }
 
-// The user-mode test program (spec 036 §4.4): sets `NZCV`, loads sentinels, `svc #0`, spills x0 to
-// x30, `sp` and `NZCV` to its stack with aligned stores, compares them with what they must hold
-// and reports a mask (bit n for xn, bit 31 `sp`, bit 32 `NZCV`) in a second call. Constants are
-// built from 16-bit pieces (`movz`/`movk`); the sentinel and argument bases have only their top
-// 16 bits set, which the const asserts below check. Data accesses are aligned (MMU off: Device
-// memory) and no atomic read-modify-write is used (lesson kernel-1).
+/// The user address the test program (the `.user_text` section's first byte) is mapped at, and
+/// where [`enter_user`] starts it (spec 049 section 4.6). Clear of the `paging` scenario's
+/// scratch mappings.
+pub const USER_CODE_ENTRY: u64 = 0x4010_0000;
+/// The user address of the stack page (one page, read-write, not executable).
+pub const USER_STACK: u64 = 0x4010_4000;
+/// The top of the user stack page: the `SP_EL0` [`enter_user`] starts the program with.
+pub const USER_STACK_TOP: u64 = USER_STACK + TABLE_BYTES;
+/// The kernel address the program loads from after its last call, to fault at EL0: the start of
+/// the image (the physical load address of `aarch64.ld`, in the high half). A constant, because
+/// the program takes no kernel symbol's address; the image checks it against its own start.
+pub const USER_FAULT_ADDRESS: u64 = phys_to_virt(0x4020_0000);
+
+const _: () = {
+    // The program and its stack are on different pages, with the page below the stack unmapped.
+    assert!(USER_CODE_ENTRY.is_multiple_of(TABLE_BYTES) && USER_STACK.is_multiple_of(TABLE_BYTES));
+    assert!(USER_CODE_ENTRY < USER_STACK);
+    // The program's `sp` check builds the value from two 16-bit pieces.
+    assert!(USER_STACK_TOP >> 32 == 0);
+};
+
+// The user-mode test program (spec 036 §4.4, spec 049 §4.6), position independent, in its own
+// page-aligned section `.user_text` (the linker script gives it page bounds). It sets `NZCV`,
+// loads sentinels, `svc #0`, spills x0 to x30, `sp` and `NZCV` to its stack with aligned stores,
+// compares them with what they must hold and reports a mask (bit n for xn, bit 31 `sp`, bit 32
+// `NZCV`) in a second call. Once that returns it loads from `USER_FAULT_ADDRESS`, a kernel page,
+// which faults at EL0. It touches nothing but its own stack. Constants are built from 16-bit
+// pieces (`movz`/`movk`); the sentinel and argument bases have only their top 16 bits set, which
+// the const asserts below check. No atomic read-modify-write is used (lesson kernel-1).
 /// A constant's bit pattern as the signed immediate `global_asm!` takes.
 const fn as_i64(v: u64) -> i64 {
     i64::from_ne_bytes(v.to_ne_bytes())
@@ -433,10 +456,11 @@ const _: () = {
 };
 
 core::arch::global_asm!(
-    ".section .text.test_entry,\"ax\"",
-    ".balign 4",
+    ".section .user_text,\"ax\"",
+    ".balign 16",
     ".global hw_test_user",
     ".global hw_test_user_after_call",
+    ".global hw_test_user_end",
     // `chk slot, n, hi, mid, lo, low`: bit n of x2 |= (saved value at slot != the constant).
     ".macro chk slot, n, hi, mid, lo, low",
     "ldr x0, [sp, #\\slot]",
@@ -538,8 +562,8 @@ core::arch::global_asm!(
     "str x0, [sp, #256]",
     "mov x2, #0",
     // `sp` must be the stack top less the 272 bytes taken.
-    "adrp x0, hw_test_user_stack_top",
-    "add x0, x0, :lo12:hw_test_user_stack_top",
+    "movz x0, #{top_hi}, lsl #16",
+    "movk x0, #{top_lo}",
     "sub x0, x0, #272",
     "mov x1, sp",
     "cmp x0, x1",
@@ -588,16 +612,15 @@ core::arch::global_asm!(
     "movz x8, #{done_mid}, lsl #16",
     "movk x8, #{done_low}",
     "svc #0",
-    // Not reached: the core parks after the second call.
-    "1: wfi",
-    "b 1b",
-    // The user stack: 4 KiB, 4 KiB aligned, in the zero-initialised data.
-    ".section .bss.test_entry_stack,\"aw\",@nobits",
-    ".balign 4096",
-    ".global hw_test_user_stack_top",
-    "hw_test_user_stack:",
-    ".space 4096",
-    "hw_test_user_stack_top:",
+    // The core resumed after the last call: load from a kernel page, which faults at EL0.
+    "movz x0, #{fault_3}, lsl #48",
+    "movk x0, #{fault_2}, lsl #32",
+    "movk x0, #{fault_1}, lsl #16",
+    "movk x0, #{fault_0}",
+    "ldr x1, [x0]",
+    // Not reached: the load faults and the core parks.
+    "1: b 1b",
+    "hw_test_user_end:",
     sent_hi = const piece(kernel::call::SENTINEL_BASE, 48),
     arg_hi = const piece(kernel::call::ARG_BASE, 48),
     check_mid = const piece(kernel::call::CALL_CHECK, 16),
@@ -609,44 +632,81 @@ core::arch::global_asm!(
     value_mid = const piece(kernel::call::CHECK_VALUE, 32),
     value_lo = const piece(kernel::call::CHECK_VALUE, 16),
     value_low = const piece(kernel::call::CHECK_VALUE, 0),
+    top_hi = const piece(USER_STACK_TOP, 16),
+    top_lo = const piece(USER_STACK_TOP, 0),
+    fault_3 = const piece(USER_FAULT_ADDRESS, 48),
+    fault_2 = const piece(USER_FAULT_ADDRESS, 32),
+    fault_1 = const piece(USER_FAULT_ADDRESS, 16),
+    fault_0 = const piece(USER_FAULT_ADDRESS, 0),
 );
 
 unsafe extern "C" {
     fn hw_test_user();
     fn hw_test_user_after_call();
-    static hw_test_user_stack_top: u8;
+    fn hw_test_user_end();
+    /// The first byte of `.user_text` (linker script).
+    static __user_text_start: u8;
 }
 
-/// The entry address of the user test program (spec 036 §4.4).
+/// The offset of the instruction after the program's first `svc` from its entry: its user address
+/// is `USER_CODE_ENTRY + test_user_after_call_offset()` once the section is mapped there.
 #[must_use]
-pub fn test_user_entry() -> usize {
+pub fn test_user_after_call_offset() -> usize {
+    hw_test_user_after_call as unsafe extern "C" fn() as usize
+        - hw_test_user as unsafe extern "C" fn() as usize
+}
+
+/// The length in bytes of the program's code (inside the `.user_text` section's pages).
+#[must_use]
+pub fn test_user_len() -> usize {
+    hw_test_user_end as unsafe extern "C" fn() as usize
+        - hw_test_user as unsafe extern "C" fn() as usize
+}
+
+/// The image address of the program's first instruction (`hw_test_user`).
+#[must_use]
+pub fn test_user_entry_address() -> usize {
     hw_test_user as unsafe extern "C" fn() as usize
 }
 
-/// The address of the instruction after the program's first `svc`.
+/// The image address of the first byte of `.user_text` (4 KiB aligned).
 #[must_use]
-pub fn test_user_after_call() -> usize {
-    hw_test_user_after_call as unsafe extern "C" fn() as usize
+pub fn user_text_start() -> usize {
+    core::ptr::addr_of!(__user_text_start) as usize
 }
 
-/// The top of the program's 4 KiB user stack.
-#[must_use]
-pub fn test_user_stack_top() -> usize {
-    core::ptr::addr_of!(hw_test_user_stack_top) as usize
+/// Removes every TLB entry for the page of `virt`, in all address spaces (`TLBI VAAE1IS`, Arm
+/// ARM DDI 0487 M.d, C5.5.54; the operand is VA[55:12]).
+pub fn invalidate_page(virt: u64) {
+    let operand = (virt >> 12) & ((1 << 44) - 1);
+    // SAFETY: invalidating a TLB entry changes no translation the tables do not already give; no
+    // register or memory the compiler uses is changed. `dsb ishst` first makes earlier table
+    // writes visible to the walk, `dsb ish` completes the invalidation and `isb` discards what
+    // was fetched before. Not `nomem`, so the compiler cannot move the table writes past it.
+    unsafe {
+        core::arch::asm!(
+            "dsb ishst",
+            "tlbi vaae1is, {0}",
+            "dsb ish",
+            "isb",
+            in(reg) operand,
+            options(nostack, preserves_flags)
+        );
+    }
 }
 
-/// Enters EL0 at `pc` with the user stack pointer `sp` (spec 036 §4.3): sets `SP_EL0`, `ELR_EL1`
-/// and `SPSR_EL1` (`EL0t`, `DAIF` masked), selects `SP_EL1`, resets it to the kernel stack top
-/// and executes `eret`. The tables are not changed:
-/// EL0 has whatever the low half maps.
+/// Enters EL0 at [`USER_CODE_ENTRY`] with `SP_EL0` = [`USER_STACK_TOP`] (spec 049 section 4.6):
+/// sets `SP_EL0`, `ELR_EL1` and `SPSR_EL1` (`EL0t`, `DAIF` masked), selects `SP_EL1`, resets it
+/// to the kernel stack top and executes `eret`. It takes no arguments: the entry and the stack
+/// are this module's constants, so no caller can hand it a kernel address.
 ///
 /// # Safety
 ///
-/// Call it once at EL1 with `install` done. `pc` must be the entry of code that is safe to run
-/// at EL0 on physical addresses, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
-/// General registers are not cleared: kernel values are visible to the user program (it shares
-/// kernel memory; a stated non-goal of spec 036).
-pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
+/// Call it once at EL1 with `install` done and the live tables mapping [`USER_CODE_ENTRY`] to
+/// the `.user_text` section (user, read, execute) and [`USER_STACK`] to a page the user may read
+/// and write; nothing returns here. General registers are not cleared: the program sees whatever
+/// the kernel left in them.
+pub unsafe fn enter_user() -> ! {
     // SAFETY: `SP_EL0`, `ELR_EL1`, `SPSR_EL1` and `SPSel` are EL1 registers the kernel owns.
     // `__stack_top` is the linker script's kernel stack top; traps from EL0 use `SP_EL1`, so it
     // is set to that top (after `SPSel` = 1, so `mov sp` writes `SP_EL1`). `SPSR_EL1` = 0x3c0 is
@@ -664,8 +724,8 @@ pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
             "add {tmp}, {tmp}, :lo12:__stack_top",
             "mov sp, {tmp}",
             "eret",
-            pc = in(reg) pc,
-            usp = in(reg) sp,
+            pc = in(reg) USER_CODE_ENTRY,
+            usp = in(reg) USER_STACK_TOP,
             tmp = out(reg) _,
             options(nostack)
         );

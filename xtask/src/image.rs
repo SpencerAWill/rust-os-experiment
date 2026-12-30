@@ -410,8 +410,8 @@ fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
         ],
         // `entry: stopped` is the last line of both a pass and an `entry: FAIL` (xtask-14); the
         // two trap lines are those of `Paging`.
-        Mode::Entry if facts.entry_ends_in_fault => vec![
-            // x86_64 (spec 038 section 4.6): the run ends in the ring-3 fault report, so the
+        Mode::Entry if facts.entry_ends_in_fault.is_some() => vec![
+            // x86_64 and aarch64: the run ends in the user program's fault report, so the
             // pass is the report's last line (0); `entry: stopped` is a failure (1).
             TRAP_STOPPED.to_string(),
             format!("{ENTRY_STOPPED}\n"),
@@ -993,26 +993,13 @@ fn entry_verdict(
     Ok(())
 }
 
-/// The `entry:` lines an `x86_64` `--entry` run prints before the fault report (spec 038 section
-/// 3), whole lines after `entry: user mode pc=0x..`, in order. Copies of `kernel::call`'s
-/// `LINE_*` constants; a test reads that file.
-const ENTRY_X86_LINES: [&str; 4] = [
-    "entry: call 0x7e570001 args ok regs ok pc ok",
-    "entry: call 0x7e570003 args ok regs ok pc ok",
-    "entry: guest verdict pass",
-    "entry: user fault next",
-];
-/// The head of the report line of the ring-3 load (`kernel::trap::report`'s format).
-const ENTRY_X86_REPORT: &str = "trap: x86_64 page fault cause=0x";
-/// The report's `cs` for ring 3, in the report's own `{:#018x}` form (xtask-15).
-const ENTRY_X86_CS: &str = "0x0000000000000023";
-
-/// Judges an `x86_64` `--entry` run (spec 038 section 4.6). `found` indexes [`wait_markers`] for
-/// `Mode::Entry` with `entry_ends_in_fault`. Passes only when the log has the banner,
-/// `cap: all checks passed`, then in order `entry: user mode pc=0x..`, the four of
-/// [`ENTRY_X86_LINES`], the page-fault report whose `addr=` is the image start (the load
-/// address, as `{:#018x}`) and whose `cs` is [`ENTRY_X86_CS`], and `trap: stopped`; and no
-/// `entry: FAIL`, `entry: stopped` or `trap: nested` line.
+/// Judges an `--entry` run that ends in the user program's fault (spec 038 section 4.6, spec 049
+/// section 4.6). `found` indexes [`wait_markers`] for `Mode::Entry` with `entry_ends_in_fault`.
+/// Passes only when the log has the banner, `cap: all checks passed`, then in order
+/// `entry: user mode pc=0x..`, the architecture's [`EntryFault`] lines, its fault report whose
+/// `addr=` is the image start (the load address, as `{:#018x}`) and whose user-mode field has the
+/// expected value, and `trap: stopped`; and no `entry: FAIL`, `entry: stopped` or `trap: nested`
+/// line.
 fn entry_fault_verdict(
     found: Result<Option<usize>, String>,
     facts: &RunFacts,
@@ -1020,6 +1007,9 @@ fn entry_fault_verdict(
     log: &str,
 ) -> Result<(), String> {
     let fail = |what: String| Err(format!("{what}; last lines of the log:\n{}", log_tail(log)));
+    let Some(expected) = facts.entry_ends_in_fault else {
+        return fail("this architecture's run does not end in a fault".to_string());
+    };
     let lines: Vec<&str> = log.lines().collect();
     if let Some(line) = lines.iter().find(|l| l.starts_with(TRAP_NESTED.trim_end())) {
         return fail(format!(
@@ -1031,7 +1021,7 @@ fn entry_fault_verdict(
         return fail(format!("the kernel reported `{}`", escape_control(line)));
     }
     if matches!(found, Ok(Some(1 | 2))) {
-        return fail("the run stopped before the ring-3 fault report".to_string());
+        return fail("the run stopped before the user-mode fault report".to_string());
     }
     outcome(found.map(|f| f.is_some()), log)?;
     if !log.contains(banner) {
@@ -1041,18 +1031,22 @@ fn entry_fault_verdict(
         return fail("`cap: all checks passed` is missing".to_string());
     }
     let mut previous: Option<(usize, &str)> = None;
+    // The wait ends on `trap: stopped`, so a later `entry: stopped` is only seen if it came first.
+    if lines.contains(&ENTRY_STOPPED) {
+        return fail(format!("the run printed `{ENTRY_STOPPED}`"));
+    }
     let wanted = std::iter::once(ENTRY_USER_MODE)
-        .chain(ENTRY_X86_LINES)
-        .chain([ENTRY_X86_REPORT]);
+        .chain(expected.lines.iter().copied())
+        .chain([expected.report_head]);
     for want in wanted {
         let at = lines.iter().position(|l| match want {
             ENTRY_USER_MODE => user_mode_line_ok(l),
-            ENTRY_X86_REPORT => l.starts_with(want),
+            _ if want == expected.report_head => l.starts_with(want),
             _ => *l == want,
         });
         let Some(at) = at else {
-            return fail(if want == ENTRY_X86_REPORT {
-                format!("the page-fault report (`{want}..`) is missing")
+            return fail(if want == expected.report_head {
+                format!("the fault report (`{want}..`) is missing")
             } else {
                 format!("the `{want}` line is missing")
             });
@@ -1077,13 +1071,14 @@ fn entry_fault_verdict(
             "the report's addr is {head_addr:?}, expected the image start {expected_addr}"
         ));
     }
-    let cs = lines[at + 1..at + stopped]
+    let (field, value) = expected.user_field;
+    let found_value = lines[at + 1..at + stopped]
         .iter()
         .flat_map(|l| l.split_whitespace())
-        .find_map(|f| f.strip_prefix("cs="));
-    if cs != Some(ENTRY_X86_CS) {
+        .find_map(|f| f.strip_prefix(field)?.strip_prefix('='));
+    if found_value != Some(value) {
         return fail(format!(
-            "the report's cs is {cs:?}, expected {ENTRY_X86_CS} (ring 3)"
+            "the report's {field} is {found_value:?}, expected {value} (user mode)"
         ));
     }
     Ok(())
@@ -1205,7 +1200,7 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
     let found = run_one_any(facts.qemu, args, &wanted, DEADLINE, log);
     let text = std::fs::read_to_string(log).unwrap_or_default();
     match mode {
-        Mode::Entry if facts.entry_ends_in_fault => {
+        Mode::Entry if facts.entry_ends_in_fault.is_some() => {
             entry_fault_verdict(found, facts, banner, &text)
         }
         Mode::Entry => entry_verdict(found, banner, &text),
@@ -2953,11 +2948,11 @@ pc=0x0000000080201234 addr=0x0000000008000000";
                 "{arch:?}"
             );
         }
-        // Only x86_64 ends its run in the ring-3 fault report.
+        // x86_64 and aarch64 end their run in the user program's fault report.
         for arch in Arch::ALL {
             assert_eq!(
-                arch.run_facts().unwrap().entry_ends_in_fault,
-                arch == Arch::X86_64,
+                arch.run_facts().unwrap().entry_ends_in_fault.is_some(),
+                arch != Arch::Riscv64,
                 "{arch:?}"
             );
         }
@@ -3267,12 +3262,12 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         // run stopped before the report (spec 038 section 4.6).
         let err = x86_verdict(Ok(Some(1)), "entry: stopped\n").unwrap_err();
         assert!(
-            err.contains("stopped before the ring-3 fault report"),
+            err.contains("stopped before the user-mode fault report"),
             "{err}"
         );
         let err = x86_verdict(Ok(Some(2)), "entry: stopped\n").unwrap_err();
         assert!(
-            err.contains("stopped before the ring-3 fault report"),
+            err.contains("stopped before the user-mode fault report"),
             "{err}"
         );
     }
@@ -3291,7 +3286,9 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             })
             .expect("trap.rs defines SEL_USER_CODE as a hex literal");
         let selector = u64::from_str_radix(hex, 16).unwrap();
-        assert_eq!(format!("{selector:#018x}"), super::ENTRY_X86_CS);
+        let facts = Arch::X86_64.run_facts().unwrap();
+        let (field, value) = facts.entry_ends_in_fault.unwrap().user_field;
+        assert_eq!((field, format!("{selector:#018x}").as_str()), ("cs", value));
     }
 
     #[test]
@@ -3391,6 +3388,150 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         assert!(err.contains("`cap: all checks passed` is missing"), "{err}");
         let err = x86_verdict(Ok(None), "").unwrap_err();
         assert!(err.contains("did not appear"), "{err}");
+    }
+
+    // `--entry` on aarch64 (spec 049 section 4.6): the report is a data abort from EL0.
+    const A64_ENTRY_HEAD: &str = "entry: user mode pc=0x0000000040100000 sp=0x0000000040105000\n\
+        entry: call 0x7e570001 args ok regs ok pc ok\n\
+        entry: guest verdict pass\n\
+        entry: user fault next\n";
+    const A64_IMAGE_START: &str = "0xffff000040200000";
+    const A64_LOWER: &str = "0x0000000000000008";
+
+    /// The report of an EL0 load from `addr`, in `kernel::trap::report`'s layout.
+    fn a64_report(cause: &str, addr: &str, source: &str) -> String {
+        use std::fmt::Write as _;
+        let mut out = format!(
+            "trap: aarch64 {cause} cause=0x000000009200000f pc=0x0000000040100200 addr={addr}\n"
+        );
+        let names: Vec<String> = (0..31)
+            .map(|n| format!("x{n}"))
+            .chain(["sp", "elr", "spsr", "esr", "far", "source"].map(String::from))
+            .collect();
+        for (n, name) in names.iter().enumerate() {
+            let sep = if n == 0 {
+                "  "
+            } else if n % 4 == 0 {
+                "\n  "
+            } else {
+                " "
+            };
+            let value = if name == "source" {
+                source.to_string()
+            } else {
+                format!("{:#018x}", n as u64)
+            };
+            write!(out, "{sep}{name}={value}").unwrap();
+        }
+        out.push_str("\ntrap: stopped\n");
+        out
+    }
+
+    fn a64_good() -> String {
+        format!(
+            "{A64_ENTRY_HEAD}{}",
+            a64_report("data abort lower", A64_IMAGE_START, A64_LOWER)
+        )
+    }
+
+    fn a64_verdict(found: Result<Option<usize>, String>, entry: &str) -> Result<(), String> {
+        let facts = Arch::Aarch64.run_facts().unwrap();
+        super::entry_fault_verdict(found, &facts, BANNER, &entry_log(entry))
+    }
+
+    #[test]
+    fn aarch64_entry_wait_ends_on_the_report_the_failure_or_a_nested_trap() {
+        let facts = Arch::Aarch64.run_facts().unwrap();
+        assert_eq!(
+            super::wait_markers(&facts, Mode::Entry),
+            ["trap: stopped\n", "entry: stopped\n", "trap: nested\n"]
+        );
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_passes_a_full_log() {
+        assert_eq!(a64_verdict(Ok(Some(0)), &a64_good()), Ok(()));
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_a_missing_report() {
+        let err = a64_verdict(Ok(Some(0)), A64_ENTRY_HEAD).unwrap_err();
+        assert!(
+            err.starts_with("the fault report (`trap: aarch64 data abort lower"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_each_missing_line() {
+        for line in A64_ENTRY_HEAD
+            .lines()
+            .filter(|l| !l.starts_with("entry: user mode"))
+        {
+            let log = a64_good().replace(&format!("{line}\n"), "");
+            let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+            assert!(
+                err.starts_with(&format!("the `{line}` line is missing")),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_entry_stopped() {
+        let log = format!("{}entry: stopped\n", a64_good());
+        let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the run printed `entry: stopped`"), "{err}");
+        let err = a64_verdict(Ok(Some(1)), "entry: stopped\n").unwrap_err();
+        assert!(err.starts_with("the run stopped before"), "{err}");
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_a_wrong_addr() {
+        let log = format!(
+            "{A64_ENTRY_HEAD}{}",
+            a64_report("data abort lower", "0x0000000010000000", A64_LOWER)
+        );
+        let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the report's addr is"), "{err}");
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_a_fault_from_the_kernel() {
+        let log = format!(
+            "{A64_ENTRY_HEAD}{}",
+            a64_report("data abort current", A64_IMAGE_START, A64_LOWER)
+        );
+        let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the fault report"), "{err}");
+    }
+
+    #[test]
+    fn aarch64_entry_verdict_rejects_a_vector_entry_that_is_not_lower_el() {
+        let log = format!(
+            "{A64_ENTRY_HEAD}{}",
+            a64_report("data abort lower", A64_IMAGE_START, "0x0000000000000004")
+        );
+        let err = a64_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the report's source is"), "{err}");
+    }
+
+    #[test]
+    fn aarch64_entry_report_lines_are_the_kernels() {
+        let src = include_str!("../../crates/kernel/src/trap.rs");
+        assert!(src.contains("0x24 => \"data abort lower\""));
+        assert!(src.contains("x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30,"));
+        assert!(src.contains("sp, elr, spsr, esr, far, source,"));
+        let call = include_str!("../../crates/kernel/src/call.rs");
+        for line in A64_ENTRY_HEAD
+            .lines()
+            .filter(|l| !l.starts_with("entry: user mode"))
+        {
+            assert!(
+                call.contains(&format!("\"{line}\"")),
+                "call.rs lacks `{line}`"
+            );
+        }
     }
 
     fn repeat_of(args: &[&str]) -> Result<Option<u32>, String> {
