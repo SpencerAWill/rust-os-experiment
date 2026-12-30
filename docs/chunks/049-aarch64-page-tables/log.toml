@@ -305,3 +305,16 @@ fixed unresolved EntryFault intra-doc link in xtask/src/image.rs; cargo doc -D w
 time = "2026-12-30T18:13Z"
 tag = "done"
 text = "Reworded two comments in paging/aarch64.rs so typos passes; full cargo xtask ci exit 0"
+
+[[entry]]
+time = "2026-12-30T18:18Z"
+tag = "decision"
+text = "stage 5 entered on resume; builder and reviewers dispatched by their registered agent names"
+
+[[entry]]
+time = "2026-12-30T18:19Z"
+tag = "done"
+text = """
+Simplify pass (review): user_text returns only the phys address, one is_hex18/is_hex_line in the \
+xtask verdicts, KERNEL_OFFSET instead of a copy in the aarch64 paging checks, two stale comments; \
+ci --quick and six aarch64/x86_64 boots pass"""

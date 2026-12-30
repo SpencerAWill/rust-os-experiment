@@ -25,8 +25,8 @@ pub(crate) enum Mode {
     Panic,
     /// The image faults on purpose (`BOOT_SCENARIO=fault`) and the trap report must match.
     Fault,
-    /// The image builds page tables, switches to them and maps a user page (`BOOT_SCENARIO=paging`,
-    /// `x86_64` only; spec 033 section 4.7).
+    /// The image checks its page tables and maps a user page (`BOOT_SCENARIO=paging`, `x86_64`
+    /// and `aarch64`; spec 033 section 4.7, spec 049 section 4.7).
     Paging,
     /// The image enters user mode, makes two calls and judges the answers (`BOOT_SCENARIO=entry`,
     /// `aarch64` and `riscv64`; spec 036 R8).
@@ -794,11 +794,16 @@ fn hext_negative_verdict(
     Ok(())
 }
 
+/// Whether `text` is `0x` and 16 hex digits.
+fn is_hex18(text: &str) -> bool {
+    text.len() == 18 && hex_prefix(text).is_some()
+}
+
 /// Whether `line` is `prefix`, then `0x` and 16 hex digits, then exactly `suffix`.
 fn is_hex_line(line: &str, prefix: &str, suffix: &str) -> bool {
     line.strip_prefix(prefix)
         .and_then(|r| r.strip_suffix(suffix))
-        .is_some_and(|v| v.len() == 18 && hex_prefix(v).is_some())
+        .is_some_and(is_hex18)
 }
 
 /// A line's description (for the error) and the test of it.
@@ -924,7 +929,9 @@ fn paging_verdict(
             "no `{PAGING_USER}0x<v> -> 0x<p>{PAGING_READ_BACK}{want}` line after the switch"
         ));
     };
-    let Some(next) = find(next, &|l| refusal_is_upper_half(l)) else {
+    let Some(next) = find(next, &|l| {
+        is_hex_line(l, PAGING_REFUSED, PAGING_REFUSED_ERROR)
+    }) else {
         return fail(format!(
             "no `{PAGING_REFUSED}0x<v>{PAGING_REFUSED_ERROR}` line after the user page"
         ));
@@ -1030,11 +1037,11 @@ fn entry_fault_verdict(
     if !lines.contains(&"cap: all checks passed") {
         return fail("`cap: all checks passed` is missing".to_string());
     }
-    let mut previous: Option<(usize, &str)> = None;
     // The wait ends on `trap: stopped`, so a later `entry: stopped` is only seen if it came first.
     if lines.contains(&ENTRY_STOPPED) {
         return fail(format!("the run printed `{ENTRY_STOPPED}`"));
     }
+    let mut previous: Option<(usize, &str)> = None;
     let wanted = std::iter::once(ENTRY_USER_MODE)
         .chain(expected.lines.iter().copied())
         .chain([expected.report_head]);
@@ -1098,15 +1105,7 @@ fn user_page_value(line: &str) -> Option<&str> {
     let rest = line.strip_prefix(PAGING_USER)?;
     let (virt, rest) = rest.split_once(" -> ")?;
     let (phys, value) = rest.split_once(PAGING_READ_BACK)?;
-    let hex18 = |t: &str| t.len() == 18 && hex_prefix(t).is_some();
-    (hex18(virt) && hex18(phys) && hex18(value)).then_some(value)
-}
-
-/// Whether `line` is exactly `mm: refused 0x<v> UpperHalf`.
-fn refusal_is_upper_half(line: &str) -> bool {
-    line.strip_prefix(PAGING_REFUSED)
-        .and_then(|r| r.strip_suffix(PAGING_REFUSED_ERROR))
-        .is_some_and(|v| v.len() == 18 && hex_prefix(v).is_some())
+    (is_hex18(virt) && is_hex18(phys) && is_hex18(value)).then_some(value)
 }
 
 /// The exit result of `run`: `Ok` only when the marker appeared; otherwise an error with the last

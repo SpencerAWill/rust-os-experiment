@@ -2,13 +2,11 @@
 //! which every aarch64 boot has already switched to.
 
 use crate::entry::{ActiveMapError, ActiveTables, FRAMES, TEST_PAGE};
+use kernel::mem::layout::KERNEL_OFFSET;
 use kernel::mem::paging::{MapError, Perms};
 
 /// The value written to the test pages and compared on read-back.
 const TEST_VALUE: u64 = 0xa5a5_a5a5_a5a5_a5a5;
-
-/// The lowest high-half address.
-const UPPER: u64 = 0xffff_0000_0000_0000;
 
 /// Prints `mm: FAIL <what>`, then the line `mm: stopped` (what `xtask run --paging` waits for, so
 /// the whole failure is in the log), and parks.
@@ -81,7 +79,8 @@ fn user_page(console: &mut impl core::fmt::Write, tables: &mut ActiveTables) {
 /// The `UpperHalf`, `TableFrame` and `NotUser` refusals.
 fn refusals(console: &mut impl core::fmt::Write, tables: &mut ActiveTables) {
     let data = tables.data_frame();
-    let upper = UPPER;
+    // The lowest high-half address.
+    let upper = KERNEL_OFFSET;
     match tables.map(upper, data, user(true, false)) {
         Err(ActiveMapError::Map(MapError::UpperHalf)) => {
             let _ = writeln!(console, "mm: refused {upper:#018x} UpperHalf");

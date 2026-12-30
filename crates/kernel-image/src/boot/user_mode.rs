@@ -58,21 +58,21 @@ fn entry_tables(console: &mut impl core::fmt::Write) -> crate::entry::ActiveTabl
     }
 }
 
-/// The physical address of the `.user_text` section's first page and the address past the
-/// section, after the architecture's own checks of it.
+/// The physical address of the `.user_text` section's first page, after checking that the section
+/// is not empty.
 #[cfg(target_arch = "x86_64")]
-fn user_text(console: &mut impl core::fmt::Write) -> (u64, u64) {
+fn user_text(console: &mut impl core::fmt::Write) -> u64 {
     let (text_phys, text_end) = crate::entry::user_text_phys();
     if text_end <= text_phys {
         entry_fail(console, format_args!("no .user_text section"));
     }
-    (text_phys, text_end)
+    text_phys
 }
 
 /// The physical address of the `.user_text` section's first page. Also checks that the address
 /// the program faults on is the image start the banner reports.
 #[cfg(target_arch = "aarch64")]
-fn user_text(console: &mut impl core::fmt::Write) -> (u64, u64) {
+fn user_text(console: &mut impl core::fmt::Write) -> u64 {
     let image = crate::entry::image_start() as u64;
     if image != hw::aarch64::USER_FAULT_ADDRESS {
         entry_fail(
@@ -83,8 +83,7 @@ fn user_text(console: &mut impl core::fmt::Write) -> (u64, u64) {
     let Some(page) = crate::entry::user_text_page() else {
         entry_fail(console, format_args!("no .user_text section"))
     };
-    let phys = kernel::mem::layout::virt_to_phys(page);
-    (phys, phys + kernel::mem::frame::FRAME_SIZE)
+    kernel::mem::layout::virt_to_phys(page)
 }
 
 /// Maps the user program (`.user_text`, user read-execute) at `USER_CODE_ENTRY` and the stack
@@ -101,7 +100,7 @@ fn enter_user_pages(
     #[cfg(target_arch = "x86_64")]
     use hw::x86_64 as arch;
     use kernel::mem::paging::Perms;
-    let (text_phys, _) = user_text(console);
+    let text_phys = user_text(console);
     // The program the stub enters is `hw_test_user`, which must be the section's first byte (it
     // is mapped at `USER_CODE_ENTRY`) and fit its one page.
     if arch::user_text_start() != arch::test_user_entry_address() {

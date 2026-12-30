@@ -1,7 +1,7 @@
 //! The `paging` scenario (`x86_64` only): the page-table sequence and its `ImageFrame` checks.
 
-/// The `paging` scenario: the page-table sequence on `x86_64`, nothing on aarch64 and riscv64 (they
-/// run with translation off, spec 033 R9; `xtask run --paging` refuses those architectures).
+/// The `paging` scenario on `x86_64`: the page-table sequence. aarch64 has its own
+/// (`paging_checks_aarch64`).
 pub(super) fn scenario(console: &mut impl core::fmt::Write) -> ! {
     let _active = paging(console);
     crate::entry::park()
