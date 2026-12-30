@@ -178,3 +178,11 @@ text = """
 step 7 (052-R4): maintainer ran cargo xtask mutants --file xtask/src/cmd.rs on f7f376c (start \
 2026-12-30T23:38Z); baseline Success; 5 mutants: 0 caught, 4 missed (run, run_in, run_with, \
 require_tool replaced by Ok(())), 1 unviable"""
+
+[[entry]]
+time = "2026-12-30T23:40Z"
+tag = "surprise"
+text = """
+for stage 5: mutants on cmd.rs missed run, run_in, run_with, require_tool replaced by Ok(()) \
+(run_in is new here); suggested review fix, not yet done or approved: a test that runs a failing \
+command and expects Err"""
