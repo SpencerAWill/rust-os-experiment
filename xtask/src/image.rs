@@ -906,6 +906,19 @@ fn high_half_paging_lines(riscv: bool) -> Vec<LineCheck> {
     lines
 }
 
+/// Whether the page number on the `satp` line (bits 43:0) is that of the arena line's first
+/// frame, which is the root the riscv64 mapper allocates. The guest compares `satp` with its
+/// root exactly; this ties the two printed numbers in the log.
+fn satp_names_the_arena(lines: &[&str]) -> bool {
+    let hex_after = |prefix: &str| {
+        let rest = lines.iter().find_map(|l| l.strip_prefix(prefix))?;
+        u64::from_str_radix(rest.split(' ').next()?, 16).ok()
+    };
+    let satp = hex_after(&format!("{PAGING_SWITCHED} satp=0x"));
+    let arena = hex_after(&format!("{PAGING_ARENA}0x"));
+    matches!((satp, arena), (Some(s), Some(a)) if s & ((1 << 44) - 1) == a >> 12)
+}
+
 /// Judges a `--paging` run (spec 033 R11, spec 049 R5). `found` indexes [`wait_markers`] for
 /// `Mode::Paging`. Passes only when the log has the banner, `cap: all checks passed`, then in
 /// order the whole lines of `form`: on `x86_64` `mm: tables switched ...`, the user page read
@@ -966,6 +979,9 @@ fn paging_verdict(
                 return fail(format!("no `{what}` line in its place"));
             };
             next = after;
+        }
+        if form == Paging::Riscv64 && !satp_names_the_arena(&lines[cap + 1..]) {
+            return fail("the `satp` page number is not the arena's first frame".to_string());
         }
         return Ok(());
     }
@@ -3156,12 +3172,24 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         }
     }
 
+    /// The root is the arena's first frame, so `satp` must hold the arena line's page number:
+    /// the early tables have the same mode and another root.
+    #[test]
+    fn paging_verdict_rejects_a_satp_that_is_not_the_arena_root() {
+        for satp in ["0x800000000008021b", "0x8000000000080200"] {
+            let line = format!("mm: tables switched satp={satp}");
+            let mut lines = RV_PAGING;
+            lines[1] = &line;
+            assert!(rv_paging_verdict(&lines).is_err(), "passed with `{line}`");
+        }
+    }
+
     /// Every riscv64 literal the verdict copies is one the kernel prints (xtask-15).
     #[test]
     fn riscv64_paging_markers_are_the_literals_the_kernel_prints() {
         let src = include_str!("../../crates/kernel-image/src/boot/paging_checks_high.rs");
         for needle in [
-            "\"mm: tables switched satp={:#018x}\"",
+            "\"mm: tables switched satp={live:#018x}\"",
             "\"mm: user page {TEST_PAGE:#018x} -> {data:#018x}\"",
             "\"mm: refused {FIRMWARE_FRAME:#018x} NotRam\"",
             "\"mm: sstatus SUM clear\"",

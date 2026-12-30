@@ -32,11 +32,7 @@ pub(super) fn scenario(console: &mut impl core::fmt::Write, mut tables: ActiveTa
     #[cfg(target_arch = "aarch64")]
     let _ = writeln!(console, "mm: tables switched ttbr1={:#018x}", tables.root());
     #[cfg(target_arch = "riscv64")]
-    let _ = writeln!(
-        console,
-        "mm: tables switched satp={:#018x}",
-        hw::riscv64::satp()
-    );
+    switched(console, &tables);
     match tables.direct_map_round_trip(TEST_VALUE) {
         Some((virt, read)) if read == TEST_VALUE => {
             let _ = writeln!(
@@ -71,6 +67,19 @@ fn user(write: bool, execute: bool) -> Perms {
         write,
         execute,
         user: true,
+    }
+}
+
+/// Prints the live `satp` and fails unless it names the final root with mode Sv39 (8) and ASID 0
+/// (RISC-V privileged manual 4.1.11). The early tables have the same mode and map the same
+/// addresses, so no other check would notice that the switch did not happen.
+#[cfg(target_arch = "riscv64")]
+fn switched(console: &mut impl core::fmt::Write, tables: &ActiveTables) {
+    let live = hw::riscv64::satp();
+    let _ = writeln!(console, "mm: tables switched satp={live:#018x}");
+    let want = (8 << 60) | (tables.root() >> 12);
+    if live != want {
+        fail(console, format_args!("satp is not {want:#018x}"));
     }
 }
 

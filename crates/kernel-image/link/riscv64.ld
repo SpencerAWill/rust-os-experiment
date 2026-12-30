@@ -59,8 +59,9 @@ SECTIONS
         __bss_end = .;
     } :image
 
-    /* The 16 KiB kernel stack, aligned to 32 KiB so that one bit of `sp` says whether it is
-     * inside, with the guard page directly below it (spec 050 sections 4.3 and 4.6). */
+    /* The 16 KiB kernel stack, aligned to 32 KiB (spec 050 section 4.6), with the guard page
+     * directly below it (section 4.3). The trap stub in `hw::riscv64` tests a frame against
+     * `__stack_bottom` and the 16 KiB size. */
     .stack ALIGN(. + 4096, 32768) (NOLOAD) : AT(ADDR(.stack) - KERNEL_OFFSET) {
         __stack_bottom = .;
         . += 16K;
