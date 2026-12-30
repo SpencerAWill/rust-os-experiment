@@ -489,3 +489,20 @@ text = """
 lessons dropped: free phys_to_virt (removed in the fix, shared code takes Layout); satp compare \
 (xtask-6 recurrence, guest now checks); sscratch window (the stub comment lists it now); aarch64 \
 one-bit stack check goes to a follow-up issue"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "done"
+text = """
+stage 5 re-verify on a25a1c5 (last code commit): full cargo xtask ci exit 0 (1538 passed, 6 \
+skipped); 34 boots (30 CI boot commands on three architectures, riscv64 hext and hext --no-h, dev \
+and release) all pass"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+lessons commit a7b07a3: nit only, builder.md did not say how to undo a deliberate break in the \
+shared tree (fixed)"""
