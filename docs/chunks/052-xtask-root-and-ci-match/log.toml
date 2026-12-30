@@ -163,3 +163,10 @@ tag = "decision"
 text = """
 hand-edited one log line that quoted planted misspellings and failed typos; maintainer approved \
 (AskUserQuestion); docs-4 recurred"""
+
+[[entry]]
+time = "2026-12-30T23:38Z"
+tag = "done"
+text = """
+steps 1-6 committed; full cargo xtask ci exit 0; waiting at the review pause for the maintainer's \
+mutants run (step 7)"""
