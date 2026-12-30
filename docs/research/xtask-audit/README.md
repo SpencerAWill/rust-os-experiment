@@ -14,7 +14,7 @@ Status: Reference: not a decision (2026-12-30). The audit of every `cargo xtask`
 ## Limits
 
 - Timings are one warm run on one machine. Cold builds and CI times were not measured.
-- Only check modules were mutation-tested, and not all of them: `select.rs`, `close_out.rs`, `spike.rs`, `deny_tests.rs` and the files of the E22 tests were not measured, so E18 to E22 and the `spike.rs:190` part of E10 have no mutant results. They were not among the files of the mutation commands, although about 80 of the 180 minutes were unused ([log](../../chunks/051-xtask-audit/log.toml), "not measured").
+- Only check modules were mutation-tested, and not all of them: `select.rs`, `close_out.rs`, `spike.rs`, `deny_tests.rs`, `image.rs`, `mutants.rs`, `metrics.rs`, `main.rs`, `chunk_status.rs` and `pr_body.rs` were not measured, so E18 to E22 and the `spike.rs:190` part of E10 have no mutant results. They were not among the files of the mutation commands, although about 80 of the 180 minutes were unused ([log](../../chunks/051-xtask-audit/log.toml), "not measured"). `check_commits.rs`, which holds one E22b test, was mutation-tested as E15's module, which says nothing about that test.
 - "No recorded catch" means the places searched show none.
 - Gaps found in `guard-push` and `check-settings` are filed as [#325](https://github.com/SpencerAWill/rust-os-experiment/issues/325) and [#326](https://github.com/SpencerAWill/rust-os-experiment/issues/326) and not repeated here; `guard-push` surviving mutants are given as counts per function only.
 - Rank, cost and "Breaks" in the recommendations are judgement.

@@ -56,7 +56,7 @@ Searched:
 
 Not searched: session transcripts and uncommitted local runs that nobody logged. "No recorded catch" below means none in the places above; a check that fails locally and is fixed at once usually leaves no record.
 
-Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml)'s "mutants --file" entries (at `9462103` in a clone with one added line). E18 to E22, and the `spike.rs:190` part of E10, were not measured: their files were not among those in the mutation commands, although about 80 of the 180 minutes were unused ([log](../../chunks/051-xtask-audit/log.toml), "not measured").
+Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml)'s "mutants --file" entries (at `9462103` in a clone with one added line). E18 to E22, and the `spike.rs:190` part of E10, were not measured: `select.rs`, `close_out.rs`, `spike.rs`, `deny_tests.rs`, `image.rs`, `mutants.rs`, `metrics.rs`, `main.rs`, `chunk_status.rs` and `pr_body.rs` were not among the files of the mutation commands, although about 80 of the 180 minutes were unused ([log](../../chunks/051-xtask-audit/log.toml), "not measured"). `check_commits.rs`, which holds one E22b test, was mutation-tested as E15's module, which says nothing about that test.
 
 ## E1. `check-docs`: required READMEs and Contents
 
@@ -191,7 +191,7 @@ Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml
 - **Protects:** CI skips the compile and boot jobs only when every changed path is in the docs-only set (`changed.rs:39-154`).
 - **Size:** 154 code, 461 tests (42). Mutants: 1 missed of 35.
 - **Caught:** not a defect finder; no recorded case of a wrong `docs-only`. Its errors seen so far were toward running more (B12; [042 log](../../chunks/042-metrics-toml/log.toml), line 173).
-- **Off the shelf:** possibly yes. The `dorny/paths-filter` [README](https://github.com/dorny/paths-filter/blob/master/README.md) (read 2026-12-30) documents `predicate-quantifier: 'every'` and `some-with-excludes`, with which a filter of everything minus the docs-only set would be true when some changed file is outside it; docs-only is then that filter being false. Unverified: not tried, including whether its globs express the chunk-folder name rule (`changed.rs:105-129`), how it treats renames, and an empty change list.
+- **Off the shelf:** possibly yes. The `dorny/paths-filter` [README](https://github.com/dorny/paths-filter/blob/master/README.md) (read 2026-12-30) documents `predicate-quantifier: 'every'` and `some-with-excludes`, with which a filter of everything minus the docs-only set would be true when some changed file is outside it; docs-only is then that filter being false. Unverified: not tried, including whether its globs express the chunk-folder name rule (`changed.rs:105-129`) and the `docs/adr/` carve-out (`changed.rs:106`; the README says an exclusion under `some-with-excludes` is final), how it treats renames, and an empty change list.
 - **Verdict:** keep, by judgement: the set is tested where it is defined (42 tests) and can be run locally, while the filter would move it into workflow YAML that no test runs and add a third-party action to the job that decides which jobs are skipped (`.github/workflows/ci.yml:24-56`). [#237](https://github.com/SpencerAWill/rust-os-experiment/issues/237) covers the gap it leaves.
 
 ## E18. `deny_tests.rs`

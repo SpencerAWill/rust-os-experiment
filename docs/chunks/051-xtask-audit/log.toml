@@ -763,3 +763,40 @@ tag = "done"
 text = """
 time used by the mutants runs, computed by script (the source of the 99.6 and 80.4 in the 'mutants \
 not measured' entry, which were first added by hand) (see attachments/319-e-mutants-time.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "decision"
+text = """
+review round 2: 2 new should-fix and 1 new nit, prose only, fixed by the main session: unmeasured \
+files are select, close_out, spike, deny_tests, image, mutants, metrics, main, chunk_status, \
+pr_body .rs (check_commits.rs was measured; corrects the 22:42 entry); the dev-environment.md \
+match for #276 is a URL"""
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2, 77de7f1"
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2, 77de7f1; ci passed at 77de7f1"
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "done"
+agent = "review-sources"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = "round 2, 77de7f1"
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "lesson?"
+text = """
+when a search result is evidence that a list is stale, read each matching line before naming its \
+file: a path pattern like /home/[a-z] also matches URLs"""

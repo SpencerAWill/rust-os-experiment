@@ -54,7 +54,7 @@ Code was read at `10042ae`, whose last change to `xtask/` is `5c714d4`. Finding 
 | #205 | Fail `ci` on exclusive or LSE atomics in the aarch64 image | none | keep: `xtask` has no such check; a new CI policy, the maintainer's call | with X28 | |
 | #260 | Tracking issue for simplification | E, X23 (through sub-issues) | keep: #267 to #272 are open. The coverage gap it mentions is met (`main.rs:317`), as its comment foresaw | none of its own | |
 | #274 | Explain the linker scripts; maybe an orphan check in `image.rs` | none | keep: no orphan check exists | below X50 | |
-| #276 | `check-docs` fails on home-directory paths | B11 text names it; E1 to E3 (`check-docs`) | change: its file list is stale. A search at `6588d72` also finds `docs/research/dev-environment.md` and an attachment of chunk 046, and no longer finds 035's log or 001's spec ([below](#checks-of-stale-claims)) | about X4: small, and each chunk adds more | |
+| #276 | `check-docs` fails on home-directory paths | B11 text names it; E1 to E3 (`check-docs`) | change: its file list is stale. A search at `6588d72` also finds an attachment of chunk 046, and no longer finds 035's log or 001's spec ([below](#checks-of-stale-claims)) | about X4: small, and each chunk adds more | |
 | #277 | Approve nested modules in `check-unsafe` | E14, B6 | change: `entry` now has six files, not the five it lists (`paging_high.rs` added); only `entry` is approved (`check_unsafe.rs:89`) | after #124 | |
 | #284 | Reject the template title in `log.toml` | E5 | keep: `check_docs/templates.rs` reports a missing title, not the placeholder | with X35 | |
 | #287 | Fuzz host-testable code through `cargo xtask` | none | keep: there is no fuzz command (`main.rs:289`) | below X50 | |
@@ -85,7 +85,7 @@ Code was read at `10042ae`, whose last change to `xtask/` is `5c714d4`. Finding 
 
 ## Checks of stale claims
 
-- #276: `git grep -nE '(/Users|/home)/[a-z]' 6588d72 -- docs .claude 'crates/*.md' | cut -d: -f2 | sort | uniq -c` matched `.claude/skills/lessons-refresh/trials/memory-pass.md` (1 line), `docs/chunks/003-host-safety/log.toml` (5), `032-.../attachments/f0.txt` and `step8.txt` (2 each), `046-.../attachments/base-sizes.txt` (1) and `docs/research/dev-environment.md` (1) ([319-h-checks.txt](../../chunks/051-xtask-audit/attachments/319-h-checks.txt)). The pattern does not cover Windows paths, and some matches may be placeholders.
+- #276: `git grep -nE '(/Users|/home)/[a-z]' 6588d72 -- docs .claude 'crates/*.md' | cut -d: -f2 | sort | uniq -c` matched `.claude/skills/lessons-refresh/trials/memory-pass.md` (1 line), `docs/chunks/003-host-safety/log.toml` (5), `032-.../attachments/f0.txt` and `step8.txt` (2 each), `046-.../attachments/base-sizes.txt` (1) and `docs/research/dev-environment.md` (1, which is a `docs.riscv.org` URL ending `/reference/home/index.html` and not a home-directory path, so a check for #276 must not flag it) ([319-h-checks.txt](../../chunks/051-xtask-audit/attachments/319-h-checks.txt)). The pattern does not cover Windows paths, and some matches may be placeholders.
 - #122: `git ls-files 'crates/*build.rs' 'spikes/*build.rs'` lists five files, all under `spikes/`.
 
 ## Not touching xtask

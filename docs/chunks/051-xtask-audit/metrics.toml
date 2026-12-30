@@ -4,10 +4,10 @@
 [rounds]
 code = 0
 security = 0
-docs = 1
-spec = 1
+docs = 2
+spec = 2
 conditional = 0
-sources = 1
+sources = 2
 trial_replay = 0
 
 [findings.code]
@@ -27,7 +27,7 @@ nit = 4
 
 [findings.spec]
 blocker = 0
-should_fix = 2
+should_fix = 3
 nit = 4
 
 [findings.conditional]
@@ -37,8 +37,8 @@ nit = 0
 
 [findings.sources]
 blocker = 0
-should_fix = 5
-nit = 7
+should_fix = 6
+nit = 9
 
 [findings.trial_replay]
 blocker = 0
