@@ -420,3 +420,26 @@ text = """
 a barrier for live page tables has two places: after writing entries, and between zeroing a new \
 table and linking it (dsb ishst); QEMU boots pass without the second, so only a recording \
 TableMemory test or review finds it"""
+
+[[entry]]
+time = "2026-12-30T18:28Z"
+tag = "decision"
+text = """
+maintainer approved (AskUserQuestion, 2026-12-30): amend spec 049 and refuse non-RAM user mappings \
+now (NotRam, x86_64 follow-up issue at close-out); amend 4.5 to match the code on high-half \
+requests; annotate ADR 0007"""
+
+[[entry]]
+time = "2026-12-30T18:30Z"
+tag = "done"
+text = """
+049-R11: aarch64 ActiveTables::map refuses non-RAM frames (NotRam; kernel::mem::layout::in_ram), \
+guest line for the UART page required by xtask; boot first failed with 'mm: FAIL UART map w=false \
+x=false gave Ok(())'; ci --quick and all aarch64 boots, dev and release, pass"""
+
+[[entry]]
+time = "2026-12-30T18:30Z"
+tag = "lesson?"
+text = """
+cargo xtask run leaves target/run/<arch>.log from the previous boot when the image build fails: \
+check the exit and build output before reading the log as this run's evidence"""

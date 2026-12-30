@@ -36,6 +36,13 @@ pub const fn virt_to_phys(virt: u64) -> u64 {
     virt - KERNEL_OFFSET
 }
 
+/// Whether the physical address `phys` is in RAM. This is an allowlist: the UART, every other
+/// device page and every address with nothing behind it are outside it (spec 049 section 4.5).
+#[must_use]
+pub fn in_ram(phys: u64) -> bool {
+    range_contains(RAM_BASE, RAM_BASE + RAM_SIZE, phys)
+}
+
 /// The physical ranges of the image that are not plain read-write memory, and the data range.
 /// Each is `[start, end)`, page-aligned at both ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -171,6 +178,18 @@ mod tests {
         assert_eq!(RAM_BASE, RAM);
         assert_eq!(RAM_SIZE, 256 * 1024 * 1024);
         assert_eq!(UART_PHYS, UART);
+    }
+
+    /// 049-R11: an allowlist of RAM, so every device page is outside it.
+    #[test]
+    fn in_ram_is_exactly_the_ram_range() {
+        const END: u64 = RAM + RAM_PAGES * PAGE;
+        for phys in [RAM, RAM + 1, END - PAGE, END - 1] {
+            assert!(in_ram(phys), "{phys:#x}");
+        }
+        for phys in [0, UART, RAM - PAGE, RAM - 1, END, END + PAGE, u64::MAX] {
+            assert!(!in_ram(phys), "{phys:#x}");
+        }
     }
 
     #[test]

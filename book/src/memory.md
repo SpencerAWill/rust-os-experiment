@@ -67,7 +67,7 @@ The intermediate tables are permissive, and the leaf page carries the real permi
 
 ### aarch64
 
-The kernel runs in the high half of the address space and user programs in the low half ([ADR 0013](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0013-aarch64-address-layout.md)). All of RAM is mapped at a fixed offset, the **direct map**, so the core can reach any frame. Every boot builds these tables: code is read and execute, constants are read only, the rest is read and write, and one unmapped **guard page** sits below the stack. User mappings are the only ones that can be added afterwards.
+The kernel runs in the high half of the address space and user programs in the low half ([ADR 0013](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0013-aarch64-address-layout.md)). All of RAM is mapped at a fixed offset, the **direct map**, so the core can reach any frame. Every boot builds these tables: code is read and execute, constants are read only, the rest is read and write, and one unmapped **guard page** sits below the stack. User mappings are the only ones that can be added afterwards, and only of RAM: the UART and other device pages are refused (`NotRam`). Its `--paging` run also tries that mapping of the UART page.
 
 ## Terms
 

@@ -503,6 +503,9 @@ const PAGING_UNMAPPED: &str = " unmapped";
 const PAGING_TABLE_FRAME: &str = " TableFrame";
 const PAGING_NOT_USER: &str = " NotUser";
 const PAGING_IMAGE_FRAME: &str = " ImageFrame user=true w=";
+/// The refusal of the UART page: `kernel::mem::layout::UART_PHYS` (a test reads that file) and
+/// the error name.
+const PAGING_UART_NOT_RAM: &str = "0x0000000009000000 NotRam";
 /// The last line of a passing run (a whole line, xtask-14).
 const PAGING_PASS: &str = "mm: all checks passed";
 /// A failure line (`mm: FAIL <what>`); any log line starting with it fails the run.
@@ -856,6 +859,11 @@ fn aarch64_paging_lines() -> Vec<LineCheck> {
     lines.push(refused(PAGING_TABLE_FRAME));
     lines.push(refused(PAGING_TABLE_FRAME));
     lines.push(refused(PAGING_NOT_USER));
+    let not_ram = format!("{PAGING_REFUSED}{PAGING_UART_NOT_RAM}");
+    lines.push((
+        not_ram.clone(),
+        Box::new(move |l: &str| l == not_ram.as_str()),
+    ));
     for (write, execute) in [(false, false), (true, false), (false, true), (true, true)] {
         lines.push(refused(&format!("{PAGING_IMAGE_FRAME}{write} x={execute}")));
     }
@@ -2771,6 +2779,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             "\"mm: refused {upper:#018x} UpperHalf\"",
             "\"mm: refused {table:#018x} TableFrame\"",
             "\"mm: refused {data:#018x} NotUser\"",
+            "\"mm: refused {UART_PHYS:#018x} NotRam\"",
             "\"mm: refused {first:#018x} ImageFrame user=true w={write} x={execute}\"",
             "\"mm: all checks passed\"",
             "\"mm: FAIL {what}\"",
@@ -2868,7 +2877,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     /// The banner of an aarch64 run.
     const A64_BANNER: &str = "image at 0xffff000040200000";
     /// A passing aarch64 `--paging` log (spec 049 section 3), one line per element.
-    const A64_PAGING: [&str; 14] = [
+    const A64_PAGING: [&str; 15] = [
         "mm: arena phys=0x000000004021a000 frames=255",
         "mm: tables switched ttbr1=0x000000004021a000",
         "mm: direct map 0xffff00004ffff000 read back 0xa5a5a5a5a5a5a5a5",
@@ -2878,6 +2887,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         "mm: refused 0x000000004021a000 TableFrame",
         "mm: refused 0x000000004021f000 TableFrame",
         "mm: refused 0x0000000040319000 NotUser",
+        "mm: refused 0x0000000009000000 NotRam",
         "mm: refused 0x0000000040200000 ImageFrame user=true w=false x=false",
         "mm: refused 0x0000000040200000 ImageFrame user=true w=true x=false",
         "mm: refused 0x0000000040200000 ImageFrame user=true w=false x=true",
@@ -2921,8 +2931,11 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             (4, "a5a5a5a5a5a5a5a5", "0000000000000000"),
             (5, "UpperHalf", "NotUser"),
             (8, "NotUser", "ImageFrame"),
-            (9, "w=false x=false", "w=false x=false ok"),
-            (13, "passed", "passed twice"),
+            (9, "NotRam", "ImageFrame"),
+            // Another page than the UART's.
+            (9, "0x0000000009000000", "0x0000000009001000"),
+            (10, "w=false x=false", "w=false x=false ok"),
+            (14, "passed", "passed twice"),
         ] {
             let changed = A64_PAGING[index].replace(from, to);
             let mut lines = A64_PAGING;
@@ -3041,6 +3054,26 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let at = flags.iter().position(|f| *f == "-m").unwrap();
         assert_eq!(format!("{}M", size >> 20), flags[at + 1]);
         assert!(size.is_multiple_of(1 << 20), "{size:#x}");
+    }
+
+    #[test]
+    fn the_not_ram_line_names_the_uart_page_of_layout_rs() {
+        // Mutation: the verdict's address or `UART_PHYS` changed alone (lesson xtask-15).
+        let src = include_str!("../../crates/kernel/src/mem/layout.rs");
+        let hex = src
+            .lines()
+            .find_map(|l| l.strip_prefix("pub const UART_PHYS: u64 = 0x"))
+            .and_then(|r| r.strip_suffix(';'))
+            .expect("no `pub const UART_PHYS: u64 = 0x..;` in layout.rs");
+        let uart = u64::from_str_radix(&hex.replace('_', ""), 16).unwrap();
+        let line = format!("mm: refused {uart:#018x} NotRam");
+        assert!(A64_PAGING.contains(&line.as_str()), "{line}");
+        assert!(
+            super::aarch64_paging_lines()
+                .iter()
+                .any(|(_, matches)| matches(&line)),
+            "{line}"
+        );
     }
 
     #[test]

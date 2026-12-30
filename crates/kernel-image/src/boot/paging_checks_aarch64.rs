@@ -2,7 +2,7 @@
 //! which every aarch64 boot has already switched to.
 
 use crate::entry::{ActiveMapError, ActiveTables, FRAMES, TEST_PAGE};
-use kernel::mem::layout::KERNEL_OFFSET;
+use kernel::mem::layout::{KERNEL_OFFSET, UART_PHYS};
 use kernel::mem::paging::{MapError, Perms};
 
 /// The value written to the test pages and compared on read-back.
@@ -76,7 +76,7 @@ fn user_page(console: &mut impl core::fmt::Write, tables: &mut ActiveTables) {
     );
 }
 
-/// The `UpperHalf`, `TableFrame` and `NotUser` refusals.
+/// The `UpperHalf`, `TableFrame`, `NotUser` and `NotRam` refusals.
 fn refusals(console: &mut impl core::fmt::Write, tables: &mut ActiveTables) {
     let data = tables.data_frame();
     // The lowest high-half address.
@@ -118,6 +118,17 @@ fn refusals(console: &mut impl core::fmt::Write, tables: &mut ActiveTables) {
         }
     }
     let _ = writeln!(console, "mm: refused {data:#018x} NotUser");
+    // The UART page is not RAM: refused for every user permission pattern.
+    for (write, execute) in [(false, false), (true, false), (false, true), (true, true)] {
+        match tables.map(TEST_PAGE + 0x1000, UART_PHYS, user(write, execute)) {
+            Err(ActiveMapError::NotRam) => {}
+            other => fail(
+                console,
+                format_args!("UART map w={write} x={execute} gave {other:?}"),
+            ),
+        }
+    }
+    let _ = writeln!(console, "mm: refused {UART_PHYS:#018x} NotRam");
 }
 
 /// The frame the live tables give the kernel page at `virt`.

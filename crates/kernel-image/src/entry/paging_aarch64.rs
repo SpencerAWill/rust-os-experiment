@@ -6,7 +6,9 @@ use core::sync::atomic::{AtomicBool, Ordering};
 use kernel::mem::{
     frame::{Allocator, FRAME_SIZE, arena_contains},
     image::{ImageRanges, image_frame_allowed, user_only},
-    layout::{ImageSpans, RAM_BASE, RAM_SIZE, UART_PHYS, map_kernel, phys_to_virt, virt_to_phys},
+    layout::{
+        ImageSpans, RAM_BASE, RAM_SIZE, UART_PHYS, in_ram, map_kernel, phys_to_virt, virt_to_phys,
+    },
     paging::{Aarch64, MapError, Mapper, Perms},
 };
 
@@ -117,6 +119,8 @@ impl core::fmt::Display for BuildError {
 pub(crate) enum ActiveMapError {
     /// Not a user mapping: the kernel's own map is built once and never changes.
     NotUser,
+    /// `phys` is outside RAM: a device page, or nothing.
+    NotRam,
     /// `phys` is one of the live table frames (the arena's table range).
     TableFrame,
     /// A frame of the kernel image, other than as `image_frame_allowed` permits.
@@ -129,6 +133,7 @@ impl core::fmt::Display for ActiveMapError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::NotUser => f.write_str("only user mappings can be added"),
+            Self::NotRam => f.write_str("the frame is not in RAM"),
             Self::TableFrame => f.write_str("the frame is a live page table"),
             Self::ImageFrame => f.write_str("the frame belongs to the kernel image"),
             Self::Map(e) => write!(f, "{e}"),
@@ -255,10 +260,11 @@ impl ActiveTables {
     }
 
     /// Adds a user mapping in the low half to the live tables (spec 049 section 4.5). Refuses,
-    /// in this order: a mapping that is not for user mode, any frame of the arena's table range,
-    /// a frame of the image other than as `image_frame_allowed` permits (the data frame, never
-    /// executable; `.user_text`, user read-execute only), and whatever `Mapper::map` refuses (a
-    /// high address, a mapping that exists).
+    /// in this order: a mapping that is not for user mode, any frame outside RAM (the UART and
+    /// every other device page), any frame of the arena's table range, a frame of the image other
+    /// than as `image_frame_allowed` permits (the data frame, never executable; `.user_text`,
+    /// user read-execute only), and whatever `Mapper::map` refuses (a high address, a mapping
+    /// that exists).
     ///
     /// # Errors
     ///
@@ -266,6 +272,9 @@ impl ActiveTables {
     pub(crate) fn map(&mut self, virt: u64, phys: u64, perms: Perms) -> Result<(), ActiveMapError> {
         if !user_only(perms) {
             return Err(ActiveMapError::NotUser);
+        }
+        if !in_ram(phys) {
+            return Err(ActiveMapError::NotRam);
         }
         if arena_contains(self.arena_phys, FRAMES, phys) {
             return Err(ActiveMapError::TableFrame);
