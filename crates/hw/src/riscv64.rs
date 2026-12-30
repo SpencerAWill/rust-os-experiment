@@ -505,23 +505,47 @@ pub unsafe fn hext_probe() -> kernel::hext::HextProbe {
     }
 }
 
-// The user-mode test program (spec 036 §4.4): sentinel loads, `ecall`, comparisons, a mask,
-// second `ecall`. Loads of the constants use the assembler's 64-bit `li`; `norvc` keeps the
-// `ecall` 4 bytes. After the first call it spills x1 to x31 to its stack (stores need no
-// scratch), then compares the spilled values with what they must hold; the mask has bit n set
-// when register xn differs (bit 2 is `sp`). Only its own stack is accessed.
+/// The user address the test program (the `.user_text` section's first byte) is mapped at, and
+/// where [`enter_user`] starts it (spec 050 section 4.6). Clear of the `paging` scenario's
+/// scratch mappings.
+pub const USER_CODE_ENTRY: u64 = 0x4010_0000;
+/// The user address of the stack page (one page, read-write, not executable).
+pub const USER_STACK: u64 = 0x4010_4000;
+/// The top of the user stack page: the `sp` [`enter_user`] starts the program with.
+pub const USER_STACK_TOP: u64 = USER_STACK + TABLE_BYTES;
+/// The kernel address the program loads from after its last call, to fault in U-mode: the start
+/// of the image (the physical load address of `riscv64.ld`, in the high half). A constant,
+/// because the program takes no kernel symbol's address; the image checks it against its own
+/// start.
+pub const USER_FAULT_ADDRESS: u64 = RISCV64.phys_to_virt(0x8020_0000);
+
+const _: () = {
+    // The program and its stack are on different pages, with the page below the stack unmapped.
+    assert!(USER_CODE_ENTRY.is_multiple_of(TABLE_BYTES) && USER_STACK.is_multiple_of(TABLE_BYTES));
+    assert!(USER_CODE_ENTRY < USER_STACK);
+};
+
+// The user-mode test program (spec 036 §4.4, spec 050 §4.6), position independent, in its own
+// page-aligned section `.user_text` (the linker script gives it page bounds): sentinel loads,
+// `ecall`, comparisons, a mask, second `ecall`. Loads of the constants use the assembler's
+// 64-bit `li`; `norvc` keeps the `ecall` 4 bytes. After the first call it spills x1 to x31 to
+// its stack (stores need no scratch), then compares the spilled values with what they must
+// hold; the mask has bit n set when register xn differs (bit 2 is `sp`). Once the second call
+// returns it loads from `USER_FAULT_ADDRESS`, a kernel page, which faults in U-mode. It touches
+// nothing but its own stack and takes no symbol's address.
 /// A constant's bit pattern as the signed immediate the assembler's `li` takes.
 const fn as_i64(v: u64) -> i64 {
     i64::from_ne_bytes(v.to_ne_bytes())
 }
 
 core::arch::global_asm!(
-    ".section .text.test_entry,\"ax\"",
-    ".balign 4",
+    ".section .user_text,\"ax\"",
+    ".balign 16",
     ".option push",
     ".option norvc",
     ".global hw_test_user",
     ".global hw_test_user_after_call",
+    ".global hw_test_user_end",
     ".macro chk slot, reg, val",
     "ld t0, \\slot(sp)",
     "li t1, \\val",
@@ -595,9 +619,8 @@ core::arch::global_asm!(
     "sd x30, 232(sp)",
     "sd x31, 240(sp)",
     "li t2, 0",
-    // `sp` must be the stack top less the 256 bytes taken; the top is in `hw_test_user_stack_top`.
-    "la t0, hw_test_user_stack_top",
-    "addi t0, t0, -256",
+    // `sp` must be the stack top less the 256 bytes taken.
+    "li t0, {top}-256",
     "xor t0, t0, sp",
     "snez t0, t0",
     "slli t0, t0, 2",
@@ -635,89 +658,125 @@ core::arch::global_asm!(
     "mv a0, t2",
     "li a7, {done}",
     "ecall",
-    // Not reached: the core parks after the second call.
-    "1: wfi",
-    "j 1b",
+    // The core resumed after the last call: load from a kernel page, which faults in U-mode.
+    "li t0, {fault}",
+    "ld t1, 0(t0)",
+    // Not reached: the load faults and the core parks.
+    "1: j 1b",
+    "hw_test_user_end:",
     ".option pop",
-    // The user stack: 4 KiB, 4 KiB aligned, in the zero-initialised data.
-    ".section .bss.test_entry_stack,\"aw\",@nobits",
-    ".balign 4096",
-    ".global hw_test_user_stack_top",
-    "hw_test_user_stack:",
-    ".space 4096",
-    "hw_test_user_stack_top:",
     sent = const as_i64(kernel::call::SENTINEL_BASE),
     arg = const as_i64(kernel::call::ARG_BASE),
     check = const as_i64(kernel::call::CALL_CHECK),
     done = const as_i64(kernel::call::CALL_DONE),
     status = const as_i64(kernel::call::CHECK_STATUS),
     value = const as_i64(kernel::call::CHECK_VALUE),
+    top = const as_i64(USER_STACK_TOP),
+    fault = const as_i64(USER_FAULT_ADDRESS),
 );
 
 unsafe extern "C" {
     fn hw_test_user();
     fn hw_test_user_after_call();
-    static hw_test_user_stack_top: u8;
+    fn hw_test_user_end();
+    /// The first byte of `.user_text` (linker script).
+    static __user_text_start: u8;
 }
 
-/// The entry address of the user test program (spec 036 §4.4).
+/// The offset of the instruction after the program's first `ecall` from its entry: its user
+/// address is `USER_CODE_ENTRY + test_user_after_call_offset()` once the section is mapped
+/// there.
 #[must_use]
-pub fn test_user_entry() -> usize {
+pub fn test_user_after_call_offset() -> usize {
+    hw_test_user_after_call as unsafe extern "C" fn() as usize
+        - hw_test_user as unsafe extern "C" fn() as usize
+}
+
+/// The length in bytes of the program's code (inside the `.user_text` section's pages).
+#[must_use]
+pub fn test_user_len() -> usize {
+    hw_test_user_end as unsafe extern "C" fn() as usize
+        - hw_test_user as unsafe extern "C" fn() as usize
+}
+
+/// The image address of the program's first instruction (`hw_test_user`).
+#[must_use]
+pub fn test_user_entry_address() -> usize {
     hw_test_user as unsafe extern "C" fn() as usize
 }
 
-/// The address of the instruction after the program's first `ecall`.
+/// The image address of the first byte of `.user_text` (4 KiB aligned).
 #[must_use]
-pub fn test_user_after_call() -> usize {
-    hw_test_user_after_call as unsafe extern "C" fn() as usize
+pub fn user_text_start() -> usize {
+    core::ptr::addr_of!(__user_text_start) as usize
 }
 
-/// The top of the program's 4 KiB user stack.
-#[must_use]
-pub fn test_user_stack_top() -> usize {
-    core::ptr::addr_of!(hw_test_user_stack_top) as usize
-}
-
-/// Enters U-mode at `pc` with the user stack pointer `sp` (spec 036 §4.3): sets `sepc`, stores
-/// the kernel stack top in `sscratch` (the stub's U-mode invariant), clears `sstatus.SPP` and
-/// `SPIE` (user mode) and zeroes `sie`, so no S-level interrupt is enabled while the program
-/// runs (in U-mode `sie` alone gates them, privileged ISA 3.1.6.1), then executes `sret`. `satp`
-/// is left as it is: the kernel's tables map nothing for U-mode, so until the program has pages
-/// of its own its first fetch faults.
+/// Enters U-mode at [`USER_CODE_ENTRY`] with `sp` = [`USER_STACK_TOP`] (spec 050 section 4.6):
+/// sets `sepc`, stores the kernel stack top in `sscratch` (the stub's U-mode invariant), clears
+/// `sstatus.SPP` and `SPIE` (user mode) and zeroes `sie`, so no S-level interrupt is enabled
+/// while the program runs (in U-mode `sie` alone gates them, privileged ISA 3.1.6.1), zeroes
+/// every other general register and executes `sret`. It takes no arguments: the entry and the
+/// stack are this module's constants, so no caller can hand it a kernel address.
 ///
 /// # Safety
 ///
-/// Call it in S-mode with `install` done. `pc` must be the entry of code that is safe to run in
-/// U-mode, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
-/// General registers are not cleared: kernel values are visible to the user program (it shares
-/// kernel memory; a stated non-goal of spec 036).
-pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
-    // SAFETY: `sepc`, `sscratch` and `sstatus` are supervisor CSRs the kernel owns. `__stack_top`
-    // is the linker script's kernel stack top (`la` takes its address); the stub's invariant is
-    // `sscratch` = that top while in U-mode. `sstatus` bit 8 (`SPP`) is cleared so `sret` enters
-    // U-mode, bit 5 (`SPIE`) so `sstatus.SIE` is 0 afterwards, and `sie` is zeroed so no
-    // S-level interrupt source is enabled (in U-mode only `sie` masks them). The block ends in `sret` and never falls
-    // through (the loop after it is for the type); `sp` is overwritten last because nothing
-    // after it uses the kernel stack. It is not `nomem`: the CSR writes change what the
-    // following trap does with memory.
+/// Call it once in S-mode with `install` done and the live tables mapping [`USER_CODE_ENTRY`]
+/// to the `.user_text` section (user, read, execute) and [`USER_STACK`] to a page the user may
+/// read and write; nothing returns here. `x1` to `x31`, all but `sp`, are zeroed before `sret`
+/// (spec 050 R7), so no kernel value reaches the program in a general register.
+pub unsafe fn enter_user() -> ! {
+    // SAFETY: `sepc`, `sscratch`, `sstatus` and `sie` are supervisor CSRs the kernel owns.
+    // `__stack_top` is the linker script's kernel stack top (`la` takes its address); the
+    // stub's invariant is `sscratch` = that top while in U-mode. `sstatus` bit 8 (`SPP`) is
+    // cleared so `sret` enters U-mode, bit 5 (`SPIE`) so `sstatus.SIE` is 0 afterwards, and
+    // `sie` is zeroed so no S-level interrupt source is enabled (in U-mode only `sie` masks
+    // them). The operands are in `a0` and `a1` and the scratch is `t0`; all are read before the
+    // `li`s that zero the registers. The block ends in `sret` and never falls through, so it is
+    // `noreturn` and may overwrite any register, including those Rust reserves. It is not
+    // `nomem`: the CSR writes change what the following trap does with memory.
     unsafe {
         core::arch::asm!(
-            "csrw sepc, {pc}",
-            "la {tmp}, __stack_top",
-            "csrw sscratch, {tmp}",
-            "li {tmp}, 0x120",
-            "csrc sstatus, {tmp}",
+            "csrw sepc, a0",
+            "la t0, __stack_top",
+            "csrw sscratch, t0",
+            "li t0, 0x120",
+            "csrc sstatus, t0",
             "csrw sie, zero",
-            "mv sp, {usp}",
+            "mv sp, a1",
+            "li x1, 0",
+            "li x3, 0",
+            "li x4, 0",
+            "li x5, 0",
+            "li x6, 0",
+            "li x7, 0",
+            "li x8, 0",
+            "li x9, 0",
+            "li x10, 0",
+            "li x11, 0",
+            "li x12, 0",
+            "li x13, 0",
+            "li x14, 0",
+            "li x15, 0",
+            "li x16, 0",
+            "li x17, 0",
+            "li x18, 0",
+            "li x19, 0",
+            "li x20, 0",
+            "li x21, 0",
+            "li x22, 0",
+            "li x23, 0",
+            "li x24, 0",
+            "li x25, 0",
+            "li x26, 0",
+            "li x27, 0",
+            "li x28, 0",
+            "li x29, 0",
+            "li x30, 0",
+            "li x31, 0",
             "sret",
-            pc = in(reg) pc,
-            usp = in(reg) sp,
-            tmp = out(reg) _,
-            options(nostack)
+            in("a0") USER_CODE_ENTRY,
+            in("a1") USER_STACK_TOP,
+            options(noreturn)
         );
-    }
-    // Not reached: `sret` left for U-mode.
-    loop {
-        wait_for_interrupt();
     }
 }

@@ -74,18 +74,12 @@ pub(crate) fn park() -> ! {
 /// Enters `hw`'s own user-mode test program on its own stack; never returns.
 pub(crate) fn enter_user() -> ! {
     // SAFETY: called once from `kmain` after `install_traps`, at the privilege level the
-    // stub's hand-off gives (S-mode on riscv64, EL1 on aarch64). On riscv64 the entry and the
-    // stack top passed are the ones `hw` exports for its own test program and its own 4 KiB
-    // stack (read here, not taken from the caller), as high-half addresses that the early tables
-    // do not open to U-mode, so the program faults on its first fetch. On aarch64 and x86_64 `enter_user` takes no
-    // arguments and runs after `kmain` mapped `USER_CODE_ENTRY` and `USER_STACK` (ring 0 from
-    // Limine's entry state on x86_64).
+    // stub's hand-off gives (S-mode on riscv64, EL1 on aarch64, ring 0 from Limine's entry
+    // state on x86_64). No `enter_user` takes arguments, and each runs after `kmain` mapped
+    // `USER_CODE_ENTRY` and `USER_STACK` in the live tables.
     unsafe {
         #[cfg(target_arch = "riscv64")]
-        hw::riscv64::enter_user(
-            hw::riscv64::test_user_entry(),
-            hw::riscv64::test_user_stack_top(),
-        );
+        hw::riscv64::enter_user();
         #[cfg(target_arch = "aarch64")]
         hw::aarch64::enter_user();
         #[cfg(target_arch = "x86_64")]

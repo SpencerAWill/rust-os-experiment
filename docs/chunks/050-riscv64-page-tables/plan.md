@@ -49,7 +49,7 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 
 ### Step 5: user mode from its own pages (R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/riscv64.rs` (test program into `.user_text`, `enter_user`), `crates/kernel/src/call.rs`, `crates/kernel-image/src/boot/user_mode.rs`, `entry/arch.rs`, `trap.rs` if needed, `xtask/src/{targets,image}.rs`
 - **Test first:** host test that a `Riscv64Frame` passing `CALL_DONE` prints the verdict, `entry: user fault next` and resumes (update the `STOP_AFTER_DONE` assertion at `call.rs`); `xtask` verdict tests for the riscv64 fault form (missing report, `entry: stopped` present, wrong address, report from S-mode). They fail.
 - **Change:** as 049 step 5. The program takes no kernel symbol's address (today it loads `hw_test_user_stack_top`); `enter_user()` takes no arguments, keeps `sie` zero (kernel-6), zeroes `x1` to `x31` except `sp`, then `sret`. It loads from the image start given as a constant. riscv64 `EntryFault` with cause 13; which report field shows U-mode is measured and logged.
@@ -92,3 +92,4 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 - Step 1 also touched `paging/aarch64.rs` and `paging/x86_64.rs`: one `LEVELS = 4` line each, which the trait constant requires.
 - Step 2 kept the free `phys_to_virt` and `virt_to_phys` as aarch64-only delegates to `AARCH64`, since `hw/aarch64.rs` (not in the step) uses them in constants.
 - Step 4 also edited comments in `entry/arena.rs` and `boot/paging_checks.rs` that the step made false, added `hw::riscv64::satp()` for the switch line, and changed `xtask` tests so riscv64 waits for `mm: stopped` in every mode.
+- Step 5 also changed `boot.rs` (the `entry` scenario takes the tables on riscv64). `CallFrame::STOP_AFTER_DONE` is now false on all three frames and is left in place.

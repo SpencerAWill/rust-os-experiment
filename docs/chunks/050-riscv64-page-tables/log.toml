@@ -183,3 +183,41 @@ tag = "lesson?"
 text = """
 an architecture that starts building tables in every boot must join wait_markers' 'mm: stopped' \
 match in xtask/src/image.rs, or a build failure only shows as a 20 s timeout"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "done"
+text = """
+step 5: riscv64 --entry runs from .user_text (dev, release); load page fault cause 13 \
+addr=0xffffffc080200000; all riscv64 boots, aarch64/x86_64 --entry, aarch64 --paging, ci --quick \
+pass"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "decision"
+text = """
+step 5: U-mode evidence is sstatus.SPP (bit 8) clear, measured sstatus=0x8000000200006000; verdict \
+checks the bit, not the whole value (FS/UXL bits may differ by QEMU); EntryFault.user_field took a \
+UserEvidence enum"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "surprise"
+text = """
+step 5: sharing user_mode.rs with riscv64 used the aarch64-only free virt_to_phys; boot failed \
+'map 0x40100000: the frame is not in RAM'; fixed with entry::LAYOUT.virt_to_phys"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "decision"
+text = """
+step 5: also edited boot.rs (riscv64 passes tables to the entry scenario); kept \
+CallFrame::STOP_AFTER_DONE and xtask's non-fault entry_verdict, which no architecture now uses \
+(the STOP branch lost its host test)"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "lesson?"
+text = """
+the free kernel::mem::layout::virt_to_phys/phys_to_virt are aarch64-only (AARCH64 delegates); code \
+shared across arches must use entry::LAYOUT, and nothing stops the compile on riscv64"""

@@ -58,9 +58,9 @@ pub(crate) fn kmain(hartid: usize, _dtb: usize) -> ! {
         BootScenario::Paging => paging_scenario(&mut console, tables),
         #[cfg(target_arch = "x86_64")]
         BootScenario::Paging => paging_scenario(&mut console),
-        #[cfg(target_arch = "aarch64")]
+        #[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
         BootScenario::Entry => user_mode::scenario(&mut console, tables),
-        #[cfg(not(target_arch = "aarch64"))]
+        #[cfg(target_arch = "x86_64")]
         BootScenario::Entry => user_mode::scenario(&mut console),
         BootScenario::Hext => hext_scenario(&mut console),
     }

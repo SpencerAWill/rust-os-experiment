@@ -44,9 +44,17 @@ pub(crate) struct EntryFault {
     pub(crate) lines: &'static [&'static str],
     /// The start of the report's head line.
     pub(crate) report_head: &'static str,
-    /// The register that shows the fault came from user mode, and its value in the report's own
-    /// `{:#018x}` form.
-    pub(crate) user_field: (&'static str, &'static str),
+    /// The register that shows the fault came from user mode, and what it must hold.
+    pub(crate) user_field: (&'static str, UserEvidence),
+}
+
+/// What a report register must hold to show a fault from user mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UserEvidence {
+    /// Exactly this value, in the report's own `{:#018x}` form.
+    Equals(&'static str),
+    /// This bit is clear; the rest of the register is not fixed.
+    BitClear(u32),
 }
 
 /// `x86_64`: a ring-3 page fault; `cs` is the user code selector.
@@ -58,7 +66,7 @@ const X86_64_ENTRY_FAULT: EntryFault = EntryFault {
         "entry: user fault next",
     ],
     report_head: "trap: x86_64 page fault cause=0x",
-    user_field: ("cs", "0x0000000000000023"),
+    user_field: ("cs", UserEvidence::Equals("0x0000000000000023")),
 };
 
 /// aarch64: a data abort from EL0; `source` 8 is the synchronous entry from a lower EL.
@@ -69,7 +77,19 @@ const AARCH64_ENTRY_FAULT: EntryFault = EntryFault {
         "entry: user fault next",
     ],
     report_head: "trap: aarch64 data abort lower cause=0x",
-    user_field: ("source", "0x0000000000000008"),
+    user_field: ("source", UserEvidence::Equals("0x0000000000000008")),
+};
+
+/// riscv64: a load page fault from U-mode; `sstatus.SPP` (bit 8) is the privilege the trap came
+/// from, 0 for U-mode (RISC-V privileged manual 4.1.1).
+const RISCV64_ENTRY_FAULT: EntryFault = EntryFault {
+    lines: &[
+        "entry: call 0x7e570001 args ok regs ok pc ok",
+        "entry: guest verdict pass",
+        "entry: user fault next",
+    ],
+    report_head: "trap: riscv64 load page fault cause=0x",
+    user_field: ("sstatus", UserEvidence::BitClear(8)),
 };
 
 /// What booting the image of one architecture under QEMU needs (spec 020 section 4.1).
@@ -150,7 +170,7 @@ impl Arch {
                 fault_cause: "load page fault",
                 fault_addr: true,
                 paging: Paging::Riscv64,
-                entry_ends_in_fault: None,
+                entry_ends_in_fault: Some(RISCV64_ENTRY_FAULT),
                 hext_cause: Some("illegal instruction"),
             }),
             Arch::Aarch64 => Some(RunFacts {

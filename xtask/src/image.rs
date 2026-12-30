@@ -14,7 +14,7 @@ use crate::metrics::repository_root;
 use crate::limine::{ARCHIVE, LIMINE_SHA256};
 use crate::qemu::{COMMON, run_one_any};
 use crate::spike::compile::{elf_from_messages, is_removed};
-use crate::targets::{Arch, Boot, Paging, RunFacts};
+use crate::targets::{Arch, Boot, Paging, RunFacts, UserEvidence};
 
 /// What a `run` expects of the boot (spec 032 section 4.7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -424,7 +424,7 @@ fn mode_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
         // `entry: stopped` is the last line of both a pass and an `entry: FAIL` (xtask-14); the
         // two trap lines are those of `Paging`.
         Mode::Entry if facts.entry_ends_in_fault.is_some() => vec![
-            // x86_64 and aarch64: the run ends in the user program's fault report, so the
+            // Every architecture now: the run ends in the user program's fault report, so the
             // pass is the report's last line (0); `entry: stopped` is a failure (1).
             TRAP_STOPPED.to_string(),
             format!("{ENTRY_STOPPED}\n"),
@@ -1131,14 +1131,23 @@ fn entry_fault_verdict(
             "the report's addr is {head_addr:?}, expected the image start {expected_addr}"
         ));
     }
-    let (field, value) = expected.user_field;
+    let (field, evidence) = expected.user_field;
     let found_value = lines[at + 1..at + stopped]
         .iter()
         .flat_map(|l| l.split_whitespace())
         .find_map(|f| f.strip_prefix(field)?.strip_prefix('='));
-    if found_value != Some(value) {
+    let (ok, wanted) = match evidence {
+        UserEvidence::Equals(value) => (found_value == Some(value), value.to_string()),
+        UserEvidence::BitClear(bit) => (
+            found_value
+                .and_then(hex_prefix)
+                .is_some_and(|v| v & (1 << bit) == 0),
+            format!("bit {bit} clear"),
+        ),
+    };
+    if !ok {
         return fail(format!(
-            "the report's {field} is {found_value:?}, expected {value} (user mode)"
+            "the report's {field} is {found_value:?}, expected {wanted} (user mode)"
         ));
     }
     Ok(())
@@ -3031,11 +3040,10 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
                 "{arch:?}"
             );
         }
-        // x86_64 and aarch64 end their run in the user program's fault report.
+        // Every run ends in the user program's fault report.
         for arch in Arch::ALL {
-            assert_eq!(
+            assert!(
                 arch.run_facts().unwrap().entry_ends_in_fault.is_some(),
-                arch != Arch::Riscv64,
                 "{arch:?}"
             );
         }
@@ -3255,8 +3263,8 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         assert_eq!(
             super::wait_markers(&facts, Mode::Entry),
             [
-                "entry: stopped\n",
                 "trap: stopped\n",
+                "entry: stopped\n",
                 "trap: nested\n",
                 "mm: stopped\n"
             ]
@@ -3266,10 +3274,10 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
     #[test]
     fn the_entry_wait_ends_on_each_of_its_three_lines() {
         for (text, want) in [
-            (format!("{ENTRY_OK}after\n"), 0),
+            (format!("{ENTRY_OK}after\n"), 1),
             (
                 "trap: riscv64 illegal instruction cause=0x2\ntrap: stopped\nafter\n".to_string(),
-                1,
+                0,
             ),
             ("trap: nested\nafter\n".to_string(), 2),
         ] {
@@ -3584,7 +3592,9 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         let selector = u64::from_str_radix(hex, 16).unwrap();
         let facts = Arch::X86_64.run_facts().unwrap();
         let (field, value) = facts.entry_ends_in_fault.unwrap().user_field;
-        assert_eq!((field, format!("{selector:#018x}").as_str()), ("cs", value));
+        let selector = format!("{selector:#018x}");
+        assert_eq!(field, "cs");
+        assert_eq!(value, super::UserEvidence::Equals(selector.leak()));
     }
 
     #[test]
@@ -3825,6 +3835,143 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         assert!(src.contains("sp, elr, spsr, esr, far, source,"));
         let call = include_str!("../../crates/kernel/src/call.rs");
         for line in A64_ENTRY_HEAD
+            .lines()
+            .filter(|l| !l.starts_with("entry: user mode"))
+        {
+            assert!(
+                call.contains(&format!("\"{line}\"")),
+                "call.rs lacks `{line}`"
+            );
+        }
+    }
+
+    // `--entry` on riscv64 (spec 050 section 4.6): the report is a load page fault with
+    // `sstatus.SPP` clear, so it was taken from U-mode.
+    const RV_ENTRY_HEAD: &str = "entry: user mode pc=0x40100000 sp=0x40105000\n\
+        entry: call 0x7e570001 args ok regs ok pc ok\n\
+        entry: guest verdict pass\n\
+        entry: user fault next\n";
+    const RV_IMAGE_START: &str = "0xffffffc080200000";
+    /// `sstatus` with `SPP` (bit 8) clear, other bits set.
+    const RV_SSTATUS_USER: &str = "0x0000000200000020";
+    const RV_LOAD_FAULT: &str = "load page fault cause=0x000000000000000d";
+
+    /// The report of a load from `addr`, in `kernel::trap::report`'s layout.
+    fn rv_report(cause: &str, addr: &str, sstatus: &str) -> String {
+        use std::fmt::Write as _;
+        let mut out = format!("trap: riscv64 {cause} pc=0x0000000040100200 addr={addr}\n");
+        let names = [
+            "ra", "sp", "gp", "tp", "t0", "t1", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4",
+            "a5", "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "t3",
+            "t4", "t5", "t6", "sepc", "sstatus", "scause", "stval",
+        ];
+        for (n, name) in names.iter().enumerate() {
+            let sep = if n == 0 {
+                "  "
+            } else if n % 4 == 0 {
+                "\n  "
+            } else {
+                " "
+            };
+            let value = if *name == "sstatus" {
+                sstatus.to_string()
+            } else {
+                format!("{n:#018x}")
+            };
+            write!(out, "{sep}{name}={value}").unwrap();
+        }
+        out.push_str("\ntrap: stopped\n");
+        out
+    }
+
+    fn rv_entry_with(cause: &str, addr: &str, sstatus: &str) -> String {
+        format!("{RV_ENTRY_HEAD}{}", rv_report(cause, addr, sstatus))
+    }
+
+    fn rv_good() -> String {
+        rv_entry_with(RV_LOAD_FAULT, RV_IMAGE_START, RV_SSTATUS_USER)
+    }
+
+    fn rv_entry_verdict(found: Result<Option<usize>, String>, entry: &str) -> Result<(), String> {
+        let facts = Arch::Riscv64.run_facts().unwrap();
+        super::entry_fault_verdict(found, &facts, BANNER, &entry_log(entry))
+    }
+
+    #[test]
+    fn riscv64_entry_verdict_passes_a_full_log() {
+        assert_eq!(rv_entry_verdict(Ok(Some(0)), &rv_good()), Ok(()));
+    }
+
+    #[test]
+    fn riscv64_entry_verdict_rejects_a_missing_report() {
+        let err = rv_entry_verdict(Ok(Some(0)), RV_ENTRY_HEAD).unwrap_err();
+        assert!(
+            err.starts_with("the fault report (`trap: riscv64 load page fault"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn riscv64_entry_verdict_rejects_each_missing_line() {
+        for line in RV_ENTRY_HEAD
+            .lines()
+            .filter(|l| !l.starts_with("entry: user mode"))
+        {
+            let log = rv_good().replace(&format!("{line}\n"), "");
+            let err = rv_entry_verdict(Ok(Some(0)), &log).unwrap_err();
+            assert!(
+                err.starts_with(&format!("the `{line}` line is missing")),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn riscv64_entry_verdict_rejects_entry_stopped() {
+        let log = format!("{}entry: stopped\n", rv_good());
+        let err = rv_entry_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the run printed `entry: stopped`"), "{err}");
+    }
+
+    #[test]
+    fn riscv64_entry_verdict_rejects_a_wrong_addr() {
+        let log = rv_entry_with(RV_LOAD_FAULT, "0x0000000008000000", RV_SSTATUS_USER);
+        let err = rv_entry_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the report's addr is"), "{err}");
+    }
+
+    #[test]
+    fn riscv64_entry_verdict_rejects_another_cause() {
+        let log = rv_entry_with(
+            "instruction page fault cause=0x000000000000000c",
+            RV_IMAGE_START,
+            RV_SSTATUS_USER,
+        );
+        let err = rv_entry_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the fault report"), "{err}");
+    }
+
+    #[test]
+    fn riscv64_entry_verdict_rejects_a_report_from_s_mode() {
+        let log = rv_entry_with(RV_LOAD_FAULT, RV_IMAGE_START, "0x0000000200000120");
+        let err = rv_entry_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the report's sstatus is"), "{err}");
+    }
+
+    #[test]
+    fn riscv64_entry_verdict_rejects_a_report_without_sstatus() {
+        let log = rv_good().replace("sstatus=", "status=");
+        let err = rv_entry_verdict(Ok(Some(0)), &log).unwrap_err();
+        assert!(err.starts_with("the report's sstatus is None"), "{err}");
+    }
+
+    #[test]
+    fn riscv64_entry_report_lines_are_the_kernels() {
+        let src = include_str!("../../crates/kernel/src/trap.rs");
+        assert!(src.contains("13 => \"load page fault\""));
+        assert!(src.contains("sepc, sstatus, scause, stval,"));
+        let call = include_str!("../../crates/kernel/src/call.rs");
+        for line in RV_ENTRY_HEAD
             .lines()
             .filter(|l| !l.starts_with("entry: user mode"))
         {
