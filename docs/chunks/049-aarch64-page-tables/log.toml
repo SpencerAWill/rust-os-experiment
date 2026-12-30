@@ -27,3 +27,10 @@ kernel-4 kernel-5 kernel-7 kernel-9 specs-1 specs-6 specs-9 xtask-6 xtask-15 doc
 time = "2026-12-30T16:51Z"
 tag = "decision"
 text = "tier: full, size over the light limit and new unsafe code"
+
+[[entry]]
+time = "2026-12-30T16:52Z"
+tag = "surprise"
+text = """
+draft spec swapped TTBR1 from 1 GiB blocks to 4 KiB pages in place; needs break-before-make (Arm \
+ARM D8.17.1), spec 4.3 fixed"""

@@ -75,6 +75,8 @@ The aarch64 `_start` stub, running at physical addresses, fills one level 0 and 
 
 Every kernel page has `UXN` set and no EL0 access; every page that is not `.text` has `PXN` set. `TTBR0_EL1` then holds an empty table, so the identity map is gone. 4 KiB pages take about 67 table frames of the arena's 255.
 
+The final tables map addresses the early 1 GiB blocks already map, so `TTBR1_EL1` MUST NOT be overwritten in place (mine; break-before-make, D8.17.1): the switch runs from the identity map in `TTBR0_EL1`, points `TTBR1_EL1` at an empty table, invalidates the TLB, then loads the new root, and only then returns to the high half. QEMU is not expected to show a violation, so review is the check.
+
 ### 4.4 Paging logic (`kernel::mem::paging`, mine)
 
 The walk, `map`, `translate` and `MapError` stay in one `Mapper`, generic over an entry format with an x86_64 and an aarch64 implementation. The format encodes table and leaf descriptors, decodes them, and says which addresses are valid and which root each half uses (x86_64: one root; aarch64: one per half, both from the same allocator). x86_64 behaviour MUST NOT change.
@@ -115,7 +117,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 - **Concurrency and memory ordering:** one core. Table writes are followed by `dsb`/`isb` before the MMU relies on them; a changed or removed entry needs `tlbi`. Memory becomes Normal cacheable, so atomics would work, but no code changes to use them.
 - **Interfaces and ABI:** none frozen. `KERNEL_OFFSET` is internal.
 - **Goals and scenarios (ADR 0003):** the direct map means a core bug or speculative read can reach any guest's memory; that hardening is left open (ADR 0007, item 29). A fixed `KERNEL_OFFSET` rules out address randomization until changed.
-- **Hardware and specification assumptions:** QEMU `virt`, `cortex-a72`, RAM at `0x4000_0000`. Arm ARM DDI 0487 M.d: D8.1 (registers, address sizes), D8.2.4 (`TTBR` selection), D8.2.8 (4 KiB granule), D8.3.1 (descriptors), D8.4 (permissions), D8.5.1 (Access flag), D8.6 (memory attributes). Unverified until plan step 1 measures it: QEMU's `-kernel` loader with an ELF whose virtual and load addresses differ (the entry point to give it, and that the devicetree does not overlap the image).
+- **Hardware and specification assumptions:** QEMU `virt`, `cortex-a72`, RAM at `0x4000_0000`. Arm ARM DDI 0487 M.d: D8.1 (registers, address sizes), D8.2.4 (`TTBR` selection), D8.2.8 (4 KiB granule), D8.3.1 (descriptors), D8.4 (permissions), D8.5.1 (Access flag), D8.6 (memory attributes), D8.17.1 (break-before-make). Unverified until plan step 1 measures it: QEMU's `-kernel` loader with an ELF whose virtual and load addresses differ (the entry point to give it, and that the devicetree does not overlap the image).
 - **Testing level:** host unit tests (both formats, the layout table of §4.3), QEMU boots.
 - **Performance:** not measured.
 - **Documentation:** READMEs of `kernel`, `hw`, `kernel-image`, `xtask`; `book/src/memory.md` and `boot.md`.
