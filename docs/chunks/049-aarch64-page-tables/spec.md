@@ -101,6 +101,8 @@ The live tables are reached only through a safe `ActiveTables`, as on x86_64. On
 
 The aarch64 test program moves to `.user_text`, is mapped user read-execute at a low address, and uses the arena's data frame, user read-write, as its stack. It MUST NOT take the address of any kernel symbol. After a passing verdict call the core prints `entry: guest verdict pass` and `entry: user fault next` and resumes; the program loads from a kernel address, and the run ends in the fault report (a data abort from EL0), which `xtask` requires; `entry: stopped` is then a failure. "Resume after the verdict" becomes its own `CallFrame` constant, separate from `STOP_AFTER_DONE`'s slow call and return-path checks, which are x86_64's *(main session's call)*. `xtask`'s fault verdict gets an aarch64 form.
 
+*Amendment of 2026-12-30 (approved by the maintainer):* `enter_user` on aarch64 zeroes `x0` to `x30` before `eret`, so the program starts with no kernel value in a general register, as x86_64 does (038-R13). riscv64, whose MMU is off, does not change.
+
 ### 4.7 Runner and CI
 
 `--paging` is accepted on aarch64 (still refused on riscv64). The aarch64 row of the architecture table gets the high load address and `entry_ends_in_fault`. CI's `boot (aarch64)` job runs `--paging`, dev and release.
@@ -116,6 +118,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 - **049-R7** `--panic`, `--fault`, `--release` and the normal boot MUST still pass on aarch64; x86_64 and riscv64 output MUST NOT change.
 - **049-R8** `kernel` MUST keep `forbid(unsafe_code)`; no new approved `unsafe` module; each new `unsafe` block has a `SAFETY` comment.
 - **049-R9** After the final tables are loaded, the page below the kernel stack MUST NOT be mapped, and a kernel stack overflow MUST park the core without writing below the stack.
+- **049-R10** On aarch64, `enter_user` MUST zero `x0` to `x30` before `eret` (amendment of 2026-12-30).
 
 ## 6. Cross-cutting concerns
 
@@ -151,6 +154,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 | R7 | the boot commands of the CI `boot` job on all three architectures |
 | R8 | `cargo xtask check-unsafe`, `cargo xtask ci` |
 | R9 | the layout host test, a `translate` check of the guard page in `--paging`, and one overflow run with temporary code during the work stage, recorded in `log.toml` and then reverted |
+| R10 | review of `enter_user`'s assembly; `cargo xtask run --arch aarch64 --entry` still passes |
 
 ## 9. Done when
 

@@ -77,6 +77,15 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 - **Verify:** `cargo xtask check-docs`, `check-workflows`; the grep's remaining hits are all still true.
 - **Commit:** `docs: describe aarch64 paging and run it in CI (#292)`
 
+### Step 8: clear the registers on user entry (R10)
+
+- [ ] **Who:** builder
+- **Files:** `crates/hw/src/aarch64.rs`
+- **Test first:** none on the host: the change is assembly inside `enter_user`, checked by review (spec §8).
+- **Change:** zero `x0` to `x30` after the system registers and `sp` are set, directly before `eret`; correct the `SAFETY` doc.
+- **Verify:** `cargo xtask run --arch aarch64 --entry`, dev and `--release`.
+- **Commit:** `fix(hw): clear the registers before entering EL0 (#292)`
+
 ## 3. Final verification
 
 `cargo xtask ci`; every boot command of the CI `boot` job on all three architectures; spec §9.
@@ -94,3 +103,4 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 - Step 1: the aarch64 constructor is `new_aarch64`, since a second `new` would make existing `Mapper::new` calls ambiguous. `map_device` refuses a user or executable page with a new `MapError::DeviceAccess`, checked after `WriteExecute`; `map` is unchanged. `paging::MAIR_EL1` holds the value step 3's stub writes.
 - Step 4: the tables are switched before the banner, so a failure shows in every scenario's log. The `ImageFrame` line is printed once per `(write, execute)` pattern. The `.user_text` checks run only from step 5, when the section is filled. Step 5 also corrects the `SAFETY` comment on `Arena`'s `Sync` in `entry/arena.rs`, which names only the x86_64 accessors.
 - Step 5: `boot.rs` and `entry/arch.rs` also changed, since `kmain` owns `ActiveTables` and `enter_user` takes no arguments (kernel-4). `entry_ends_in_fault` became `Option<EntryFault>`, and two tests of the old behaviour were updated.
+- Step 8 was added after step 5 by the spec amendment of 2026-12-30 (R10). It runs before step 6.

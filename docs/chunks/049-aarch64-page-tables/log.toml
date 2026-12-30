@@ -229,3 +229,10 @@ tag = "lesson?"
 text = """
 once a user program is confined, stale SAFETY notes and unzeroed registers at first entry become \
 leaks: recheck each 'shares kernel memory' assumption when isolation arrives"""
+
+[[entry]]
+time = "2026-12-30T18:04Z"
+tag = "decision"
+text = """
+spec 049 amendment: aarch64 enter_user zeroes x0 to x30 (R10, plan step 8, run before step 6); the \
+maintainer chose this over a follow-up issue"""
