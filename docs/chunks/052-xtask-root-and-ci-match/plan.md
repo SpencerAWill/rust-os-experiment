@@ -29,7 +29,7 @@ Three small fixes first, then one pure function that says how each tool is start
 
 ### Step 3: release doctests, no library detection (R6)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/main.rs`
 - **Test first:** `host_doctest_args(true)` contains `--release` and `host_doctest_args(false)` does not; add the parameter first, ignored, so it fails on the assertion.
 - **Change:** pass `release` through; delete `workspace_has_library`, `has_library_target` and only the tests of those two, saying which in the report.

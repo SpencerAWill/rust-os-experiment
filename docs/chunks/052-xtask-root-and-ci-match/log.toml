@@ -80,3 +80,11 @@ tag = "surprise"
 text = """
 scratch crate check of 052-R5: cargo deny --locked on a stale lockfile exits 1 and leaves it; \
 without the flag it exits 0 (bans ok) and rewrites it"""
+
+[[entry]]
+time = "2026-12-30T23:29Z"
+tag = "done"
+text = """
+Step 3 (052-R6): test --release passes --release to doctests; workspace_has_library, \
+has_library_target and test library_targets_are_detected_from_cargo_metadata deleted. Red first; \
+test --release and ci --quick exit 0."""

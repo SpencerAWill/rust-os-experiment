@@ -428,10 +428,13 @@ fn host_nextest_args(release: bool, include_ignored: bool) -> Vec<String> {
 }
 
 /// The host doctest run: everything but the `no_main` crates.
-fn host_doctest_args() -> Vec<String> {
+fn host_doctest_args(release: bool) -> Vec<String> {
     let mut args: Vec<String> = ["test", "--doc", "--workspace", "--all-features"]
         .map(String::from)
         .into();
+    if release {
+        args.push("--release".to_string());
+    }
     args.extend(targets::host_excludes(targets::CORE_CRATES));
     args
 }
@@ -447,42 +450,7 @@ fn run_tests(release: bool, include_ignored: bool) -> Result<(), String> {
         &as_strs(&host_nextest_args(release, include_ignored)),
         &[],
     )?;
-    if workspace_has_library()? {
-        run("cargo", &as_strs(&host_doctest_args()), &[])
-    } else {
-        // `cargo test --doc` fails outright on a workspace with no library target.
-        println!("no library targets yet: skipping doctests");
-        Ok(())
-    }
-}
-
-/// Whether any workspace member has a library target (doctests need one).
-fn workspace_has_library() -> Result<bool, String> {
-    let out = std::process::Command::new("cargo")
-        .args(["metadata", "--no-deps", "--format-version", "1"])
-        .output()
-        .map_err(|e| format!("failed to run cargo metadata: {e}"))?;
-    if !out.status.success() {
-        return Err("cargo metadata failed".to_string());
-    }
-    let meta: serde_json::Value =
-        serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata output: {e}"))?;
-    Ok(has_library_target(&meta))
-}
-
-/// Whether `cargo metadata` output lists a `lib` target in any package.
-fn has_library_target(meta: &serde_json::Value) -> bool {
-    meta["packages"].as_array().is_some_and(|packages| {
-        packages.iter().any(|p| {
-            p["targets"].as_array().is_some_and(|targets| {
-                targets.iter().any(|t| {
-                    t["kind"]
-                        .as_array()
-                        .is_some_and(|k| k.iter().any(|kind| kind == "lib"))
-                })
-            })
-        })
-    })
+    run("cargo", &as_strs(&host_doctest_args(release)), &[])
 }
 
 /// The steps of `cargo xtask ci`, in order.
@@ -651,6 +619,13 @@ mod tests {
     }
 
     #[test]
+    fn doctest_run_is_release_only_under_release() {
+        let release = "--release".to_string();
+        assert!(host_doctest_args(true).contains(&release));
+        assert!(!host_doctest_args(false).contains(&release));
+    }
+
+    #[test]
     fn host_runs_exclude_the_no_main_crate() {
         // xtask-6. Mutation: dropping the excludes from any one of the three.
         let has = |args: &[String]| {
@@ -660,7 +635,7 @@ mod tests {
         assert!(has(&host_clippy_args()));
         assert!(has(&host_nextest_args(false, false)));
         assert!(has(&host_nextest_args(true, true)));
-        assert!(has(&host_doctest_args()));
+        assert!(has(&host_doctest_args(false)));
         assert!(host_nextest_args(true, true).contains(&"--release".to_string()));
         assert!(host_nextest_args(true, true).contains(&"all".to_string()));
         assert_eq!(
@@ -1089,17 +1064,6 @@ mod tests {
         ] {
             assert!(parse(bad).is_err(), "{bad:?} must be refused");
         }
-    }
-
-    #[test]
-    fn library_targets_are_detected_from_cargo_metadata() {
-        let bin_only = serde_json::json!({"packages": [{"targets": [{"kind": ["bin"]}]}]});
-        let with_lib = serde_json::json!({"packages": [
-            {"targets": [{"kind": ["bin"]}]},
-            {"targets": [{"kind": ["lib"]}]}
-        ]});
-        assert!(!has_library_target(&bin_only));
-        assert!(has_library_target(&with_lib));
     }
 
     #[test]
