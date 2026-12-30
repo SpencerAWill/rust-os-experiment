@@ -22,12 +22,12 @@ _start:
 );
 
 // On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 (observed: the stub parks
-// otherwise, and the banner printed), presumably with the MMU off (not read back). The image is linked in the high half
-// (`KERNEL_OFFSET` + 0x4020_0000) and loaded at 0x4020_0000, so `_start` runs at physical
-// addresses, and the link script makes the entry point the physical address of `_start`. Measured
-// in chunk 049 with QEMU 11.1.3: it also enters at 0x4020_0000 when `e_entry` is the high
-// address of `_start` (it translates an entry inside a segment); the physical entry point does
-// not depend on that. Until the MMU is on, `adrp` yields physical addresses; only the
+// otherwise, and the banner printed), presumably with the MMU off (not read back). The image is
+// linked in the high half (`KERNEL_OFFSET` + 0x4020_0000) and loaded at 0x4020_0000, so `_start`
+// runs at physical addresses, and the link script makes the entry point the physical address of
+// `_start`. Measured in chunk 049 with QEMU 11.1.3: it also enters at 0x4020_0000 when `e_entry`
+// is the high address of `_start` (it translates an entry inside a segment); the physical entry
+// point does not depend on that. Until the MMU is on, `adrp` yields physical addresses; only the
 // `ldr xN, =symbol` literals yield the high ones.
 //
 // The device tree is at 0x4000_0000, 1 MiB long, below the image (measured in chunk 049 with the

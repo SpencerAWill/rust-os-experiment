@@ -487,3 +487,10 @@ tag = "lesson?"
 text = """
 an empty architecture hook for a memory-ordering contract should still be a compiler fence, or say \
 it claims only CPU order: strongly ordered describes the CPU, not the compiler"""
+
+[[entry]]
+time = "2026-12-30T18:34Z"
+tag = "done"
+text = """
+review nits: x86_64 ArenaTables::publish now a compiler_fence; aarch64 stub comment rewrapped; ci \
+--quick and x86_64 --paging pass"""

@@ -786,8 +786,13 @@ impl kernel::mem::paging::TableMemory for ArenaTables {
         Some(unsafe { &mut *ptr })
     }
 
-    // x86_64 keeps stores in program order for the walk too: no barrier.
-    fn publish(&mut self) {}
+    // The fence is for the compiler, which may otherwise reorder the table writes; it emits no
+    // instruction. On x86_64 the CPU does not reorder ordinary writes to write-back memory with
+    // other writes (Intel SDM 325462-093, Vol. 3A 11.2.2); that the table walk observes them in
+    // that order too is unverified.
+    fn publish(&mut self) {
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+    }
 }
 
 /// The user address the test program (the `.user_text` section's first byte) is mapped at, and
