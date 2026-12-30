@@ -120,7 +120,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 10: Index (R1)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `docs/research/xtask-audit/README.md`, `docs/research/README.md`
 - **Test first:** `check-docs` fails or the folder has no README.
 - **Change:** status line, method, limits, contents, and the table `| Command | File |`; the entry in `docs/research/README.md`.

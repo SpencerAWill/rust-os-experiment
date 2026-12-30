@@ -1,0 +1,5 @@
+commit: 6f9ea27 plus the new index
+$ cmds.py xtask/README.md > c1; cmds.py docs/research/xtask-audit/README.md > c2; diff c1 c2
+exit 0
+commands:       34
+check-docs: 0 problems

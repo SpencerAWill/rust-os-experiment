@@ -658,3 +658,10 @@ tag = "done"
 text = """
 replaced the home directory prefix with ~ in three attachments; set the open-issue cells of X8, \
 X22 and X34 from step 9b's findings"""
+
+[[entry]]
+time = "2026-12-30T22:30Z"
+tag = "done"
+text = """
+051-R1: the command names in xtask/README.md and in the audit index match, 34 each; check-docs 0 \
+problems (see attachments/319-r1.txt)"""
