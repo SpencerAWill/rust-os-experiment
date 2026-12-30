@@ -515,3 +515,72 @@ tag = "done"
 text = """
 stage 5: at 5ae2bba full cargo xtask ci exit 0, and every boot command of the CI boot job passed \
 on riscv64, aarch64 and x86_64, dev and --release (28 runs, all exit 0)"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+recurred: kernel-4 (UART and non-RAM user mapping; unzeroed entry registers); added the allowlist \
+sentence; Not enforced reason stands, review caught it"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+recurred: docs-10 (stale x86_64-only and MMU-off statements in the book, kernel-image README, \
+CONTRIBUTING.md, SECURITY.md, boot.md link address); widened the rule; .claude/agents not writable \
+here (#283), commented there"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "recurred: docs-9 (xtask README run row stale); Not enforced reason stands"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+recurred: docs-8 (MMU off and masked interrupts stated as read; ADR 0007 pointer missing); \
+commented on #53"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+recurred: docs-5 (ADR 0007 item cited for the direct map in spec 6 and ADR 0013); review-docs, its \
+enforcement, caught it: no change"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+specs-7 edited (not a recurrence): a plan's reading of a spec sentence had no Deviation or \
+amendment (spec 4.5)"""
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "added: kernel-10 (table publish barrier and compiler fence)"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "recurred: specs-11 (boot matrix not logged at the final code); Not enforced reason stands"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "recurred: xtask-15 (RAM_SIZE an untested copy of -m; now tested); Not enforced reason stands"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = "recurred: tooling-15 (zsh word splitting in a boot loop); second entry, wrote Not enforced reason"
+
+[[entry]]
+time = "2026-12-30T18:37Z"
+tag = "decision"
+text = """
+lesson? lines dropped: e_entry (covered by docs-8), noreturn asm (recorded in the code), pmemsave \
+recipe (kept in the log, not costly to miss), README naming a spec section (fixed, low cost); \
+stale target/run log after a failed build goes to a follow-up issue (enforce in xtask)"""
