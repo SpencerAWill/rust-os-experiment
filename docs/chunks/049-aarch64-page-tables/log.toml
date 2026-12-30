@@ -286,3 +286,10 @@ a parked aarch64 guest's memory can be read without a debugger or port: run qemu
 stdio -serial file:...' under a host-side timeout and pipe 'stop', 'info registers', 'pmemsave \
 <phys> <len> <file>', 'quit'; zero-initialised padding between __bss_end and the guard serves as a \
 canary"""
+
+[[entry]]
+time = "2026-12-30T18:10Z"
+tag = "done"
+text = """
+049 step 7: CI runs --paging on aarch64 (dev and release); book and crate READMEs updated; \
+check-docs and check-workflows pass"""

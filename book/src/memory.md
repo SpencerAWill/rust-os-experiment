@@ -1,10 +1,10 @@
 # Memory
 
-Status: Living (2026-12-24)
+Status: Living (2026-12-30)
 
 ## What this is
 
-How the core hands out physical memory and builds page tables. The frame allocator and mapper are portable code with host tests. In the image only x86_64 uses them, in the `paging` boot scenario (`BOOT_SCENARIO=paging`). riscv64 and aarch64 run with translation off.
+How the core hands out physical memory and builds page tables. The frame allocator and mapper are portable code with host tests. In the image x86_64 and aarch64 use them; the `paging` boot scenario (`BOOT_SCENARIO=paging`) tests them. riscv64 runs with translation off.
 
 ## The idea
 
@@ -16,7 +16,7 @@ The mapper refuses by default. It will not make a page both writable and executa
 
 The allocator is an array with one flag per frame. `alloc` returns the lowest free frame. `free` refuses an address outside the arena or a frame that is not allocated. A frame is not cleared on return. The arena is 1 MiB inside the image, so there are no pages to ask for from anyone else.
 
-Follow one request, the `--paging` run on x86_64:
+Follow one request, the `--paging` run on x86_64 (aarch64 is below):
 
 ```mermaid
 sequenceDiagram
@@ -65,8 +65,9 @@ mm: all checks passed
 
 The intermediate tables are permissive, and the leaf page carries the real permissions. `translate` returns the effective permissions, the AND of all four levels.
 
-> [!NOTE]
-> No user program is mapped or run. The user page is a test of the refusals.
+### aarch64
+
+The kernel runs in the high half of the address space and user programs in the low half ([ADR 0013](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0013-aarch64-address-layout.md)). All of RAM is mapped at a fixed offset, the **direct map**, so the core can reach any frame. Every boot builds these tables: code is read and execute, constants are read only, the rest is read and write, and one unmapped **guard page** sits below the stack. User mappings are the only ones that can be added afterwards.
 
 ## Terms
 
@@ -75,6 +76,8 @@ The intermediate tables are permissive, and the leaf page carries the real permi
 | Frame | a 4 KiB piece of physical memory |
 | Arena | the 1 MiB region the allocator manages; 255 frames are allocatable |
 | Page table | the structure the processor walks to translate addresses |
+| Direct map | every RAM frame at a fixed virtual offset |
+| Guard page | an unmapped page that catches an overflow |
 | W^X | no page is both writable and executable |
 | `CR3` | the x86_64 register holding the top table's address |
 
@@ -83,7 +86,9 @@ The intermediate tables are permissive, and the leaf page carries the real permi
 | Path | Holds |
 |---|---|
 | `crates/kernel/src/mem/frame/` | the allocator |
-| `crates/kernel/src/mem/paging.rs` | the mapper and its checks |
+| `crates/kernel/src/mem/paging.rs`, `paging/` | the mapper, its checks, the two entry formats |
+| `crates/kernel/src/mem/layout.rs` | the aarch64 kernel map |
+| `crates/kernel-image/src/entry/paging_aarch64.rs` | aarch64 tables and switch |
 | `crates/hw/src/x86_64.rs` | `CR3` load, table memory |
 | `crates/kernel-image/src/entry/paging.rs` | image tables, switch, test page |
 | `crates/kernel-image/src/entry/limine.rs` | the Limine request for the image's base address |

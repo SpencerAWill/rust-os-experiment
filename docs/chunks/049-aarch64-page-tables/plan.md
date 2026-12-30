@@ -70,7 +70,7 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 ### Step 7: CI and documentation (R5, R7, R8)
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `.github/workflows/ci.yml`, READMEs of `crates/kernel`, `hw`, `kernel-image`, `xtask`, `book/src/memory.md`, `boot.md`, `running.md`
 - **Test first:** `grep -rn -E 'MMU (stays )?off|SCTLR_EL1.M|x86_64 only' book/src crates xtask .github` lists the stale statements (docs-10).
 - **Change:** the two `--paging` steps run for `matrix.arch != 'riscv64'`; fix each stale statement.
