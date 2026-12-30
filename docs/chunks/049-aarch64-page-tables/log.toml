@@ -494,3 +494,10 @@ tag = "done"
 text = """
 review nits: x86_64 ArenaTables::publish now a compiler_fence; aarch64 stub comment rewrapped; ci \
 --quick and x86_64 --paging pass"""
+
+[[entry]]
+time = "2026-12-30T18:34Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = "round 3 at 6e321c8: the spec citation is fixed; ADR 0013 repeated it"

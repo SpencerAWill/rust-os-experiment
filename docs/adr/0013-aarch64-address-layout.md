@@ -29,7 +29,7 @@ Nothing. It settles one item ADR 0007 left open, on aarch64 only (#95, item 20).
 ## Consequences
 
 - The core reaches any frame by adding the offset, and a domain switch changes `TTBR0_EL1` only.
-- A core bug or a speculative read can reach any guest's memory. Hardening is left open (ADR 0007).
+- A core bug or a speculative read can reach any guest's memory. Hardening is left open ([#312](https://github.com/SpencerAWill/rust-os-experiment/issues/312)).
 - The offset is fixed, which rules out randomizing the core's address until changed.
 - The core needs the RAM size. Chunk 049 has the runner fix it; reading the devicetree is later work.
 - The boot stub must enable translation and move to high addresses before normal Rust runs.

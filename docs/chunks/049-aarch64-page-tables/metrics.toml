@@ -4,7 +4,7 @@
 [rounds]
 code = 2
 security = 2
-docs = 2
+docs = 3
 spec = 2
 conditional = 2
 sources = 0
@@ -22,8 +22,8 @@ nit = 1
 
 [findings.docs]
 blocker = 0
-should_fix = 11
-nit = 5
+should_fix = 12
+nit = 6
 
 [findings.spec]
 blocker = 0
@@ -46,7 +46,7 @@ should_fix = 0
 nit = 0
 
 [lesson_covered]
-count = 15
+count = 16
 ids = ["kernel-4", "docs-5", "docs-10", "docs-9", "docs-8", "specs-7", "specs-11", "xtask-15"]
 
 [simplify]

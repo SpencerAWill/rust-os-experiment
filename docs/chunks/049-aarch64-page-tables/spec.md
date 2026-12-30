@@ -47,7 +47,7 @@ mm: refused <image frame> ImageFrame user=true w=true x=false
 mm: all checks passed
 ```
 
-Addresses are examples and the sample is abridged: `aarch64_paging_lines` in `xtask/src/image.rs` lists every line the verdict requires. `--entry` prints today's lines up to the verdict, then `entry: user fault next`; the program reads a kernel address and the ordinary fault report appears, as on x86_64.
+Addresses are examples and the sample is abridged: `aarch64_paging_lines` in `xtask/src/image.rs` lists every `mm:` line the verdict requires. `--entry` prints today's lines up to the verdict, then `entry: user fault next`; the program reads a kernel address and the ordinary fault report appears, as on x86_64.
 
 ## 4. Reference-level design
 
