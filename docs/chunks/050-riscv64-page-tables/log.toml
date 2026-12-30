@@ -260,3 +260,10 @@ tag = "done"
 text = """
 step 7: CI runs --paging on all three architectures; stale riscv64 statements fixed; check-docs, \
 check-workflows, typos pass"""
+
+[[entry]]
+time = "2026-12-30T19:33Z"
+tag = "done"
+text = """
+work stage: full cargo xtask ci passes; 30 CI boot commands on three architectures and both \
+riscv64 --hext runs pass"""
