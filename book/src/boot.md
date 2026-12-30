@@ -17,7 +17,7 @@ Someone must also load the image. On riscv64 and aarch64, QEMU loads it directly
 | Loaded by | OpenSBI, via QEMU | QEMU | Limine |
 | Image at | `0x8020_0000` | `0xffff_0000_4020_0000` (loaded at `0x4020_0000`) | `0xffff_ffff_8020_0000` |
 | Mode on entry | S-mode | EL1 | ring 0, long mode |
-| Translation | off | off; the stub turns it on | on, Limine's tables |
+| Translation | off | presumed off (not read back); the stub turns it on | on, Limine's tables |
 
 ## How it works
 
@@ -35,7 +35,7 @@ sequenceDiagram
   K->>U: banner, capability demo
 ```
 
-1. **The loader** copies the image to its link address and jumps to `_start`. OpenSBI passes the hart id and device-tree address in registers.
+1. **The loader** copies the image into memory (on aarch64 to `0x4020_0000`, below its link address) and jumps to `_start`. OpenSBI passes the hart id and device-tree address in registers.
 2. **The stub** sets `sp`, clears `.bss` and jumps to `rust_entry`. The aarch64 stub first parks the processor unless it is at EL1, then builds two early tables, turns translation on and moves to high addresses; `kmain` replaces those tables with the real ones ([memory](memory.md)). The x86_64 stub moves from Limine's stack to the image's own and calls `rust_entry(0, 0)`: hart 0, no device tree.
 3. **`kmain` installs the trap vectors first.** Until it does, no trap handler exists, so a fault produces no report. Afterwards any fault prints a report ([privilege](privilege.md)).
 4. **It prints a banner and runs the capability demo,** then parks. The device-tree address is passed in and not read yet.

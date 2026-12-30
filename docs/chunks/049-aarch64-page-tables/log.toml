@@ -397,3 +397,26 @@ triage of round 1: all should-fix fixed; nits fixed except layout names in kerne
 #293), the one-bit stack test window (recorded deviation), log line -m 128M (superseded by a later \
 entry) and the MapError texts (plan step 1 asked); the UART refusal, spec 4.5 wording and the ADR \
 0007 annotation wait for the maintainer"""
+
+[[entry]]
+time = "2026-12-30T18:28Z"
+tag = "done"
+text = """
+review fixes: TableMemory::publish (dsb ishst on aarch64) between zeroing and linking a table; \
+RAM_SIZE tied to -m by an xtask test; stack size ASSERT; mm: stopped fails every aarch64 mode; \
+comments and SECURITY/CONTRIBUTING/book index"""
+
+[[entry]]
+time = "2026-12-30T18:28Z"
+tag = "decision"
+text = """
+TableMemory::publish is required, not a default no-op, so a new architecture must choose; x86_64's \
+is empty"""
+
+[[entry]]
+time = "2026-12-30T18:28Z"
+tag = "lesson?"
+text = """
+a barrier for live page tables has two places: after writing entries, and between zeroing a new \
+table and linking it (dsb ishst); QEMU boots pass without the second, so only a recording \
+TableMemory test or review finds it"""

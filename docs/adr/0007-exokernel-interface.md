@@ -8,6 +8,8 @@ Annotation (2026-12-13): the interface crate is named `abi` and the workspace la
 
 Annotation (2026-12-22): [ADR 0012](0012-capability-table-serialisation.md) settles the lock structure and the reclamation point from the interleaving checks of chunk 030: one lock over all capability tables, quiescent reclamation, with a starvation-free lock as an obligation the model did not test. It replaces the sentence "the lock structure is M3's" in decision 7 (and adds that obligation to its progress clause) and the last sentence of decision 11; no other decision here changes.
 
+Annotation (2026-12-30): [ADR 0013](0013-aarch64-address-layout.md) settles "the core's own mapping of physical memory" on aarch64; the other architectures stay open, and no decision here changes.
+
 ## In plain words
 
 This ADR says what a guest can ask the core for, and how. A guest is a microkernel, a library OS or a program. The core is the small program in kernel mode. The core hands out physical memory, processor time, interrupts and device registers as *capabilities*: unforgeable references held in a table, each with rights, that a domain can pass on only in a weaker form. A guest asks by a system call with a number in one register and up to six arguments in others. The core tells a guest what happened (an interrupt, a fault, the end of a time slice, a notification) by writing a record into memory the guest supplied, and never by making a call wait inside the core, except that yield and wait give up the domain's slice. The core has no message call and no threads of its own: guests share a frame, notify each other and wait.
