@@ -996,7 +996,7 @@ fn entry_verdict(
 /// Judges an `--entry` run that ends in the user program's fault (spec 038 section 4.6, spec 049
 /// section 4.6). `found` indexes [`wait_markers`] for `Mode::Entry` with `entry_ends_in_fault`.
 /// Passes only when the log has the banner, `cap: all checks passed`, then in order
-/// `entry: user mode pc=0x..`, the architecture's [`EntryFault`] lines, its fault report whose
+/// `entry: user mode pc=0x..`, the architecture's [`EntryFault`](crate::targets::EntryFault) lines, its fault report whose
 /// `addr=` is the image start (the load address, as `{:#018x}`) and whose user-mode field has the
 /// expected value, and `trap: stopped`; and no `entry: FAIL`, `entry: stopped` or `trap: nested`
 /// line.

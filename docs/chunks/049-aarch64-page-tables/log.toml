@@ -293,3 +293,10 @@ tag = "done"
 text = """
 049 step 7: CI runs --paging on aarch64 (dev and release); book and crate READMEs updated; \
 check-docs and check-workflows pass"""
+
+[[entry]]
+time = "2026-12-30T18:11Z"
+tag = "done"
+text = """
+fixed unresolved EntryFault intra-doc link in xtask/src/image.rs; cargo doc -D warnings and ci \
+--quick pass"""
