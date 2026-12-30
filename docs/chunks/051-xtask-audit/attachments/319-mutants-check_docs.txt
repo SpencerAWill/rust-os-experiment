@@ -1,0 +1,12 @@
+$ cargo xtask mutants --file xtask/src/check_docs.rs
+23 mutants tested in 75s: 6 missed, 15 caught, 2 unviable
+
+missed:
+xtask/src/check_docs.rs:138:49: replace && with || in is_direct_child
+xtask/src/check_docs.rs:163:5: replace tracked_files -> Result<BTreeSet<String>, String> with Ok(BTreeSet::new())
+xtask/src/check_docs.rs:163:5: replace tracked_files -> Result<BTreeSet<String>, String> with Ok(BTreeSet::from_iter([String::new()]))
+xtask/src/check_docs.rs:163:5: replace tracked_files -> Result<BTreeSet<String>, String> with Ok(BTreeSet::from_iter(["xyzzy".into()]))
+xtask/src/check_docs.rs:166:8: delete ! in tracked_files
+xtask/src/check_docs.rs:190:5: replace run -> Result<(), String> with Ok(())
+
+timeout:

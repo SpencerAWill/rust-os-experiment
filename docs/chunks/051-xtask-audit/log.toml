@@ -467,3 +467,85 @@ tag = "done"
 text = """
 B5 reproduction redone at 6b1c755: from spikes/boot-path the cargo alias fails (exit 101); the \
 runs need the built binary, which the clone-runs attachment does not show (see attachments/b5.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_settings.rs at 9462103 (clone with one added line in metrics.rs): \
+42 of 42 tested in 2m: 1 missed, 41 caught (see attachments/319-mutants-check_settings.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_unsafe.rs at 9462103 (clone with one added line in metrics.rs): 128 \
+of 128 tested in 6m: 12 missed, 112 caught, 4 unviable (see \
+attachments/319-mutants-check_unsafe.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/changed.rs at 9462103 (clone with one added line in metrics.rs): 35 of 35 \
+tested in 2m: 1 missed, 34 caught (see attachments/319-mutants-changed.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_commits.rs at 9462103 (clone with one added line in metrics.rs): 65 \
+of 65 tested in 3m: 2 missed, 60 caught, 3 unviable (see attachments/319-mutants-check_commits.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_workflows.rs at 9462103 (clone with one added line in metrics.rs): \
+240 of 240 tested in 15m: 25 missed, 196 caught, 8 unviable, 11 timeouts (see \
+attachments/319-mutants-check_workflows.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/guard_push.rs at 9462103 (clone with one added line in metrics.rs): 421 \
+of 421 tested in 31m: 141 missed, 247 caught, 3 unviable, 30 timeouts (see \
+attachments/319-mutants-guard_push.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_docs.rs at 9462103 (clone with one added line in metrics.rs): 23 of \
+23 tested in 75s: 6 missed, 15 caught, 2 unviable (see attachments/319-mutants-check_docs.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_docs/*.rs at 9462103 (clone with one added line in metrics.rs): 572 \
+of 572 tested in 27m: 48 missed, 482 caught, 39 unviable, 3 timeouts (see \
+attachments/319-mutants-check_docs__.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/spike/metadata.rs at 9462103 (clone with one added line in metrics.rs): \
+110 of 110 tested in 8m: 102 caught, 4 unviable, 4 timeouts (see \
+attachments/319-mutants-spike_metadata.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/book.rs at 9462103 (clone with one added line in metrics.rs): 60 of 60 \
+tested in 3m: 16 missed, 44 caught (see attachments/319-mutants-book.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/zizmor.rs at 9462103 (clone with one added line in metrics.rs): 22 of 22 \
+tested in 80s: 5 missed, 15 caught, 2 unviable (see attachments/319-mutants-zizmor.txt)"""

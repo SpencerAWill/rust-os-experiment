@@ -1,0 +1,11 @@
+$ cargo xtask mutants --file xtask/src/zizmor.rs
+22 mutants tested in 80s: 5 missed, 15 caught, 2 unviable
+
+missed:
+xtask/src/zizmor.rs:99:5: replace require_pin -> Result<(), String> with Ok(())
+xtask/src/zizmor.rs:106:24: replace match guard is_pinned(&found) with true in require_pin
+xtask/src/zizmor.rs:106:24: replace match guard is_pinned(&found) with false in require_pin
+xtask/src/zizmor.rs:112:5: replace run -> Result<(), String> with Ok(())
+xtask/src/zizmor.rs:123:8: delete ! in run
+
+timeout:

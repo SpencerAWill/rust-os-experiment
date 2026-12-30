@@ -1,0 +1,10 @@
+$ cargo xtask mutants --file xtask/src/spike/metadata.rs
+110 mutants tested in 8m: 102 caught, 4 unviable, 4 timeouts
+
+missed:
+
+timeout:
+xtask/src/spike/metadata.rs:328:15: replace += with -= in check_qemu
+xtask/src/spike/metadata.rs:328:15: replace += with *= in check_qemu
+xtask/src/spike/metadata.rs:340:15: replace += with -= in check_qemu
+xtask/src/spike/metadata.rs:343:11: replace += with *= in check_qemu

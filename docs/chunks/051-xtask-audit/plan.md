@@ -44,7 +44,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 2: Mutation runs (R6)
 
-- [ ] **Who:** main session, after telling the maintainer. If the sandbox cannot reach Docker, the maintainer runs the commands with `!`.
+- [x] **Who:** main session, after telling the maintainer. If the sandbox cannot reach Docker, the maintainer runs the commands with `!`.
 - **Files:** `log.toml`, `attachments/`
 - **Test first:** no mutants entry in the log.
 - **Change:** `cargo xtask mutants --file <module> --minutes <remaining, at most the 180 total>`, one at a time, in the order of spec §4.4; copy `target/mutants/` aside after each. Screen `guard_push` and `check_settings` survivors before anything is logged.
@@ -145,4 +145,4 @@ After review, with the pull request open: the maintainer decides each recommenda
 ## 5. Deviations
 
 - Spec §4.7 and 051-R8 added by the maintainer before step 1: step 9b added, and step 10 indexes its file.
-- Steps 4 to 6 run while the maintainer runs step 2's mutants (they do not use its results). The sandbox cannot reach Docker, and the runs use a clone under `target/mutants-319/` with one added line in `metrics.rs`, without which the baseline fails.
+- Steps 4 to 6 run while the maintainer runs step 2's mutants (they do not use its results). The sandbox cannot reach Docker, and the runs use a clone under `target/mutants-319/` with one added line in `metrics.rs`, without which the baseline fails. The `guard_push` survivors are logged as counts per function, without lines.
