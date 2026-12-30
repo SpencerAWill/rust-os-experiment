@@ -8,7 +8,7 @@ docs = 2
 spec = 2
 conditional = 0
 sources = 0
-trial_replay = 0
+trial_replay = 1
 
 [findings.code]
 blocker = 0

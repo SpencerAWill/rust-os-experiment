@@ -381,3 +381,31 @@ findings = { blocker = 0, should_fix = 1, nit = 1 }
 text = """
 on lessons commit 2fed4f8: builder.md change had no trial replay; docs-4 lost its final-log-line \
 advice"""
+
+[[entry]]
+time = "2026-12-30T23:58Z"
+tag = "decision"
+text = """
+lesson? stage 6 runs no trials on its own .claude edits: follow-up #348 (a skill change, out of \
+this chunk's scope)"""
+
+[[entry]]
+time = "2026-12-30T23:58Z"
+tag = "decision"
+text = """
+finding builder.md edit had no trial replay: none: CONTRIBUTING states the rule, stage 6 lacks the \
+step; follow-up #348"""
+
+[[entry]]
+time = "2026-12-30T23:58Z"
+tag = "decision"
+text = """
+follow-ups opened: #346 split doc comments in check_unsafe.rs, #347 doctest warnings, #348 stage 6 \
+trials"""
+
+[[entry]]
+time = "2026-12-30T23:59Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/chunk/trials/chore-lane-m02.md at 575142c: G1-G24 closed, no new gaps"
