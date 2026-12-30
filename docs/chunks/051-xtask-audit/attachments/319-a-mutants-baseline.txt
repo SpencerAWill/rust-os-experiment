@@ -1,0 +1,56 @@
+# excerpt of target/mutants-319-attempt1/check_settings.log (untracked): lines 46-60 and 360-399
+not measured: crates/kernel-image, the bare-metal modules of crates/hw/src (x86_64, aarch64, riscv64) and the Kani harnesses (the `cfg(kani)` modules of crates/kernel)
+running cargo-mutants in xtask-mutants-29592 (limit: 180 minutes)
+Found 42 mutants to test
+ERROR cargo test failed in an unmutated tree, so no mutants were tested
+FAILED   Unmutated baseline in 7s build + 1s test
+
+*** baseline
+
+*** /usr/local/rustup/toolchains/1.100.0-aarch64-unknown-linux-gnu/bin/cargo nextest run --no-run --verbose --package=xtask@0.1.0 --all-features
+warning: ignoring --no-tests because --no-run is specified
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling typenum v1.20.1
+        PASS [   0.018s] (  81/1286) xtask::bin/xtask check_commits::tests::a_title_with_a_newline_fails
+       START [         ] (  82/1286) xtask::bin/xtask check_commits::tests::number_optional_relaxes_only_the_number
+             command: /tmp/cargo-mutants-work-kEE7x7.tmp/target/debug/build/xtask/544d9072a70e8352/out/xtask-544d9072a70e8352 --exact check_commits::tests::number_optional_relaxes_only_the_number --nocapture
+        FAIL [   0.004s] (  82/1286) xtask::bin/xtask check_commits::tests::every_variable_git_lists_is_scrubbed
+  stdout ───
+
+    running 1 test
+    test check_commits::tests::every_variable_git_lists_is_scrubbed ... FAILED
+
+    failures:
+
+    failures:
+        check_commits::tests::every_variable_git_lists_is_scrubbed
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1284 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'check_commits::tests::every_variable_git_lists_is_scrubbed' (1777) panicked at xtask/src/check_commits.rs:1092:13:
+    GIT_INTERNAL_SUPER_PREFIX is not removed by metrics::git_command
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+  Cancelling due to test failure: 11 tests still running
+        PASS [   0.003s] (  83/1286) xtask::bin/xtask check_commits::tests::message_table
+        PASS [   0.020s] (  84/1286) xtask::bin/xtask check_commits::tests::an_empty_range_passes
+        PASS [   0.019s] (  85/1286) xtask::bin/xtask check_commits::tests::an_unknown_range_base_fails_and_does_not_pass
+        PASS [   0.017s] (  86/1286) xtask::bin/xtask check_commits::tests::an_unset_or_empty_title_variable_fails
+        PASS [   0.014s] (  87/1286) xtask::bin/xtask check_commits::tests::git_stderr_in_a_failure_is_escaped
+        PASS [   0.015s] (  88/1286) xtask::bin/xtask check_commits::tests::hostile_text_is_printed_quoted_and_escaped
+        PASS [   0.015s] (  89/1286) xtask::bin/xtask check_commits::tests::no_main_and_no_range_fails
+        PASS [   0.020s] (  90/1286) xtask::bin/xtask check_commits::tests::every_offending_subject_is_reported
+        PASS [   0.019s] (  91/1286) xtask::bin/xtask check_commits::tests::number_optional_relaxes_only_the_number
+        PASS [   0.062s] (  92/1286) xtask::bin/xtask check_commits::tests::every_accepted_subject_survives_git_commit_and_log
+        PASS [   1.032s] (  93/1286) xtask::log_concurrent a_held_lock_blocks_the_writer_until_it_is_released
+────────────
+     Summary [   1.032s] 93/1286 tests run: 92 passed, 1 failed, 5 skipped
+        FAIL [   0.004s] (  82/1286) xtask::bin/xtask check_commits::tests::every_variable_git_lists_is_scrubbed
+warning: 1193/1286 tests were not run due to test failure (run with --no-fail-fast to run all tests, or run with --max-fail)
+error: test run failed
+

@@ -386,3 +386,84 @@ tag = "done"
 text = """
 wrote docs/research/xtask-audit/d-boot-and-host.md (7 command sections, D1-D24); runs at 418a00e \
 attached; check-docs reports only the missing research index entry"""
+
+[[entry]]
+time = "2026-12-30T20:48Z"
+tag = "done"
+text = """
+step 3: unknown flags and parse errors for the ci and tool wrappers (mutants not run), zizmor over \
+.github, test counts, at 6b1c755 (xtask/ same as 5c714d4) (see attachments/319-a-repo-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:48Z"
+tag = "done"
+text = """
+step 3: in a scratch clone at 6b1c755: fmt from a spike dir, typos from docs/ and xtask/, zizmor \
+ignore comment, broken doc link in crates/hw/src/riscv64.rs passes 'cargo xtask doc' and fails \
+per-triple cargo doc (see attachments/319-a-clone-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:48Z"
+tag = "done"
+text = """
+step 3: excerpt of the failed mutants baseline at 9462103 (GIT_INTERNAL_SUPER_PREFIX), read from \
+the untracked log; no mutants run by this step (see attachments/319-a-mutants-baseline.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:48Z"
+tag = "done"
+text = """
+step 3 sources: git v2.39.5 cache.h defines GIT_SUPER_PREFIX_ENVIRONMENT as \
+GIT_INTERNAL_SUPER_PREFIX and environment.c lists it in local_repo_env \
+(https://github.com/git/git/blob/v2.39.5/cache.h); zizmor docs /usage: inputs are workflows, \
+actions, dependabot, pre-commit (https://docs.zizmor.sh/usage/); both read 2026-12-30"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "surprise"
+text = """
+at 6b1c755 'cargo xtask doc' passes a broken intra-doc link in crates/hw/src/riscv64.rs that \
+per-triple cargo doc rejects (finding A11; answers #123's question)"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "surprise"
+text = """
+at 6b1c755 'cargo xtask typos' from xtask/ exits 0 with a misspelling in README.md, and from docs/ \
+reports errors in the excluded attachments (finding A17)"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "surprise"
+text = """
+cargo xtask does not run from a spike directory (the alias needs the root workspace); step 4's \
+clone runs used the built binary there, so B5 as worded ('from spikes/boot-path') reproduces only \
+with the binary"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "surprise"
+text = """
+from the code, not run: a second 'cargo xtask mutants' force-removes a running one's container, \
+and a run deletes earlier results before it checks Docker (findings A20, A21)"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "done"
+text = """
+wrote docs/research/xtask-audit/a-ci-and-tools.md (11 command sections, A1-A24); mutants read, not \
+run"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "lesson?"
+text = """
+a docs or lint check that runs for the host only says nothing about cfg-gated bare-metal code; run \
+it per triple or say it does not (xtask-audit finding A11)"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "done"
+text = """
+B5 reproduction redone at 6b1c755: from spikes/boot-path the cargo alias fails (exit 101); the \
+runs need the built binary, which the clone-runs attachment does not show (see attachments/b5.txt)"""

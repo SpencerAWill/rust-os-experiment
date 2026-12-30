@@ -1,0 +1,80 @@
+6b1c755eb9bec2215bc11002060ba8493be037a9
+$ cargo xtask ci --bogus
+xtask: unknown flag `--bogus` for `ci`
+exit 1
+$ cargo xtask fmt --bogus
+xtask: unknown flag `--bogus` for `fmt`
+exit 1
+$ cargo xtask clippy --bogus
+xtask: unknown flag `--bogus` for `clippy`
+exit 1
+$ cargo xtask doc --bogus
+xtask: unknown flag `--bogus` for `doc`
+exit 1
+$ cargo xtask test --bogus
+xtask: unknown flag `--bogus` for `test`
+exit 1
+$ cargo xtask book --bogus
+xtask: unknown flag `--bogus` for `book`
+exit 1
+$ cargo xtask deny --bogus
+xtask: unknown flag `--bogus` for `deny`
+exit 1
+$ cargo xtask typos --bogus
+xtask: unknown flag `--bogus` for `typos`
+exit 1
+$ cargo xtask zizmor --bogus
+xtask: unknown flag `--bogus` for `zizmor`
+exit 1
+$ cargo xtask coverage --bogus
+xtask: unknown flag `--bogus` for `coverage`
+exit 1
+$ cargo xtask --help
+xtask: unknown command `--help`
+exit 1
+$ cargo xtask fmt --help
+xtask: unknown flag `--help` for `fmt`
+exit 1
+$ cargo xtask (no arguments)
+xtask: missing command (try: ci [--quick], fmt [--check], clippy, test, doc, book, deny, typos, check-workflows, zizmor, check-settings, check-docs, check-unsafe, coverage, mutants (--file <glob> | --diff <base>) [--minutes <n>], check-commits [--range <r>] [--title-env <VAR>] [--number-optional], check-commits --message-file <path> [--number-optional], install-hooks, changed [--base <rev>], lessons <paths...>, trials [<paths...>], doctor, fetch-limine, refs [--fetch], metrics [--fetch], tokens <NNN> [--branch <name>] [--logs <dir>], log <tag> "<text>" [--attach <file>] [--chunk <NNN>], log show [--tag a,b] [--tail n] [--full] [--chunk <NNN>], log metrics set <key> <n> [--chunk <NNN>], log metrics add <key> <n> [--chunk <NNN>], log metrics ids add <lesson-id> [--chunk <NNN>], log metrics tokens [--chunk <NNN>] (reads standard input), log status "<text>" [--chunk <NNN>], log review <agent> <b>/<s>/<n> ["<text>"] [--chunk <NNN>], chunk status [--chunk <NNN>], close-out <NNN> --pr <n>, pr-body <NNN>, spike run <topic> [--arch <arch>], spike check, build --arch <arch> [--release], run --arch <arch> [--release] [--panic|--fault|--paging|--entry|--hext [--no-h]|--repeat <N>])
+exit 1
+$ zizmor --offline --no-config --strict-collection --collect=all .github
+ INFO zizmor: 🌈 zizmor v1.31.1
+ INFO audit: zizmor: 🌈 completed .github/dependabot.yml
+ INFO audit: zizmor: 🌈 completed .github/workflows/ci.yml
+ INFO audit: zizmor: 🌈 completed .github/workflows/codeql.yml
+ INFO audit: zizmor: 🌈 completed .github/workflows/commits.yml
+ INFO audit: zizmor: 🌈 completed .github/workflows/nightly.yml
+ INFO audit: zizmor: 🌈 completed .github/workflows/scorecard.yml
+No findings to report. Good job! (23 suppressed)
+exit 0
+$ cargo xtask fmt --check --check   (clean tree)
+$ cargo fmt --all -- --check
+exit 0
+$ grep -c "#\[test\]" xtask/src/{main,cmd,book,zizmor,coverage,mutants,deny_tests}.rs
+xtask/src/main.rs:30
+xtask/src/cmd.rs:2
+xtask/src/book.rs:22
+xtask/src/zizmor.rs:11
+xtask/src/coverage.rs:10
+xtask/src/mutants.rs:46
+xtask/src/deny_tests.rs:5
+$ ls book/src
+SUMMARY.md
+boot.md
+crates.md
+exokernel-interface.md
+index.md
+memory.md
+planned.md
+privilege.md
+running.md
+$ grep "^\[" deny.toml deny-core.toml
+deny.toml:[advisories]
+deny.toml:[licenses]
+deny.toml:[bans]
+deny.toml:[sources]
+deny-core.toml:[graph]
+deny-core.toml:[bans]
+deny-core.toml:[bans.build]
+deny-core.toml:[bans.workspace-dependencies]

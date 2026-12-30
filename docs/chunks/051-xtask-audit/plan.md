@@ -53,7 +53,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 3: CI and tool wrappers (R1, R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/xtask-audit/a-ci-and-tools.md`
 - **Test first:** the file does not exist.
 - **Change:** `ci`, `fmt`, `clippy`, `doc`, `test`, `book`, `deny`, `typos`, `zizmor`, `coverage`, `mutants`; Q1 to Q3 and Q5, using step 1's and 2's entries.
