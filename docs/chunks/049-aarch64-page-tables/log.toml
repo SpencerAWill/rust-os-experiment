@@ -104,3 +104,19 @@ tag = "done"
 text = """
 049 step 1: Aarch64 table format in kernel::mem::paging; xtask test 1458 passed, ci --quick ok, \
 x86_64 --paging passes; x86 tests unchanged"""
+
+[[entry]]
+time = "2026-12-30T17:47Z"
+tag = "done"
+text = """
+Step 2: mem/layout.rs (constants, phys_to_virt/virt_to_phys, ImageSpans, map_kernel) and \
+image::user_only; xtask test 1466 pass, ci --quick ok; tests fail with the guard skip removed or \
+the last RAM page dropped"""
+
+[[entry]]
+time = "2026-12-30T17:47Z"
+tag = "decision"
+text = """
+Step 2: ImageSpans holds physical [start,end) page-aligned ranges, guard included; map_kernel does \
+not read .data (RW like all other RAM) and does not check alignment, so step 4's link symbols must \
+be page-aligned. NotUser error belongs to the image's ActiveMapError (step 4)"""

@@ -24,7 +24,7 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 ### Step 2: aarch64 layout, kernel map and user-only rule (R2, R3, R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/mem/layout.rs` (new), `mem/mod.rs`, `mem/image.rs`
 - **Test first:** build the map over a `Vec` table memory with sample image spans, then translate **every** page of RAM and the UART: permissions as spec §4.3's table, none writable and executable, the guard page `None`, the low root empty. Count pages from the RAM size, not from the builder's ranges (kernel-5). `user_only` refuses each non-user bit pattern.
 - **Change:** `KERNEL_OFFSET`, `RAM_BASE`, `RAM_SIZE` (256 MiB), `UART_PHYS`; `phys_to_virt` and `virt_to_phys`, the only conversions (no other code adds or subtracts `KERNEL_OFFSET`); `struct ImageSpans { text, rodata, user_text, data, guard }`; `map_kernel(&mut Mapper<_, _, _>, &ImageSpans) -> Result<(), (u64, MapError)>`; `user_only(perms) -> bool` in `image.rs`.
