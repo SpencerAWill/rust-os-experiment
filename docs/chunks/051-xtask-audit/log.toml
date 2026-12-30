@@ -821,3 +821,10 @@ tag = "lesson?"
 text = """
 before writing that a search no longer finds a listed file, check that the file changed since the \
 list was written and that the pattern covers that kind of match"""
+
+[[entry]]
+time = "2026-12-30T22:47Z"
+tag = "done"
+agent = "review-sources"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 4, d5b03b6; nit fixed by the main session"
