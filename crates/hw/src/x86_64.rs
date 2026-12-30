@@ -785,6 +785,9 @@ impl kernel::mem::paging::TableMemory for ArenaTables {
         // `&mut self` keeps the returned reference unique for its lifetime.
         Some(unsafe { &mut *ptr })
     }
+
+    // x86_64 keeps stores in program order for the walk too: no barrier.
+    fn publish(&mut self) {}
 }
 
 /// The user address the test program (the `.user_text` section's first byte) is mapped at, and

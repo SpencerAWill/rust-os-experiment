@@ -177,7 +177,8 @@ pub(crate) fn final_tables() -> Result<ActiveTables, BuildError> {
     // the tables under the high root map every page of the image (the code, with the vectors,
     // the data, the stack and the arena) at the address it has now, and the UART as `map_kernel`
     // does, with `map_device`; the rest of RAM is Normal memory with the attributes of the early
-    // block. Interrupts and `SError` are masked, as QEMU enters the kernel.
+    // block. Interrupts and `SError` are presumed masked, as QEMU is presumed to enter the kernel
+    // (not read back).
     unsafe { hw::aarch64::switch_tables(mapper.high_root(), mapper.low_root()) };
     Ok(ActiveTables {
         mapper,

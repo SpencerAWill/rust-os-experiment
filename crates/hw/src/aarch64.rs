@@ -302,9 +302,21 @@ impl kernel::mem::paging::TableMemory for ArenaTables {
         // `u64`. `&mut self` keeps the returned reference unique for its lifetime.
         Some(unsafe { &mut *ptr })
     }
+
+    // The walk is a separate observer, and a write to a table is guaranteed to be observable
+    // by it only after a `dsb` (Arm ARM DDI 0487 M.d, D8.2.6.1, RSPVBD): without one here it
+    // could follow the link to a new table and read the frame's old contents.
+    fn publish(&mut self) {
+        // SAFETY: a barrier only; no register or memory the compiler uses is changed. Not
+        // `nomem`, so the compiler cannot move the zeroing or the link across it.
+        unsafe { core::arch::asm!("dsb ishst", options(nostack, preserves_flags)) };
+    }
 }
 
 /// Makes earlier writes of new (previously invalid) table entries visible to the table walk.
+///
+/// The entries include those that link newly allocated tables; that such a table is seen zeroed
+/// no later than its link is [`ArenaTables`]' `publish`, which `Mapper` calls between the two.
 ///
 /// An invalid entry is never cached in a TLB (Arm ARM DDI 0487 M.d, D8.16, RXCLRD), so a new
 /// mapping needs no TLB invalidation, only `dsb ishst` for the walk to see the writes (D8.2.6)

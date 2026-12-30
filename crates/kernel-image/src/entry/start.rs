@@ -22,7 +22,7 @@ _start:
 );
 
 // On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 (observed: the stub parks
-// otherwise, and the banner printed) with the MMU off. The image is linked in the high half
+// otherwise, and the banner printed), presumably with the MMU off (not read back). The image is linked in the high half
 // (`KERNEL_OFFSET` + 0x4020_0000) and loaded at 0x4020_0000, so `_start` runs at physical
 // addresses, and the link script makes the entry point the physical address of `_start`. Measured
 // in chunk 049 with QEMU 11.1.3: it also enters at 0x4020_0000 when `e_entry` is the high

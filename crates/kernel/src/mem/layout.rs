@@ -130,6 +130,8 @@ mod tests {
             }
             self.0.get_mut(usize::try_from(i).ok()?)
         }
+
+        fn publish(&mut self) {}
     }
 
     fn mapper<const F: usize>() -> Mapper<Mem, F, Aarch64> {

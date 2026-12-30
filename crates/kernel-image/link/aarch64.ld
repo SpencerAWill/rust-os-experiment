@@ -35,7 +35,7 @@ SECTIONS
     . = ALIGN(4096);
     __rodata_end = .;
 
-    /* The user test program's own pages; empty until it moves here. */
+    /* The user test program's own pages. */
     .user_text : AT(ADDR(.user_text) - KERNEL_OFFSET) ALIGN(4096) {
         __user_text_start = .;
         KEEP(*(.user_text))
@@ -81,6 +81,7 @@ SECTIONS
     _start_phys = _start - KERNEL_OFFSET;
 
     ASSERT(__guard_start >= __bss_end, "the guard page overlaps .bss")
+    ASSERT(__stack_top - __stack_bottom == 16K, "the stack must be 16 KiB (STACK_BIT in hw::aarch64)")
     ASSERT(__stack_bottom % 32768 == 0, "the stack must be aligned to 32 KiB")
     ASSERT(__image_end % 4096 == 0, "the image must end on a page boundary")
 

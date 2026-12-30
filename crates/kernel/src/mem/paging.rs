@@ -37,6 +37,12 @@ pub struct Perms {
 pub trait TableMemory {
     /// The page table at `phys`, or `None` if `phys` is not a table frame this memory can reach.
     fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]>;
+
+    /// Orders the writes made to tables so far before any later write, as the table walk sees
+    /// them. [`Mapper`] calls it after zeroing a new table and before writing the entry that
+    /// links it, since that entry may go into a table the hardware is walking. Empty where the
+    /// architecture needs no barrier for that.
+    fn publish(&mut self);
 }
 
 /// Why [`Mapper::new`] or [`Mapper::map`] refused.
@@ -313,6 +319,8 @@ impl<M: TableMemory, const FRAMES: usize, F: Format> Mapper<M, FRAMES, F> {
                         .alloc()
                         .map_err(|AllocError::Exhausted| MapError::OutOfFrames)?;
                     *self.mem.table(frame).ok_or(MapError::BadTable)? = [0; 512];
+                    // The walk must not see the link before the zeros.
+                    self.mem.publish();
                     self.mem.table(table).ok_or(MapError::BadTable)?[i] = F::table_entry(frame);
                     frame
                 }
@@ -413,6 +421,8 @@ mod tests {
             }
             self.0.get_mut(usize::try_from(i).ok()?)
         }
+
+        fn publish(&mut self) {}
     }
 
     fn mapper() -> Mapper<Mem, N> {

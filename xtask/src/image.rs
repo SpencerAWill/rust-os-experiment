@@ -29,7 +29,8 @@ pub(crate) enum Mode {
     /// and `aarch64`; spec 033 section 4.7, spec 049 section 4.7).
     Paging,
     /// The image enters user mode, makes two calls and judges the answers (`BOOT_SCENARIO=entry`,
-    /// `aarch64` and `riscv64`; spec 036 R8).
+    /// `x86_64`, `aarch64` and `riscv64`; spec 036 R8). On `x86_64` and `aarch64` the run ends in
+    /// the user program's fault report (spec 038 section 4.6, spec 049 section 4.6).
     Entry,
     /// The image reads `hstatus` and `hgatp` in S-mode and reports (`BOOT_SCENARIO=hext`, `riscv64`;
     /// spec 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
@@ -387,7 +388,19 @@ fn mode_args(mode: Mode) -> &'static [&'static str] {
 /// is not waited for, the report comes after it. `Hext { no_h: false }`: `hext: present` (0), then
 /// `cap: FAIL` (1), `trap: nested` (2) and `trap: stopped` (3). `Hext { no_h: true }`: `trap: stopped`
 /// (0), `cap: FAIL` (1), `trap: nested` (2) and `hext: present` (3), which is a failure there.
+///
+/// aarch64 builds its final tables in every mode, so there every mode but `Paging` (which has it at
+/// index 1) also waits for `mm: stopped`, after the mode's own markers; [`judge`] fails on it.
 fn wait_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
+    let mut markers = mode_markers(facts, mode);
+    if facts.paging == Paging::Aarch64 && mode != Mode::Paging {
+        markers.push(PAGING_STOPPED.to_string());
+    }
+    markers
+}
+
+/// The markers of `mode` itself, as [`wait_markers`] lists them.
+fn mode_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
     match mode {
         Mode::Panic => vec![
             marker(facts, true),
@@ -1198,18 +1211,44 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
     let wanted: Vec<&str> = markers.iter().map(String::as_str).collect();
     let found = run_one_any(facts.qemu, args, &wanted, DEADLINE, log);
     let text = std::fs::read_to_string(log).unwrap_or_default();
+    judge(arch, mode, facts, banner, found, &text)
+}
+
+/// Judges a finished wait of `mode` on `arch` from its log.
+fn judge(
+    arch: Arch,
+    mode: Mode,
+    facts: &RunFacts,
+    banner: &str,
+    found: Result<Option<usize>, String>,
+    text: &str,
+) -> Result<(), String> {
+    let stopped_at = wait_markers(facts, mode)
+        .iter()
+        .position(|m| m == PAGING_STOPPED);
+    if mode != Mode::Paging && matches!(found, Ok(Some(i)) if Some(i) == stopped_at) {
+        let line = text
+            .lines()
+            .find(|l| l.starts_with(PAGING_FAIL))
+            .unwrap_or(PAGING_FAIL);
+        return Err(format!(
+            "the kernel reported `{}`; last lines of the log:\n{}",
+            escape_control(line),
+            log_tail(text)
+        ));
+    }
     match mode {
         Mode::Entry if facts.entry_ends_in_fault.is_some() => {
-            entry_fault_verdict(found, facts, banner, &text)
+            entry_fault_verdict(found, facts, banner, text)
         }
-        Mode::Entry => entry_verdict(found, banner, &text),
-        Mode::Fault => fault_verdict(found, facts, arch.name(), banner, &text),
-        Mode::Hext { no_h } => hext_verdict(found, facts, arch.name(), banner, no_h, &text),
-        Mode::Paging => paging_verdict(found, facts.paging, banner, &text),
+        Mode::Entry => entry_verdict(found, banner, text),
+        Mode::Fault => fault_verdict(found, facts, arch.name(), banner, text),
+        Mode::Hext { no_h } => hext_verdict(found, facts, arch.name(), banner, no_h, text),
+        Mode::Paging => paging_verdict(found, facts.paging, banner, text),
         Mode::Normal | Mode::Panic => {
             let panic = mode == Mode::Panic;
-            verdict(found, panic, banner, &text)?;
-            location_outcome(panic, &text)
+            verdict(found, panic, banner, text)?;
+            location_outcome(panic, text)
         }
     }
 }
@@ -2958,6 +2997,53 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     #[test]
+    fn aarch64_boots_that_are_not_paging_fail_on_a_table_build_failure() {
+        // aarch64 builds its final tables in every scenario, so a failure there must end the
+        // wait and fail the run, not wait for the deadline. Mutation: the marker left out of
+        // one mode, or the found index not judged.
+        let text = "mm: FAIL no arena\nmm: stopped\nafter\n";
+        let facts = Arch::Aarch64.run_facts().unwrap();
+        for mode in [Mode::Normal, Mode::Panic, Mode::Fault, Mode::Entry] {
+            let (found, log) = wait_over_on(Arch::Aarch64, mode, text);
+            assert!(!log.contains("after"), "{mode:?}: {log}");
+            let err =
+                super::judge(Arch::Aarch64, mode, &facts, BANNER, Ok(found), &log).unwrap_err();
+            assert!(
+                err.starts_with("the kernel reported `mm: FAIL no arena`"),
+                "{mode:?}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn x86_64_and_riscv64_non_paging_waits_have_no_table_failure_marker() {
+        for arch in [Arch::X86_64, Arch::Riscv64] {
+            let facts = arch.run_facts().unwrap();
+            for mode in [Mode::Normal, Mode::Panic, Mode::Fault, Mode::Entry] {
+                let markers = super::wait_markers(&facts, mode);
+                assert!(!markers.contains(&"mm: stopped\n".to_string()), "{arch:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn layout_ram_size_equals_the_runners_memory_flag() {
+        // `kernel::mem::layout::RAM_SIZE` is what aarch64 maps; it must be what QEMU gives.
+        // Mutation: `-m` or `RAM_SIZE` changed alone.
+        let src = include_str!("../../crates/kernel/src/mem/layout.rs");
+        let hex = src
+            .lines()
+            .find_map(|l| l.strip_prefix("pub const RAM_SIZE: u64 = 0x"))
+            .and_then(|r| r.strip_suffix(';'))
+            .expect("no `pub const RAM_SIZE: u64 = 0x..;` in layout.rs");
+        let size = u64::from_str_radix(&hex.replace('_', ""), 16).unwrap();
+        let flags = crate::qemu::COMMON;
+        let at = flags.iter().position(|f| *f == "-m").unwrap();
+        assert_eq!(format!("{}M", size >> 20), flags[at + 1]);
+        assert!(size.is_multiple_of(1 << 20), "{size:#x}");
+    }
+
+    #[test]
     fn entry_wait_markers_end_on_stopped_or_a_trap_report() {
         let facts = Arch::Riscv64.run_facts().unwrap();
         assert_eq!(
@@ -3443,7 +3529,12 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let facts = Arch::Aarch64.run_facts().unwrap();
         assert_eq!(
             super::wait_markers(&facts, Mode::Entry),
-            ["trap: stopped\n", "entry: stopped\n", "trap: nested\n"]
+            [
+                "trap: stopped\n",
+                "entry: stopped\n",
+                "trap: nested\n",
+                "mm: stopped\n"
+            ]
         );
     }
 

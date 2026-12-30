@@ -147,6 +147,46 @@ mod tests {
             }
             self.0.get_mut(usize::try_from(i).ok()?)
         }
+
+        fn publish(&mut self) {}
+    }
+
+    /// [`Mem`] that keeps a copy of every table as it was at each `publish` call.
+    struct Recording {
+        mem: Mem,
+        published: Vec<Vec<[u64; 512]>>,
+    }
+
+    impl TableMemory for Recording {
+        fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]> {
+            self.mem.table(phys)
+        }
+
+        fn publish(&mut self) {
+            self.published.push(self.mem.0.clone());
+        }
+    }
+
+    #[test]
+    fn a_new_table_is_published_after_zeroing_and_before_it_is_linked() {
+        let alloc = Allocator::<N>::new(BASE).unwrap();
+        let mem = Recording {
+            mem: Mem(std::vec![[0xdead; 512]; N]),
+            published: Vec::new(),
+        };
+        let mut m = Mapper::<Recording, N, Aarch64>::new_aarch64(mem, alloc).unwrap();
+        m.map(LOW, 0x2000, rw()).unwrap();
+        // Three new tables under the low root (frame 0): frames 2, 3 and 4 (frame 1 is the
+        // high root), each published once.
+        let published = core::mem::take(&mut m.memory().published);
+        assert_eq!(published.len(), 3);
+        for ((at, parent), frame) in published.iter().zip([0, 2, 3]).zip([2, 3, 4]) {
+            assert_eq!(at[frame], [0; 512], "frame {frame} is zeroed");
+            assert_eq!(at[parent], [0; 512], "frame {frame} is not linked yet");
+        }
+        // No new table, no call.
+        m.map(LOW + FRAME_SIZE, 0x3000, rw()).unwrap();
+        assert_eq!(m.memory().published.len(), 0);
     }
 
     type M = Mapper<Mem, N, Aarch64>;
