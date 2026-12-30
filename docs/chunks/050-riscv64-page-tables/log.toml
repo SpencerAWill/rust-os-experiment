@@ -295,3 +295,114 @@ tag = "done"
 text = """
 simplify pass, rest of xtask image.rs read: shared finish_report and table-build-failure test \
 helpers, one-element loop unrolled; ci --quick 1536 passed"""
+
+[[entry]]
+time = "2026-12-30T19:41Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 1 at 30f4636: no findings; boots not re-verified; notes: one-bit stack test misses a frame \
+16-32 KiB below (not reachable today), aarch64-only free phys_to_virt compiles on riscv64"""
+
+[[entry]]
+time = "2026-12-30T19:41Z"
+tag = "lesson?"
+text = """
+a one-page stack guard only catches an overflow if no kernel frame exceeds a page: check the \
+largest frame in the dev image disassembly (050: final_tables 4720 bytes dev, 1168 release)"""
+
+[[entry]]
+time = "2026-12-30T19:41Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 5 }
+text = """
+round 1 at 30f4636: nits only: spec 4.2 cites plan step 1 for step 3 (specs-6), STOP_AFTER_DONE \
+doc wording, hw README stack-check wording, SECURITY.md test claim, plan deviations omit \
+book/src/privilege.md"""
+
+[[entry]]
+time = "2026-12-30T19:41Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 3 }
+text = """
+round 1 at 30f4636: interfaces and ABI, architecture portability, concurrency and memory ordering; \
+nits only: dead STOP_AFTER_DONE, aarch64-only free phys_to_virt/virt_to_phys, unlisted sscratch \
+window in enter_user; performance n/a"""
+
+[[entry]]
+time = "2026-12-30T19:42Z"
+tag = "lesson?"
+text = """
+a helper right for only one architecture must carry the architecture in its name or be a method on \
+that architecture's value (free virt_to_phys, 050 step 5)"""
+
+[[entry]]
+time = "2026-12-30T19:42Z"
+tag = "lesson?"
+text = """
+when a trap stub infers the previous mode from a scratch register, its comment and review must \
+list every place that sets it, including the first entry to user mode"""
+
+[[entry]]
+time = "2026-12-30T19:42Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 3 }
+text = """
+round 1 at 30f4636: should-fix riscv64 --paging passes if the final tables are never loaded \
+(xtask-6); nits: ArenaTables::new bound 1<<56 vs 1<<38, dead STOP_AFTER_DONE, riscv64.ld addresses \
+untested (xtask-15)"""
+
+[[entry]]
+time = "2026-12-30T19:42Z"
+tag = "lesson?"
+text = """
+a --paging run that prints a live translation register must compare it with the root it just \
+built: early and final tables share mode and offset, so a skipped switch passes every \
+software-walk check"""
+
+[[entry]]
+time = "2026-12-30T19:44Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 1 at 30f4636: 11/11 requirements met (full ci, boots re-run); should-fix: stack check is one \
+bit, spec 4.6 says frame lies in the stack (specs-7); nits: stub comment and hw README overclaim \
+the same check"""
+
+[[entry]]
+time = "2026-12-30T19:44Z"
+tag = "decision"
+text = """
+triage round 1: fix both should-fix (code: compare satp with the built root; spec: exact \
+stack-range check in the stub, no amendment) and all nits but STOP_AFTER_DONE removal, which goes \
+to a follow-up issue (it deletes tests in call.rs and xtask)"""
+
+[[entry]]
+time = "2026-12-30T19:49Z"
+tag = "surprise"
+text = """
+fix B measured (dev, temporary code, --fault): old one-bit stub accepted a frame 20 KiB below the \
+stack and printed a report; exact range test parks it and the unbounded recursion, no report, 0 \
+nonzero bytes between bss_end and stack_bottom; code removed"""
+
+[[entry]]
+time = "2026-12-30T19:50Z"
+tag = "lesson?"
+text = """
+QEMU monitor pmemsave evaluates its arguments as expressions: an unquoted absolute path is read as \
+a division and no file is written, so a 'count of nonzero bytes: 0' from a missing file proves \
+nothing; quote the path and check the file exists"""
+
+[[entry]]
+time = "2026-12-30T19:50Z"
+tag = "done"
+text = """
+review round 1 fixes (uncommitted): satp compared with the built root (skipped switch passed \
+before, fails now) and tied to the arena line; exact stack-range test in the riscv64 stub; nits \
+except STOP_AFTER_DONE removal; ci --quick 1538 passed; riscv64 paging/entry/fault and aarch64 \
+paging/entry dev+release pass"""

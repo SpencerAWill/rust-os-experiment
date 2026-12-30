@@ -52,18 +52,6 @@ pub const RISCV64: Layout = Layout {
     devices: &[0x1000_0000],
 };
 
-/// The aarch64 [`Layout::phys_to_virt`], for code that exists on aarch64 only.
-#[must_use]
-pub const fn phys_to_virt(phys: u64) -> u64 {
-    AARCH64.phys_to_virt(phys)
-}
-
-/// The aarch64 [`Layout::virt_to_phys`], for code that exists on aarch64 only.
-#[must_use]
-pub const fn virt_to_phys(virt: u64) -> u64 {
-    AARCH64.virt_to_phys(virt)
-}
-
 /// The physical ranges of the image that are not plain read-write memory, and the data range.
 /// Each is `[start, end)`, page-aligned at both ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -342,8 +330,8 @@ mod tests {
     #[test]
     fn conversions_are_inverse() {
         for phys in [0, UART, RAM, RAM + 0x0fff_ffff, 0x0000_ffff_ffff_ffff] {
-            assert_eq!(phys_to_virt(phys), HIGH + phys);
-            assert_eq!(virt_to_phys(phys_to_virt(phys)), phys);
+            assert_eq!(AARCH64.phys_to_virt(phys), HIGH + phys);
+            assert_eq!(AARCH64.virt_to_phys(AARCH64.phys_to_virt(phys)), phys);
         }
     }
 

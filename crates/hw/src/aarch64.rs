@@ -4,7 +4,7 @@ use core::fmt;
 use core::mem::{offset_of, size_of};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
-use kernel::mem::layout::{UART_PHYS, phys_to_virt, virt_to_phys};
+use kernel::mem::layout::{AARCH64, UART_PHYS};
 use kernel::trap::{Aarch64Frame, Resume};
 
 /// The kernel address of QEMU `virt`'s first PL011, in the high half (an assumption about the
@@ -13,7 +13,7 @@ use kernel::trap::{Aarch64Frame, Resume};
     clippy::cast_possible_truncation,
     reason = "this module is compiled for aarch64 only, where `usize` has 64 bits"
 )]
-const UART_BASE: usize = phys_to_virt(UART_PHYS) as usize;
+const UART_BASE: usize = AARCH64.phys_to_virt(UART_PHYS) as usize;
 /// Offset of the flag register, `UARTFR`.
 const UARTFR: usize = 0x18;
 /// `UARTFR` bit 5, `TXFF`: the transmit FIFO (or holding register) is full.
@@ -276,7 +276,8 @@ impl ArenaTables {
     ///
     /// # Safety
     ///
-    /// `phys_base..phys_base + len` must be RAM that is mapped writable at `phys_to_virt` of
+    /// `phys_base..phys_base + len` must be RAM that is mapped writable at
+    /// `AARCH64.phys_to_virt` of
     /// itself for as long as the returned value is used, and a frame of it that `table` is asked
     /// for must be a table frame that nothing accesses but the MMU while the returned reference
     /// is alive (other frames of the range may be accessed elsewhere).
@@ -295,7 +296,7 @@ impl kernel::mem::paging::TableMemory for ArenaTables {
         if !phys.is_multiple_of(TABLE_BYTES) || (self.len as u64).checked_sub(off)? < TABLE_BYTES {
             return None;
         }
-        let ptr = phys_to_virt(phys) as *mut [u64; 512];
+        let ptr = AARCH64.phys_to_virt(phys) as *mut [u64; 512];
         // SAFETY: the check puts the whole 4 KiB frame inside the range of `new`, whose
         // contract makes it mapped, writable and, for a table frame, ours alone; `phys` is 4
         // KiB aligned and the direct map keeps the alignment, so the pointer is aligned for
@@ -378,7 +379,7 @@ unsafe extern "C" {
 /// accessed, with memory types equal to the current ones. Exceptions that could be taken during
 /// the switch (interrupts, `SError`) must be masked or absent.
 pub unsafe fn switch_tables(high_root: u64, low_root: u64) {
-    let routine = virt_to_phys(hw_switch_ttbr1 as unsafe extern "C" fn() as usize as u64);
+    let routine = AARCH64.virt_to_phys(hw_switch_ttbr1 as unsafe extern "C" fn() as usize as u64);
     // SAFETY: by the contract, `routine` (in the image's text) is mapped at its physical
     // address and the new tables map the return address and all that follows. The routine
     // changes only `TTBR1_EL1` and the TLB, uses `x0`, `x1` and `x30`, declared below, and no
@@ -452,7 +453,7 @@ pub const USER_STACK_TOP: u64 = USER_STACK + TABLE_BYTES;
 /// The kernel address the program loads from after its last call, to fault at EL0: the start of
 /// the image (the physical load address of `aarch64.ld`, in the high half). A constant, because
 /// the program takes no kernel symbol's address; the image checks it against its own start.
-pub const USER_FAULT_ADDRESS: u64 = phys_to_virt(0x4020_0000);
+pub const USER_FAULT_ADDRESS: u64 = AARCH64.phys_to_virt(0x4020_0000);
 
 const _: () = {
     // The program and its stack are on different pages, with the page below the stack unmapped.

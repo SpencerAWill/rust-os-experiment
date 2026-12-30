@@ -2297,6 +2297,44 @@ mod tests {
         assert_eq!(checked, 3, "the table lost a runnable architecture");
     }
 
+    /// A link script cannot read a Rust constant, so its offset and load address are copies
+    /// (xtask-15). A drift would show only as a silent boot timeout.
+    #[test]
+    fn link_script_offset_and_load_address_equal_the_layout() {
+        let layout = include_str!("../../crates/kernel/src/mem/layout.rs");
+        let hex = |text: &str, prefix: &str, end: char| -> u64 {
+            let digits = text
+                .lines()
+                .find_map(|l| l.trim().strip_prefix(prefix)?.split_once(end))
+                .unwrap_or_else(|| panic!("no `{prefix}..{end}`"))
+                .0;
+            u64::from_str_radix(&digits.replace('_', ""), 16).unwrap()
+        };
+        let riscv = layout
+            .split_once("pub const RISCV64: Layout = Layout {")
+            .expect("no `RISCV64` layout in layout.rs")
+            .1;
+        let aarch64_offset = hex(layout, "pub const KERNEL_OFFSET: u64 = 0x", ';');
+        let aarch64_ram = hex(layout, "pub const RAM_BASE: u64 = 0x", ';');
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for (arch, offset, load) in [
+            // The image is loaded where the core's RAM starts, above OpenSBI.
+            (
+                Arch::Riscv64,
+                hex(riscv, "offset: 0x", ','),
+                hex(riscv, "mapped_from: 0x", ','),
+            ),
+            // The image is loaded 2 MiB into RAM, above the device tree (spec 049 section 4.1).
+            (Arch::Aarch64, aarch64_offset, aarch64_ram + 0x20_0000),
+        ] {
+            let text = std::fs::read_to_string(super::script_path(&root, arch)).unwrap();
+            assert_eq!(hex(&text, "KERNEL_OFFSET = 0x", ';'), offset, "{arch:?}");
+            let facts = arch.run_facts().unwrap();
+            assert_eq!(hex(&text, ". = 0x", ';'), facts.load_address, "{arch:?}");
+            assert_eq!(facts.load_address, offset + load, "{arch:?}");
+        }
+    }
+
     #[test]
     fn marker_depends_on_panic() {
         // Mutation: the two strings swapped, or the same for both.

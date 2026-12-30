@@ -69,9 +69,9 @@ fn fail(w: &mut dyn Write, what: &dyn fmt::Display) {
 
 /// What a frame offers the dispatch.
 pub trait CallFrame: Frame {
-    /// Whether a passing [`CALL_DONE`] ends the run (`entry: stopped`). True unless the run ends
-    /// in the program's deliberate fault, where the core prints [`LINE_USER_FAULT_NEXT`] and
-    /// resumes: so on all three frames.
+    /// Whether a passing [`CALL_DONE`] ends the run (`entry: stopped`); the default is `true`.
+    /// It is `false` on all three frames: each run ends in the program's deliberate fault, so
+    /// the core prints [`LINE_USER_FAULT_NEXT`] and resumes.
     const STOP_AFTER_DONE: bool = true;
     /// Whether the test has the [`CALL_CHECK_SLOW`] stage and the return-path trace checks
     /// ([`CallFrame::prior_return`]): `x86_64` only. A frame that sets this must override

@@ -62,7 +62,7 @@ Addresses are examples; `xtask` lists every line the verdict requires.
 
 ### 4.2 Turning translation on
 
-`_start` runs at physical addresses and in assembly only. It clears `.bss`, fills one static root table with three 1 GiB leaves (identity RAM, and the high aliases of RAM and of the UART's gigabyte), clears `sstatus.SUM` and `MXR`, issues `sfence.vma`, writes `satp` with mode Sv39 and ASID 0, reads it back and parks if the mode did not take, issues `sfence.vma`, moves `sp` and the program counter to the high half and calls `rust_entry`. The early leaves are readable, writable and executable and are replaced by §4.3. The link script MUST make the ELF entry point the physical address of `_start`, so that no QEMU version has to translate a high entry *(main session's call)*; measured in plan step 1, and CI's QEMU may differ from 11.1.3.
+`_start` runs at physical addresses and in assembly only. It clears `.bss`, fills one static root table with three 1 GiB leaves (identity RAM, and the high aliases of RAM and of the UART's gigabyte), clears `sstatus.SUM` and `MXR`, issues `sfence.vma`, writes `satp` with mode Sv39 and ASID 0, reads it back and parks if the mode did not take, issues `sfence.vma`, moves `sp` and the program counter to the high half and calls `rust_entry`. The early leaves are readable, writable and executable and are replaced by §4.3. The link script MUST make the ELF entry point the physical address of `_start`, so that no QEMU version has to translate a high entry *(main session's call)*; measured in plan step 3, and CI's QEMU may differ from 11.1.3.
 
 ### 4.3 The final tables
 

@@ -324,7 +324,8 @@ pub struct ArenaTables {
 
 impl ArenaTables {
     /// Table memory over the `len` bytes at physical address `phys_base`. `None` if
-    /// `phys_base` is not 4 KiB aligned, or the range reaches bit 56.
+    /// `phys_base` is not 4 KiB aligned, or the range reaches past bit 38, the
+    /// most the Sv39 direct map can hold (spec 050 section 6).
     ///
     /// # Safety
     ///
@@ -336,7 +337,7 @@ impl ArenaTables {
     pub unsafe fn new(phys_base: u64, len: usize) -> Option<Self> {
         let in_range = phys_base
             .checked_add(len as u64)
-            .is_some_and(|end| end <= 1 << 56);
+            .is_some_and(|end| end <= 1 << 38);
         (phys_base.is_multiple_of(TABLE_BYTES) && in_range).then_some(Self { phys_base, len })
     }
 }
@@ -767,11 +768,11 @@ pub unsafe fn enter_user() -> ! {
     unsafe {
         core::arch::asm!(
             "csrw sepc, a0",
+            "csrw sie, zero",
             "la t0, __stack_top",
             "csrw sscratch, t0",
             "li t0, 0x120",
             "csrc sstatus, t0",
-            "csrw sie, zero",
             "mv sp, a1",
             "li x1, 0",
             "li x3, 0",
