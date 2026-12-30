@@ -58,7 +58,7 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 
 ### Step 6: stack bounds check (R8)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/riscv64.rs`
 - **Test first:** temporary unbounded recursion in the `fault` scenario, run **before** the change; log what happens.
 - **Change:** on the S-mode path of the stub, before any store to the frame, test that the frame lies in the stack without losing a register, else `wfi` for ever. Rewrite the stub comment's note on the two `sscratch` windows (spec §4.6).

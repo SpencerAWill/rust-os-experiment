@@ -221,3 +221,35 @@ tag = "lesson?"
 text = """
 the free kernel::mem::layout::virt_to_phys/phys_to_virt are aarch64-only (AARCH64 delegates); code \
 shared across arches must use entry::LAYOUT, and nothing stops the compile on riscv64"""
+
+[[entry]]
+time = "2026-12-30T19:29Z"
+tag = "done"
+text = """
+Step 6 before (dev, temporary recursion in fault(), cargo xtask run --arch riscv64 --fault): store \
+page fault report, stval 0x..217000, sp=0x..216f00 below the guard; own QEMU pmemsave of \
+0x80210020..0x80218000 (bss_end to stack_bottom): 2034 nonzero bytes, 16 store faults in -d int"""
+
+[[entry]]
+time = "2026-12-30T19:29Z"
+tag = "done"
+text = """
+Step 6 after: same recursion, --fault times out (20 s, no trap report); pmemsave of the same \
+range: 0 nonzero bytes, 1 store fault (0x..217fe8), pc on the j after the stub's wfi; temp code \
+removed; 7 riscv64 boots dev+release and ci --quick pass (uncommitted, on 390adaf)"""
+
+[[entry]]
+time = "2026-12-30T19:29Z"
+tag = "decision"
+text = """
+Step 6: one-bit (bit 14) stack test as aarch64, per spec 4.6 alignment; t0 is held in sscratch on \
+the S path. It misses a frame 16-32 KiB below the stack; an exact test (la t0,__stack_bottom; sub; \
+srli 14) also needs one register if wanted"""
+
+[[entry]]
+time = "2026-12-30T19:29Z"
+tag = "lesson?"
+text = """
+To show nothing was written below a stack on riscv64: boot with -monitor stdio and -d int, \
+pmemsave the physical range from __bss_end to __stack_bottom (zero in a fresh boot); no port or \
+gdbstub needed in the sandbox"""

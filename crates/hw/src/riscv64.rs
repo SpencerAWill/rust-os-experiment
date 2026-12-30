@@ -81,20 +81,33 @@ static HANDLER: AtomicUsize = AtomicUsize::new(0);
 
 /// Bytes the stub reserves for the frame: its size rounded up to the 16-byte stack alignment.
 const FRAME_BYTES: usize = size_of::<Riscv64Frame>().next_multiple_of(16);
+/// The bit of an address that is 0 inside the kernel stack and 1 in the 16 KiB below it: the
+/// link script makes the stack 16 KiB, aligned to 32 KiB.
+const STACK_BIT: u32 = (16 * 1024_u32).trailing_zeros();
 
 // The trap stub (spec 032 R1, spec 036 §4.2): `stvec` direct mode, so 4-byte aligned. Invariant:
 // `sscratch` is 0 while the hart runs in S-mode and the kernel stack top while it runs in
 // U-mode (`install` stores 0, `enter_user` and the restore path store the top before `sret` to
 // U-mode). The first `csrrw` swaps `sp` and `sscratch`: a non-zero `sp` afterwards is the
 // kernel stack top (the trap came from U-mode, `sscratch` now holds the user `sp`); zero means
-// `sscratch` held 0, so the trap came from S-mode and the swap is undone. The stub then saves
+// `sscratch` held 0, so the trap came from S-mode and the swap is undone. A trap from S-mode is
+// then checked, before anything is written to its frame: the frame must lie in the kernel stack
+// (spec 050 section 4.6). An overflow that hits the unmapped guard page would otherwise fault
+// again in the stub, each time lowering `sp` by a frame, until it walked past the guard and
+// wrote below it. The check is one bit (`STACK_BIT`) of the frame's lowest address; a failing
+// entry parks with no memory access. It needs a register: `t0` is held in `sscratch` meanwhile
+// and then swapped back, which leaves `sscratch` 0. The check does not catch a frame 16 to 32
+// KiB below the stack, which only a single stack frame of more than a page could reach past the
+// guard. A trap from U-mode starts at the kernel stack top and is not checked. The stub then saves
 // x1 to x31 and the status registers into a `Riscv64Frame` (offsets from `offset_of!`) on the
 // stack and calls the installed handler with a pointer to the frame. If the handler returns
 // `Resume` (1) it restores every register and the status registers from the frame (with `SPP`
 // cleared, so it always returns to U-mode) and `sret`s; any other value parks. `sscratch` is not
-// 0 in S-mode for two short windows: between the first `csrrw` and the `csrrw` with zero on
-// entry, and between the `csrw sscratch` and the `sret` on restore. A store there can fault only
-// if the kernel stack pointer leaves the mapped stack, which the stub does not yet test.
+// 0 in S-mode only in short windows: on entry from U-mode until the `csrrw` with zero, on entry
+// from S-mode until the swap is undone and again while it holds `t0` for the check, and on
+// restore between the `csrw sscratch` and the `sret`. No store in them can fault: a frame is
+// stored to only at the kernel stack top (from U-mode) or after it passed the check (from
+// S-mode), and the restore path only loads from it.
 core::arch::global_asm!(
     ".section .text.trap_entry,\"ax\"",
     ".balign 4",
@@ -104,6 +117,12 @@ core::arch::global_asm!(
     "bnez sp, 1f",
     // From S-mode: undo the swap; `sscratch` is 0 again and `sp` the interrupted stack.
     "csrrw sp, sscratch, sp",
+    // Is the frame's lowest address in the stack? Shift its `STACK_BIT` into the sign bit.
+    "csrw sscratch, t0",
+    "addi t0, sp, -{frame_bytes}",
+    "slli t0, t0, {stack_bit_to_sign}",
+    "bltz t0, 5f",
+    "csrrw t0, sscratch, zero",
     "1:",
     "addi sp, sp, -{frame_bytes}",
     "sd x1, {o_ra}(sp)",
@@ -211,6 +230,7 @@ core::arch::global_asm!(
     "5: wfi",
     "j 5b",
     frame_bytes = const FRAME_BYTES,
+    stack_bit_to_sign = const u64::BITS - 1 - STACK_BIT,
     o_ra = const offset_of!(Riscv64Frame, ra),
     o_sp = const offset_of!(Riscv64Frame, sp),
     o_gp = const offset_of!(Riscv64Frame, gp),
