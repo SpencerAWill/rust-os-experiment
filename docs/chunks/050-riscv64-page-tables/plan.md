@@ -31,7 +31,7 @@ Rules for every builder step: register, PTE and fence facts come from `reference
 
 ### Step 3: run in the high half on early tables (R1, R9, R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/link/riscv64.ld`, `src/entry/start.rs`, `src/entry/arch.rs`, `crates/hw/src/riscv64.rs` (UART address), `xtask/src/{targets,image}.rs` and tests
 - **Test first:** set the riscv64 `load_address` to `0xffffffc080200000`; `load_address_equals_the_link_script_origin` fails. Change the `--fault` verdict tests to cause 13, `load page fault`.
 - **Change:** as `aarch64.ld`: page-aligned `.text`, `.rodata`, `.user_text`, `.data`, a guard page, a 16 KiB stack aligned to 32 KiB, `AT()` physical load addresses, entry point the physical `_start`. Stub as spec §4.2. **Measure** the entry QEMU jumps to and read the `.bss` size from the ELF (specs-9); log both.

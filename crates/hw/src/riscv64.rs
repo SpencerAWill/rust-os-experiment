@@ -4,11 +4,17 @@ use core::fmt;
 use core::mem::{offset_of, size_of};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
+use kernel::mem::layout::RISCV64;
 use kernel::trap::{Resume, Riscv64Frame};
 
-/// Where QEMU `virt` maps the NS16550A (an assumption about the machine, not read from the
-/// device tree).
-const UART_BASE: usize = 0x1000_0000;
+/// The kernel address of the NS16550A: its page in the direct map (spec 050 section 4.1). The
+/// physical address is where QEMU `virt` puts it (an assumption about the machine, not read from
+/// the device tree).
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "this module is compiled for riscv64 only, where `usize` has 64 bits"
+)]
+const UART_BASE: usize = RISCV64.phys_to_virt(RISCV64.devices[0]) as usize;
 /// Offset of the line status register.
 const LSR: usize = 5;
 /// Line status bit: the transmit holding register is empty.
@@ -25,8 +31,8 @@ impl Uart {
     ///
     /// # Safety
     ///
-    /// The code must run on the QEMU `virt` machine, where the NS16550A is mapped at
-    /// `0x1000_0000` and nothing else uses that range.
+    /// The code must run on the QEMU `virt` machine with translation on, the NS16550A (physical
+    /// `0x1000_0000`) mapped read-write at its direct-map address, and nothing else using it.
     pub unsafe fn new() -> Self {
         Uart(())
     }
@@ -87,8 +93,8 @@ const FRAME_BYTES: usize = size_of::<Riscv64Frame>().next_multiple_of(16);
 // `Resume` (1) it restores every register and the status registers from the frame (with `SPP`
 // cleared, so it always returns to U-mode) and `sret`s; any other value parks. `sscratch` is not
 // 0 in S-mode for two short windows: between the first `csrrw` and the `csrrw` with zero on
-// entry, and between the `csrw sscratch` and the `sret` on restore. Harmless with PMP open and
-// no MMU (nothing can trap there); relevant once paging is on.
+// entry, and between the `csrw sscratch` and the `sret` on restore. A store there can fault only
+// if the kernel stack pointer leaves the mapped stack, which the stub does not yet test.
 core::arch::global_asm!(
     ".section .text.trap_entry,\"ax\"",
     ".balign 4",
@@ -273,8 +279,8 @@ pub unsafe fn install(handler: Handler) {
     };
 }
 
-// The test fault (spec 032 §4.6): a load from 0x8000000, which `virt` leaves unmapped between
-// the PLIC and the test device (measured in plan step 4: scause 5, stval = the address).
+// The test fault (spec 032 §4.6, spec 050 §4.7): a load from 0x8000000, a low address the page
+// tables do not map (measured in chunk 050: scause 13, load page fault).
 // `norvc` keeps the faulting instruction a fixed 4 bytes; the label is its address.
 core::arch::global_asm!(
     ".section .text.test_fault,\"ax\"",
@@ -563,12 +569,13 @@ pub fn test_user_stack_top() -> usize {
 /// the kernel stack top in `sscratch` (the stub's U-mode invariant), clears `sstatus.SPP` and
 /// `SPIE` (user mode) and zeroes `sie`, so no S-level interrupt is enabled while the program
 /// runs (in U-mode `sie` alone gates them, privileged ISA 3.1.6.1), then executes `sret`. `satp`
-/// stays Bare.
+/// is left as it is: the stub's early tables map nothing for U-mode, so until the program has
+/// pages of its own its first fetch faults.
 ///
 /// # Safety
 ///
 /// Call it in S-mode with `install` done. `pc` must be the entry of code that is safe to run in
-/// U-mode on physical addresses, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
+/// U-mode, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
 /// General registers are not cleared: kernel values are visible to the user program (it shares
 /// kernel memory; a stated non-goal of spec 036).
 pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {

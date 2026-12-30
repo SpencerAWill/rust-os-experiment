@@ -145,9 +145,9 @@ impl Arch {
             Arch::Riscv64 => Some(RunFacts {
                 qemu: "qemu-system-riscv64",
                 machine_args: &["-M", "virt", "-smp", "1", "-bios", "default"],
-                load_address: 0x8020_0000,
+                load_address: 0xffff_ffc0_8020_0000,
                 boot: Boot::Kernel,
-                fault_cause: "load access fault",
+                fault_cause: "load page fault",
                 fault_addr: true,
                 paging: Paging::Refused("the MMU stays off on riscv64 (`satp` is Bare)"),
                 entry_ends_in_fault: None,
@@ -278,7 +278,10 @@ mod tests {
             (Boot::Kernel, 0xffff_0000_4020_0000)
         );
         let r = Arch::Riscv64.run_facts().unwrap();
-        assert_eq!((r.boot, r.load_address), (Boot::Kernel, 0x8020_0000));
+        assert_eq!(
+            (r.boot, r.load_address),
+            (Boot::Kernel, 0xffff_ffc0_8020_0000)
+        );
     }
 
     const FAKE: &[CoreCrate] = &[

@@ -2029,7 +2029,7 @@ mod tests {
         assert_eq!(super::marker(&facts, true), ": deliberate");
         assert_eq!(
             super::marker(&Arch::Riscv64.run_facts().unwrap(), false).len(),
-            "image at 0x80200000".len()
+            "image at 0xffffffc080200000".len()
         );
     }
 
@@ -2253,7 +2253,7 @@ mod tests {
     fn marker_depends_on_panic() {
         // Mutation: the two strings swapped, or the same for both.
         let facts = Arch::Riscv64.run_facts().unwrap();
-        assert_eq!(super::marker(&facts, false), "image at 0x80200000");
+        assert_eq!(super::marker(&facts, false), "image at 0xffffffc080200000");
         assert_eq!(super::marker(&facts, true), ": deliberate");
     }
 
@@ -2313,7 +2313,7 @@ mod tests {
         );
     }
 
-    const BANNER: &str = "image at 0x80200000";
+    const BANNER: &str = "image at 0xffffffc080200000";
 
     #[test]
     fn pass_line_matches_the_demo() {
@@ -2410,12 +2410,12 @@ mod tests {
         );
     }
 
-    const REPORT_OK: &str = "trap: riscv64 load access fault cause=0x0000000000000005 \
-pc=0x0000000080201234 addr=0x0000000008000000";
+    const REPORT_OK: &str = "trap: riscv64 load page fault cause=0x000000000000000d \
+pc=0xffffffc080201234 addr=0x0000000008000000";
 
     fn fault_log(report: &str) -> String {
         format!(
-            "{BANNER}\ncap: all checks passed\nfault test: trigger at 0x80201234\n{report}\n  ra=0x0\ntrap: stopped\n"
+            "{BANNER}\ncap: all checks passed\nfault test: trigger at 0xffffffc080201234\n{report}\n  ra=0x0\ntrap: stopped\n"
         )
     }
 
@@ -2461,7 +2461,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     fn expected_fault_per_architecture() {
         // Measured in plan step 4 of chunk 032.
         let want = [
-            (Arch::Riscv64, "load access fault", true),
+            (Arch::Riscv64, "load page fault", true),
             (Arch::Aarch64, "data abort current", true),
             (Arch::X86_64, "page fault", true),
         ];
@@ -2593,12 +2593,12 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let cases = [
             (
                 "wrong cause",
-                REPORT_OK.replace("load access fault", "store access fault"),
-                "the report names `store access fault`",
+                REPORT_OK.replace("load page fault", "store page fault"),
+                "the report names `store page fault`",
             ),
             (
                 "wrong pc",
-                REPORT_OK.replace("pc=0x0000000080201234", "pc=0x0000000080201238"),
+                REPORT_OK.replace("pc=0xffffffc080201234", "pc=0xffffffc080201238"),
                 "the report's pc is",
             ),
             (
@@ -2613,7 +2613,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             ),
             (
                 "no cause",
-                REPORT_OK.replace(" cause=0x0000000000000005", ""),
+                REPORT_OK.replace(" cause=0x000000000000000d", ""),
                 "no `cause=`",
             ),
             (
@@ -2630,7 +2630,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
 
     #[test]
     fn fault_verdict_escapes_a_control_character_in_the_cause() {
-        let report = REPORT_OK.replace("load access fault", "load\x1b[31m fault");
+        let report = REPORT_OK.replace("load page fault", "load\x1b[31m fault");
         let err = fault_verdict(Ok(Some(0)), &fault_log(&report)).unwrap_err();
         assert!(!err.contains('\x1b'), "{err}");
         assert!(err.contains("\\u{1b}"), "{err}");
@@ -2640,7 +2640,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     fn fault_verdict_rejects_missing_pieces() {
         let good = fault_log(REPORT_OK);
         let before = format!(
-            "{BANNER}\ncap: all checks passed\n{REPORT_OK}\nfault test: trigger at 0x80201234\n\
+            "{BANNER}\ncap: all checks passed\n{REPORT_OK}\nfault test: trigger at 0xffffffc080201234\n\
              trap: stopped\n"
         );
         for (what, log, want) in [
@@ -2657,7 +2657,7 @@ pc=0x0000000080201234 addr=0x0000000008000000";
             ),
             (
                 "no hex address",
-                good.replace("trigger at 0x80201234", "trigger at soon"),
+                good.replace("trigger at 0xffffffc080201234", "trigger at soon"),
                 "the trigger line has no hex address",
             ),
             (

@@ -124,3 +124,25 @@ tag = "surprise"
 text = """
 step 2: xtask/src/image.rs tests read RAM_SIZE and UART_PHYS as text from layout.rs, so those \
 aarch64 consts stay beside the Layout values"""
+
+[[entry]]
+time = "2026-12-30T19:15Z"
+tag = "surprise"
+text = """
+step 3 measured (QEMU 11.1.3): OpenSBI 'Domain0 Next Address' 0x80200000 = ELF e_entry; .bss \
+0x1020 dev, 0x3008 release (non-empty, holds early_root); image at 0xffffffc080200000; --fault is \
+scause 13"""
+
+[[entry]]
+time = "2026-12-30T19:15Z"
+tag = "surprise"
+text = """
+step 3: riscv64 --entry now fails as expected: instruction page fault cause 12 from U-mode \
+(sstatus.SPP=0) with pc=addr=hw_test_user high address, the first fetch; broken until step 5"""
+
+[[entry]]
+time = "2026-12-30T19:15Z"
+tag = "decision"
+text = """
+step 3: the riscv64 --paging refusal text in xtask/src/targets.rs ('the MMU stays off ... satp is \
+Bare') is now stale and left for step 4, which removes it"""

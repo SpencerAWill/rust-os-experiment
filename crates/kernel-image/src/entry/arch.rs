@@ -16,7 +16,8 @@ pub(crate) const ARCH: &str = "aarch64";
 #[cfg(target_arch = "riscv64")]
 pub(crate) fn console() -> impl core::fmt::Write {
     // SAFETY: this image is built to run only on the QEMU `virt` machine (spec 020 §4.3), where
-    // the NS16550A is at the address `Uart::new` requires and nothing else uses it.
+    // the NS16550A is where `Uart::new` requires and nothing else uses it; the stub's early
+    // tables map it at its direct-map address, before any Rust runs.
     unsafe { hw::riscv64::Uart::new() }
 }
 
@@ -75,7 +76,8 @@ pub(crate) fn enter_user() -> ! {
     // SAFETY: called once from `kmain` after `install_traps`, at the privilege level the
     // stub's hand-off gives (S-mode on riscv64, EL1 on aarch64). On riscv64 the entry and the
     // stack top passed are the ones `hw` exports for its own test program and its own 4 KiB
-    // stack (read here, not taken from the caller). On aarch64 and x86_64 `enter_user` takes no
+    // stack (read here, not taken from the caller), as high-half addresses that the early tables
+    // do not open to U-mode, so the program faults on its first fetch. On aarch64 and x86_64 `enter_user` takes no
     // arguments and runs after `kmain` mapped `USER_CODE_ENTRY` and `USER_STACK` (ring 0 from
     // Limine's entry state on x86_64).
     unsafe {
