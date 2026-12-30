@@ -1,13 +1,13 @@
 # 049: aarch64 page tables: high-half kernel and a direct map
 
 - **Status:** Draft (2026-12-30)
-- **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
+- **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** [ADR 0013](../../adr/0013-aarch64-address-layout.md)
 - **Issue:** #292, the chunk issue (the pull request closes it)
 - **Estimated size:** about 900 changed lines, excluding tests, lockfiles and generated files
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
-"Mine" marks a decision the maintainer has not made; the grill takes each one. Decided by the maintainer on 2026-12-30: the kernel runs in the high half (`TTBR1_EL1`) and user space in the low half (`TTBR0_EL1`); all of RAM is mapped into the high half now, which settles ADR 0007 open item 20 (#95) for aarch64.
+"Mine" marks a decision the maintainer has not made; the grill takes each one. Decided by the maintainer on 2026-12-30: the kernel runs in the high half (`TTBR1_EL1`) and user space in the low half (`TTBR0_EL1`); all of RAM is mapped into the high half now, which settles ADR 0007 open item 20 (#95) for aarch64; the kernel stack gets a guard page; ADR 0013 records the layout; x86_64's direct map is #311.
 
 ## 1. Summary
 
@@ -25,7 +25,8 @@ Goals:
 Non-goals:
 
 - PAN, and refusing to boot on a CPU without a required feature (#302).
-- riscv64 (#293); changing the x86_64 layout or giving x86_64 a direct map.
+- riscv64 (#293); changing the x86_64 layout or giving x86_64 a direct map (#311).
+- A readable report for a kernel stack overflow, which needs a separate fault stack; guard pages on the other architectures.
 - Per-domain address spaces, `map` as a core call, block mappings in the final tables, ASIDs.
 - Reading the RAM size from the devicetree; handing out frames outside the arena.
 - Relaxing lesson kernel-1 (no atomic read-modify-write in code that can run with the MMU off).
@@ -72,6 +73,9 @@ The aarch64 `_start` stub, running at physical addresses, fills one level 0 and 
 | `.rodata`, `.user_text` | read |
 | `.data`, `.bss`, stack, arena, all other RAM | read, write |
 | UART page | read, write, Device |
+| Stack guard page | not mapped |
+
+The guard is one page directly below the 16 KiB stack, both page-aligned in the link script. An overflow faults instead of overwriting `.bss`; the handler runs on the same stack, so the core is expected to fault repeatedly and print nothing (not measured).
 
 Every kernel page has `UXN` set and no EL0 access; every page that is not `.text` has `PXN` set. `TTBR0_EL1` then holds an empty table, so the identity map is gone. 4 KiB pages take about 67 table frames of the arena's 255.
 
@@ -108,6 +112,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 - **049-R6** `--entry` on aarch64 MUST run the program from user pages, make both calls with today's checks, and then fault on a kernel address.
 - **049-R7** `--panic`, `--fault`, `--release` and the normal boot MUST still pass on aarch64; x86_64 and riscv64 output MUST NOT change.
 - **049-R8** `kernel` MUST keep `forbid(unsafe_code)`; no new approved `unsafe` module; each new `unsafe` block has a `SAFETY` comment.
+- **049-R9** After the final tables are loaded, the page below the kernel stack MUST NOT be mapped.
 
 ## 6. Cross-cutting concerns
 
@@ -120,7 +125,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 - **Hardware and specification assumptions:** QEMU `virt`, `cortex-a72`, RAM at `0x4000_0000`. Arm ARM DDI 0487 M.d: D8.1 (registers, address sizes), D8.2.4 (`TTBR` selection), D8.2.8 (4 KiB granule), D8.3.1 (descriptors), D8.4 (permissions), D8.5.1 (Access flag), D8.6 (memory attributes), D8.17.1 (break-before-make). Unverified until plan step 1 measures it: QEMU's `-kernel` loader with an ELF whose virtual and load addresses differ (the entry point to give it, and that the devicetree does not overlap the image).
 - **Testing level:** host unit tests (both formats, the layout table of §4.3), QEMU boots.
 - **Performance:** not measured.
-- **Documentation:** READMEs of `kernel`, `hw`, `kernel-image`, `xtask`; `book/src/memory.md` and `boot.md`.
+- **Documentation:** ADR 0013; READMEs of `kernel`, `hw`, `kernel-image`, `xtask`; `book/src/memory.md` and `boot.md`.
 - **Policy changes:** `.github/workflows/ci.yml` (two `--paging` steps in the `boot` job).
 
 ## 7. Alternatives considered
@@ -142,10 +147,11 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 | R6 | `cargo xtask run --arch aarch64 --entry` |
 | R7 | the boot commands of the CI `boot` job on all three architectures |
 | R8 | `cargo xtask check-unsafe`, `cargo xtask ci` |
+| R9 | the layout host test, and a `translate` check of the guard page in `--paging` |
 
 ## 9. Done when
 
-- [ ] `--paging` passes on aarch64, dev and release (R2 to R5).
+- [ ] `--paging` passes on aarch64, dev and release (R2 to R5, R9).
 - [ ] `--entry` passes on aarch64 with translation on and ends in the expected fault (R1, R6).
 - [ ] Every other boot passes on all three architectures (R7).
 - [ ] `cargo xtask ci` passes.

@@ -34,3 +34,10 @@ tag = "surprise"
 text = """
 draft spec swapped TTBR1 from 1 GiB blocks to 4 KiB pages in place; needs break-before-make (Arm \
 ARM D8.17.1), spec 4.3 fixed"""
+
+[[entry]]
+time = "2026-12-30T16:53Z"
+tag = "decision"
+text = """
+guard page below the aarch64 kernel stack; ADR 0013 for the layout; #311 opened for the x86_64 \
+direct map (maintainer)"""

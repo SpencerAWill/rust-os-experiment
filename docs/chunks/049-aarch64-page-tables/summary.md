@@ -2,7 +2,7 @@
 
 ## What we are building
 
-The aarch64 kernel will turn on address translation at boot. It runs in the upper half of the address space, with all of RAM mapped there, and user programs run from their own pages in the lower half.
+The aarch64 kernel will turn on address translation at boot. It runs in the upper half of the address space, with all of RAM mapped there and an unmapped guard page under its stack, and user programs run from their own pages in the lower half.
 
 ## Why
 
