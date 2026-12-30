@@ -2098,7 +2098,7 @@ mod tests {
     fn aarch64_marker_names_its_load_address() {
         // Mutation: the riscv64 address, or the marker built from a constant.
         let facts = Arch::Aarch64.run_facts().unwrap();
-        assert_eq!(super::marker(&facts, false), "image at 0x40200000");
+        assert_eq!(super::marker(&facts, false), "image at 0xffff000040200000");
         assert_eq!(super::marker(&facts, true), ": deliberate");
     }
 

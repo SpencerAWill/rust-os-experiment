@@ -115,7 +115,7 @@ impl Arch {
                     "-smp",
                     "1",
                 ],
-                load_address: 0x4020_0000,
+                load_address: 0xffff_0000_4020_0000,
                 boot: Boot::Kernel,
                 fault_cause: "data abort current",
                 fault_addr: true,
@@ -225,7 +225,10 @@ mod tests {
             (Boot::LimineUefi, 0xffff_ffff_8020_0000)
         );
         let a = Arch::Aarch64.run_facts().unwrap();
-        assert_eq!((a.boot, a.load_address), (Boot::Kernel, 0x4020_0000));
+        assert_eq!(
+            (a.boot, a.load_address),
+            (Boot::Kernel, 0xffff_0000_4020_0000)
+        );
         let r = Arch::Riscv64.run_facts().unwrap();
         assert_eq!((r.boot, r.load_address), (Boot::Kernel, 0x8020_0000));
     }

@@ -4,11 +4,16 @@ use core::fmt;
 use core::mem::{offset_of, size_of};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
+use kernel::mem::layout::{UART_PHYS, phys_to_virt};
 use kernel::trap::{Aarch64Frame, Resume};
 
-/// Where QEMU `virt` maps the first PL011 (an assumption about the machine, not read from the
-/// device tree).
-const UART_BASE: usize = 0x0900_0000;
+/// The kernel address of QEMU `virt`'s first PL011, in the high half (an assumption about the
+/// machine, not read from the device tree).
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "this module is compiled for aarch64 only, where `usize` has 64 bits"
+)]
+const UART_BASE: usize = phys_to_virt(UART_PHYS) as usize;
 /// Offset of the flag register, `UARTFR`.
 const UARTFR: usize = 0x18;
 /// `UARTFR` bit 5, `TXFF`: the transmit FIFO (or holding register) is full.
@@ -25,9 +30,9 @@ impl Uart {
     ///
     /// # Safety
     ///
-    /// The code must run on the QEMU `virt` machine, where the PL011 is mapped at
-    /// `0x0900_0000` (data register at offset 0, flag register at offset `0x18`, both
-    /// 4-byte aligned) and nothing else uses that range.
+    /// The code must run on the QEMU `virt` machine, with the PL011 mapped as Device memory at
+    /// the kernel address of `0x0900_0000` (data register at offset 0, flag register at offset
+    /// `0x18`, both 4-byte aligned) and nothing else using that range.
     pub unsafe fn new() -> Self {
         Uart(())
     }

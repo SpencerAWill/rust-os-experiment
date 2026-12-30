@@ -120,3 +120,41 @@ text = """
 Step 2: ImageSpans holds physical [start,end) page-aligned ranges, guard included; map_kernel does \
 not read .data (RW like all other RAM) and does not check alignment, so step 4's link symbols must \
 be page-aligned. NotUser error belongs to the image's ActiveMapError (step 4)"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "surprise"
+text = """
+QEMU 11.1.3 -kernel enters at physical 0x40200000 whether the ELF e_entry is that or the high \
+0xffff000040200000 (in_asm trace of both): it translates an entry inside a segment. The link \
+script still gives the physical symbol _start_phys (plan step 3)"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "done"
+text = """
+step 3 measured (QEMU 11.1.3 info roms): dtb at 0x40000000 size 0x100000, image segment at \
+0x40200000 size 0x114000, no overlap. ELF .bss 0x2020 bytes (0x2000 is the two early tables), \
+.text 0x9e54, .rodata 0x1c4d, .data 0"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "done"
+text = """
+step 3: aarch64 runs in the high half on early tables; normal, --panic, --fault pass dev and \
+release, x86_64 and riscv64 normal boot pass, ci --quick passes; load_address test seen failing \
+first"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "lesson?"
+text = """
+a QEMU loader behaviour or version written into a comment needs a measurement first: the e_entry \
+assumption (QEMU does not translate a high entry) was wrong on 11.1.3"""
+
+[[entry]]
+time = "2026-12-30T17:51Z"
+tag = "surprise"
+text = """
+aarch64 --entry between steps 3 and 5: EL0 takes an instruction abort lower (ESR 0x8200000d, \
+permission fault level 1) at hw_test_user before any svc; xtask fails on the unexpected exception"""

@@ -41,7 +41,8 @@ pub(crate) fn hext_probe() -> kernel::hext::HextProbe {
 #[cfg(target_arch = "aarch64")]
 pub(crate) fn console() -> impl core::fmt::Write {
     // SAFETY: this image is built to run only on the QEMU `virt` machine (spec 021 §4.2), where
-    // the PL011 is at the address `Uart::new` requires and nothing else uses it.
+    // the PL011 is at physical 0x0900_0000 and nothing else uses it; the stub's early tables map
+    // it as Device memory at the kernel address `Uart::new` requires, before any Rust runs.
     unsafe { hw::aarch64::Uart::new() }
 }
 

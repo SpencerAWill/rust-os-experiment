@@ -33,7 +33,7 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 ### Step 3: run in the high half on early tables (R1, R7)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel-image/link/aarch64.ld`, `src/entry/start.rs`, `src/entry/arch.rs`, `crates/hw/src/aarch64.rs` (UART address), `xtask/src/targets.rs`, `xtask/src/image.rs` and its tests
 - **Test first:** set the aarch64 `load_address` to `0xffff000040200000`; `load_address_equals_the_link_script_origin` fails.
 - **Change:** link at `KERNEL_OFFSET + 0x4020_0000` with `AT()` physical load addresses; page-aligned `.text`, `.rodata`, `.user_text`, `.data`; guard page, then a 16 KiB stack aligned to 32 KiB (`__stack_bottom`, `__stack_top`). Stub as spec §4.2, entered at a physical symbol. **Measure** how QEMU treats `e_entry` and where the devicetree lands, and log both (specs-9: also read the `.bss` size from the ELF). The stub comment in `start.rs` is rewritten.
