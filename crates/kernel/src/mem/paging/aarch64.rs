@@ -10,7 +10,7 @@ use super::{Entry, Format, Perms, sealed};
 const VALID: u64 = 1;
 /// Bit 1: a table (levels 0 to 2) or a page (level 3); clear is a block above level 3.
 const TABLE_OR_PAGE: u64 = 1 << 1;
-/// `AttrIndx[2:0]`, bits 4:2: which `MAIR_EL1` attribute applies.
+/// The attribute index, bits 4:2: which `MAIR_EL1` attribute applies.
 const ATTR_DEVICE: u64 = 0;
 const ATTR_NORMAL: u64 = 1 << 2;
 /// `AP[1]`, bit 6: EL0 has access.
@@ -458,7 +458,7 @@ mod tests {
         let mut m = mapper();
         m.map_device(virt, UART, rw()).unwrap();
         assert_eq!(m.translate(virt), Some((UART, rw())));
-        // AttrIndx 0, no shareability, AF, never executable at either level.
+        // Attribute index 0, no shareability, AF, never executable at either level.
         let want = UART | 0b11 | (1 << 10) | (1 << 53) | (1 << 54);
         assert_eq!(entry(&mut m, virt, 3), want);
         assert_eq!(super::super::MAIR_EL1 & 0xff, 0x00, "attribute 0 is Device");

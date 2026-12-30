@@ -300,3 +300,8 @@ tag = "done"
 text = """
 fixed unresolved EntryFault intra-doc link in xtask/src/image.rs; cargo doc -D warnings and ci \
 --quick pass"""
+
+[[entry]]
+time = "2026-12-30T18:13Z"
+tag = "done"
+text = "Reworded two comments in paging/aarch64.rs so typos passes; full cargo xtask ci exit 0"
