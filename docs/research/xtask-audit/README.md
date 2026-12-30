@@ -14,7 +14,7 @@ Status: Reference: not a decision (2026-12-30). The audit of every `cargo xtask`
 - Timings are one warm run on one machine. Cold builds and CI times were not measured.
 - Only the check modules were mutation-tested.
 - "No recorded catch" means the places searched show none.
-- A finding in `check-settings` and one in `guard-push` were withheld; `guard-push` surviving mutants are given as counts per function only.
+- Gaps found in `guard-push` and `check-settings` are filed as [#325](https://github.com/SpencerAWill/rust-os-experiment/issues/325) and [#326](https://github.com/SpencerAWill/rust-os-experiment/issues/326) and not repeated here; `guard-push` surviving mutants are given as counts per function only.
 - Rank, cost and "Breaks" in the recommendations are judgement.
 
 ## Contents

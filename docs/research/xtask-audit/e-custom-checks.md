@@ -160,7 +160,7 @@ Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml
 - **Size:** table above. Mutants: 1 missed of 42.
 - **Caught:** No recorded catch.
 - **Off the shelf:** none found; the rules are about this file's keys. Unverified beyond the tools named here.
-- **Verdict:** keep. A silent relaxation would not show anywhere else, and the file is one an agent works next to. A finding in this module was withheld.
+- **Verdict:** keep. A silent relaxation would not show anywhere else, and the file is one an agent works next to. A further finding in this module is filed as [#326](https://github.com/SpencerAWill/rust-os-experiment/issues/326).
 
 ## E14. `check-unsafe`
 
@@ -184,7 +184,7 @@ Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml
 - **Size:** 853 code plus a 25-line hook, 411 tests (12). Mutants: 141 missed of 421 (247 caught, 3 unviable, 30 timeouts), the highest share of the measured modules. The lines are not listed here.
 - **Caught:** a scratch push of `main` during a trial ([006 log](../../chunks/006-chunk-sequence-numbers/log.toml), "scratch push of main was blocked"). No recorded catch of an unintended push.
 - **Off the shelf:** partly. The `main` ruleset already refuses deletion and non-fast-forward pushes and requires a pull request (`infra/github/index.ts:107-120`; [GitHub rule list](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)). The admin bypass works only through a pull request. The hook also covers what the ruleset does not: force pushes of other branches, `gh pr merge --admin`, other remotes and settings that reroute a push.
-- **Verdict:** keep; [#16](https://github.com/SpencerAWill/rust-os-experiment/issues/16) is the open design work, and B13 (no test of the exit status) should be closed. A finding in this module was withheld.
+- **Verdict:** keep; [#16](https://github.com/SpencerAWill/rust-os-experiment/issues/16) is the open design work, and B13 (no test of the exit status) should be closed. A further finding in this module is filed as [#325](https://github.com/SpencerAWill/rust-os-experiment/issues/325).
 
 ## E17. `changed`
 

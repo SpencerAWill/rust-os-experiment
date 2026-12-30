@@ -672,3 +672,16 @@ tag = "done"
 text = """
 full cargo xtask ci at the end of the work stage: exit 0, 1544 tests passed, 0 skipped, check-docs \
 0 problems"""
+
+[[entry]]
+time = "2026-12-30T22:34Z"
+tag = "decision"
+text = """
+maintainer: the withheld guard-push and check-settings findings are filed as normal issues #325 \
+and #326, no advisory (spec §6 amended); the main ruleset is active, live check by gh api: pull \
+request required, non-fast-forward and deletion blocked, bypass for pull requests only"""
+
+[[entry]]
+time = "2026-12-30T22:34Z"
+tag = "decision"
+text = "maintainer: leave the unpushed history as it is, although earlier commits hold home-directory paths"

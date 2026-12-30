@@ -60,7 +60,7 @@ None. No change: `xtask/src/main.rs:314`, bad-flag run.
 
 Reads `.claude/settings.json` under the repository root, parses it with `serde_json`, collects every finding and prints them all (`xtask/src/check_settings.rs:504-528`). It writes nothing and runs only git for the root. With the file replaced by `{}` it listed 50 findings and exited 1 (clone runs). 0.32 s (step times).
 
-A finding in this module was withheld.
+A further finding in this module is filed as [#326](https://github.com/SpencerAWill/rust-os-experiment/issues/326).
 
 ### Tests
 
@@ -170,7 +170,7 @@ None (`xtask/src/main.rs:341`). `guard-push --bogus` exits 1, not 2: `main` take
 
 Reads a hook's JSON on stdin, takes `tool_input.command` and `cwd`, asks git for the branch, and exits 0 or 2 with the reason on stderr (`xtask/src/guard_push.rs:125-140`, `xtask/src/guard_push.rs:819-852`). Invalid JSON blocked, a harmless command passed and a forced push blocked (tree runs; only the decision was made, nothing was pushed). `.claude/hooks/guard-push.sh` calls it only for input containing `push`, builds it in its own target directory, and has a fallback when `cargo` fails (lines 8-26).
 
-A finding in this module was withheld.
+A further finding in this module is filed as [#325](https://github.com/SpencerAWill/rust-os-experiment/issues/325).
 
 The route by which the hook runs code from the writable tree is filed as [#16](https://github.com/SpencerAWill/rust-os-experiment/issues/16).
 

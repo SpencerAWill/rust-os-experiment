@@ -6,11 +6,11 @@ Status: Reference: not a decision (2026-12-30). The part of the xtask audit ([#3
 
 The issues are those returned on 2026-12-30 by `gh issue list --state open --limit 1000 --json number,title,body,labels,comments`: 97 ([log](../../chunks/051-xtask-audit/log.toml), "Listed open issues"; the [attachment](../../chunks/051-xtask-audit/attachments/319-open-issues.txt) keeps numbers, labels and titles). All bodies and comments were read. `#n` is issue n of this repository.
 
-A row is an issue whose text names a change under `xtask/` (a file, command, flag, check or verdict), or asks for a boot scenario or run option, which `xtask` implements (`xtask/src/image.rs:24-40`, `image.rs:1395`). #319 is left out. That gives 52 rows; the other 44 numbers are [listed below](#not-touching-xtask).
+A row is an issue whose text names a change under `xtask/` (a file, command, flag, check or verdict), or asks for a boot scenario or run option, which `xtask` implements (`xtask/src/image.rs:24-40`, `image.rs:1395`). #319 is left out. That gives 52 rows, and two more for #325 and #326, filed from this audit after the listing; the other 44 numbers are [listed below](#not-touching-xtask).
 
 Code was read at `10042ae`, whose last change to `xtask/` is `5c714d4`. Finding and recommendation IDs are those of files a to g ([g](g-recommendations.md) holds X1 to X50).
 
-**Verdicts:** `keep` (the issue stands as written) and `change` (its text or scope should be edited). No issue gets `merge` or `close`: none was found already fixed as a whole, and where a recommendation covers an issue, the issue is the place to file it. Counts: 40 keep, 12 change.
+**Verdicts:** `keep` (the issue stands as written) and `change` (its text or scope should be edited). No issue gets `merge` or `close`: none was found already fixed as a whole, and where a recommendation covers an issue, the issue is the place to file it. Counts: 42 keep, 12 change.
 
 **Rank** places the issue among g's rows by benefit against cost, and is judgement. "Feature" means the `xtask` part is built with a kernel or CI feature, so it is ordered by that feature and not ranked against X1 to X50.
 
@@ -62,6 +62,8 @@ Code was read at `10042ae`, whose last change to `xtask/` is `5c714d4`. Finding 
 | #318 | Rename `hw` to `hardware` | none | keep: `check_unsafe.rs:82` still names `hw`; its dependency #293 is closed | below X50: mechanical | |
 | #322 | Remove the unused stop-after-done path | none | keep: `call.rs:75` and `:410` and `image.rs`'s `entry_verdict` remain | with X13 | |
 | #324 | Weekly and monthly workflows | E12, X16 | keep: needs allowlist entries in `check_workflows.rs`, a rule X16 keeps | below X50 | |
+| #325 | `guard-push` allows some commands that can push `main` | B (`guard-push`), X7 | keep: filed from this audit, after the listing above | beside X7 | |
+| #326 | `check-settings` passes broad `permissions.allow` entries | B (`check-settings`) | keep: filed from this audit, after the listing above | beside X7 | |
 
 ## Rows: feature issues with an xtask part
 
