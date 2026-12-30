@@ -1,0 +1,99 @@
+at 418a00e; git diff --stat 5c714d4 HEAD -- xtask: ''
+$ xtask build --bogus
+xtask: unknown flag `--bogus` for `build`
+[exit 1]
+$ xtask run --bogus
+xtask: unknown flag `--bogus` for `run`
+[exit 1]
+$ xtask fetch-limine --bogus
+xtask: unknown flag `--bogus` for `fetch-limine`
+[exit 1]
+$ xtask doctor --bogus
+xtask: unknown flag `--bogus` for `doctor`
+[exit 1]
+$ xtask refs --bogus
+xtask: unknown flag `--bogus` for `refs`
+[exit 1]
+$ xtask spike
+xtask: missing spike command (run <topic> [--arch <arch>], check)
+[exit 1]
+$ xtask spike run --bogus
+xtask: unknown flag `--bogus` for `spike run`
+[exit 1]
+$ xtask spike check --bogus
+xtask: `spike check` takes no arguments, got `--bogus`
+[exit 1]
+$ xtask spike list
+xtask: unknown spike command `list` (run, check)
+[exit 1]
+$ xtask build
+xtask: `build` needs `--arch <x86_64|aarch64|riscv64>`
+[exit 1]
+$ xtask build --arch
+xtask: `--arch` needs x86_64, aarch64 or riscv64
+[exit 1]
+$ xtask build --arch arm64
+xtask: unknown architecture `arm64` (x86_64, aarch64, riscv64)
+[exit 1]
+$ xtask build --arch riscv64 --panic
+xtask: unknown flag `--panic` for `build`
+[exit 1]
+$ xtask run
+xtask: `run` needs `--arch <x86_64|aarch64|riscv64>`
+[exit 1]
+$ xtask run --arch aarch64 --panic --fault
+xtask: `--panic`, `--fault`, `--paging`, `--entry` and `--hext` cannot be combined
+[exit 1]
+$ xtask run --arch aarch64 --hext
+xtask: `--hext` is not available on aarch64: the H extension is a RISC-V extension
+[exit 1]
+$ xtask run --arch riscv64 --no-h
+xtask: `--no-h` needs `--hext`
+[exit 1]
+$ xtask run --arch riscv64 --repeat 0
+xtask: `--repeat` needs a count from 1 to 100, got `0`
+[exit 1]
+$ xtask run --arch riscv64 --repeat 2 --panic
+xtask: `--repeat` cannot be combined with `--panic`, `--fault`, `--paging`, `--entry` or `--hext`
+[exit 1]
+$ xtask run --help
+xtask: unknown flag `--help` for `run`
+[exit 1]
+$ xtask run --arch=riscv64
+xtask: unknown flag `--arch=riscv64` for `run`
+[exit 1]
+$ xtask spike run
+xtask: `spike run` needs a topic: spike run <topic> [--arch <arch>]
+[exit 1]
+$ xtask spike run nosuch
+xtask: no spikes/nosuch/Cargo.toml; spikes with a Cargo.toml: boot-path, capability-model, crate-layout, entry-state, interleavings, privilege-model, testing
+[exit 1]
+$ xtask spike run entry-state --arch x86_64
+xtask: unknown architecture `x86_64` (aarch64 or riscv64)
+[exit 1]
+$ xtask spike run crate-layout --arch riscv64
+xtask: spikes/crate-layout has no run for riscv64; it has: aarch64
+[exit 1]
+$ xtask refs
+ok intel-sdm
+unpinned amd-apm: sha256 = "8512b8fd936fe2908658d29b5519b5bf489294359e28b177cbd114bbf30c0ea0"
+unpinned arm-arm: sha256 = "80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5"
+unpinned arm-gic: sha256 = "1fb7c2ab781241532ede15632aec61d4bc31612757fdccff728ad12450f81ea2"
+unpinned arm-psci: sha256 = "4c1520e6afd4c4808a965c9d82d8fa10d22bec41164fe9031d57a9296d6278c5"
+unpinned arm-smccc: sha256 = "a84702440fdc370d2c96361a0f80a29b9e6d40fea0c0e2f35c993727b94381a2"
+ok arm-aapcs64
+missing arm-aarchmrs
+ok riscv-isa-manual
+ok riscv-sbi
+ok riscv-aia
+ok riscv-psabi
+ok uefi
+ok acpi
+ok devicetree
+ok limine
+ok virtio
+missing sysv-gabi
+ok x86-64-psabi
+ok riscv-opcodes
+ok riscv-udb
+[exit 0]

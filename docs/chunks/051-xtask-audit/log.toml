@@ -289,3 +289,100 @@ tag = "lesson?"
 text = """
 a command that diffs or logs against a base branch should try origin/main before the local main, \
 which goes stale; see c-workflow-tools.md C1 and C2"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: unknown flag and parse errors for build, run, fetch-limine, spike, doctor, refs, plus refs \
+offline, in the tree at 418a00e (xtask/ same as 5c714d4) (see attachments/319-d-repo-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: build and run on all three architectures in a clone under TMPDIR at 418a00e; every boot \
+that was expected to pass exit 0; x86_64 first without target/limine (see \
+attachments/319-d-clone-boot.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: other scenarios and failure paths in the clone (broken build, no QEMU on PATH, fake QEMU) \
+(see attachments/319-d-clone-fail.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: spike run entry-state and testing, and spike check, in the clone; testing exits 1 because \
+its three fail runs withhold the marker by design (see attachments/319-d-clone-spike.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: doctor and refs in the clone; doctor exit 0 with 21 references missing; refs exit 0 with \
+all 21 missing (see attachments/319-d-clone-doctor.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: spike check with a stale spike lockfile, and size of a clean spike check, in the clone \
+(see attachments/319-d-clone-lock.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "surprise"
+text = """
+spike check: the builds use --locked, but the cargo deny step after them does not and rewrote the \
+stale spikes/entry-state/Cargo.lock (clone run)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "surprise"
+text = """
+run: a QEMU that exits at once is reported as 'the marker did not appear within 20 s' after 0.2 s; \
+the success line prints a marker with its newline"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "dead-end"
+text = """
+step 6: fetch-limine and refs --fetch not run (network; repository rule runs fetch-limine outside \
+the sandbox); gh issue view in a loop failed in the sandbox, gh issue list alone worked"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "lesson?"
+text = """
+a command that passes --locked to its cargo builds passes it to every cargo step it runs on the \
+same lockfile (spike check's cargo deny rewrote one)"""
+
+[[entry]]
+time = "2026-12-30T20:43Z"
+tag = "done"
+text = """
+step 6: test counts, callers of the entry points and three greps for the boot and host commands \
+(see attachments/319-d-tests-callers.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:43Z"
+tag = "done"
+text = """
+step 6: call sites of the boot and host entry points (corrects the callers list of the entry \
+before) (see attachments/319-d-callers.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:44Z"
+tag = "done"
+text = "step 6: callers of cargo xtask build (see attachments/319-d-build-callers.txt)"
+
+[[entry]]
+time = "2026-12-30T20:44Z"
+tag = "done"
+text = """
+wrote docs/research/xtask-audit/d-boot-and-host.md (7 command sections, D1-D24); runs at 418a00e \
+attached; check-docs reports only the missing research index entry"""

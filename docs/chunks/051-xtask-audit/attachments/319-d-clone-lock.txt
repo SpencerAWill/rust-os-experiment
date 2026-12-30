@@ -1,0 +1,35 @@
+(spikes/entry-state/Cargo.toml: version 0.1.0 changed to 0.1.1, so Cargo.lock is stale)
+ M spikes/entry-state/Cargo.toml
+$ xtask spike check
+ok spike entry-state: metadata (4 runs)
+ok spike entry-state: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/rust-toolchain.toml')
+error: cannot update the lock file /private/tmp/claude-501/d319/clone/spikes/entry-state/Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+FAIL spike entry-state: build aarch64: the build of spikes/entry-state (aarch64) failed (exit status: 101)
+error: cannot update the lock file /private/tmp/claude-501/d319/clone/spikes/entry-state/Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+FAIL spike entry-state: build riscv64: the build of spikes/entry-state (riscv64) failed (exit status: 101)
+error: cannot update the lock file /private/tmp/claude-501/d319/clone/spikes/entry-state/Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+FAIL spike entry-state: build riscv64+nobios: the build of spikes/entry-state (riscv64+nobios) failed (exit status: 101)
+ok spike entry-state: deny
+xtask: spike check: 1 of 7 spike(s) failed
+[exit 1, 4.5 s]
+$ git status --short
+ M spikes/entry-state/Cargo.lock
+ M spikes/entry-state/Cargo.toml
+$ git diff spikes/entry-state/Cargo.lock
+diff --git a/spikes/entry-state/Cargo.lock b/spikes/entry-state/Cargo.lock
+index 7cd7243..c9ce555 100644
+--- a/spikes/entry-state/Cargo.lock
++++ b/spikes/entry-state/Cargo.lock
+@@ -4,4 +4,4 @@ version = 4
+ 
+ [[package]]
+ name = "entry-state"
+-version = "0.1.0"
++version = "0.1.1"
+--- one clean spike check: lines of output, and of them ok/FAIL lines
+     450
+42
+63

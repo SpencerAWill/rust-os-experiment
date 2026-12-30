@@ -1,0 +1,77 @@
+clone of the repository at 418a00e, in $TMPDIR; binary: the repository's target/debug/xtask; the maintainer's mutation run was going on, so times are not comparable
+$ xtask build --arch riscv64
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.62s
+/private/tmp/claude-501/d319/clone/target/riscv64imac-unknown-none-elf/debug/kernel-image
+[exit 0, 0.7 s]
+$ xtask build --arch aarch64
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s
+/private/tmp/claude-501/d319/clone/target/aarch64-unknown-none-softfloat/debug/kernel-image
+[exit 0, 0.6 s]
+$ xtask build --arch x86_64
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.60s
+/private/tmp/claude-501/d319/clone/target/x86_64-unknown-none/debug/kernel-image
+[exit 0, 0.6 s]
+$ xtask build --arch riscv64 --release
+    Finished `release` profile [optimized] target(s) in 0.38s
+/private/tmp/claude-501/d319/clone/target/riscv64imac-unknown-none-elf/release/kernel-image
+[exit 0, 0.4 s]
+$ xtask run --arch x86_64
+xtask: /private/tmp/claude-501/d319/clone/target/limine/BOOTX64.EFI is missing; run `! cargo xtask fetch-limine` (it needs the network, so it runs outside the sandbox)
+[exit 1, 0.0 s]
+ls: target/run: No such file or directory
+$ xtask run --arch riscv64
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+/private/tmp/claude-501/d319/clone/target/riscv64imac-unknown-none-elf/debug/kernel-image
+riscv64: marker `cap: all checks passed` seen
+[exit 0, 0.5 s]
+--- tail target/run/riscv64.log
+cap: delete child -> ok
+cap: inspect child (stale) -> stale reference
+cap: inspect root -> carved 0
+cap: all checks passed$ xtask run --arch aarch64
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+/private/tmp/claude-501/d319/clone/target/aarch64-unknown-none-softfloat/debug/kernel-image
+aarch64: marker `cap: all checks passed` seen
+[exit 0, 0.3 s]
+--- tail target/run/aarch64.log
+cap: delete child -> ok
+cap: inspect child (stale) -> stale reference
+cap: inspect root -> carved 0
+cap: all checks passed
+$ xtask run --arch aarch64 --panic
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.15s
+/private/tmp/claude-501/d319/clone/target/aarch64-unknown-none-softfloat/debug/kernel-image
+aarch64: marker `: deliberate` seen
+[exit 0, 0.4 s]
+$ xtask run --arch riscv64 --hext
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s
+/private/tmp/claude-501/d319/clone/target/riscv64imac-unknown-none-elf/debug/kernel-image
+riscv64: marker `hext: present
+` seen
+[exit 0, 0.6 s]
+$ xtask run --arch riscv64 --hext --no-h
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+/private/tmp/claude-501/d319/clone/target/riscv64imac-unknown-none-elf/debug/kernel-image
+riscv64: marker `trap: stopped
+` seen
+[exit 0, 0.4 s]
+$ xtask run --arch aarch64 --repeat 2
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+/private/tmp/claude-501/d319/clone/target/aarch64-unknown-none-softfloat/debug/kernel-image
+repeat aarch64: 2/2 boots passed
+[exit 0, 0.5 s]
+(copied target/limine/{BOOTX64.EFI,limine-binary.tar.gz} from the repository)
+$ xtask run --arch x86_64
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+/private/tmp/claude-501/d319/clone/target/x86_64-unknown-none/debug/kernel-image
+x86_64: marker `cap: all checks passed` seen
+[exit 0, 1.6 s]
+--- ls -R target/run/x86_64-esp
+target/run/x86_64-esp/kernel
+target/run/x86_64-esp/EFI/BOOT/BOOTX64.EFI
+target/run/x86_64-esp/EFI/BOOT/limine.conf
+(from docs/)
+$ xtask build --arch riscv64
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+/private/tmp/claude-501/d319/clone/target/riscv64imac-unknown-none-elf/debug/kernel-image
+[exit 0, 0.0 s]

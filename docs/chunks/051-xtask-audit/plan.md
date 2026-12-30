@@ -78,7 +78,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 6: Boot and host (R1, R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/xtask-audit/d-boot-and-host.md`
 - **Change:** `build`, `run`, `fetch-limine`, `spike run`, `spike check`, `doctor`, `refs`.
 - **Verify:** 7 command sections; 11+8+8+7 = 34.
