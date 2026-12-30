@@ -26,6 +26,7 @@ A new research note, `docs/research/xtask-audit/`: one file per command group, o
 ## What the maintainer needs to decide or understand
 
 - You accept or reject every recommendation with the pull request open, before the merge go-ahead.
+- Every open `xtask` issue gets a keep, change, merge or close verdict, which you accept or reject the same way.
 - Recommendations may be large (a parser crate, renames, splitting the crate, deleting checks). Each states its cost and what it breaks.
 - Mutation testing runs at most 3 hours in Docker, guard modules first, so it covers only part of them. You may have to start it.
 - A working bypass of a guard is kept out of the public branch and told to you privately.

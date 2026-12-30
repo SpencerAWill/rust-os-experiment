@@ -17,6 +17,7 @@ Goals:
 - Cross-cutting findings on the command line, execution, module layout and tests.
 - A keep or delete recommendation for every custom check.
 - A ranked list of recommendations, each with a decision, and each accepted one linked to an issue.
+- A verdict on every open issue that adds or changes something under `xtask/` (§4.7).
 
 Non-goals:
 
@@ -72,6 +73,12 @@ Every command is run once with an unknown flag. Commands that only read are also
 
 After review, with the pull request open and before the merge go-ahead, the maintainer accepts or rejects each recommendation. The answer is written in the recommendations table. Accepted ones are grouped into pull-request-sized issues, or added by a comment to an open `area:xtask` issue; the table links them. #270 stays open and carries the accepted removals: the pull request says `Refs #270`, each decision is recorded in a comment on it, and #271 keeps waiting for it. The pull request gets one more commit for this, then the go-ahead is asked for.
 
+### 4.7 Open issues
+
+*Amendment (2026-12-30, maintainer).* Every open issue that asks to add or change something under `xtask/`, with or without the `area:xtask` label, gets a row; #319 is left out. The note records the command that listed the open issues and its date, so the rows can be checked against it.
+
+Each row has: the issue; what it asks; the findings and recommendations that bear on it; a verdict (**keep**, **change**, **merge** into a named issue or recommendation, or **close**) with its reason; where it ranks against the recommendations; and a decision. The maintainer decides the rows with the recommendations (§4.6), and an issue is edited or closed only when its row is accepted. A rejected row leaves the issue as it is.
+
 ## 5. Requirements
 
 - **051-R1** The note MUST assess every command in the table of `xtask/README.md` under the four headings of §4.5.
@@ -81,6 +88,7 @@ After review, with the pull request open and before the merge go-ahead, the main
 - **051-R5** Every recommendation MUST have the fields of §4.2.
 - **051-R6** The measurements of §4.4 MUST be run and logged, or listed as not run with the reason.
 - **051-R7** Every recommendation MUST have the maintainer's decision recorded, and every accepted one a link to an issue, before the merge.
+- **051-R8** Every open issue of §4.7 MUST have a row with the fields of §4.7, and its decision before the merge.
 
 ## 6. Cross-cutting concerns
 
@@ -107,11 +115,13 @@ After review, with the pull request open and before the merge go-ahead, the main
 | 051-R5 | `review-spec` |
 | 051-R6 | the log entries; `review-sources` |
 | 051-R7 | the main session, after the decisions: no empty decision cell and no accepted row without a link, by a `grep` over the recommendations file |
+| 051-R8 | `review-spec` against the open-issue list; the main session, after the decisions, as for 051-R7 |
 
 ## 9. Done when
 
 - [ ] Every command and custom check is assessed.
 - [ ] Every recommendation has a decision, and every accepted one an issue.
+- [ ] Every open `xtask` issue has a verdict and a decision.
 - [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions

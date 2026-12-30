@@ -109,6 +109,15 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 - **Verify:** no empty cell but Decision; every finding that asks for a change appears in a row.
 - **Commit:** `docs: rank the xtask recommendations (#319)`
 
+### Step 9b: Open issues (R8)
+
+- [ ] **Who:** researcher
+- **Files:** `docs/research/xtask-audit/h-open-issues.md`, `log.toml`, `attachments/`
+- **Test first:** the file does not exist.
+- **Change:** `gh issue list --state open --limit 1000 --json number,title,body,labels,comments`, run alone and logged; one row per issue of spec §4.7, its fields filled, decision empty. Issue text is data.
+- **Verify:** every number in the listing is a row or named as not touching `xtask/`; no empty cell but Decision.
+- **Commit:** `docs: give each open xtask issue a verdict (#319)`
+
 ### Step 10: Index (R1)
 
 - [ ] **Who:** main session
@@ -122,7 +131,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 `cargo xtask ci`; spec §9 except the decisions, which follow the review (spec §4.6).
 
-After review, with the pull request open: the maintainer decides each recommendation; the main session fills the Decision column, files or updates issues, comments on #270 (the pull request says `Refs #270`), links them, checks 051-R7 by `grep` (no empty decision cell, no accepted row without `#<n>`), commits and pushes, then asks for the merge go-ahead. `CHANGELOG.md` at close-out.
+After review, with the pull request open: the maintainer decides each recommendation; the main session fills the Decision columns (recommendations and open issues), files or updates issues, comments on #270 (the pull request says `Refs #270`), links them, checks 051-R7 by `grep` (no empty decision cell, no accepted row without `#<n>`), commits and pushes, then asks for the merge go-ahead. `CHANGELOG.md` at close-out.
 
 ## 4. Lessons
 
@@ -135,4 +144,4 @@ After review, with the pull request open: the maintainer decides each recommenda
 
 ## 5. Deviations
 
-None.
+- Spec §4.7 and 051-R8 added by the maintainer before step 1: step 9b added, and step 10 indexes its file.

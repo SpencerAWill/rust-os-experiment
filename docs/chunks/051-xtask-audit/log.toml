@@ -94,3 +94,10 @@ text = "spec approved by the maintainer (approved); comprehension questions not 
 time = "2026-12-30T20:24Z"
 tag = "decision"
 text = "lessons: added tooling-28, xtask-27 (measurement runs)"
+
+[[entry]]
+time = "2026-12-30T20:25Z"
+tag = "decision"
+text = """
+spec amendment approved by the maintainer: §4.7 and 051-R8, a full verdict on every open issue \
+touching xtask/; grilled as one question, no cold read"""
