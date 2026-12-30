@@ -14,7 +14,7 @@ use crate::metrics::repository_root;
 use crate::limine::{ARCHIVE, LIMINE_SHA256};
 use crate::qemu::{COMMON, run_one_any};
 use crate::spike::compile::{elf_from_messages, is_removed};
-use crate::targets::{Arch, Boot, RunFacts};
+use crate::targets::{Arch, Boot, Paging, RunFacts};
 
 /// What a `run` expects of the boot (spec 032 section 4.7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -476,6 +476,20 @@ const PAGING_READ_BACK: &str = " read back ";
 const PAGING_REFUSED: &str = "mm: refused ";
 /// The refusal's error name: a user page over a kernel address.
 const PAGING_REFUSED_ERROR: &str = " UpperHalf";
+/// The aarch64-only parts (spec 049 section 3): the arena line and its frame count.
+const PAGING_ARENA: &str = "mm: arena phys=";
+const PAGING_FRAMES: &str = " frames=";
+/// The image's arena has 256 frames, of which the last is the data frame.
+const PAGING_ARENA_FRAMES: u32 = 255;
+/// Start of the direct-map line; [`PAGING_READ_BACK`] and the value follow.
+const PAGING_DIRECT: &str = "mm: direct map ";
+/// Start and end of the guard-page line.
+const PAGING_GUARD: &str = "mm: guard page ";
+const PAGING_UNMAPPED: &str = " unmapped";
+/// The other refusals' ends; [`PAGING_IMAGE_FRAME`] is followed by `<bool> x=<bool>`.
+const PAGING_TABLE_FRAME: &str = " TableFrame";
+const PAGING_NOT_USER: &str = " NotUser";
+const PAGING_IMAGE_FRAME: &str = " ImageFrame user=true w=";
 /// The last line of a passing run (a whole line, xtask-14).
 const PAGING_PASS: &str = "mm: all checks passed";
 /// A failure line (`mm: FAIL <what>`); any log line starting with it fails the run.
@@ -780,12 +794,68 @@ fn hext_negative_verdict(
     Ok(())
 }
 
-/// Judges a `--paging` run (spec 033 R11). `found` indexes [`wait_markers`] for `Mode::Paging`.
-/// Passes only when the log has the banner, `cap: all checks passed`, then in this order whole
-/// lines `mm: tables switched ...`, `mm: user page 0x<v> -> 0x<p> read back <value>` with the
-/// written value, `mm: refused 0x<v> UpperHalf`, and `mm: all checks passed`.
+/// Whether `line` is `prefix`, then `0x` and 16 hex digits, then exactly `suffix`.
+fn is_hex_line(line: &str, prefix: &str, suffix: &str) -> bool {
+    line.strip_prefix(prefix)
+        .and_then(|r| r.strip_suffix(suffix))
+        .is_some_and(|v| v.len() == 18 && hex_prefix(v).is_some())
+}
+
+/// A line's description (for the error) and the test of it.
+type LineCheck = (String, Box<dyn Fn(&str) -> bool>);
+
+/// The lines of an aarch64 `--paging` run, in order, as printed by
+/// `crates/kernel-image/src/boot/paging_checks_aarch64.rs`.
+fn aarch64_paging_lines() -> Vec<LineCheck> {
+    let hex = |prefix: String, suffix: String| -> LineCheck {
+        let what = format!("{prefix}0x<a>{suffix}");
+        (
+            what,
+            Box::new(move |l: &str| is_hex_line(l, &prefix, &suffix)),
+        )
+    };
+    let value = format!("{PAGING_VALUE:#018x}");
+    let mut lines = vec![
+        hex(
+            PAGING_ARENA.to_string(),
+            format!("{PAGING_FRAMES}{PAGING_ARENA_FRAMES}"),
+        ),
+        hex(format!("{PAGING_SWITCHED} ttbr1="), String::new()),
+        hex(
+            PAGING_DIRECT.to_string(),
+            format!("{PAGING_READ_BACK}{value}"),
+        ),
+        hex(PAGING_GUARD.to_string(), PAGING_UNMAPPED.to_string()),
+    ];
+    let user_value = value.clone();
+    lines.push((
+        format!("{PAGING_USER}0x<v> -> 0x<p>{PAGING_READ_BACK}{value}"),
+        Box::new(move |l: &str| user_page_value(l) == Some(&user_value)),
+    ));
+    let refused = |error: &str| hex(PAGING_REFUSED.to_string(), error.to_string());
+    lines.push(refused(PAGING_REFUSED_ERROR));
+    // The high root and one more allocated table frame.
+    lines.push(refused(PAGING_TABLE_FRAME));
+    lines.push(refused(PAGING_TABLE_FRAME));
+    lines.push(refused(PAGING_NOT_USER));
+    for (write, execute) in [(false, false), (true, false), (false, true), (true, true)] {
+        lines.push(refused(&format!("{PAGING_IMAGE_FRAME}{write} x={execute}")));
+    }
+    lines.push((
+        PAGING_PASS.to_string(),
+        Box::new(|l: &str| l == PAGING_PASS),
+    ));
+    lines
+}
+
+/// Judges a `--paging` run (spec 033 R11, spec 049 R5). `found` indexes [`wait_markers`] for
+/// `Mode::Paging`. Passes only when the log has the banner, `cap: all checks passed`, then in
+/// order the whole lines of `form`: on `x86_64` `mm: tables switched ...`, the user page read
+/// back, the `UpperHalf` refusal and the pass line; on aarch64 every line of
+/// [`aarch64_paging_lines`].
 fn paging_verdict(
     found: Result<Option<usize>, String>,
+    form: Paging,
     banner: &str,
     log: &str,
 ) -> Result<(), String> {
@@ -831,6 +901,16 @@ fn paging_verdict(
             .find(|(_, l)| ok(l))
             .map(|(i, _)| i + 1)
     };
+    if form == Paging::Aarch64 {
+        let mut next = cap + 1;
+        for (what, ok) in aarch64_paging_lines() {
+            let Some(after) = find(next, &*ok) else {
+                return fail(format!("no `{what}` line in its place"));
+            };
+            next = after;
+        }
+        return Ok(());
+    }
     let Some(next) = find(cap + 1, &|l| {
         l.starts_with(&format!("{PAGING_SWITCHED} cr3=0x"))
     }) else {
@@ -1131,7 +1211,7 @@ fn boot_once(arch: Arch, mode: Mode, prepared: &Prepared) -> Result<(), String> 
         Mode::Entry => entry_verdict(found, banner, &text),
         Mode::Fault => fault_verdict(found, facts, arch.name(), banner, &text),
         Mode::Hext { no_h } => hext_verdict(found, facts, arch.name(), banner, no_h, &text),
-        Mode::Paging => paging_verdict(found, banner, &text),
+        Mode::Paging => paging_verdict(found, facts.paging, banner, &text),
         Mode::Normal | Mode::Panic => {
             let panic = mode == Mode::Panic;
             verdict(found, panic, banner, &text)?;
@@ -1291,7 +1371,7 @@ pub(crate) fn parse_flags(
         );
     }
     if mode == Mode::Paging
-        && let Some(why) = arch.run_facts().and_then(|f| f.paging_refusal)
+        && let Some(Paging::Refused(why)) = arch.run_facts().map(|f| f.paging)
     {
         return Err(format!(
             "`--paging` is not available on {}: {why}",
@@ -1320,7 +1400,7 @@ mod tests {
         Mode, PAGING_FAIL, PAGING_PASS, PAGING_REFUSED, PAGING_STOPPED, PAGING_SWITCHED,
         PAGING_USER, PAGING_VALUE,
     };
-    use crate::targets::Arch;
+    use crate::targets::{Arch, Paging};
     use crate::{Command, parse};
 
     #[test]
@@ -2578,22 +2658,24 @@ pc=0x0000000080201234 addr=0x0000000008000000";
     }
 
     fn paging_verdict(found: Result<Option<usize>, String>, log: &str) -> Result<(), String> {
-        super::paging_verdict(found, X86_BANNER, log)
+        super::paging_verdict(found, Paging::X86_64, X86_BANNER, log)
     }
 
     #[test]
-    fn paging_flag_parses_for_x86_64_run_only() {
-        let want = Ok(Command::Run {
-            arch: Arch::X86_64,
-            mode: Mode::Paging,
-            repeat: None,
-            release: false,
-        });
-        assert_eq!(parse(&["run", "--arch", "x86_64", "--paging"]), want);
-        assert_eq!(parse(&["run", "--paging", "--arch", "x86_64"]), want);
+    fn paging_flag_parses_for_run_on_x86_64_and_aarch64() {
+        for arch in [Arch::X86_64, Arch::Aarch64] {
+            let want = Ok(Command::Run {
+                arch,
+                mode: Mode::Paging,
+                repeat: None,
+                release: false,
+            });
+            assert_eq!(parse(&["run", "--arch", arch.name(), "--paging"]), want);
+            assert_eq!(parse(&["run", "--paging", "--arch", arch.name()]), want);
+        }
         for bad in [
             &["build", "--arch", "x86_64", "--paging"][..],
-            &["run", "--arch", "aarch64", "--paging"],
+            &["build", "--arch", "aarch64", "--paging"],
             &["run", "--arch", "riscv64", "--paging"],
             &["run", "--arch", "x86_64", "--paging", "--panic"],
             &["run", "--arch", "x86_64", "--fault", "--paging"],
@@ -2641,6 +2723,32 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         let grouped: Vec<&str> = (0..4).map(|i| &hex[i * 4..i * 4 + 4]).collect();
         let literal = format!("0x{}", grouped.join("_"));
         assert!(src.contains(&literal), "paging_checks.rs lacks `{literal}`");
+    }
+
+    /// Every literal the aarch64 verdict copies is one the kernel prints (xtask-15).
+    #[test]
+    fn aarch64_paging_markers_are_the_literals_the_kernel_prints() {
+        let src = include_str!("../../crates/kernel-image/src/boot/paging_checks_aarch64.rs");
+        for needle in [
+            "\"mm: arena phys={arena_phys:#018x} frames={FRAMES}\"",
+            "\"mm: tables switched ttbr1={:#018x}\"",
+            "\"mm: direct map {virt:#018x} read back {read:#018x}\"",
+            "\"mm: guard page {guard:#018x} unmapped\"",
+            "\"mm: user page {TEST_PAGE:#018x} -> {data:#018x} read back {read:#018x}\"",
+            "\"mm: refused {upper:#018x} UpperHalf\"",
+            "\"mm: refused {table:#018x} TableFrame\"",
+            "\"mm: refused {data:#018x} NotUser\"",
+            "\"mm: refused {first:#018x} ImageFrame user=true w={write} x={execute}\"",
+            "\"mm: all checks passed\"",
+            "\"mm: FAIL {what}\"",
+            "\"mm: stopped\"",
+            "0xa5a5_a5a5_a5a5_a5a5",
+        ] {
+            assert!(
+                src.contains(needle),
+                "paging_checks_aarch64.rs lacks `{needle}`"
+            );
+        }
     }
 
     #[test]
@@ -2722,6 +2830,73 @@ pc=0x0000000080201234 addr=0x0000000008000000";
         assert!(err.contains("trap"), "{err}");
         let err = paging_verdict(Ok(None), &paging_log("")).unwrap_err();
         assert!(err.contains("did not appear"), "{err}");
+    }
+
+    /// The banner of an aarch64 run.
+    const A64_BANNER: &str = "image at 0xffff000040200000";
+    /// A passing aarch64 `--paging` log (spec 049 section 3), one line per element.
+    const A64_PAGING: [&str; 14] = [
+        "mm: arena phys=0x000000004021a000 frames=255",
+        "mm: tables switched ttbr1=0x000000004021a000",
+        "mm: direct map 0xffff00004ffff000 read back 0xa5a5a5a5a5a5a5a5",
+        "mm: guard page 0xffff000040215000 unmapped",
+        "mm: user page 0x0000000040000000 -> 0x0000000040319000 read back 0xa5a5a5a5a5a5a5a5",
+        "mm: refused 0xffff000000000000 UpperHalf",
+        "mm: refused 0x000000004021a000 TableFrame",
+        "mm: refused 0x000000004021f000 TableFrame",
+        "mm: refused 0x0000000040319000 NotUser",
+        "mm: refused 0x0000000040200000 ImageFrame user=true w=false x=false",
+        "mm: refused 0x0000000040200000 ImageFrame user=true w=true x=false",
+        "mm: refused 0x0000000040200000 ImageFrame user=true w=false x=true",
+        "mm: refused 0x0000000040200000 ImageFrame user=true w=true x=true",
+        "mm: all checks passed",
+    ];
+
+    fn a64_paging_log(lines: &[&str]) -> String {
+        format!(
+            "{A64_BANNER}\ncap: all checks passed\n{}\n",
+            lines.join("\n")
+        )
+    }
+
+    fn a64_paging_verdict(log: &str) -> Result<(), String> {
+        super::paging_verdict(Ok(Some(0)), Paging::Aarch64, A64_BANNER, log)
+    }
+
+    #[test]
+    fn paging_verdict_passes_a_full_aarch64_log() {
+        assert_eq!(a64_paging_verdict(&a64_paging_log(&A64_PAGING)), Ok(()));
+    }
+
+    #[test]
+    fn paging_verdict_rejects_an_aarch64_log_with_any_line_removed() {
+        for (gone, line) in A64_PAGING.iter().enumerate() {
+            let mut lines = A64_PAGING.to_vec();
+            lines.remove(gone);
+            let log = a64_paging_log(&lines);
+            assert!(a64_paging_verdict(&log).is_err(), "passed without `{line}`");
+        }
+    }
+
+    #[test]
+    fn paging_verdict_rejects_an_altered_aarch64_line() {
+        for (index, from, to) in [
+            (0, "frames=255", "frames=254"),
+            (1, "ttbr1", "cr3"),
+            (2, "a5a5a5a5a5a5a5a5", "a5a5a5a5a5a5a5a4"),
+            (3, " unmapped", " mapped"),
+            (4, "a5a5a5a5a5a5a5a5", "0000000000000000"),
+            (5, "UpperHalf", "NotUser"),
+            (8, "NotUser", "ImageFrame"),
+            (9, "w=false x=false", "w=false x=false ok"),
+            (13, "passed", "passed twice"),
+        ] {
+            let changed = A64_PAGING[index].replace(from, to);
+            let mut lines = A64_PAGING;
+            lines[index] = &changed;
+            let log = a64_paging_log(&lines);
+            assert!(a64_paging_verdict(&log).is_err(), "passed with `{changed}`");
+        }
     }
 
     // `--entry` (spec 036 R8). The line texts are copies of `kernel::call`'s `LINE_*` constants

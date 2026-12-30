@@ -42,7 +42,7 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 ### Step 4: final tables and `--paging` (R2, R3, R5, R9)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/aarch64.rs`, `crates/kernel-image/src/entry.rs`, `entry/paging_aarch64.rs` (new), `boot.rs`, `boot/paging_checks_aarch64.rs` (new), `xtask/src/{targets,image}.rs`
 - **Test first:** `xtask` verdict tests for the aarch64 log below, one per removed line, and `--paging` now parsing for aarch64; they fail.
 - **Change:** `hw`: table memory over the arena through `phys_to_virt`; `unsafe fn switch_tables(high_root, low_root)` with break-before-make run from the identity map (spec §4.3), neither `nomem` nor touching the stack (kernel-2). Image: build in **every** scenario after `install_traps`, `mm: FAIL <what>` then `mm: stopped` on error; a safe `ActiveTables` with `map`, `translate`, `alloc_frame` as on x86_64, plus the `NotUser` refusal, checking its own inputs (kernel-4). `TTBR0` gets an empty table. `--paging` lines, in order:
@@ -92,3 +92,4 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 ## 5. Deviations
 
 - Step 1: the aarch64 constructor is `new_aarch64`, since a second `new` would make existing `Mapper::new` calls ambiguous. `map_device` refuses a user or executable page with a new `MapError::DeviceAccess`, checked after `WriteExecute`; `map` is unchanged. `paging::MAIR_EL1` holds the value step 3's stub writes.
+- Step 4: the tables are switched before the banner, so a failure shows in every scenario's log. The `ImageFrame` line is printed once per `(write, execute)` pattern. The `.user_text` checks run only from step 5, when the section is filled. Step 5 also corrects the `SAFETY` comment on `Arena`'s `Sync` in `entry/arena.rs`, which names only the x86_64 accessors.

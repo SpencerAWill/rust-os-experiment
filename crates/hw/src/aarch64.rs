@@ -4,7 +4,7 @@ use core::fmt;
 use core::mem::{offset_of, size_of};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
-use kernel::mem::layout::{UART_PHYS, phys_to_virt};
+use kernel::mem::layout::{UART_PHYS, phys_to_virt, virt_to_phys};
 use kernel::trap::{Aarch64Frame, Resume};
 
 /// The kernel address of QEMU `virt`'s first PL011, in the high half (an assumption about the
@@ -236,9 +236,145 @@ pub unsafe fn install(handler: Handler) {
     }
 }
 
-// The test fault (spec 032 §4.6): a load from 0xc000000, which `virt` leaves unmapped between
-// the GIC and the PCIe window start (measured in plan step 4: ESR 0x96000010, FAR = the
-// address). The label is the faulting instruction's address.
+/// Bytes in a page table.
+const TABLE_BYTES: u64 = 4096;
+
+/// Table memory for [`kernel::mem::paging::Mapper`] over the arena, reached through the direct
+/// map (spec 049 section 4.1).
+#[derive(Debug)]
+pub struct ArenaTables {
+    /// The arena's physical address; 4 KiB aligned.
+    phys_base: u64,
+    /// The bytes of the range.
+    len: usize,
+}
+
+impl ArenaTables {
+    /// Table memory over the `len` bytes at physical address `phys_base`. `None` if
+    /// `phys_base` is not 4 KiB aligned, or the range reaches bit 48.
+    ///
+    /// # Safety
+    ///
+    /// `phys_base..phys_base + len` must be RAM that is mapped writable at `phys_to_virt` of
+    /// itself for as long as the returned value is used, and a frame of it that `table` is asked
+    /// for must be a table frame that nothing accesses but the MMU while the returned reference
+    /// is alive (other frames of the range may be accessed elsewhere).
+    #[must_use]
+    pub unsafe fn new(phys_base: u64, len: usize) -> Option<Self> {
+        let in_range = phys_base
+            .checked_add(len as u64)
+            .is_some_and(|end| end <= 1 << 48);
+        (phys_base.is_multiple_of(TABLE_BYTES) && in_range).then_some(Self { phys_base, len })
+    }
+}
+
+impl kernel::mem::paging::TableMemory for ArenaTables {
+    fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]> {
+        let off = phys.checked_sub(self.phys_base)?;
+        if !phys.is_multiple_of(TABLE_BYTES) || (self.len as u64).checked_sub(off)? < TABLE_BYTES {
+            return None;
+        }
+        let ptr = phys_to_virt(phys) as *mut [u64; 512];
+        // SAFETY: the check puts the whole 4 KiB frame inside the range of `new`, whose
+        // contract makes it mapped, writable and, for a table frame, ours alone; `phys` is 4
+        // KiB aligned and the direct map keeps the alignment, so the pointer is aligned for
+        // `u64`. `&mut self` keeps the returned reference unique for its lifetime.
+        Some(unsafe { &mut *ptr })
+    }
+}
+
+/// Makes earlier writes of new (previously invalid) table entries visible to the table walk.
+///
+/// An invalid entry is never cached in a TLB (Arm ARM DDI 0487 M.d, D8.16, RXCLRD), so a new
+/// mapping needs no TLB invalidation, only `dsb ishst` for the walk to see the writes (D8.2.6)
+/// and `isb` for the instructions after it. A changed or removed entry needs more than this.
+pub fn publish_table_writes() {
+    // SAFETY: barriers only; no register or memory the compiler uses is changed. Not `nomem`,
+    // so the compiler cannot move the table writes past it.
+    unsafe { core::arch::asm!("dsb ishst", "isb", options(nostack, preserves_flags)) };
+}
+
+// The first half of the table switch (spec 049 section 4.3). It runs at its physical address,
+// reached through the identity map in `TTBR0_EL1`, because no high address is mapped while
+// `TTBR1_EL1` holds the empty table. It touches no memory, so no stack, and returns through `x30`,
+// which holds the caller's high address. `x0` is the new `TTBR1_EL1` root, `x1` the empty table.
+// The sequence is break-before-make (Arm ARM DDI 0487 M.d, D8.17.1, RDDMVT), with the whole of
+// `TTBR1_EL1`'s range in the place of one entry:
+// - `dsb ish`: the new tables' writes are visible to the walk (D8.2.6) before they are used.
+// - `msr ttbr1_el1, x1`, `isb`: the old translations are replaced by invalid ones (step 1; the
+//   `isb` makes the register write take effect, D24.1.2).
+// - `dsb ish`: completes it (step 2).
+// - `tlbi vmalle1is` (C5.5.78): invalidates every stage 1 EL1&0 entry, walk caches included
+//   (step 3).
+// - `dsb ish`: the invalidation has completed (step 4); `isb`.
+// - `msr ttbr1_el1, x0`, `isb`: the new root (step 5; step 6 is the `isb`, since what is
+//   written is a register, and the tables under it are already visible), in effect before the
+//   return to the high half.
+core::arch::global_asm!(
+    ".section .text.switch_ttbr1,\"ax\"",
+    ".balign 4",
+    ".global hw_switch_ttbr1",
+    "hw_switch_ttbr1:",
+    "dsb ish",
+    "msr ttbr1_el1, x1",
+    "isb",
+    "dsb ish",
+    "tlbi vmalle1is",
+    "dsb ish",
+    "isb",
+    "msr ttbr1_el1, x0",
+    "isb",
+    "ret",
+);
+
+unsafe extern "C" {
+    fn hw_switch_ttbr1();
+}
+
+/// Replaces the live translation tables: `TTBR1_EL1` gets `high_root` by break-before-make run
+/// from the identity map (spec 049 section 4.3), then `TTBR0_EL1` gets `low_root`, which
+/// removes the identity map, and the TLB is invalidated again.
+///
+/// # Safety
+///
+/// Call it at EL1 on the only core, with the MMU on and `TTBR0_EL1` mapping the image's code at
+/// its physical addresses, executable. `high_root` and `low_root` must be the physical addresses
+/// of 4 KiB level 0 tables of a 4 KiB granule, 48-bit regime, with `low_root` empty. The tables
+/// under `high_root` must map, at the addresses the current tables use, the running code, the
+/// stack, the vectors, the UART (as Device memory) and everything else that is still to be
+/// accessed, with memory types equal to the current ones. Exceptions that could be taken during
+/// the switch (interrupts, `SError`) must be masked or absent.
+pub unsafe fn switch_tables(high_root: u64, low_root: u64) {
+    let routine = virt_to_phys(hw_switch_ttbr1 as unsafe extern "C" fn() as usize as u64);
+    // SAFETY: by the contract, `routine` (in the image's text) is mapped at its physical
+    // address and the new tables map the return address and all that follows. The routine
+    // changes only `TTBR1_EL1` and the TLB, uses `x0`, `x1` and `x30`, declared below, and no
+    // stack. `TTBR0_EL1` is written only after it has returned to the high half: `msr`, `isb`
+    // puts the empty table in place, `tlbi vmalle1is` (C5.5.78) removes the identity map's
+    // entries, `dsb ish` completes it and `isb` discards what was fetched before. Nothing
+    // replaces them, so no second break-before-make is needed. The block is not `nomem`, so
+    // the compiler cannot move the table writes after it (lesson kernel-2).
+    unsafe {
+        core::arch::asm!(
+            "blr {routine}",
+            "msr ttbr0_el1, x1",
+            "isb",
+            "tlbi vmalle1is",
+            "dsb ish",
+            "isb",
+            routine = in(reg) routine,
+            in("x0") high_root,
+            in("x1") low_root,
+            out("x30") _,
+            options(nostack),
+        );
+    }
+}
+
+// The test fault (spec 032 §4.6): a load from 0xc000000, which `virt` leaves without a device
+// between the GIC and the PCIe window start, and which no table maps: the low half is empty
+// after the final tables (measured in chunk 049: ESR 0x96000004, a level 0 translation fault,
+// FAR = the address). The label is the faulting instruction's address.
 core::arch::global_asm!(
     ".section .text.test_fault,\"ax\"",
     ".balign 4",
@@ -501,7 +637,8 @@ pub fn test_user_stack_top() -> usize {
 
 /// Enters EL0 at `pc` with the user stack pointer `sp` (spec 036 §4.3): sets `SP_EL0`, `ELR_EL1`
 /// and `SPSR_EL1` (`EL0t`, `DAIF` masked), selects `SP_EL1`, resets it to the kernel stack top
-/// and executes `eret`. The MMU stays off.
+/// and executes `eret`. The tables are not changed:
+/// EL0 has whatever the low half maps.
 ///
 /// # Safety
 ///

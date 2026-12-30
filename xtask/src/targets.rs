@@ -25,6 +25,17 @@ pub(crate) enum Boot {
     LimineUefi,
 }
 
+/// How an architecture answers `--paging`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Paging {
+    /// Refused, with the reason.
+    Refused(&'static str),
+    /// The `x86_64` lines (spec 033 section 4.7).
+    X86_64,
+    /// The aarch64 lines (spec 049 sections 3 and 4.7).
+    Aarch64,
+}
+
 /// What booting the image of one architecture under QEMU needs (spec 020 section 4.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct RunFacts {
@@ -41,9 +52,9 @@ pub(crate) struct RunFacts {
     pub(crate) fault_cause: &'static str,
     /// Whether that fault reports an address (`addr=0x...`) and not `addr=none`.
     pub(crate) fault_addr: bool,
-    /// Why `--paging` is refused here, or `None` if the architecture builds page tables (spec 033
+    /// What a `--paging` run prints here, or why it is refused (spec 033 section 4.7, spec 049
     /// section 4.7).
-    pub(crate) paging_refusal: Option<&'static str>,
+    pub(crate) paging: Paging,
     /// Whether an `--entry` run ends in the ring-3 fault report and not in `entry: stopped`
     /// (spec 038 section 4.6: `x86_64` only; the others stop after the guest's verdict).
     pub(crate) entry_ends_in_fault: bool,
@@ -101,7 +112,7 @@ impl Arch {
                 boot: Boot::Kernel,
                 fault_cause: "load access fault",
                 fault_addr: true,
-                paging_refusal: Some("the MMU stays off on riscv64 (`satp` is Bare)"),
+                paging: Paging::Refused("the MMU stays off on riscv64 (`satp` is Bare)"),
                 entry_ends_in_fault: false,
                 hext_cause: Some("illegal instruction"),
             }),
@@ -119,7 +130,7 @@ impl Arch {
                 boot: Boot::Kernel,
                 fault_cause: "data abort current",
                 fault_addr: true,
-                paging_refusal: Some("the MMU stays off on aarch64 (`SCTLR_EL1.M` is 0)"),
+                paging: Paging::Aarch64,
                 entry_ends_in_fault: false,
                 hext_cause: None,
             }),
@@ -130,7 +141,7 @@ impl Arch {
                 boot: Boot::LimineUefi,
                 fault_cause: "page fault",
                 fault_addr: true,
-                paging_refusal: None,
+                paging: Paging::X86_64,
                 entry_ends_in_fault: true,
                 hext_cause: None,
             }),

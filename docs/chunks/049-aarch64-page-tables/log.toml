@@ -158,3 +158,44 @@ tag = "surprise"
 text = """
 aarch64 --entry between steps 3 and 5: EL0 takes an instruction abort lower (ESR 0x8200000d, \
 permission fault level 1) at hw_test_user before any svc; xtask fails on the unexpected exception"""
+
+[[entry]]
+time = "2026-12-30T17:57Z"
+tag = "surprise"
+text = """
+049 step 4: with final tables the --fault load of 0xc000000 is a level 0 translation fault (ESR \
+0x96000004, was 0x96000010); --entry now faults at EL0 with ESR 0x8200000f (level 3 permission) \
+until step 5"""
+
+[[entry]]
+time = "2026-12-30T17:57Z"
+tag = "decision"
+text = """
+049 step 4: kmain switches tables before the banner (so every verdict's log holds an mm: FAIL); \
+--paging prints arena and ttbr1 later. One ImageFrame line per (write,execute) pattern covers \
+text, bss, stack, data frame (execute) and user_text once non-empty; verdict needs all 14 lines. \
+RunFacts.paging_refusal became enum Paging"""
+
+[[entry]]
+time = "2026-12-30T17:57Z"
+tag = "surprise"
+text = """
+049 step 4: crates/kernel-image/src/entry/arena.rs SAFETY comment on 'unsafe impl Sync for Arena' \
+names only the x86_64 table memory and write_data_word; aarch64 now uses it too (file not in step \
+4; needs a comment fix)"""
+
+[[entry]]
+time = "2026-12-30T17:57Z"
+tag = "lesson?"
+text = """
+zsh does not split an unquoted $f into words: a boot loop over flag strings ran xtask with \
+'--fault --release' as one argument and looked like release failures; use $=f or a function with \
+\"$@\""""
+
+[[entry]]
+time = "2026-12-30T17:58Z"
+tag = "done"
+text = """
+049 step 4: final aarch64 tables by break-before-make in every scenario, ActiveTables, --paging; \
+dev and release normal/--panic/--fault/--paging pass, x86_64 --paging and riscv64 boot pass, ci \
+--quick 1470 passed; xtask tests seen failing first"""
