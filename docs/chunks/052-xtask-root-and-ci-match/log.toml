@@ -66,3 +66,17 @@ text = """
 step 1: scrub_git_env removes GIT_INTERNAL_SUPER_PREFIX; literal-name test \
 scrub_removes_internal_super_prefix seen failing first; scrub tests, fmt, clippy -p xtask pass; \
 not committed"""
+
+[[entry]]
+time = "2026-12-30T23:27Z"
+tag = "done"
+text = """
+052 step 2: spike check's cargo deny passes --locked via deny_args; test seen failing on the \
+missing flag; spike check passes, no lockfile change"""
+
+[[entry]]
+time = "2026-12-30T23:27Z"
+tag = "surprise"
+text = """
+scratch crate check of 052-R5: cargo deny --locked on a stale lockfile exits 1 and leaves it; \
+without the flag it exits 0 (bans ok) and rewrites it"""

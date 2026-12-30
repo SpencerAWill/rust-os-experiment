@@ -20,7 +20,7 @@ Three small fixes first, then one pure function that says how each tool is start
 
 ### Step 2: locked `cargo deny` in `spike check` (R5)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/spike.rs`
 - **Test first:** a test of a new `fn deny_args(root: &Path, topic: &str) -> Vec<String>` expecting `--locked`; add the function first without the flag so it fails on the missing flag.
 - **Change:** `System::deny` uses it.
