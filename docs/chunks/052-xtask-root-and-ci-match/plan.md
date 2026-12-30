@@ -38,7 +38,7 @@ Three small fixes first, then one pure function that says how each tool is start
 
 ### Step 4: repository root and CI's flags (R1, R2)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/main.rs`, `xtask/src/cmd.rs`, `xtask/src/check_unsafe.rs`
 - **Test first:** (a) in `main.rs`, for each of `Fmt`, `Clippy` (host and each triple), `Test` (both release values), `Doc` and `Typos`, `fn tool_runs(command: &Command, root: &Path) -> Vec<ToolRun>` gives `dir == root`, and every `cargo` run sets `("RUSTFLAGS", CI_RUSTFLAGS)` and removes `CARGO_ENCODED_RUSTFLAGS`; `Doc` also sets `RUSTDOCFLAGS` and removes `CARGO_ENCODED_RUSTDOCFLAGS`. (b) in `check_unsafe.rs`, `fn check_dir() -> Result<PathBuf, String>` equals the repository root (tests run in `xtask/`, so a current-directory version fails). Add stubs that keep today's behaviour first, so both fail on assertions.
 - **Change:** `ToolRun { program, args, env, remove, dir }`; `const CI_RUSTFLAGS: &str = "-D warnings"`; `execute` runs `tool_runs`' result through a new `cmd` entry that takes a directory and names to remove, still removing `BOOT_SCENARIO` and echoing the line. `check_unsafe::run` loads `check_dir()`, which is `metrics::repository_root()`.

@@ -39,7 +39,7 @@ use proc_macro2::{TokenStream, TokenTree};
 use syn::ext::IdentExt;
 use syn::visit::Visit;
 
-use crate::targets;
+use crate::{metrics, targets};
 
 /// What a crate's root file must say about `unsafe`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -627,11 +627,15 @@ impl<'ast> Visit<'ast> for Scan<'_> {
     }
 }
 
+/// The directory whose workspace `run` reads: the repository root, so that the current
+/// directory does not change what is checked.
+fn check_dir() -> Result<PathBuf, String> {
+    metrics::repository_root()
+}
+
 /// The `check-unsafe` command: prints each problem, then a summary; fails when there is any.
 pub(crate) fn run() -> Result<(), String> {
-    let cwd =
-        std::env::current_dir().map_err(|e| format!("cannot read the current directory: {e}"))?;
-    let problems = check(&load(&cwd)?);
+    let problems = check(&load(&check_dir()?)?);
     for problem in &problems {
         println!("{problem}");
     }
@@ -829,6 +833,12 @@ fn collect_dir(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_workspace_is_read_from_the_repository_root() {
+        // 052-R1. Tests run in `xtask/`, so reading the current directory fails this.
+        assert_eq!(check_dir().unwrap(), crate::repo_root().unwrap());
+    }
 
     /// The five members of this workspace, as the loader reports them.
     fn members() -> Vec<Member> {

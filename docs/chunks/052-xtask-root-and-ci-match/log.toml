@@ -88,3 +88,26 @@ text = """
 Step 3 (052-R6): test --release passes --release to doctests; workspace_has_library, \
 has_library_target and test library_targets_are_detected_from_cargo_metadata deleted. Red first; \
 test --release and ci --quick exit 0."""
+
+[[entry]]
+time = "2026-12-30T23:30Z"
+tag = "decision"
+text = """
+step 4 verify: planting a misspelling at the end of root README.md, to be removed after 'cargo \
+xtask typos' from docs/"""
+
+[[entry]]
+time = "2026-12-30T23:31Z"
+tag = "done"
+text = """
+step 4 (052-R1, R2): ToolRun/tool_runs run fmt, clippy, test, doc, typos from the repository root \
+with CI's RUSTFLAGS; check-unsafe loads repository_root; nextest -p xtask 1290 passed, ci --quick \
+from docs/ exit 0 (not committed)"""
+
+[[entry]]
+time = "2026-12-30T23:31Z"
+tag = "done"
+text = """
+step 4 verify: plant in root README.md reported (teh, recieve, seperate) by 'cargo xtask typos' \
+from docs/ (exit 1), removed, typos exit 0, git diff shows no README change; check-unsafe from \
+docs/: 0 problems"""

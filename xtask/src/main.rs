@@ -35,9 +35,10 @@ mod targets;
 mod tokens;
 mod zizmor;
 
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use cmd::{require_tool, run};
+use cmd::{require_tool, run, run_in};
 
 /// A parsed `cargo xtask` subcommand.
 #[derive(Debug, PartialEq, Eq)]
@@ -443,14 +444,90 @@ fn as_strs(args: &[String]) -> Vec<&str> {
     args.iter().map(String::as_str).collect()
 }
 
-fn run_tests(release: bool, include_ignored: bool) -> Result<(), String> {
-    require_tool("cargo-nextest", "cargo install --locked cargo-nextest")?;
-    run(
-        "cargo",
-        &as_strs(&host_nextest_args(release, include_ignored)),
-        &[],
-    )?;
-    run("cargo", &as_strs(&host_doctest_args(release)), &[])
+/// The `RUSTFLAGS` of CI (`ci.yml`), set for every cargo run of `tool_runs` (spec 052 §4.2).
+const CI_RUSTFLAGS: &str = "-D warnings";
+
+/// One external program that a command starts.
+#[derive(Debug, PartialEq, Eq)]
+struct ToolRun {
+    program: &'static str,
+    args: Vec<String>,
+    env: Vec<(&'static str, &'static str)>,
+    remove: Vec<&'static str>,
+    dir: PathBuf,
+}
+
+/// The programs that `fmt`, `clippy`, `test`, `doc` and `typos` start, all at the repository
+/// `root`; empty for any other command. Each cargo run takes CI's warning flags and drops the
+/// encoded variables, which would take precedence over them.
+fn tool_runs(command: &Command, root: &Path) -> Vec<ToolRun> {
+    let run = |program, args: Vec<String>| ToolRun {
+        program,
+        args,
+        env: Vec::new(),
+        remove: Vec::new(),
+        dir: root.to_path_buf(),
+    };
+    let cargo = |args| ToolRun {
+        env: vec![("RUSTFLAGS", CI_RUSTFLAGS)],
+        remove: vec!["CARGO_ENCODED_RUSTFLAGS"],
+        ..run("cargo", args)
+    };
+    let to_strings = |args: &[&str]| args.iter().map(ToString::to_string).collect::<Vec<_>>();
+    match command {
+        Command::Fmt { check } => {
+            let mut args = to_strings(&["fmt", "--all"]);
+            if *check {
+                args.extend(to_strings(&["--", "--check"]));
+            }
+            vec![cargo(args)]
+        }
+        Command::Clippy => std::iter::once(host_clippy_args())
+            .chain(
+                targets::triple_clippy_args(targets::CORE_CRATES)
+                    .into_iter()
+                    .map(|(_, args)| args),
+            )
+            .map(cargo)
+            .collect(),
+        Command::Test {
+            release,
+            include_ignored,
+        } => vec![
+            cargo(host_nextest_args(*release, *include_ignored)),
+            cargo(host_doctest_args(*release)),
+        ],
+        Command::Doc => {
+            let mut doc = cargo(to_strings(&[
+                "doc",
+                "--workspace",
+                "--no-deps",
+                "--all-features",
+            ]));
+            doc.env.push(("RUSTDOCFLAGS", "-D warnings"));
+            doc.remove.push("CARGO_ENCODED_RUSTDOCFLAGS");
+            vec![doc]
+        }
+        Command::Typos => vec![run("typos", Vec::new())],
+        _ => Vec::new(),
+    }
+}
+
+/// Starts what `tool_runs` says for `command`, from the repository root.
+fn run_tools(command: &Command) -> Result<(), String> {
+    for tool in tool_runs(command, &metrics::repository_root()?) {
+        if let Some([_, triple]) = tool.args.windows(2).find(|w| w[0] == "--target") {
+            println!("clippy for {triple}");
+        }
+        run_in(
+            &tool.dir,
+            tool.program,
+            &as_strs(&tool.args),
+            &tool.env,
+            &tool.remove,
+        )?;
+    }
+    Ok(())
 }
 
 /// The steps of `cargo xtask ci`, in order.
@@ -487,31 +564,11 @@ fn ci_steps(quick: bool) -> Vec<Command> {
 
 fn execute(command: &Command) -> Result<(), String> {
     match command {
-        Command::Fmt { check } => {
-            let mut args = vec!["fmt", "--all"];
-            if *check {
-                args.extend(["--", "--check"]);
-            }
-            run("cargo", &args, &[])
+        Command::Fmt { .. } | Command::Clippy | Command::Doc => run_tools(command),
+        Command::Test { .. } => {
+            require_tool("cargo-nextest", "cargo install --locked cargo-nextest")?;
+            run_tools(command)
         }
-        Command::Clippy => {
-            run("cargo", &as_strs(&host_clippy_args()), &[])?;
-            for (triple, triple_args) in targets::triple_clippy_args(targets::CORE_CRATES) {
-                println!("clippy for {triple}");
-                let triple_args: Vec<&str> = triple_args.iter().map(String::as_str).collect();
-                run("cargo", &triple_args, &[])?;
-            }
-            Ok(())
-        }
-        Command::Test {
-            release,
-            include_ignored,
-        } => run_tests(*release, *include_ignored),
-        Command::Doc => run(
-            "cargo",
-            &["doc", "--workspace", "--no-deps", "--all-features"],
-            &[("RUSTDOCFLAGS", "-D warnings")],
-        ),
         Command::Book => book::run(),
         Command::Deny => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
@@ -522,7 +579,7 @@ fn execute(command: &Command) -> Result<(), String> {
         }
         Command::Typos => {
             require_tool("typos", "cargo install --locked typos-cli")?;
-            run("typos", &[], &[])
+            run_tools(command)
         }
         Command::CheckWorkflows => check_workflows::run(),
         Command::Zizmor => zizmor::run(),
@@ -623,6 +680,47 @@ mod tests {
         let release = "--release".to_string();
         assert!(host_doctest_args(true).contains(&release));
         assert!(!host_doctest_args(false).contains(&release));
+    }
+
+    #[test]
+    fn tool_commands_run_at_the_root_with_cis_warning_flags() {
+        // 052-R1, 052-R2. The count of runs is fixed, so an empty list cannot pass (xtask-6).
+        let root = Path::new("/r");
+        let test = |release| Command::Test {
+            release,
+            include_ignored: release,
+        };
+        let cases = [
+            (Command::Fmt { check: false }, 1),
+            (Command::Fmt { check: true }, 1),
+            (Command::Clippy, 1 + targets::TRIPLES.len()),
+            (test(false), 2),
+            (test(true), 2),
+            (Command::Doc, 1),
+            (Command::Typos, 1),
+        ];
+        for (command, count) in cases {
+            let runs = tool_runs(&command, root);
+            assert_eq!(runs.len(), count, "{command:?}");
+            for run in &runs {
+                assert_eq!(run.dir, root, "{command:?}: {run:?}");
+                if command == Command::Typos {
+                    assert_eq!(run.program, "typos");
+                    continue;
+                }
+                assert_eq!(run.program, "cargo", "{command:?}");
+                assert!(run.env.contains(&("RUSTFLAGS", "-D warnings")), "{run:?}");
+                assert!(run.remove.contains(&"CARGO_ENCODED_RUSTFLAGS"), "{run:?}");
+                if command == Command::Doc {
+                    assert!(run.env.contains(&("RUSTDOCFLAGS", "-D warnings")));
+                    assert!(run.remove.contains(&"CARGO_ENCODED_RUSTDOCFLAGS"));
+                }
+            }
+        }
+        let clippy = tool_runs(&Command::Clippy, root);
+        for (triple, run) in targets::TRIPLES.iter().zip(&clippy[1..]) {
+            assert!(run.args.iter().any(|a| a == triple), "{run:?}");
+        }
     }
 
     #[test]
