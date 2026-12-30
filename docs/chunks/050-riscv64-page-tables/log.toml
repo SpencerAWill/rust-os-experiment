@@ -515,3 +515,31 @@ findings = { blocker = 0, should_fix = 0, nit = 2 }
 text = """
 nit fix 8ef3784: builder.md restore check misses untracked files and could remove others' edits \
 (both fixed)"""
+
+[[entry]]
+time = "2026-12-30T19:58Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "commit 5ac3527: no findings"
+
+[[entry]]
+time = "2026-12-30T19:58Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/chunk/trials/chore-lane-m02.md at a7b07a3: G1-G24 closed, no new gaps"
+
+[[entry]]
+time = "2026-12-30T19:58Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/chunk/trials/chore-lane-m02.md at 5ac3527: G1-G24 closed, no new gaps"
+
+[[entry]]
+time = "2026-12-30T19:58Z"
+tag = "decision"
+text = """
+follow-ups opened: #320 register-zeroing probe, #321 aarch64 stack check, #322 unused \
+stop-after-done path"""

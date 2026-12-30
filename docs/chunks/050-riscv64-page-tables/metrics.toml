@@ -3,12 +3,12 @@
 
 [rounds]
 code = 2
-security = 4
+security = 5
 docs = 1
 spec = 2
 conditional = 1
 sources = 0
-trial_replay = 0
+trial_replay = 2
 
 [findings.code]
 blocker = 0
