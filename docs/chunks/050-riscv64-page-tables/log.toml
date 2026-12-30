@@ -66,3 +66,13 @@ for a probe on both"""
 time = "2026-12-30T19:00Z"
 tag = "decision"
 text = "maintainer approved the spec and ADR 0014; the comprehension questions were not answered"
+
+[[entry]]
+time = "2026-12-30T19:00Z"
+tag = "done"
+text = "lessons added at planning: kernel-3 kernel-8 docs-4"
+
+[[entry]]
+time = "2026-12-30T19:00Z"
+tag = "done"
+text = "plan accepted"
