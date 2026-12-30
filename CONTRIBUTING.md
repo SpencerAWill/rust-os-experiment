@@ -76,7 +76,7 @@ Rules for QEMU commands. `cargo xtask spike run` enforces 1 to 6 through its all
 
 These are policy, not preferences. A pull request that breaks one will not be merged:
 
-- Formatting (`cargo fmt`), clippy with warnings denied, docs without warnings, tests, `cargo deny`, typos. Compiler warnings are denied in tests too, debug and release, doctests included.
+- Formatting (`cargo fmt`), clippy with warnings denied, docs without warnings, tests, `cargo deny`, typos. Compiler warnings are denied in test builds too, debug and release, but not in the code inside doctests.
 - **CI and `cargo xtask ci`:** a `cargo xtask` step of `ci.yml` is also a step of `cargo xtask ci`, and the reverse ([ci_sync.rs](xtask/src/ci_sync.rs) lists the exceptions).
 - **Workflows** (`check-workflows`): actions pinned to commit hashes, a read-only token (a job-level `write` scope only if it is in `WRITE_ALLOWLIST` in `xtask/src/check_workflows.rs`, with a reason), no persisted checkout credentials, no `pull_request_target`, a `run:` step that pipes into `tee` sets its own `shell:` to `bash` (a `bash -eo pipefail {0}` command line of the options listed in rule 7 of `check_workflows.rs` also counts; a `defaults:` shell does not), and `ci.yml`'s `ci-pass` job with a job-level `if: always()` and a `needs` that lists every other job of the file (rule cases in `aggregate_findings` in [check_workflows.rs](xtask/src/check_workflows.rs)).
 - **Workflow audit** (`zizmor`): zizmor, at the version pinned in [zizmor.rs](xtask/src/zizmor.rs), run offline with no configuration file and its default persona, reports no finding; a `zizmor: ignore` comment in a workflow fails.
