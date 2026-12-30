@@ -103,7 +103,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 9: Recommendations (R5)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/xtask-audit/g-recommendations.md`
 - **Change:** one table: ID (`X<n>`), change, findings, serves, cost, breaks, open issue, policy change (yes or no), decision (empty); ranked, with a reason for each of the top ten. Search open `area:xtask` issues (#163, #164, #169, #271, #296, #300, #317 and the rest).
 - **Verify:** no empty cell but Decision; every finding that asks for a change appears in a row.
