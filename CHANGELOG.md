@@ -4,6 +4,7 @@ All notable changes are listed here, newest first. The project has no releases y
 
 ## Unreleased
 
+- #263: `SECURITY.md` puts all kernel code in scope, documented gaps included, and says what is not isolated today; the README status says the kernel boots.
 - 048 (#286): `cargo xtask zizmor` audits the workflows and is required (part of `ci` and of `ci-pass`, so `cargo xtask ci` now needs zizmor 1.31.1); new local commands `coverage`, `mutants` (in a capped Docker container) and `install-hooks` (a `commit-msg` hook), `check-commits --message-file`, and a `dev-tools` check in `doctor`
 - 047 (#264): `cargo xtask build` and `run` take `--release` and boot an optimized image, the `boot` job repeats each of its boots with it on all three architectures, the release profile keeps integer overflow checks on, and `xtask` drops the caller's `CARGO_PROFILE_*` variables from the image build.
 - 046 (#266): `crates/kernel-image/src/entry.rs` is a facade over `entry/{start,arch,arena,limine,paging}.rs` and the `paging` checks and the user-mode setup of `boot.rs` are in `boot/{paging_checks,user_mode}.rs`; code moved, behaviour and output unchanged, and one `xtask` test now reads the paging markers from their new file.

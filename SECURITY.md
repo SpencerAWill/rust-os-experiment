@@ -6,4 +6,9 @@ Report vulnerabilities privately through GitHub's [private vulnerability reporti
 
 ## Scope
 
-This is an experiment that does not boot yet and is not meant to run anything you depend on. In scope: the repository's own tooling (`xtask`, the Claude Code hooks and skills, the GitHub workflows and settings), and, once it exists, kernel code whose isolation does not hold as documented.
+This is an experiment that runs under QEMU and is not meant to run anything you depend on. In scope:
+
+- All kernel code (`crates/`): any memory-safety or isolation problem, including gaps already documented as not yet built.
+- The repository's own tooling: `xtask`, the Claude Code hooks and skills, the GitHub workflows and settings.
+
+Do not rely on the kernel for isolation. riscv64 and aarch64 run with address translation (the MMU) off, so their user-mode test program is not memory-isolated, and no guests exist yet. The [book](book/src/index.md) describes what is built.
