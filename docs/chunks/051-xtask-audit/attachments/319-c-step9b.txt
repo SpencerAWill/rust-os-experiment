@@ -1,0 +1,3 @@
+clone; untracked docs/research/xtask-audit/h-open-issues.md, which only the plan's 'Step 9b' names
+$ xtask chunk status | grep h-open
+  docs/research/xtask-audit/h-open-issues.md (step 9)

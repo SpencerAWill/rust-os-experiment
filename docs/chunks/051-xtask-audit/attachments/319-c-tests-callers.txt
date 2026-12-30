@@ -1,0 +1,90 @@
+commit: a1c8c985bff0d7083a0b8d6c02ae7e5abc6f7f28 (xtask/ as at 5c714d4)
+xtask/src/select.rs: 40 #[test], 1046 lines
+xtask/src/log.rs: 72 #[test], 2478 lines
+xtask/src/logfile.rs: 68 #[test], 1097 lines
+xtask/src/metrics.rs: 51 #[test], 1823 lines
+xtask/src/tokens.rs: 27 #[test], 845 lines
+xtask/src/chunk_status.rs: 25 #[test], 1052 lines
+xtask/src/close_out.rs: 21 #[test], 979 lines
+xtask/src/pr_body.rs: 17 #[test], 520 lines
+xtask/tests/log_concurrent.rs:2
+xtask/tests/log_metrics_file.rs:4
+
+$ grep -rnoE 'xtask (lessons|trials|metrics|tokens|log ...|chunk status|close-out|pr-body)' (callers)
+.claude/settings.json:18:xtask log
+.claude/settings.json:20:xtask close-out
+.claude/settings.json:21:xtask pr-body
+.claude/settings.json:22:xtask lessons
+.claude/settings.json:23:xtask trials
+.claude/settings.json:24:xtask trials
+.claude/settings.json:25:xtask tokens
+.claude/settings.json:26:xtask metrics
+.claude/agents/review-spec.md:9:xtask log show
+.claude/agents/builder.md:15:xtask log
+.claude/agents/builder.md:17:xtask log
+.claude/agents/researcher.md:11:xtask log
+.claude/agents/researcher.md:13:xtask log
+.claude/agents/researcher.md:18:xtask log
+.claude/skills/grill/SKILL.md:17:xtask log show
+.claude/skills/grill/SKILL.md:45:xtask log
+.claude/skills/chunk/SKILL.md:26:xtask log
+.claude/skills/chunk/SKILL.md:56:xtask log
+.claude/skills/chunk/SKILL.md:60:xtask lessons
+.claude/skills/chunk/SKILL.md:62:xtask trials
+.claude/skills/chunk/SKILL.md:63:xtask pr-body
+.claude/skills/chunk/SKILL.md:70:xtask lessons
+.claude/skills/chunk/SKILL.md:70:xtask trials
+.claude/skills/chunk/SKILL.md:72:xtask chunk status
+.claude/skills/chunk/SKILL.md:72:xtask log show
+.claude/skills/chunk/SKILL.md:76:xtask log show
+.claude/skills/chunk/SKILL.md:80:xtask log metrics
+.claude/skills/chunk/SKILL.md:80:xtask log metrics add
+.claude/skills/chunk/SKILL.md:81:xtask log show
+.claude/skills/chunk/SKILL.md:110:xtask log
+.claude/skills/chunk/SKILL.md:110:xtask log show
+.claude/skills/chunk/stages/5-review.md:8:xtask log show
+.claude/skills/chunk/stages/5-review.md:11:xtask trials
+.claude/skills/chunk/stages/5-review.md:15:xtask trials
+.claude/skills/chunk/stages/5-review.md:17:xtask log review
+.claude/skills/chunk/stages/5-review.md:17:xtask log metrics add
+.claude/skills/chunk/stages/1-brainstorm.md:8:xtask log status
+.claude/skills/chunk/stages/1-brainstorm.md:8:xtask log
+.claude/skills/chunk/stages/1-brainstorm.md:10:xtask lessons
+.claude/skills/chunk/stages/7-close-out.md:4:xtask pr-body
+.claude/skills/chunk/stages/7-close-out.md:5:xtask metrics
+.claude/skills/chunk/stages/7-close-out.md:5:xtask log metrics set
+.claude/skills/chunk/stages/7-close-out.md:5:xtask tokens
+.claude/skills/chunk/stages/7-close-out.md:5:xtask log metrics tokens
+.claude/skills/chunk/stages/7-close-out.md:5:xtask close-out
+.claude/skills/chunk/stages/7-close-out.md:6:xtask log
+.claude/skills/chunk/stages/7-close-out.md:6:xtask log
+.claude/skills/chunk/stages/3-plan.md:5:xtask lessons
+.claude/skills/chunk/stages/3-plan.md:5:xtask log show
+.claude/skills/chunk/stages/3-plan.md:6:xtask lessons
+.claude/skills/chunk/stages/4-work.md:5:xtask log
+.claude/skills/chunk/stages/4-work.md:7:xtask log show
+.claude/skills/chunk/stages/4-work.md:7:xtask log
+.claude/skills/chunk/stages/6-compound.md:5:xtask log show
+.claude/skills/chunk/stages/6-compound.md:14:xtask log
+.claude/skills/chunk/stages/6-compound.md:22:xtask log
+AGENTS.md:40:xtask log
+CONTRIBUTING.md:83:xtask log
+docs/workflow.md:53:xtask trials
+docs/workflow.md:143:xtask tokens
+docs/workflow.md:143:xtask log
+docs/workflow.md:143:xtask tokens
+docs/workflow.md:143:xtask chunk status
+docs/workflow.md:143:xtask pr-body
+docs/workflow.md:145:xtask chunk status
+docs/workflow.md:145:xtask log show
+docs/workflow.md:146:xtask close-out
+docs/workflow.md:154:xtask lessons
+docs/lessons/README.md:9:xtask lessons
+docs/chunks/README.md:17:xtask log
+docs/chunks/README.md:21:xtask log
+docs/chunks/README.md:39:xtask log review
+docs/chunks/README.md:44:xtask log metrics
+docs/chunks/README.md:49:xtask tokens
+
+$ grep -rn 'metrics --fetch' .claude docs/workflow.md docs/chunks/README.md CONTRIBUTING.md .github
+exit 1

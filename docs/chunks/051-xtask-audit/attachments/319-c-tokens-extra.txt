@@ -1,0 +1,4 @@
+$ grep -rnE 'xtask tokens [^)]*--(branch|logs)' .claude docs/workflow.md docs/chunks/README.md CONTRIBUTING.md
+exit 1
+$ du -sh ~/.claude/projects/<this checkout>
+1.3G

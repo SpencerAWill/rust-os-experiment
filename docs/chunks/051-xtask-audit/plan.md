@@ -70,7 +70,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 5: Workflow tools (R1, R2)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/xtask-audit/c-workflow-tools.md`
 - **Change:** `lessons`, `trials`, `metrics`, `tokens`, `log`, `chunk status`, `close-out`, `pr-body`; callers found in `.claude/` and `docs/workflow.md`.
 - **Verify:** 8 command sections.

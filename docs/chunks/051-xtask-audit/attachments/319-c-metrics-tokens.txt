@@ -1,0 +1,136 @@
+$ xtask metrics
+chunk                                rounds  blocker  should_fix  nit  lessons  simplify  tok-main  tok-agents  spec  plan   work  review  compound  close-out  work+review  plan-pause  go-ahead
+000-foundations                           -        -           -    -        -         -         -           -     -     -      -       -         -          -            -           -         -
+001-dev-environment*                     11        -           -    -        -         0         -           -     -     -      -       -         -          -            -           -         -
+002-process-sync*                        10        -           -    -        -         -         -           -     -     -      -       -         -          -            -           -         -
+003-host-safety*                         19        -           -    -        -         -         -           -     -     -      -       -         -          -            -           -         -
+004-spike-runner*                         8        -           -    -        -         -         -           -     -     -      -       -         -          -            -           -         -
+005-goals-hardware-baseline*              7        0          13   20        -         0         -           -     -     -      -       -         -          -            -           -         -
+006-chunk-sequence-numbers                -        -           -    -        -         -         -           -     -    0m      -       -        0m         0m          53m          1m        1m
+007-lesson-recurs-becomes-check           -        -           -    -        -         -         -           -    9m    0m     9m     17m        1m         0m          27m          2m        1m
+008-replayable-skill-trials               -        -           -    -        -         -         -           -    6m    0m    43m     14m        2m         1m          57m          2m        1m
+009-privilege-model                       -        -           -    -        -         -         -           -   44m    0m      -       -        0m         1m        1h03m         10m       11m
+010-xtask-metrics-table                  13        0          19   25       11        12         -           -    5m    0m     8m     40m        0m         1m          48m          2m        4m
+011-token-usage-by-role                  12        0           4   12        3        34    342454      877685    6m    0m    22m      7m        0m         1m          29m         17m        4m
+012-boot-path-toolchain                  15        -           -    -        -        21    793272     3509767    9m    0m    46m   3h22m        0m         1m        4h09m          5m       16m
+013-test-strategy-unsafe-policy          14        0          27   24        4         0    543190     2237140   22m    0m      -       -        8m         1m        1h57m         26m        7m
+014-exokernel-interface                  37        4          93  144       45        16   2443740    11428564     -     -      -  14h55m        4m          -            -           -         -
+015-split-research-notes                  8        0           4    9        5         0    435385      666545    8m    0m      -       -        0m         1m          20m          4m       11m
+016-shim-placement                        0        -           -    -        -         0    609531     3854301     -     -      -       -         -          -            -           -         -
+017-crate-workspace-layout               13        0          17   31        9         0    724227     2792529    5m    0m      -       -        1m         1m        1h26m          2m        8m
+018-kernel-external-crates                7        1          15   19        5         0    527493     1808550    9m    0m      -       -        1m         1m          58m          8m        1m
+019-workspace-skeleton                   12        7          24   21        6        13    843111     2481814    8m    1m    21m   5h02m        0m         1m        5h24m          0m        1m
+020-xtask-build-run-riscv64-boot         12        0          15   40        9        29    574613     1552594    8m    0m    14m     36m        0m         1m          51m          2m        1m
+021-boot-aarch64-qemu-serial             10        1           9   27       10        59    706354     1228130    6m    1m  7h16m     19m        1m         2m        7h36m          1m        4m
+022-boot-x86-64-limine-qemu              12        0           9   25        5        22    658951     1408101    8m    2m    17m     27m        0m         3m          45m          6m       20m
+023-headless-boot-tests-ci                8        0           3   15        1         0    532090      562283    7m    0m      -       -        0m         0m        5h46m          2m       41m
+024-measure-workflow                      6        0           5    9        6         0    388941     1462775     -     -      -       -         -          -            -           -         -
+025-xtask-lessons-trial-selection        21        -           -    -        -        35    942262     2753976     -     -      -       -         -          -            -           -         -
+026-scale-chunk-ceremony                 12        0          14   17        0         0    854036     2480770     -     -      -       -         -          -            -           -         -
+027-xtask-log                            12        1          14   22        4         9    809597     2300439     -     -      -       -         -          -            -           -         -
+028-workflow-tools                       14        1          21   28        6       115    734412     2132583     -     -      -       -         -          -            -           -         -
+029-enforce-conventional-commits          9        0           7    8        3        20    543262      733456     -     -      -       -         -          -            -           -         -
+030-adr-0007-interleavings               14        0          22   20        4        92   1038635     3434702     -     -      -       -         -          -            -           -         -
+031-capability-table-memory-ranges       10        0          12   27        6        25    664540     1774910     -     -      -       -         -          -            -           -         -
+032-trap-vectors-fault-report            15        0          18   37        4         0         -           -     -     -      -       -         -          -            -           -         -
+033-frame-allocator-x86-page-tables      15        1          10   15        4        35    765917     2276388     -     -      -       -         -          -            -           -         -
+034-chunk-loop-summary-diagram            9        0           8   11        1        14    444337     1162003     -     -      -       -         -          -            -           -         -
+035-mdbook-wiki                          14        0          22   28        0        32   1002257     2086965     -     -      -       -         -          -            -           -         -
+036-entry-path-aarch64-riscv64            5        0          10   22        0        15    400745     1331389     -     -      -       -         -          -            -           -         -
+037-required-check-aggregate              8        0           5   11        3        39    334591      764035     -     -      -       -         -          -            -           -         -
+038-entry-path-x86-64                    11        0          18   27        7        25    563588     2090522     -     -      -       -         -          -            -           -         -
+039-nightly-drift-check                  14        2           7    7        0        29    798733     1720131     -     -      -       -         -          -            -           -         -
+040-ci-skip-unaffected-jobs              10        0          10   15        3         0    639461     1480374     -     -      -       -         -          -            -           -         -
+041-github-issue-types                   29        0          24   17        0         0    729984     2541233     -     -      -       -         -          -            -           -         -
+042-metrics-toml                         21        0          30   19        3        30    900754     3617696     -     -      -       -         -          -            -           -         -
+043-log-toml                              7        1           9    4        6        70    917967     2487277     -     -      -       -         -          -            -           -         -
+044-hs-mode-h-extension-check            13        0          14   18        0        35    915569     1195954     -     -      -       -         -          -            -           -         -
+045-boot-scenario                        10        0           7   10        4        16    566146     1169813     -     -      -       -         -          -            -           -         -
+046-split-entry-boot                      7        0           1   10        1         0    474035      723227     -     -      -       -         -          -            -           -         -
+047-release-image-overflow-checks         9        0           4   14        3         4    542201     1090275     -     -      -       -         -          -            -           -         -
+048-try-dev-tools                        15        1          10   20        5       178    755310     2506071     -     -      -       -         -          -            -           -         -
+049-aarch64-page-tables                  12        0          20   23       16        53    770749     3168500     -     -      -       -         -          -            -           -         -
+050-riscv64-page-tables                  13        0           2   21        5       225    814279     3064836     -     -      -       -         -          -            -           -         -
+051-xtask-audit                           0        0           0    0        0         0         -           -    6m    0m      -       -         -          -            -          1m         -
+
+notes:
+  000-foundations: rounds are missing or unreadable
+  000-foundations: no findings table for: code, conditional, docs, security, sources, spec, trial_replay
+  001-dev-environment: no findings table for: spec
+  002-process-sync: no findings table for: spec
+  003-host-safety: no findings table for: code, conditional, docs, spec
+  004-spike-runner: no findings table for: conditional, spec
+  006-chunk-sequence-numbers: rounds are missing or unreadable
+  006-chunk-sequence-numbers: no findings table for: code, conditional, docs, security, sources, spec, trial_replay
+  007-lesson-recurs-becomes-check: rounds are missing or unreadable
+  007-lesson-recurs-becomes-check: no findings table for: code, conditional, docs, security, sources, spec, trial_replay
+  008-replayable-skill-trials: rounds are missing or unreadable
+  008-replayable-skill-trials: no findings table for: code, conditional, docs, security, sources, spec, trial_replay
+  009-privilege-model: rounds are missing or unreadable
+  009-privilege-model: no findings table for: code, conditional, docs, security, sources, spec, trial_replay
+  012-boot-path-toolchain: no findings table for: code, conditional, docs, security, sources, spec
+  016-shim-placement: no findings table for: conditional, docs, sources, spec
+  016-shim-placement: the status line names no PR and is not Living
+  024-measure-workflow: refs/pull/144/head is not local (run with --fetch)
+  025-xtask-lessons-trial-selection: no findings table for: code, conditional, docs, security, sources, spec, trial_replay
+  025-xtask-lessons-trial-selection: refs/pull/153/head is not local (run with --fetch)
+  026-scale-chunk-ceremony: refs/pull/157/head is not local (run with --fetch)
+  027-xtask-log: refs/pull/160/head is not local (run with --fetch)
+  028-workflow-tools: refs/pull/168/head is not local (run with --fetch)
+  029-enforce-conventional-commits: refs/pull/172/head is not local (run with --fetch)
+  030-adr-0007-interleavings: refs/pull/185/head is not local (run with --fetch)
+  031-capability-table-memory-ranges: refs/pull/194/head is not local (run with --fetch)
+  032-trap-vectors-fault-report: refs/pull/206/head is not local (run with --fetch)
+  033-frame-allocator-x86-page-tables: refs/pull/212/head is not local (run with --fetch)
+  034-chunk-loop-summary-diagram: refs/pull/215/head is not local (run with --fetch)
+  035-mdbook-wiki: refs/pull/220/head is not local (run with --fetch)
+  036-entry-path-aarch64-riscv64: refs/pull/222/head is not local (run with --fetch)
+  037-required-check-aggregate: refs/pull/223/head is not local (run with --fetch)
+  038-entry-path-x86-64: refs/pull/231/head is not local (run with --fetch)
+  039-nightly-drift-check: refs/pull/235/head is not local (run with --fetch)
+  040-ci-skip-unaffected-jobs: refs/pull/238/head is not local (run with --fetch)
+  041-github-issue-types: refs/pull/248/head is not local (run with --fetch)
+  042-metrics-toml: refs/pull/254/head is not local (run with --fetch)
+  043-log-toml: refs/pull/259/head is not local (run with --fetch)
+  044-hs-mode-h-extension-check: refs/pull/273/head is not local (run with --fetch)
+  045-boot-scenario: refs/pull/275/head is not local (run with --fetch)
+  046-split-entry-boot: refs/pull/279/head is not local (run with --fetch)
+  047-release-image-overflow-checks: refs/pull/285/head is not local (run with --fetch)
+  048-try-dev-tools: refs/pull/288/head is not local (run with --fetch)
+  049-aarch64-page-tables: refs/pull/316/head is not local (run with --fetch)
+  050-riscv64-page-tables: refs/pull/323/head is not local (run with --fetch)
+
+`-`: not recorded or not found, never estimated. `*`: counts reconstructed (backfilled).
+Times are differences of commit committer dates.
+work+review runs from the plan commit to the commit before the lessons commit.
+The plan pause (plan commit to the first step commit) is part of work, not extra time.
+The spec-approval wait is inside spec; the pause before review is inside review.
+go-ahead runs from the close-out commit to the merge on origin/main.
+tok-main and tok-agents are input + output + cache create tokens; cache reads are in metrics.toml only.
+real 1.18
+user 0.59
+sys 0.45
+exit 0
+$ xtask tokens 051
+[tokens."main"."claude-sonnet-5-6"]
+input = 144
+output = 44133
+cache_read = 5883854
+cache_create = 169561
+
+[tokens."researcher"."claude-sonnet-5-6"]
+input = 76
+output = 46945
+cache_read = 3100625
+cache_create = 428840
+
+[tokens."spec-reader"."claude-opus-5-6"]
+input = 10
+output = 4772
+cache_read = 128650
+cache_create = 54921
+totals are a snapshot of the logs when this ran; sessions still open can add more
+real 14.42
+user 12.83
+sys 0.37
+exit 0
