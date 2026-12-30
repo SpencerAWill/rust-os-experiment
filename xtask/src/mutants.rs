@@ -253,7 +253,7 @@ fn lists_no_mutants(out: &Path) -> Result<bool, String> {
     if text.len() as u64 > LIST_LIMIT {
         return Err(fail(format!("it is over the limit of {LIST_LIMIT} bytes")));
     }
-    let list: Vec<serde_json::Value> =
+    let list: Vec<serde::de::IgnoredAny> =
         serde_json::from_str(&text).map_err(|e| fail(e.to_string()))?;
     Ok(list.is_empty())
 }
@@ -330,6 +330,9 @@ fn results_dir(root: &Path) -> Result<PathBuf, String> {
 /// Removes everything under `dir` that is neither a file nor a directory. The results were
 /// written beside mutated code, which could plant a link to any host path. Each directory is
 /// first made accessible to its owner, which that code could have undone.
+///
+/// The window between reading an entry's type and using its path is accepted: the container is
+/// confirmed stopped, so only another process on the host writing `target/` could use it.
 fn prune_links(dir: &Path) -> Result<(), String> {
     let fail = |e: std::io::Error| format!("cannot clean {}: {e}", shown(dir));
     #[cfg(unix)]
@@ -599,6 +602,8 @@ pub(crate) fn run(args: &Args) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use std::path::{Path, PathBuf};
+
+    use syn::visit::Visit;
 
     use super::*;
 
@@ -985,8 +990,78 @@ mod tests {
         }
     }
 
+    /// Records into `kani` and `test` which of the two the predicate of a `cfg` names.
+    fn cfg_names(
+        meta: &syn::meta::ParseNestedMeta<'_>,
+        kani: &mut bool,
+        test: &mut bool,
+    ) -> syn::Result<()> {
+        *kani |= meta.path.is_ident("kani");
+        *test |= meta.path.is_ident("test");
+        if meta.input.peek(syn::token::Paren) {
+            meta.parse_nested_meta(|inner| cfg_names(&inner, kani, test))?;
+        } else if meta.input.peek(syn::Token![=]) {
+            meta.value()?.parse::<syn::LitStr>()?;
+        }
+        Ok(())
+    }
+
+    /// Whether `attr` is a `cfg` that names `kani` and not `test`, which the test build does not.
+    fn is_kani_cfg(attr: &syn::Attribute) -> bool {
+        if !attr.path().is_ident("cfg") {
+            return false;
+        }
+        let (mut kani, mut test) = (false, false);
+        // A predicate this cannot read, such as `cfg(true)`, names neither.
+        let _ = attr.parse_nested_meta(|meta| cfg_names(&meta, &mut kani, &mut test));
+        kani && !test
+    }
+
+    #[derive(Default)]
+    struct KaniItems {
+        modules: Vec<String>,
+        refused: bool,
+    }
+
+    impl<'ast> Visit<'ast> for KaniItems {
+        fn visit_item(&mut self, item: &'ast syn::Item) {
+            match item {
+                syn::Item::Mod(module) if module.content.is_none() => {
+                    if module.attrs.iter().any(is_kani_cfg) {
+                        self.modules.push(module.ident.to_string());
+                    }
+                }
+                // These hold no code to mutate.
+                syn::Item::Enum(_)
+                | syn::Item::ExternCrate(_)
+                | syn::Item::Struct(_)
+                | syn::Item::Type(_)
+                | syn::Item::Union(_)
+                | syn::Item::Use(_) => {}
+                _ => syn::visit::visit_item(self, item),
+            }
+        }
+
+        // Reached for every `cfg` that is not on one of the items above.
+        fn visit_attribute(&mut self, attr: &'ast syn::Attribute) {
+            self.refused |= is_kani_cfg(attr);
+        }
+    }
+
+    /// The names of the file modules `source` declares under a `cfg` for Kani alone, or an error
+    /// if such a `cfg` is on code that `SCRIPT` cannot exclude.
+    fn kani_items(source: &str) -> Result<Vec<String>, String> {
+        let file = syn::parse_file(source).map_err(|e| e.to_string())?;
+        let mut items = KaniItems::default();
+        items.visit_file(&file);
+        if items.refused {
+            return Err("only a whole-file `cfg(kani)` module can be excluded".to_string());
+        }
+        Ok(items.modules)
+    }
+
     /// The files and directories, from the repository root, of the modules declared under
-    /// `#[cfg(kani)]` in the `.rs` files below `dir`.
+    /// a `cfg` for Kani alone in the `.rs` files below `dir`.
     fn kani_modules(root: &Path, dir: &Path, found: &mut Vec<String>) {
         for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
@@ -998,19 +1073,7 @@ mod tests {
                 continue;
             }
             let text = std::fs::read_to_string(&path).unwrap();
-            let mut lines = text.lines().map(str::trim);
-            while let Some(line) = lines.next() {
-                if !(line.starts_with("#[cfg(kani") || line.starts_with("#[cfg(all(kani")) {
-                    continue;
-                }
-                let item = lines.find(|l| !l.starts_with("#[") && !l.starts_with("//"));
-                let words: Vec<&str> = item.unwrap_or_default().split_whitespace().collect();
-                let Some(at) = words.iter().position(|w| *w == "mod") else {
-                    continue;
-                };
-                let name = words[at + 1].strip_suffix(';').unwrap_or_else(|| {
-                    panic!("an inline `cfg(kani)` module cannot be excluded: {path:?}")
-                });
+            for name in kani_items(&text).unwrap_or_else(|e| panic!("{path:?}: {e}")) {
                 let stem = path.file_stem().unwrap().to_str().unwrap();
                 let parent = if ["mod", "lib", "main"].contains(&stem) {
                     path.parent().unwrap().to_path_buf()
@@ -1021,6 +1084,44 @@ mod tests {
                 found.push(module.to_str().unwrap().replace('\\', "/"));
             }
         }
+    }
+
+    #[test]
+    fn a_kani_function_is_refused() {
+        assert!(kani_items("#[cfg(kani)]\nfn proof() {}").is_err());
+    }
+
+    #[test]
+    fn a_kani_impl_is_refused() {
+        assert!(kani_items("#[cfg(kani)]\nimpl S { fn f() {} }").is_err());
+    }
+
+    #[test]
+    fn a_kani_method_is_refused() {
+        assert!(kani_items("impl S {\n#[cfg(kani)]\nfn f() {}\n}").is_err());
+    }
+
+    #[test]
+    fn an_inline_kani_module_is_refused() {
+        assert!(kani_items("#[cfg(kani)]\nmod proofs { }").is_err());
+    }
+
+    #[test]
+    fn a_cfg_any_that_names_kani_is_matched() {
+        let source = "#[cfg(any(kani, feature = \"x\"))]\nmod proofs;";
+        assert_eq!(kani_items(source), Ok(vec!["proofs".to_string()]));
+    }
+
+    #[test]
+    fn what_the_test_build_compiles_passes() {
+        let source = "#[cfg(any(test, kani))]\nfn helper() {}";
+        assert_eq!(kani_items(source), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn a_kani_item_without_mutants_passes() {
+        let source = "#[cfg(kani)]\nuse a::b;\n#[cfg(kani)]\nstruct S;";
+        assert_eq!(kani_items(source), Ok(Vec::new()));
     }
 
     #[test]

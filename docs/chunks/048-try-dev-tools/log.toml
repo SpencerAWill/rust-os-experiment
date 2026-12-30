@@ -525,3 +525,10 @@ tag = "lesson?"
 text = """
 A byte limit on untrusted JSON does not bound the parser's memory: parse into the narrowest type, \
 IgnoredAny when only the count matters (review-security round 3)"""
+
+[[entry]]
+time = "2026-12-30T15:04Z"
+tag = "done"
+text = """
+review nits in xtask/src/mutants.rs: kani guard parses with syn and refuses cfg(kani) code outside \
+file modules (4 red first), IgnoredAny, prune_links window comment"""
