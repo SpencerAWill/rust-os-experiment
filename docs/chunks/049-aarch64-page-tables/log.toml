@@ -1,3 +1,29 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
 title = "<NNN> log: <title>"
 status = "Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out."
+
+[[entry]]
+time = "2026-12-30T16:49Z"
+tag = "decision"
+text = """
+aarch64 kernel goes in the high half (TTBR1), user space under TTBR0 (maintainer chose A over an \
+identity map)"""
+
+[[entry]]
+time = "2026-12-30T16:51Z"
+tag = "decision"
+text = """
+ADR 0007 item 20 for aarch64: map all of RAM into the high half now, supervisor only, never \
+executable; RAM fixed by the runner (-m 128M), no devicetree parsing (maintainer chose A)"""
+
+[[entry]]
+time = "2026-12-30T16:51Z"
+tag = "done"
+text = """
+lessons: kernel mem, hw aarch64, kernel-image, xtask image/targets, ci.yml -> kernel-1 kernel-2 \
+kernel-4 kernel-5 kernel-7 kernel-9 specs-1 specs-6 specs-9 xtask-6 xtask-15 docs-9 docs-10"""
+
+[[entry]]
+time = "2026-12-30T16:51Z"
+tag = "decision"
+text = "tier: full, size over the light limit and new unsafe code"
