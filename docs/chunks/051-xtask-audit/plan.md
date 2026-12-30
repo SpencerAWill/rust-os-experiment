@@ -95,7 +95,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 8: Cross-cutting findings (R3)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `docs/research/xtask-audit/f-cross-cutting.md`
 - **Change:** command line, execution, module layout (Q4), tests; cites findings of steps 3 to 7.
 - **Verify:** four headed sections, every claim cited.

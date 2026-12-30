@@ -593,3 +593,24 @@ tag = "lesson?"
 text = """
 a research note's GitHub links take the owner from 'git remote -v', not from memory: four \
 xtask-audit files guessed it wrong and check-docs does not follow URLs"""
+
+[[entry]]
+time = "2026-12-30T22:22Z"
+tag = "done"
+text = """
+step 8: line counts per xtask file, imports between modules, duplicated helper definitions and \
+temp-dir sites at 5a4c1b1 (xtask/ same as 5c714d4) (see attachments/319-f-layout.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:22Z"
+tag = "surprise"
+text = """
+image.rs is 4516 lines at 5c714d4; issue #271 records 2848 measured 2026-12-28, so its split got \
+larger since it was filed"""
+
+[[entry]]
+time = "2026-12-30T22:23Z"
+tag = "done"
+text = """
+wrote docs/research/xtask-audit/f-cross-cutting.md (F1-F22: command line, execution, module \
+layout, tests); check-docs reports only the missing research index entry, typos clean"""
