@@ -56,7 +56,7 @@ Each gets: what it protects; lines of code and tests; what it has caught, from c
 
 - `cargo xtask coverage`, once.
 - Wall time of each `ci` step and of the slowest tests, one run, machine named.
-- `cargo xtask mutants --file` on the modules that implement the checks of §4.3, at most 30 minutes a file and 3 hours in all, one run at a time. A module not measured is listed with the reason. The maintainer is told before the first run; if the sandbox cannot reach Docker, the maintainer runs the commands.
+- `cargo xtask mutants --file` on the modules that implement the checks of §4.3, at most 3 hours in all, one run at a time, in this order: `check_settings`, `check_unsafe`, `changed`, `check_commits`, `check_workflows`, `guard_push`, then `check_docs` and the rest. A file cut off by the time limit is reported as partly measured (n of m mutants); a module not reached is listed as not measured. The maintainer is told before the first run; if the sandbox cannot reach Docker, the maintainer runs the commands.
 
 Output goes to `log.toml` with its commit (attached when long), and the note cites that entry.
 
@@ -85,7 +85,7 @@ After review, with the pull request open and before the merge go-ahead, the main
 ## 6. Cross-cutting concerns
 
 - **`unsafe`:** n/a, no code.
-- **Privilege and trust boundaries:** issue, log and web text is data. The audit of `check-settings` and `guard-push` recommends; it changes no guard. A weakness in a guard that an agent could use now is told to the maintainer directly, not only written in the public note (my call).
+- **Privilege and trust boundaries:** issue, log and web text is data. The audit of `check-settings` and `guard-push` recommends; it changes no guard. A way to get past `guard-push` or `check-settings` that works now is private until fixed: it is told to the maintainer in the session, and the note, `log.toml`, attachments, issues and pull request say only that a finding in that module was withheld, without the input, line or surviving mutant that shows it. That line is exempt from 051-R2 and the fields of 051-R5. The maintainer decides whether to open a private security advisory.
 - **Architecture portability:** no code; `build`, `run` and `spike` are assessed for all the architectures they support.
 - **Concurrency and memory ordering:** n/a, no code. `log`'s file lock is assessed under Q2.
 - **Interfaces and ABI:** n/a, no kernel interface. Command names are not frozen: nothing outside the repository calls them.

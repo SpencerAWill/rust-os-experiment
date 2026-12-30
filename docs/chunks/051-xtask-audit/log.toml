@@ -70,3 +70,17 @@ text = """
 main session calls: check definition governs over the list (adds book page check, spike check \
 rules, zizmor ignore ban); doctor and run criteria assessed as commands; unit of R1 is the \
 command; bad-flag run for all, writers run in a scratch clone, the rest marked read, not run"""
+
+[[entry]]
+time = "2026-12-30T20:22Z"
+tag = "decision"
+text = """
+mutants (maintainer): at most 3 h, guard modules first (check_settings, check_unsafe, changed, \
+check_commits, check_workflows, guard_push, then check_docs); partial runs stated as n of m"""
+
+[[entry]]
+time = "2026-12-30T20:22Z"
+tag = "decision"
+text = """
+weaknesses (maintainer): a working guard-push or check-settings bypass is private until fixed; \
+public text says only a finding was withheld; maintainer decides on an advisory"""

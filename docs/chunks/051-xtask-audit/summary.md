@@ -27,5 +27,6 @@ A new research note, `docs/research/xtask-audit/`: one file per command group, o
 
 - You accept or reject every recommendation with the pull request open, before the merge go-ahead.
 - Recommendations may be large (a parser crate, renames, splitting the crate, deleting checks). Each states its cost and what it breaks.
-- Mutation testing may run for up to 3 hours in Docker, and you may have to start it.
+- Mutation testing runs at most 3 hours in Docker, guard modules first, so it covers only part of them. You may have to start it.
+- A working bypass of a guard is kept out of the public branch and told to you privately.
 - "No recorded catch" for a check means the records show none, not that it never caught anything.
