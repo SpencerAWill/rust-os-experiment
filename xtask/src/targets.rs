@@ -28,12 +28,12 @@ pub(crate) enum Boot {
 /// How an architecture answers `--paging`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Paging {
-    /// Refused, with the reason.
-    Refused(&'static str),
     /// The `x86_64` lines (spec 033 section 4.7).
     X86_64,
     /// The aarch64 lines (spec 049 sections 3 and 4.7).
     Aarch64,
+    /// The riscv64 lines (spec 050 sections 3 and 4.8).
+    Riscv64,
 }
 
 /// The expectations of the fault report that ends an `--entry` run. The line and report texts are
@@ -44,9 +44,17 @@ pub(crate) struct EntryFault {
     pub(crate) lines: &'static [&'static str],
     /// The start of the report's head line.
     pub(crate) report_head: &'static str,
-    /// The register that shows the fault came from user mode, and its value in the report's own
-    /// `{:#018x}` form.
-    pub(crate) user_field: (&'static str, &'static str),
+    /// The register that shows the fault came from user mode, and what it must hold.
+    pub(crate) user_field: (&'static str, UserEvidence),
+}
+
+/// What a report register must hold to show a fault from user mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UserEvidence {
+    /// Exactly this value, in the report's own `{:#018x}` form.
+    Equals(&'static str),
+    /// This bit is clear; the rest of the register is not fixed.
+    BitClear(u32),
 }
 
 /// `x86_64`: a ring-3 page fault; `cs` is the user code selector.
@@ -58,18 +66,29 @@ const X86_64_ENTRY_FAULT: EntryFault = EntryFault {
         "entry: user fault next",
     ],
     report_head: "trap: x86_64 page fault cause=0x",
-    user_field: ("cs", "0x0000000000000023"),
+    user_field: ("cs", UserEvidence::Equals("0x0000000000000023")),
 };
+
+/// The `entry:` lines of an architecture whose program makes one checked call (no slow call).
+const ONE_CALL_LINES: &[&str] = &[
+    "entry: call 0x7e570001 args ok regs ok pc ok",
+    "entry: guest verdict pass",
+    "entry: user fault next",
+];
 
 /// aarch64: a data abort from EL0; `source` 8 is the synchronous entry from a lower EL.
 const AARCH64_ENTRY_FAULT: EntryFault = EntryFault {
-    lines: &[
-        "entry: call 0x7e570001 args ok regs ok pc ok",
-        "entry: guest verdict pass",
-        "entry: user fault next",
-    ],
+    lines: ONE_CALL_LINES,
     report_head: "trap: aarch64 data abort lower cause=0x",
-    user_field: ("source", "0x0000000000000008"),
+    user_field: ("source", UserEvidence::Equals("0x0000000000000008")),
+};
+
+/// riscv64: a load page fault from U-mode; `sstatus.SPP` (bit 8) is the privilege the trap came
+/// from, 0 for U-mode (RISC-V privileged manual 4.1.1).
+const RISCV64_ENTRY_FAULT: EntryFault = EntryFault {
+    lines: ONE_CALL_LINES,
+    report_head: "trap: riscv64 load page fault cause=0x",
+    user_field: ("sstatus", UserEvidence::BitClear(8)),
 };
 
 /// What booting the image of one architecture under QEMU needs (spec 020 section 4.1).
@@ -88,8 +107,8 @@ pub(crate) struct RunFacts {
     pub(crate) fault_cause: &'static str,
     /// Whether that fault reports an address (`addr=0x...`) and not `addr=none`.
     pub(crate) fault_addr: bool,
-    /// What a `--paging` run prints here, or why it is refused (spec 033 section 4.7, spec 049
-    /// section 4.7).
+    /// What a `--paging` run prints here (spec 033 section 4.7, spec 049 section 4.7, spec 050
+    /// section 4.8).
     pub(crate) paging: Paging,
     /// What the fault report of an `--entry` run that ends in the user program's fault must show,
     /// or `None` where the run ends in `entry: stopped` (spec 038 section 4.6, spec 049 section
@@ -145,12 +164,12 @@ impl Arch {
             Arch::Riscv64 => Some(RunFacts {
                 qemu: "qemu-system-riscv64",
                 machine_args: &["-M", "virt", "-smp", "1", "-bios", "default"],
-                load_address: 0x8020_0000,
+                load_address: 0xffff_ffc0_8020_0000,
                 boot: Boot::Kernel,
-                fault_cause: "load access fault",
+                fault_cause: "load page fault",
                 fault_addr: true,
-                paging: Paging::Refused("the MMU stays off on riscv64 (`satp` is Bare)"),
-                entry_ends_in_fault: None,
+                paging: Paging::Riscv64,
+                entry_ends_in_fault: Some(RISCV64_ENTRY_FAULT),
                 hext_cause: Some("illegal instruction"),
             }),
             Arch::Aarch64 => Some(RunFacts {
@@ -278,7 +297,10 @@ mod tests {
             (Boot::Kernel, 0xffff_0000_4020_0000)
         );
         let r = Arch::Riscv64.run_facts().unwrap();
-        assert_eq!((r.boot, r.load_address), (Boot::Kernel, 0x8020_0000));
+        assert_eq!(
+            (r.boot, r.load_address),
+            (Boot::Kernel, 0xffff_ffc0_8020_0000)
+        );
     }
 
     const FAKE: &[CoreCrate] = &[

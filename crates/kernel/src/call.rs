@@ -44,7 +44,7 @@ pub const LINE_CHECK_OK: &str = "entry: call 0x7e570001 args ok regs ok pc ok";
 pub const LINE_CHECK_SLOW_OK: &str = "entry: call 0x7e570003 args ok regs ok pc ok";
 /// The line a passing [`CALL_DONE`] prints first.
 pub const LINE_VERDICT_PASS: &str = "entry: guest verdict pass";
-/// The line an `x86_64` or aarch64 run prints after a passing verdict: the program then faults on purpose.
+/// The line a run prints after a passing verdict: the program then faults on purpose.
 pub const LINE_USER_FAULT_NEXT: &str = "entry: user fault next";
 /// The line printed after a passing verdict.
 pub const LINE_ALL_PASSED: &str = "entry: all checks passed";
@@ -69,9 +69,9 @@ fn fail(w: &mut dyn Write, what: &dyn fmt::Display) {
 
 /// What a frame offers the dispatch.
 pub trait CallFrame: Frame {
-    /// Whether a passing [`CALL_DONE`] ends the run (`entry: stopped`). True unless the run ends
-    /// in the program's deliberate fault (`x86_64`, aarch64), where the core prints
-    /// [`LINE_USER_FAULT_NEXT`] and resumes.
+    /// Whether a passing [`CALL_DONE`] ends the run (`entry: stopped`); the default is `true`.
+    /// It is `false` on all three frames: each run ends in the program's deliberate fault, so
+    /// the core prints [`LINE_USER_FAULT_NEXT`] and resumes.
     const STOP_AFTER_DONE: bool = true;
     /// Whether the test has the [`CALL_CHECK_SLOW`] stage and the return-path trace checks
     /// ([`CallFrame::prior_return`]): `x86_64` only. A frame that sets this must override
@@ -218,6 +218,7 @@ impl CallFrame for X86Frame {
 }
 
 impl CallFrame for Riscv64Frame {
+    const STOP_AFTER_DONE: bool = false;
     fn user_call(&self) -> Option<bool> {
         // `scause` 8 is an environment call from U-mode (the interrupt bit makes it another cause).
         (self.scause == 8).then_some(true)
@@ -773,17 +774,20 @@ mod tests {
     }
 
     #[test]
-    fn done_with_mask_zero_passes_and_stops() {
+    fn riscv_done_with_mask_zero_passes_and_resumes_into_the_fault() {
         let mut f = riscv(CALL_DONE);
         f.a0 = 0;
+        let pc = f.sepc;
         let mut c = done_check();
         let (o, hooks, out) = run(&mut f, &mut c);
-        assert_eq!(o, Outcome::Stop);
-        assert_eq!(hooks, STOP_HOOKS);
+        assert_eq!(o, Outcome::Resume);
+        assert_eq!(hooks, GOOD_HOOKS);
         assert_eq!(
             out,
-            std::format!("{LINE_VERDICT_PASS}\n{LINE_ALL_PASSED}\n{LINE_STOPPED}\n")
+            std::format!("{LINE_VERDICT_PASS}\n{LINE_USER_FAULT_NEXT}\n")
         );
+        assert_eq!((f.a0, f.a1), (0, 0));
+        assert_eq!(f.sepc, pc.wrapping_add(4), "resumes past the ECALL");
     }
 
     #[test]
@@ -1117,7 +1121,7 @@ mod tests {
             std::format!("entry: FAIL guest mask=0x4\n{LINE_STOPPED}\n")
         );
         const {
-            assert!(Riscv64Frame::STOP_AFTER_DONE);
+            assert!(!Riscv64Frame::STOP_AFTER_DONE);
             assert!(!X86Frame::STOP_AFTER_DONE && !Aarch64Frame::STOP_AFTER_DONE);
             assert!(X86Frame::SLOW_RETURN_CHECKS);
             assert!(!Aarch64Frame::SLOW_RETURN_CHECKS && !Riscv64Frame::SLOW_RETURN_CHECKS);

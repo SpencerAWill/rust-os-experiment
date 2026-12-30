@@ -4,7 +4,7 @@ Status: Living (2026-12-30)
 
 ## What this is
 
-How the core hands out physical memory and builds page tables. The frame allocator and mapper are portable code with host tests. In the image x86_64 and aarch64 use them; the `paging` boot scenario (`BOOT_SCENARIO=paging`) tests them. riscv64 runs with translation off.
+How the core hands out physical memory and builds page tables. The frame allocator and mapper are portable code with host tests. The images of the three architectures use them; the `paging` boot scenario (`BOOT_SCENARIO=paging`) tests them.
 
 ## The idea
 
@@ -16,7 +16,7 @@ The mapper refuses by default. It will not make a page both writable and executa
 
 The allocator is an array with one flag per frame. `alloc` returns the lowest free frame. `free` refuses an address outside the arena or a frame that is not allocated. A frame is not cleared on return. The arena is 1 MiB inside the image, so there are no pages to ask for from anyone else.
 
-Follow one request, the `--paging` run on x86_64 (aarch64 is below):
+Follow one request, the `--paging` run on x86_64 (aarch64 and riscv64 are below):
 
 ```mermaid
 sequenceDiagram
@@ -33,7 +33,7 @@ sequenceDiagram
 
 1. `Mapper::new` takes a frame for the top-level table and zeroes it.
 2. The image maps its own code, data and arena with their real permissions, then loads the new tables into `CR3`. The `CR3` load is `unsafe`. It first checks that every image page translates to where it runs.
-3. `map(virt, phys, perms)` checks the request in a fixed order: readable, not both writable and executable, aligned, in range, canonical, not in the upper half for a user page, not already mapped. Only then does it walk the four levels, allocating missing tables.
+3. `map(virt, phys, perms)` checks the request in a fixed order: readable, not both writable and executable, aligned, in range, canonical, not in the upper half for a user page, not already mapped. Only then does it walk the levels (four, or three on riscv64), allocating missing tables.
 4. The test maps a user page, writes a pattern and reads it back. It then tries the upper half, the table frames themselves, and mappings of kernel image frames (a text frame, a data frame and the last frame before the arena). A user mapping, a writable mapping and an executable mapping of an image frame are all refused, so the image has no writable or executable alias. A read-only supervisor mapping of an image frame is allowed. The test data frame, the one frame the user page maps, is allowed non-executable and refused when the mapping is executable.
 
 Real output:
@@ -63,11 +63,13 @@ mm: refused 0x0000000009b3a000 ImageFrame user=true w=false x=true
 mm: all checks passed
 ```
 
-The intermediate tables are permissive, and the leaf page carries the real permissions. `translate` returns the effective permissions, the AND of all four levels.
+The intermediate tables are permissive, and the leaf page carries the real permissions. `translate` returns the effective permissions, the AND of all the levels.
 
-### aarch64
+### aarch64 and riscv64
 
-The kernel runs in the high half of the address space and user programs in the low half ([ADR 0013](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0013-aarch64-address-layout.md)). All of RAM is mapped at a fixed offset, the **direct map**, so the core can reach any frame. Every boot builds these tables: code is read and execute, constants are read only, the rest is read and write, and one unmapped **guard page** sits below the stack. User mappings are the only ones that can be added afterwards, and only of RAM: the UART and other device pages are refused (`NotRam`). Its `--paging` run also tries that mapping of the UART page.
+The kernel runs in the high half of the address space and user programs in the low half ([ADR 0013](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0013-aarch64-address-layout.md), [ADR 0014](https://github.com/SpencerAWill/rust-os-experiment/blob/main/docs/adr/0014-riscv64-address-layout.md)). RAM is mapped at a fixed offset, the **direct map**, so the core can reach any frame. Every boot builds these tables: code is read and execute, constants are read only, the rest is read and write, and one unmapped **guard page** sits below the stack. User mappings are the only ones that can be added afterwards, and only of RAM: the UART and other device pages are refused (`NotRam`). Its `--paging` run also tries that mapping of the UART page.
+
+On riscv64 the first 2 MiB of RAM hold the firmware (OpenSBI). The core neither maps nor hands them out. The core also never lets itself read user pages (`sstatus.SUM` stays clear): it reaches a user's frame through the direct map.
 
 ## Terms
 
@@ -86,13 +88,16 @@ The kernel runs in the high half of the address space and user programs in the l
 | Path | Holds |
 |---|---|
 | `crates/kernel/src/mem/frame/` | the allocator |
-| `crates/kernel/src/mem/paging.rs`, `paging/` | the mapper, its checks, the two entry formats |
-| `crates/kernel/src/mem/layout.rs` | the aarch64 kernel map |
-| `crates/kernel-image/src/entry/paging_aarch64.rs` | aarch64 tables and switch |
+| `crates/kernel/src/mem/paging.rs`, `paging/` | the mapper, its checks, the three entry formats |
+| `crates/kernel/src/mem/layout.rs` | the aarch64 and riscv64 kernel map |
+| `crates/kernel/src/mem/image.rs` | what may be mapped |
+| `crates/kernel-image/src/entry/paging_high.rs` | aarch64 and riscv64 tables and switch |
+| `crates/kernel-image/src/boot/paging_checks_high.rs` | their `paging` checks |
+| `crates/hw/src/{aarch64,riscv64}.rs` | table memory, switch |
 | `crates/hw/src/x86_64.rs` | `CR3` load, table memory |
 | `crates/kernel-image/src/entry/paging.rs` | image tables, switch, test page |
 | `crates/kernel-image/src/entry/limine.rs` | the Limine request for the image's base address |
-| `crates/kernel-image/src/boot/paging_checks.rs` | the `paging` scenario's checks |
+| `crates/kernel-image/src/boot/paging_checks.rs` | the x86_64 `paging` checks |
 
 ## Governing documents
 

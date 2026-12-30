@@ -22,6 +22,7 @@ impl sealed::Sealed for X86_64 {}
 
 impl Format for X86_64 {
     const ROOTS: usize = 1;
+    const LEVELS: usize = 4;
 
     fn is_valid(virt: u64) -> bool {
         let top = virt >> 47; // 17 bits: all zero or all one

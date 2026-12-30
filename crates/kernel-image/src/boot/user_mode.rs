@@ -1,10 +1,11 @@
 //! The `entry` scenario: enters user mode through each architecture's own step.
 
-/// The `entry` scenario: enters user mode through this architecture's own step. Never returns.
+#[cfg(target_arch = "aarch64")]
+use hw::aarch64 as arch;
 #[cfg(target_arch = "riscv64")]
-pub(super) fn scenario(console: &mut impl core::fmt::Write) -> ! {
-    enter_user(console)
-}
+use hw::riscv64 as arch;
+#[cfg(target_arch = "x86_64")]
+use hw::x86_64 as arch;
 
 /// The `entry` scenario on `x86_64`: the user program needs the image tables, built here silently.
 #[cfg(target_arch = "x86_64")]
@@ -13,9 +14,9 @@ pub(super) fn scenario(console: &mut impl core::fmt::Write) -> ! {
     enter_user_pages(console, tables)
 }
 
-/// The `entry` scenario on aarch64: the user program gets its pages in the final tables, which
-/// `kmain` has already switched to.
-#[cfg(target_arch = "aarch64")]
+/// The `entry` scenario on aarch64 and riscv64: the user program gets its pages in the final
+/// tables, which `kmain` has already switched to.
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 pub(super) fn scenario(
     console: &mut impl core::fmt::Write,
     tables: crate::entry::ActiveTables,
@@ -23,21 +24,8 @@ pub(super) fn scenario(
     enter_user_pages(console, tables)
 }
 
-/// Prints the `entry: user mode` line and enters the test program; never returns.
-#[cfg(target_arch = "riscv64")]
-fn enter_user(console: &mut impl core::fmt::Write) -> ! {
-    use hw::riscv64 as arch;
-    let pc = arch::test_user_entry();
-    let sp = arch::test_user_stack_top();
-    crate::trap::set_expected_pc(arch::test_user_after_call() as u64);
-    // A failed write is ignored: there is nowhere else to report.
-    let _ = kernel::call::write_user_mode(console, pc as u64, sp as u64);
-    crate::entry::enter_user()
-}
-
 /// Prints `entry: FAIL <what>` and `entry: stopped` (what `xtask run --entry` waits for), and
 /// parks.
-#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 fn entry_fail(console: &mut impl core::fmt::Write, what: core::fmt::Arguments<'_>) -> ! {
     // A failed write is ignored: there is nowhere else to report.
     let _ = writeln!(console, "entry: FAIL {what}");
@@ -71,10 +59,10 @@ fn user_text(console: &mut impl core::fmt::Write) -> u64 {
 
 /// The physical address of the `.user_text` section's first page. Also checks that the address
 /// the program faults on is the image start the banner reports.
-#[cfg(target_arch = "aarch64")]
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 fn user_text(console: &mut impl core::fmt::Write) -> u64 {
     let image = crate::entry::image_start() as u64;
-    if image != hw::aarch64::USER_FAULT_ADDRESS {
+    if image != arch::USER_FAULT_ADDRESS {
         entry_fail(
             console,
             format_args!("the program faults on another address than the image start {image:#x}"),
@@ -83,22 +71,18 @@ fn user_text(console: &mut impl core::fmt::Write) -> u64 {
     let Some(page) = crate::entry::user_text_page() else {
         entry_fail(console, format_args!("no .user_text section"))
     };
-    kernel::mem::layout::virt_to_phys(page)
+    crate::entry::LAYOUT.virt_to_phys(page)
 }
 
 /// Maps the user program (`.user_text`, user read-execute) at `USER_CODE_ENTRY` and the stack
 /// (the data frame, user read-write, never execute) at `USER_STACK` in the live tables (spec 038
-/// section 4.6, spec 049 section 4.6), prints `entry: user mode`, records the expected pc and
+/// section 4.6, spec 049 section 4.6, spec 050
+/// section 4.6), prints `entry: user mode`, records the expected pc and
 /// enters user mode; never returns.
-#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 fn enter_user_pages(
     console: &mut impl core::fmt::Write,
     mut tables: crate::entry::ActiveTables,
 ) -> ! {
-    #[cfg(target_arch = "aarch64")]
-    use hw::aarch64 as arch;
-    #[cfg(target_arch = "x86_64")]
-    use hw::x86_64 as arch;
     use kernel::mem::paging::Perms;
     let text_phys = user_text(console);
     // The program the stub enters is `hw_test_user`, which must be the section's first byte (it
@@ -136,7 +120,7 @@ fn enter_user_pages(
     };
     #[cfg(target_arch = "x86_64")]
     let data = crate::entry::data_frame_phys();
-    #[cfg(target_arch = "aarch64")]
+    #[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
     let data = tables.data_frame();
     for (virt, phys, perms) in [
         (arch::USER_CODE_ENTRY, text_phys, code),
@@ -145,6 +129,7 @@ fn enter_user_pages(
         if let Err(e) = tables.map(virt, phys, perms) {
             entry_fail(console, format_args!("map {virt:#x}: {e}"));
         }
+        // riscv64 needs nothing here: `ActiveTables::map` ends in `sfence.vma x0, x0`.
         #[cfg(target_arch = "x86_64")]
         arch::invlpg(virt);
         #[cfg(target_arch = "aarch64")]

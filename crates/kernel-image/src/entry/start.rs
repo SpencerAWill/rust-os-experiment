@@ -1,14 +1,32 @@
 //! The image's start stubs: the symbol the linker takes as the entry, and the first Rust call.
 
-// On riscv64 the stub sets the stack, clears `.bss`, and jumps to `rust_entry`; `a0` (hart id)
-// and `a1` (device-tree address) pass through untouched.
+// On riscv64 OpenSBI enters the stub in S-mode at the physical address of `_start`, with `satp`
+// Bare (privileged manual 4.1.11), `a0` the hart id and `a1` the device-tree address; both pass
+// through to `rust_entry` untouched. The image is linked in the high half (`KERNEL_OFFSET` +
+// 0x8020_0000), so the link script makes the entry point physical. Until `satp` is written the
+// code runs at physical addresses, and `la` (pc-relative) yields physical addresses, also for
+// the addresses still used just after the write.
+//
+// The stub clears `.bss` and builds the early root table (spec 050 section 4.2), which lives in
+// `.bss`: three 1 GiB leaves (manual 4.4.1), at index 2 (RAM, identity), 258 (RAM, high alias)
+// and 256 (the gigabyte at 0, which holds the UART, high alias). The leaves are supervisor-only,
+// readable, writable and executable, with `A` and `D` set, until the final tables replace them.
+//
+// Turning Sv39 on:
+// - `sstatus.SUM` (bit 18) and `MXR` (bit 19) are cleared (4.1.1.2).
+// - `sfence.vma` (4.2.1): the table writes come before the walks that read them.
+// - `satp` = MODE 8 (Sv39), ASID 0, the root's page number (4.1.11). An unsupported MODE makes
+//   the whole write have no effect, so the stub reads it back and parks if it differs.
+// - `sfence.vma`: no translation from before the write is used. The next fetch is translated
+//   through the identity leaf.
+// Then `sp` and the program counter move to the high half and it jumps to `rust_entry`. A park
+// prints nothing. It does not install a trap vector; `kmain` does that first.
 #[cfg(target_arch = "riscv64")]
 core::arch::global_asm!(
     r#"
     .section .text._start, "ax"
     .globl _start
 _start:
-    la sp, __stack_top
     la t0, __bss_start
     la t1, __bss_end
 1:
@@ -17,9 +35,88 @@ _start:
     addi t0, t0, 8
     j 1b
 2:
-    tail rust_entry
-"#
+    la t0, early_root
+    li t1, {ram_leaf}
+    sd t1, {ram_identity}(t0)
+    li t2, {ram_high}
+    add t2, t0, t2
+    sd t1, 0(t2)
+    li t1, {device_leaf}
+    li t2, {device_high}
+    add t2, t0, t2
+    sd t1, 0(t2)
+
+    li t1, {sum_mxr}
+    csrc sstatus, t1
+    sfence.vma x0, x0
+    srli t0, t0, 12
+    li t1, {sv39}
+    or t0, t0, t1
+    csrw satp, t0
+    csrr t1, satp
+    bne t0, t1, 3f
+    sfence.vma x0, x0
+
+    li t0, {offset}
+    la sp, __stack_top
+    add sp, sp, t0
+    la t1, rust_entry
+    add t1, t1, t0
+    jr t1
+3:
+    wfi
+    j 3b
+
+    .section .bss.early_tables, "aw", @nobits
+    .balign 4096
+early_root:
+    .space 4096
+"#,
+    ram_leaf = const early::RAM_LEAF,
+    device_leaf = const early::DEVICE_LEAF,
+    ram_identity = const early::RAM_IDENTITY_BYTE,
+    ram_high = const early::RAM_HIGH_BYTE,
+    device_high = const early::DEVICE_HIGH_BYTE,
+    sum_mxr = const early::SUM_MXR,
+    sv39 = const early::SATP_SV39,
+    offset = const kernel::mem::layout::RISCV64.offset,
 );
+
+/// The values the riscv64 stub writes (RISC-V privileged manual).
+#[cfg(target_arch = "riscv64")]
+mod early {
+    use kernel::mem::layout::RISCV64;
+
+    /// PTE bits `V R W X A D` (manual 4.4.1).
+    const LEAF: u64 = 1 | 1 << 1 | 1 << 2 | 1 << 3 | 1 << 6 | 1 << 7;
+    /// The 1 GiB leaf for RAM: the page number goes in bits 53:10.
+    pub(super) const RAM_LEAF: u64 = (RISCV64.ram_start >> 12) << 10 | LEAF;
+    /// The 1 GiB leaf for physical 0, which holds the UART.
+    pub(super) const DEVICE_LEAF: u64 = LEAF;
+
+    /// The byte offset in the root table of the entry that translates `virt`: `VPN[2]` is
+    /// bits 38:30 (manual 4.4.1).
+    const fn root_byte(virt: u64) -> u64 {
+        (virt >> 30 & 0x1ff) * 8
+    }
+
+    /// The identity entry for RAM: within the 12-bit store offset.
+    pub(super) const RAM_IDENTITY_BYTE: u64 = root_byte(RISCV64.ram_start);
+    /// The high-half entry for RAM.
+    pub(super) const RAM_HIGH_BYTE: u64 = root_byte(RISCV64.phys_to_virt(RISCV64.ram_start));
+    /// The high-half entry for the UART's gigabyte.
+    pub(super) const DEVICE_HIGH_BYTE: u64 = root_byte(RISCV64.phys_to_virt(0));
+    /// `sstatus.SUM` (bit 18) and `MXR` (bit 19).
+    pub(super) const SUM_MXR: u64 = 1 << 18 | 1 << 19;
+    /// `satp.MODE` = 8, Sv39 (manual 4.1.11, table 118).
+    pub(super) const SATP_SV39: u64 = 8 << 60;
+
+    // The three leaves are what the stub's Rust code touches: RAM is one aligned gigabyte and
+    // the UART is below 1 GiB.
+    const _: () = assert!(RISCV64.ram_start == 2 << 30 && RISCV64.devices[0] < 1 << 30);
+    const _: () = assert!(RAM_IDENTITY_BYTE == 16 && RAM_HIGH_BYTE == 258 * 8);
+    const _: () = assert!(DEVICE_HIGH_BYTE == 256 * 8);
+}
 
 // On aarch64 the stub is entered by QEMU's `-kernel` loader at EL1 (observed: the stub parks
 // otherwise, and the banner printed), presumably with the MMU off (not read back). The image is
@@ -225,7 +322,8 @@ pub(crate) fn image_start() -> usize {
 
 /// The first Rust function, reached from `_start` with the stack set and `.bss` cleared.
 ///
-/// On aarch64 the MMU is on and the code runs at its high addresses; `dtb` is `x0` on entry:
+/// On riscv64 and aarch64 translation is on and the code runs at its high addresses. On
+/// aarch64 `dtb` is `x0` on entry:
 /// measured as 0 for a bare ELF under `-M virt` in M0.4, not read back by this image, and never
 /// dereferenced (see the comment on the aarch64 stub above).
 // SAFETY: `rust_entry` is the only symbol with this name in the image, so the unmangled name

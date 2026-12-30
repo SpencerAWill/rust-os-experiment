@@ -1,0 +1,545 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "<NNN> log: <title>"
+status = "Historical: PR #323 (2026-12-30)"
+
+[[entry]]
+time = "2026-12-30T18:50Z"
+tag = "decision"
+text = "riscv64 layout: high half with a direct map of all RAM, image inside it (maintainer)"
+
+[[entry]]
+time = "2026-12-30T18:50Z"
+tag = "decision"
+text = """
+riscv64 gets an unmapped guard page under the kernel stack, with a stack range test in the trap \
+stub (maintainer)"""
+
+[[entry]]
+time = "2026-12-30T18:50Z"
+tag = "surprise"
+text = """
+QEMU 11.1.3 virt riscv64 -m 256M (info roms): OpenSBI at 0x80000000, image at 0x80200000, fdt at \
+0x8fe00000, near the top of RAM, not the bottom as on aarch64"""
+
+[[entry]]
+time = "2026-12-30T18:51Z"
+tag = "decision"
+text = """
+move the shared paging policy and layout into host-tested kernel code used by aarch64 and riscv64; \
+x86_64 stays until #311 (maintainer)"""
+
+[[entry]]
+time = "2026-12-30T18:52Z"
+tag = "done"
+text = """
+lessons: crates/kernel, crates/hw, crates/kernel-image, xtask/src/image.rs, ci.yml, docs/adr, \
+book/src, docs/chunks -> kernel-1 kernel-2 kernel-4 kernel-5 kernel-6 kernel-7 kernel-9 kernel-10 \
+specs-6 specs-9 specs-12 xtask-6 xtask-15 xtask-27 docs-8 docs-9 docs-10"""
+
+[[entry]]
+time = "2026-12-30T18:52Z"
+tag = "decision"
+text = "tier: full, the change is over the light size and touches unsafe code and CI"
+
+[[entry]]
+time = "2026-12-30T18:53Z"
+tag = "decision"
+text = "dispatched spec-reader as the registered agent"
+
+[[entry]]
+time = "2026-12-30T18:54Z"
+tag = "decision"
+text = """
+cold read, main session's calls: sfence.vma x0,x0 for publish and after map; ELF entry is the \
+physical _start; R5 worded to the firmware range; verdict adds firmware NotRam, guard and sstatus \
+lines; docs list per docs-10"""
+
+[[entry]]
+time = "2026-12-30T18:58Z"
+tag = "decision"
+text = """
+maintainer: share by safety (policy, layout, format, self-check in kernel; build, switch, scenario \
+once in kernel-image); core never sets SUM; review is enough for register zeroing, follow-up issue \
+for a probe on both"""
+
+[[entry]]
+time = "2026-12-30T19:00Z"
+tag = "decision"
+text = "maintainer approved the spec and ADR 0014; the comprehension questions were not answered"
+
+[[entry]]
+time = "2026-12-30T19:00Z"
+tag = "done"
+text = "lessons added at planning: kernel-3 kernel-8 docs-4"
+
+[[entry]]
+time = "2026-12-30T19:00Z"
+tag = "done"
+text = "plan accepted"
+
+[[entry]]
+time = "2026-12-30T19:03Z"
+tag = "decision"
+text = "dispatching builder as the registered agent for the plan steps"
+
+[[entry]]
+time = "2026-12-30T19:07Z"
+tag = "done"
+text = """
+step 1: Riscv64 Sv39 format and Format::LEVELS in kernel::mem::paging; 21 new host tests; cargo \
+xtask test and ci --quick pass"""
+
+[[entry]]
+time = "2026-12-30T19:07Z"
+tag = "decision"
+text = """
+riscv64 decode ignores PTE bits 63..54 (reserved/N/PBMT, a page fault in hardware, manual 4.4.1); \
+the mapper never writes them, as spec 4.4 asks only for W-without-R and large leaves"""
+
+[[entry]]
+time = "2026-12-30T19:11Z"
+tag = "done"
+text = """
+step 2: Layout (AARCH64, RISCV64), check_kernel_map and UserMapPolicy in kernel; aarch64 \
+ActiveTables uses them; 1521 tests, aarch64 --paging/--entry dev+release, ci --quick pass; 8 hand \
+mutations all caught (uncommitted)"""
+
+[[entry]]
+time = "2026-12-30T19:11Z"
+tag = "decision"
+text = """
+step 2: kept free phys_to_virt/virt_to_phys as aarch64 delegates to AARCH64, because hw/aarch64.rs \
+uses them in consts and is not in the step's files; riscv64 code must use RISCV64 methods"""
+
+[[entry]]
+time = "2026-12-30T19:11Z"
+tag = "lesson?"
+text = """
+zsh does not word-split an unquoted $a: a loop over flag sets passed '--paging --release' as one \
+flag and xtask exit 1 looked like a failed release boot"""
+
+[[entry]]
+time = "2026-12-30T19:11Z"
+tag = "surprise"
+text = """
+step 2: xtask/src/image.rs tests read RAM_SIZE and UART_PHYS as text from layout.rs, so those \
+aarch64 consts stay beside the Layout values"""
+
+[[entry]]
+time = "2026-12-30T19:15Z"
+tag = "surprise"
+text = """
+step 3 measured (QEMU 11.1.3): OpenSBI 'Domain0 Next Address' 0x80200000 = ELF e_entry; .bss \
+0x1020 dev, 0x3008 release (non-empty, holds early_root); image at 0xffffffc080200000; --fault is \
+scause 13"""
+
+[[entry]]
+time = "2026-12-30T19:15Z"
+tag = "surprise"
+text = """
+step 3: riscv64 --entry now fails as expected: instruction page fault cause 12 from U-mode \
+(sstatus.SPP=0) with pc=addr=hw_test_user high address, the first fetch; broken until step 5"""
+
+[[entry]]
+time = "2026-12-30T19:15Z"
+tag = "decision"
+text = """
+step 3: the riscv64 --paging refusal text in xtask/src/targets.rs ('the MMU stays off ... satp is \
+Bare') is now stale and left for step 4, which removes it"""
+
+[[entry]]
+time = "2026-12-30T19:18Z"
+tag = "done"
+text = """
+step 4 tests seen failing: paging_checks_high.rs missing; no variant Paging::Riscv64 (xtask \
+compile errors)"""
+
+[[entry]]
+time = "2026-12-30T19:20Z"
+tag = "decision"
+text = """
+step 4: comment-only edits outside the named files (entry/arena.rs SAFETY comment, \
+boot/paging_checks.rs path); riscv64 paging lines follow aarch64's order with firmware NotRam \
+after the UART and sstatus last; added hw::riscv64::satp() to print the live value"""
+
+[[entry]]
+time = "2026-12-30T19:20Z"
+tag = "done"
+text = """
+step 4: --paging, normal, --panic, --fault, --hext (+--no-h) pass on riscv64 dev+release; aarch64 \
+and x86_64 --paging/--entry pass; ci --quick exit 0; riscv64 --entry fails with cause 0xc as \
+expected until step 5"""
+
+[[entry]]
+time = "2026-12-30T19:20Z"
+tag = "surprise"
+text = """
+step 4: riscv64 now waits for 'mm: stopped' in every mode, so three existing xtask wait-marker \
+tests and the 'no table failure marker on riscv64' test had to change"""
+
+[[entry]]
+time = "2026-12-30T19:20Z"
+tag = "lesson?"
+text = """
+an architecture that starts building tables in every boot must join wait_markers' 'mm: stopped' \
+match in xtask/src/image.rs, or a build failure only shows as a 20 s timeout"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "done"
+text = """
+step 5: riscv64 --entry runs from .user_text (dev, release); load page fault cause 13 \
+addr=0xffffffc080200000; all riscv64 boots, aarch64/x86_64 --entry, aarch64 --paging, ci --quick \
+pass"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "decision"
+text = """
+step 5: U-mode evidence is sstatus.SPP (bit 8) clear, measured sstatus=0x8000000200006000; verdict \
+checks the bit, not the whole value (FS/UXL bits may differ by QEMU); EntryFault.user_field took a \
+UserEvidence enum"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "surprise"
+text = """
+step 5: sharing user_mode.rs with riscv64 used the aarch64-only free virt_to_phys; boot failed \
+'map 0x40100000: the frame is not in RAM'; fixed with entry::LAYOUT.virt_to_phys"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "decision"
+text = """
+step 5: also edited boot.rs (riscv64 passes tables to the entry scenario); kept \
+CallFrame::STOP_AFTER_DONE and xtask's non-fault entry_verdict, which no architecture now uses \
+(the STOP branch lost its host test)"""
+
+[[entry]]
+time = "2026-12-30T19:25Z"
+tag = "lesson?"
+text = """
+the free kernel::mem::layout::virt_to_phys/phys_to_virt are aarch64-only (AARCH64 delegates); code \
+shared across arches must use entry::LAYOUT, and nothing stops the compile on riscv64"""
+
+[[entry]]
+time = "2026-12-30T19:29Z"
+tag = "done"
+text = """
+Step 6 before (dev, temporary recursion in fault(), cargo xtask run --arch riscv64 --fault): store \
+page fault report, stval 0x..217000, sp=0x..216f00 below the guard; own QEMU pmemsave of \
+0x80210020..0x80218000 (bss_end to stack_bottom): 2034 nonzero bytes, 16 store faults in -d int"""
+
+[[entry]]
+time = "2026-12-30T19:29Z"
+tag = "done"
+text = """
+Step 6 after: same recursion, --fault times out (20 s, no trap report); pmemsave of the same \
+range: 0 nonzero bytes, 1 store fault (0x..217fe8), pc on the j after the stub's wfi; temp code \
+removed; 7 riscv64 boots dev+release and ci --quick pass (uncommitted, on 390adaf)"""
+
+[[entry]]
+time = "2026-12-30T19:29Z"
+tag = "decision"
+text = """
+Step 6: one-bit (bit 14) stack test as aarch64, per spec 4.6 alignment; t0 is held in sscratch on \
+the S path. It misses a frame 16-32 KiB below the stack; an exact test (la t0,__stack_bottom; sub; \
+srli 14) also needs one register if wanted"""
+
+[[entry]]
+time = "2026-12-30T19:29Z"
+tag = "lesson?"
+text = """
+To show nothing was written below a stack on riscv64: boot with -monitor stdio and -d int, \
+pmemsave the physical range from __bss_end to __stack_bottom (zero in a fresh boot); no port or \
+gdbstub needed in the sandbox"""
+
+[[entry]]
+time = "2026-12-30T19:31Z"
+tag = "done"
+text = """
+step 7: CI runs --paging on all three architectures; stale riscv64 statements fixed; check-docs, \
+check-workflows, typos pass"""
+
+[[entry]]
+time = "2026-12-30T19:33Z"
+tag = "done"
+text = """
+work stage: full cargo xtask ci passes; 30 CI boot commands on three architectures and both \
+riscv64 --hext runs pass"""
+
+[[entry]]
+time = "2026-12-30T19:34Z"
+tag = "decision"
+text = """
+stage 5: tier full holds (header), no trials to replay; agents dispatched by name from \
+.claude/agents/"""
+
+[[entry]]
+time = "2026-12-30T19:36Z"
+tag = "decision"
+text = """
+simplify: kept CallFrame::STOP_AFTER_DONE (dead: false on all frames); removing it also removes \
+xtask entry_verdict + its tests and edits call.rs/xtask assertions, so it is not a silent cleanup"""
+
+[[entry]]
+time = "2026-12-30T19:36Z"
+tag = "done"
+text = """
+simplify pass: shared NotRam probe loop, arch import in user_mode, one-call entry lines in xtask, \
+two stale comments; ci --quick and paging/entry boots pass"""
+
+[[entry]]
+time = "2026-12-30T19:38Z"
+tag = "done"
+text = """
+simplify pass, rest of xtask image.rs read: shared finish_report and table-build-failure test \
+helpers, one-element loop unrolled; ci --quick 1536 passed"""
+
+[[entry]]
+time = "2026-12-30T19:41Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = """
+round 1 at 30f4636: no findings; boots not re-verified; notes: one-bit stack test misses a frame \
+16-32 KiB below (not reachable today), aarch64-only free phys_to_virt compiles on riscv64"""
+
+[[entry]]
+time = "2026-12-30T19:41Z"
+tag = "lesson?"
+text = """
+a one-page stack guard only catches an overflow if no kernel frame exceeds a page: check the \
+largest frame in the dev image disassembly (050: final_tables 4720 bytes dev, 1168 release)"""
+
+[[entry]]
+time = "2026-12-30T19:41Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 5 }
+text = """
+round 1 at 30f4636: nits only: spec 4.2 cites plan step 1 for step 3 (specs-6), STOP_AFTER_DONE \
+doc wording, hw README stack-check wording, SECURITY.md test claim, plan deviations omit \
+book/src/privilege.md"""
+
+[[entry]]
+time = "2026-12-30T19:41Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 3 }
+text = """
+round 1 at 30f4636: interfaces and ABI, architecture portability, concurrency and memory ordering; \
+nits only: dead STOP_AFTER_DONE, aarch64-only free phys_to_virt/virt_to_phys, unlisted sscratch \
+window in enter_user; performance n/a"""
+
+[[entry]]
+time = "2026-12-30T19:42Z"
+tag = "lesson?"
+text = """
+a helper right for only one architecture must carry the architecture in its name or be a method on \
+that architecture's value (free virt_to_phys, 050 step 5)"""
+
+[[entry]]
+time = "2026-12-30T19:42Z"
+tag = "lesson?"
+text = """
+when a trap stub infers the previous mode from a scratch register, its comment and review must \
+list every place that sets it, including the first entry to user mode"""
+
+[[entry]]
+time = "2026-12-30T19:42Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 3 }
+text = """
+round 1 at 30f4636: should-fix riscv64 --paging passes if the final tables are never loaded \
+(xtask-6); nits: ArenaTables::new bound 1<<56 vs 1<<38, dead STOP_AFTER_DONE, riscv64.ld addresses \
+untested (xtask-15)"""
+
+[[entry]]
+time = "2026-12-30T19:42Z"
+tag = "lesson?"
+text = """
+a --paging run that prints a live translation register must compare it with the root it just \
+built: early and final tables share mode and offset, so a skipped switch passes every \
+software-walk check"""
+
+[[entry]]
+time = "2026-12-30T19:44Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = """
+round 1 at 30f4636: 11/11 requirements met (full ci, boots re-run); should-fix: stack check is one \
+bit, spec 4.6 says frame lies in the stack (specs-7); nits: stub comment and hw README overclaim \
+the same check"""
+
+[[entry]]
+time = "2026-12-30T19:44Z"
+tag = "decision"
+text = """
+triage round 1: fix both should-fix (code: compare satp with the built root; spec: exact \
+stack-range check in the stub, no amendment) and all nits but STOP_AFTER_DONE removal, which goes \
+to a follow-up issue (it deletes tests in call.rs and xtask)"""
+
+[[entry]]
+time = "2026-12-30T19:49Z"
+tag = "surprise"
+text = """
+fix B measured (dev, temporary code, --fault): old one-bit stub accepted a frame 20 KiB below the \
+stack and printed a report; exact range test parks it and the unbounded recursion, no report, 0 \
+nonzero bytes between bss_end and stack_bottom; code removed"""
+
+[[entry]]
+time = "2026-12-30T19:50Z"
+tag = "lesson?"
+text = """
+QEMU monitor pmemsave evaluates its arguments as expressions: an unquoted absolute path is read as \
+a division and no file is written, so a 'count of nonzero bytes: 0' from a missing file proves \
+nothing; quote the path and check the file exists"""
+
+[[entry]]
+time = "2026-12-30T19:50Z"
+tag = "done"
+text = """
+review round 1 fixes (uncommitted): satp compared with the built root (skipped switch passed \
+before, fails now) and tied to the arena line; exact stack-range test in the riscv64 stub; nits \
+except STOP_AFTER_DONE removal; ci --quick 1538 passed; riscv64 paging/entry/fault and aarch64 \
+paging/entry dev+release pass"""
+
+[[entry]]
+time = "2026-12-30T19:51Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2, fix commits 30f4636..8b1c3af: no findings"
+
+[[entry]]
+time = "2026-12-30T19:52Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 4 }
+text = """
+round 2: stack-check fix meets spec 4.6; nits: guard page limit unstated (fixed in hw README), \
+overflow evidence names no commit (specs-4; boots re-run on the final commit), sscratch comment \
+omits the park path, spec alignment sentence stale"""
+
+[[entry]]
+time = "2026-12-30T19:52Z"
+tag = "decision"
+text = """
+round 2 spec nits 3 and 4 not fixed: the park path's sscratch touches no memory, and the spec's \
+alignment sentence changes no rule (plan section 5 records the exact check)"""
+
+[[entry]]
+time = "2026-12-30T19:52Z"
+tag = "lesson?"
+text = """
+a guard-page requirement should state the largest-frame condition it depends on, or require stack \
+probes"""
+
+[[entry]]
+time = "2026-12-30T19:52Z"
+tag = "lesson?"
+text = """
+follow-up: the aarch64 vectors' stack check still tests one bit and misses 16-32 KiB below the \
+stack (crates/hw/src/aarch64.rs)"""
+
+[[entry]]
+time = "2026-12-30T19:54Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 2: satp should-fix closed (mutations fail both checks); nit: plan deviation still says the \
+free phys_to_virt was kept (fixed)"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+recurred: xtask-6 (review-code should-fix, satp not compared); enforced by \
+.claude/agents/builder.md, comment on #53"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+recurred: specs-7 (review-spec should-fix, one-bit stack check against spec 4.6); builder.md now \
+reports approximations as deviations"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+recurred: tooling-15 (lesson? zsh unquoted flags); kept Not enforced: a check cannot see a command \
+typed in a session"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+lessons added: xtask-30 (mm: stopped wait marker), kernel-11 (guard page frame size), kernel-12 \
+(pmemsave recipe, quoted path); covers the pmemsave, guard-page and condition lesson? lines"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+lessons dropped: free phys_to_virt (removed in the fix, shared code takes Layout); satp compare \
+(xtask-6 recurrence, guest now checks); sscratch window (the stub comment lists it now); aarch64 \
+one-bit stack check goes to a follow-up issue"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "done"
+text = """
+stage 5 re-verify on a25a1c5 (last code commit): full cargo xtask ci exit 0 (1538 passed, 6 \
+skipped); 34 boots (30 CI boot commands on three architectures, riscv64 hext and hext --no-h, dev \
+and release) all pass"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+lessons commit a7b07a3: nit only, builder.md did not say how to undo a deliberate break in the \
+shared tree (fixed)"""
+
+[[entry]]
+time = "2026-12-30T19:57Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+nit fix 8ef3784: builder.md restore check misses untracked files and could remove others' edits \
+(both fixed)"""
+
+[[entry]]
+time = "2026-12-30T19:58Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "commit 5ac3527: no findings"
+
+[[entry]]
+time = "2026-12-30T19:58Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/chunk/trials/chore-lane-m02.md at a7b07a3: G1-G24 closed, no new gaps"
+
+[[entry]]
+time = "2026-12-30T19:58Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/chunk/trials/chore-lane-m02.md at 5ac3527: G1-G24 closed, no new gaps"
+
+[[entry]]
+time = "2026-12-30T19:58Z"
+tag = "decision"
+text = """
+follow-ups opened: #320 register-zeroing probe, #321 aarch64 stack check, #322 unused \
+stop-after-done path"""

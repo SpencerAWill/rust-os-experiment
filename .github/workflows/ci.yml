@@ -235,14 +235,13 @@ jobs:
       - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --fault
-      # The entry-path test runs on all three architectures; on x86_64 and aarch64 it expects the run
-      # to end in the user program's fault report.
+      # The entry-path test runs on all three architectures; it expects the run to end in the user
+      # program's fault report.
       - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --entry
-      # The page-table test runs on x86_64 and aarch64: riscv64 boots with the MMU off.
-      - if: matrix.arch != 'riscv64'
-        run: |
+      # The page-table test runs on all three architectures.
+      - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --paging
       # Every boot above again, with the release image, to catch faults only optimization shows.
@@ -258,8 +257,7 @@ jobs:
       - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --release --entry
-      - if: matrix.arch != 'riscv64'
-        run: |
+      - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --release --paging
       - if: failure()

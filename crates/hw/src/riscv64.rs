@@ -4,11 +4,17 @@ use core::fmt;
 use core::mem::{offset_of, size_of};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
+use kernel::mem::layout::RISCV64;
 use kernel::trap::{Resume, Riscv64Frame};
 
-/// Where QEMU `virt` maps the NS16550A (an assumption about the machine, not read from the
-/// device tree).
-const UART_BASE: usize = 0x1000_0000;
+/// The kernel address of the NS16550A: its page in the direct map (spec 050 section 4.1). The
+/// physical address is where QEMU `virt` puts it (an assumption about the machine, not read from
+/// the device tree).
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "this module is compiled for riscv64 only, where `usize` has 64 bits"
+)]
+const UART_BASE: usize = RISCV64.phys_to_virt(RISCV64.devices[0]) as usize;
 /// Offset of the line status register.
 const LSR: usize = 5;
 /// Line status bit: the transmit holding register is empty.
@@ -25,8 +31,8 @@ impl Uart {
     ///
     /// # Safety
     ///
-    /// The code must run on the QEMU `virt` machine, where the NS16550A is mapped at
-    /// `0x1000_0000` and nothing else uses that range.
+    /// The code must run on the QEMU `virt` machine with translation on, the NS16550A (physical
+    /// `0x1000_0000`) mapped read-write at its direct-map address, and nothing else using it.
     pub unsafe fn new() -> Self {
         Uart(())
     }
@@ -75,20 +81,35 @@ static HANDLER: AtomicUsize = AtomicUsize::new(0);
 
 /// Bytes the stub reserves for the frame: its size rounded up to the 16-byte stack alignment.
 const FRAME_BYTES: usize = size_of::<Riscv64Frame>().next_multiple_of(16);
+/// The kernel stack is 16 KiB, so an offset from its bottom is inside it exactly when it is zero
+/// above this many bits (`riscv64.ld` asserts the size).
+const STACK_SHIFT: u32 = (16 * 1024_u32).trailing_zeros();
 
 // The trap stub (spec 032 R1, spec 036 §4.2): `stvec` direct mode, so 4-byte aligned. Invariant:
 // `sscratch` is 0 while the hart runs in S-mode and the kernel stack top while it runs in
 // U-mode (`install` stores 0, `enter_user` and the restore path store the top before `sret` to
 // U-mode). The first `csrrw` swaps `sp` and `sscratch`: a non-zero `sp` afterwards is the
 // kernel stack top (the trap came from U-mode, `sscratch` now holds the user `sp`); zero means
-// `sscratch` held 0, so the trap came from S-mode and the swap is undone. The stub then saves
-// x1 to x31 and the status registers into a `Riscv64Frame` (offsets from `offset_of!`) on the
-// stack and calls the installed handler with a pointer to the frame. If the handler returns
-// `Resume` (1) it restores every register and the status registers from the frame (with `SPP`
-// cleared, so it always returns to U-mode) and `sret`s; any other value parks. `sscratch` is not
-// 0 in S-mode for two short windows: between the first `csrrw` and the `csrrw` with zero on
-// entry, and between the `csrw sscratch` and the `sret` on restore. Harmless with PMP open and
-// no MMU (nothing can trap there); relevant once paging is on.
+// `sscratch` held 0, so the trap came from S-mode and the swap is undone. A trap from S-mode is
+// then checked, before anything is written to its frame: the whole frame must lie in the kernel
+// stack, [`__stack_bottom`, `__stack_top`) (spec 050 section 4.6). An overflow that hits the
+// unmapped guard page would otherwise fault again in the stub, each time lowering `sp` by a
+// frame, until it walked past the guard and wrote below it. The check is that both the frame's
+// lowest address and its last byte, taken as offsets from `__stack_bottom` (wrapping), are below
+// the stack's size. It reads no memory, and a failing entry parks without any access. It needs
+// one register: `t0` is held in `sscratch` meanwhile and then swapped back, which leaves
+// `sscratch` 0. A trap from U-mode starts at the kernel stack top and is not checked. The stub
+// then saves x1 to x31 and the status registers into a `Riscv64Frame` (offsets from
+// `offset_of!`) on the stack and calls the installed handler with a pointer to the frame. If the
+// handler returns `Resume` (1) it restores every register and the status registers from the
+// frame (with `SPP` cleared, so it always returns to U-mode) and `sret`s; any other value parks.
+// `sscratch` is not 0 in S-mode only in short windows: on entry from U-mode until the `csrrw`
+// with zero, on entry from S-mode until the swap is undone and again while it holds `t0` for the
+// check, on restore between the `csrw sscratch` and the `sret`, and in `enter_user` between its
+// `csrw sscratch` and its `sret`. No store in them can fault: a frame is stored to only at the
+// kernel stack top (from U-mode) or after it passed the check (from S-mode), with `sp` 16-byte
+// aligned as the calling convention keeps it; the restore path only loads from the frame, and
+// `enter_user`'s window accesses no memory.
 core::arch::global_asm!(
     ".section .text.trap_entry,\"ax\"",
     ".balign 4",
@@ -98,6 +119,20 @@ core::arch::global_asm!(
     "bnez sp, 1f",
     // From S-mode: undo the swap; `sscratch` is 0 again and `sp` the interrupted stack.
     "csrrw sp, sscratch, sp",
+    "csrw sscratch, t0",
+    // Is the frame's lowest address in the stack? (`la` takes an address; no memory access.)
+    "la t0, __stack_bottom",
+    "sub t0, sp, t0",
+    "addi t0, t0, -{frame_bytes}",
+    "srli t0, t0, {stack_shift}",
+    "bnez t0, 5f",
+    // Is its last byte, just below `sp`, in the stack too?
+    "la t0, __stack_bottom",
+    "sub t0, sp, t0",
+    "addi t0, t0, -1",
+    "srli t0, t0, {stack_shift}",
+    "bnez t0, 5f",
+    "csrrw t0, sscratch, zero",
     "1:",
     "addi sp, sp, -{frame_bytes}",
     "sd x1, {o_ra}(sp)",
@@ -205,6 +240,7 @@ core::arch::global_asm!(
     "5: wfi",
     "j 5b",
     frame_bytes = const FRAME_BYTES,
+    stack_shift = const STACK_SHIFT,
     o_ra = const offset_of!(Riscv64Frame, ra),
     o_sp = const offset_of!(Riscv64Frame, sp),
     o_gp = const offset_of!(Riscv64Frame, gp),
@@ -273,8 +309,122 @@ pub unsafe fn install(handler: Handler) {
     };
 }
 
-// The test fault (spec 032 §4.6): a load from 0x8000000, which `virt` leaves unmapped between
-// the PLIC and the test device (measured in plan step 4: scause 5, stval = the address).
+/// Bytes in a page table.
+const TABLE_BYTES: u64 = 4096;
+
+/// Table memory for [`kernel::mem::paging::Mapper`] over the arena, reached through the direct
+/// map (spec 050 section 4.1).
+#[derive(Debug)]
+pub struct ArenaTables {
+    /// The arena's physical address; 4 KiB aligned.
+    phys_base: u64,
+    /// The bytes of the range.
+    len: usize,
+}
+
+impl ArenaTables {
+    /// Table memory over the `len` bytes at physical address `phys_base`. `None` if
+    /// `phys_base` is not 4 KiB aligned, or the range reaches past bit 38, the
+    /// most the Sv39 direct map can hold (spec 050 section 6).
+    ///
+    /// # Safety
+    ///
+    /// `phys_base..phys_base + len` must be RAM that is mapped writable at
+    /// `RISCV64.phys_to_virt` of itself for as long as the returned value is used, and a frame of
+    /// it that `table` is asked for must be a table frame that nothing accesses but the MMU while
+    /// the returned reference is alive (other frames of the range may be accessed elsewhere).
+    #[must_use]
+    pub unsafe fn new(phys_base: u64, len: usize) -> Option<Self> {
+        let in_range = phys_base
+            .checked_add(len as u64)
+            .is_some_and(|end| end <= 1 << 38);
+        (phys_base.is_multiple_of(TABLE_BYTES) && in_range).then_some(Self { phys_base, len })
+    }
+}
+
+impl kernel::mem::paging::TableMemory for ArenaTables {
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "this module is compiled for riscv64 only, where `usize` has 64 bits"
+    )]
+    fn table(&mut self, phys: u64) -> Option<&mut [u64; 512]> {
+        let off = phys.checked_sub(self.phys_base)?;
+        if !phys.is_multiple_of(TABLE_BYTES) || (self.len as u64).checked_sub(off)? < TABLE_BYTES {
+            return None;
+        }
+        let ptr = RISCV64.phys_to_virt(phys) as usize as *mut [u64; 512];
+        // SAFETY: the check puts the whole 4 KiB frame inside the range of `new`, whose
+        // contract makes it mapped, writable and, for a table frame, ours alone; `phys` is 4
+        // KiB aligned and the direct map keeps the alignment, so the pointer is aligned for
+        // `u64`. `&mut self` keeps the returned reference unique for its lifetime.
+        Some(unsafe { &mut *ptr })
+    }
+
+    // Implicit reads by the address translation are ordered after earlier writes only by
+    // `sfence.vma`, not by `fence` (RISC-V privileged manual 4.2.1): without one here the walk
+    // could follow the link to a new table and read the frame's old contents.
+    fn publish(&mut self) {
+        publish_table_writes();
+    }
+}
+
+/// Orders earlier page-table writes before later translations, on this hart: `sfence.vma x0, x0`
+/// (RISC-V privileged manual 4.2.1), which also covers an entry that was not valid before.
+pub fn publish_table_writes() {
+    // SAFETY: a fence only; no register or memory the compiler uses is changed. Not `nomem`,
+    // so the compiler cannot move the table writes past it.
+    unsafe { core::arch::asm!("sfence.vma x0, x0", options(nostack)) };
+}
+
+/// Replaces the live translation tables: `satp` gets mode Sv39, ASID 0 and the page number of
+/// `root` (RISC-V privileged manual 4.1.11), with `sfence.vma x0, x0` before, so that the table
+/// writes are ordered ahead of the walks that read them, and after, since writing `satp` implies
+/// no ordering and flushes nothing (4.2.1).
+///
+/// # Safety
+///
+/// Call it in S-mode on the only hart, with translation already in Sv39. `root` must be the
+/// physical address of a 4 KiB Sv39 root table whose tables map, at the addresses the current
+/// ones use, the running code, the stack, the trap stub and its data, the UART and everything
+/// else that is still to be accessed.
+pub unsafe fn switch_tables(root: u64) {
+    /// `satp.MODE` 8, Sv39 (4.1.11, table 118).
+    const SV39: u64 = 8 << 60;
+    let satp = SV39 | (root >> 12);
+    // SAFETY: by the contract, the new tables map the next instruction and all that follows, so
+    // execution continues. `satp` is a supervisor CSR the kernel owns. The block is not
+    // `nomem`, so the compiler cannot move the table writes after it (lesson kernel-2).
+    unsafe {
+        core::arch::asm!(
+            "sfence.vma x0, x0",
+            "csrw satp, {satp}",
+            "sfence.vma x0, x0",
+            satp = in(reg) satp,
+            options(nostack)
+        );
+    }
+}
+
+/// The value of `satp`.
+#[must_use]
+pub fn satp() -> u64 {
+    let value: u64;
+    // SAFETY: reading `satp` in S-mode changes nothing.
+    unsafe { core::arch::asm!("csrr {0}, satp", out(reg) value, options(nomem, nostack)) };
+    value
+}
+
+/// The value of `sstatus`.
+#[must_use]
+pub fn sstatus() -> u64 {
+    let value: u64;
+    // SAFETY: reading `sstatus` in S-mode changes nothing.
+    unsafe { core::arch::asm!("csrr {0}, sstatus", out(reg) value, options(nomem, nostack)) };
+    value
+}
+
+// The test fault (spec 032 §4.6, spec 050 §4.7): a load from 0x8000000, a low address the page
+// tables do not map (measured in chunk 050: scause 13, load page fault).
 // `norvc` keeps the faulting instruction a fixed 4 bytes; the label is its address.
 core::arch::global_asm!(
     ".section .text.test_fault,\"ax\"",
@@ -386,23 +536,47 @@ pub unsafe fn hext_probe() -> kernel::hext::HextProbe {
     }
 }
 
-// The user-mode test program (spec 036 §4.4): sentinel loads, `ecall`, comparisons, a mask,
-// second `ecall`. Loads of the constants use the assembler's 64-bit `li`; `norvc` keeps the
-// `ecall` 4 bytes. After the first call it spills x1 to x31 to its stack (stores need no
-// scratch), then compares the spilled values with what they must hold; the mask has bit n set
-// when register xn differs (bit 2 is `sp`). Only its own stack is accessed.
+/// The user address the test program (the `.user_text` section's first byte) is mapped at, and
+/// where [`enter_user`] starts it (spec 050 section 4.6). Clear of the `paging` scenario's
+/// scratch mappings.
+pub const USER_CODE_ENTRY: u64 = 0x4010_0000;
+/// The user address of the stack page (one page, read-write, not executable).
+pub const USER_STACK: u64 = 0x4010_4000;
+/// The top of the user stack page: the `sp` [`enter_user`] starts the program with.
+pub const USER_STACK_TOP: u64 = USER_STACK + TABLE_BYTES;
+/// The kernel address the program loads from after its last call, to fault in U-mode: the start
+/// of the image (the physical load address of `riscv64.ld`, in the high half). A constant,
+/// because the program takes no kernel symbol's address; the image checks it against its own
+/// start.
+pub const USER_FAULT_ADDRESS: u64 = RISCV64.phys_to_virt(0x8020_0000);
+
+const _: () = {
+    // The program and its stack are on different pages, with the page below the stack unmapped.
+    assert!(USER_CODE_ENTRY.is_multiple_of(TABLE_BYTES) && USER_STACK.is_multiple_of(TABLE_BYTES));
+    assert!(USER_CODE_ENTRY < USER_STACK);
+};
+
+// The user-mode test program (spec 036 §4.4, spec 050 §4.6), position independent, in its own
+// page-aligned section `.user_text` (the linker script gives it page bounds): sentinel loads,
+// `ecall`, comparisons, a mask, second `ecall`. Loads of the constants use the assembler's
+// 64-bit `li`; `norvc` keeps the `ecall` 4 bytes. After the first call it spills x1 to x31 to
+// its stack (stores need no scratch), then compares the spilled values with what they must
+// hold; the mask has bit n set when register xn differs (bit 2 is `sp`). Once the second call
+// returns it loads from `USER_FAULT_ADDRESS`, a kernel page, which faults in U-mode. It touches
+// nothing but its own stack and takes no symbol's address.
 /// A constant's bit pattern as the signed immediate the assembler's `li` takes.
 const fn as_i64(v: u64) -> i64 {
     i64::from_ne_bytes(v.to_ne_bytes())
 }
 
 core::arch::global_asm!(
-    ".section .text.test_entry,\"ax\"",
-    ".balign 4",
+    ".section .user_text,\"ax\"",
+    ".balign 16",
     ".option push",
     ".option norvc",
     ".global hw_test_user",
     ".global hw_test_user_after_call",
+    ".global hw_test_user_end",
     ".macro chk slot, reg, val",
     "ld t0, \\slot(sp)",
     "li t1, \\val",
@@ -476,9 +650,8 @@ core::arch::global_asm!(
     "sd x30, 232(sp)",
     "sd x31, 240(sp)",
     "li t2, 0",
-    // `sp` must be the stack top less the 256 bytes taken; the top is in `hw_test_user_stack_top`.
-    "la t0, hw_test_user_stack_top",
-    "addi t0, t0, -256",
+    // `sp` must be the stack top less the 256 bytes taken.
+    "li t0, {top}-256",
     "xor t0, t0, sp",
     "snez t0, t0",
     "slli t0, t0, 2",
@@ -516,88 +689,125 @@ core::arch::global_asm!(
     "mv a0, t2",
     "li a7, {done}",
     "ecall",
-    // Not reached: the core parks after the second call.
-    "1: wfi",
-    "j 1b",
+    // The core resumed after the last call: load from a kernel page, which faults in U-mode.
+    "li t0, {fault}",
+    "ld t1, 0(t0)",
+    // Not reached: the load faults and the core parks.
+    "1: j 1b",
+    "hw_test_user_end:",
     ".option pop",
-    // The user stack: 4 KiB, 4 KiB aligned, in the zero-initialised data.
-    ".section .bss.test_entry_stack,\"aw\",@nobits",
-    ".balign 4096",
-    ".global hw_test_user_stack_top",
-    "hw_test_user_stack:",
-    ".space 4096",
-    "hw_test_user_stack_top:",
     sent = const as_i64(kernel::call::SENTINEL_BASE),
     arg = const as_i64(kernel::call::ARG_BASE),
     check = const as_i64(kernel::call::CALL_CHECK),
     done = const as_i64(kernel::call::CALL_DONE),
     status = const as_i64(kernel::call::CHECK_STATUS),
     value = const as_i64(kernel::call::CHECK_VALUE),
+    top = const as_i64(USER_STACK_TOP),
+    fault = const as_i64(USER_FAULT_ADDRESS),
 );
 
 unsafe extern "C" {
     fn hw_test_user();
     fn hw_test_user_after_call();
-    static hw_test_user_stack_top: u8;
+    fn hw_test_user_end();
+    /// The first byte of `.user_text` (linker script).
+    static __user_text_start: u8;
 }
 
-/// The entry address of the user test program (spec 036 §4.4).
+/// The offset of the instruction after the program's first `ecall` from its entry: its user
+/// address is `USER_CODE_ENTRY + test_user_after_call_offset()` once the section is mapped
+/// there.
 #[must_use]
-pub fn test_user_entry() -> usize {
+pub fn test_user_after_call_offset() -> usize {
+    hw_test_user_after_call as unsafe extern "C" fn() as usize
+        - hw_test_user as unsafe extern "C" fn() as usize
+}
+
+/// The length in bytes of the program's code (inside the `.user_text` section's pages).
+#[must_use]
+pub fn test_user_len() -> usize {
+    hw_test_user_end as unsafe extern "C" fn() as usize
+        - hw_test_user as unsafe extern "C" fn() as usize
+}
+
+/// The image address of the program's first instruction (`hw_test_user`).
+#[must_use]
+pub fn test_user_entry_address() -> usize {
     hw_test_user as unsafe extern "C" fn() as usize
 }
 
-/// The address of the instruction after the program's first `ecall`.
+/// The image address of the first byte of `.user_text` (4 KiB aligned).
 #[must_use]
-pub fn test_user_after_call() -> usize {
-    hw_test_user_after_call as unsafe extern "C" fn() as usize
+pub fn user_text_start() -> usize {
+    core::ptr::addr_of!(__user_text_start) as usize
 }
 
-/// The top of the program's 4 KiB user stack.
-#[must_use]
-pub fn test_user_stack_top() -> usize {
-    core::ptr::addr_of!(hw_test_user_stack_top) as usize
-}
-
-/// Enters U-mode at `pc` with the user stack pointer `sp` (spec 036 §4.3): sets `sepc`, stores
-/// the kernel stack top in `sscratch` (the stub's U-mode invariant), clears `sstatus.SPP` and
-/// `SPIE` (user mode) and zeroes `sie`, so no S-level interrupt is enabled while the program
-/// runs (in U-mode `sie` alone gates them, privileged ISA 3.1.6.1), then executes `sret`. `satp`
-/// stays Bare.
+/// Enters U-mode at [`USER_CODE_ENTRY`] with `sp` = [`USER_STACK_TOP`] (spec 050 section 4.6):
+/// sets `sepc`, stores the kernel stack top in `sscratch` (the stub's U-mode invariant), clears
+/// `sstatus.SPP` and `SPIE` (user mode) and zeroes `sie`, so no S-level interrupt is enabled
+/// while the program runs (in U-mode `sie` alone gates them, privileged ISA 3.1.6.1), zeroes
+/// every other general register and executes `sret`. It takes no arguments: the entry and the
+/// stack are this module's constants, so no caller can hand it a kernel address.
 ///
 /// # Safety
 ///
-/// Call it in S-mode with `install` done. `pc` must be the entry of code that is safe to run in
-/// U-mode on physical addresses, and `sp` a 16-byte-aligned stack it owns; nothing returns here.
-/// General registers are not cleared: kernel values are visible to the user program (it shares
-/// kernel memory; a stated non-goal of spec 036).
-pub unsafe fn enter_user(pc: usize, sp: usize) -> ! {
-    // SAFETY: `sepc`, `sscratch` and `sstatus` are supervisor CSRs the kernel owns. `__stack_top`
-    // is the linker script's kernel stack top (`la` takes its address); the stub's invariant is
-    // `sscratch` = that top while in U-mode. `sstatus` bit 8 (`SPP`) is cleared so `sret` enters
-    // U-mode, bit 5 (`SPIE`) so `sstatus.SIE` is 0 afterwards, and `sie` is zeroed so no
-    // S-level interrupt source is enabled (in U-mode only `sie` masks them). The block ends in `sret` and never falls
-    // through (the loop after it is for the type); `sp` is overwritten last because nothing
-    // after it uses the kernel stack. It is not `nomem`: the CSR writes change what the
-    // following trap does with memory.
+/// Call it once in S-mode with `install` done and the live tables mapping [`USER_CODE_ENTRY`]
+/// to the `.user_text` section (user, read, execute) and [`USER_STACK`] to a page the user may
+/// read and write; nothing returns here. `x1` to `x31`, all but `sp`, are zeroed before `sret`
+/// (spec 050 R7), so no kernel value reaches the program in a general register.
+pub unsafe fn enter_user() -> ! {
+    // SAFETY: `sepc`, `sscratch`, `sstatus` and `sie` are supervisor CSRs the kernel owns.
+    // `__stack_top` is the linker script's kernel stack top (`la` takes its address); the
+    // stub's invariant is `sscratch` = that top while in U-mode. `sstatus` bit 8 (`SPP`) is
+    // cleared so `sret` enters U-mode, bit 5 (`SPIE`) so `sstatus.SIE` is 0 afterwards, and
+    // `sie` is zeroed so no S-level interrupt source is enabled (in U-mode only `sie` masks
+    // them). The operands are in `a0` and `a1` and the scratch is `t0`; all are read before the
+    // `li`s that zero the registers. The block ends in `sret` and never falls through, so it is
+    // `noreturn` and may overwrite any register, including those Rust reserves. It is not
+    // `nomem`: the CSR writes change what the following trap does with memory.
     unsafe {
         core::arch::asm!(
-            "csrw sepc, {pc}",
-            "la {tmp}, __stack_top",
-            "csrw sscratch, {tmp}",
-            "li {tmp}, 0x120",
-            "csrc sstatus, {tmp}",
+            "csrw sepc, a0",
             "csrw sie, zero",
-            "mv sp, {usp}",
+            "la t0, __stack_top",
+            "csrw sscratch, t0",
+            "li t0, 0x120",
+            "csrc sstatus, t0",
+            "mv sp, a1",
+            "li x1, 0",
+            "li x3, 0",
+            "li x4, 0",
+            "li x5, 0",
+            "li x6, 0",
+            "li x7, 0",
+            "li x8, 0",
+            "li x9, 0",
+            "li x10, 0",
+            "li x11, 0",
+            "li x12, 0",
+            "li x13, 0",
+            "li x14, 0",
+            "li x15, 0",
+            "li x16, 0",
+            "li x17, 0",
+            "li x18, 0",
+            "li x19, 0",
+            "li x20, 0",
+            "li x21, 0",
+            "li x22, 0",
+            "li x23, 0",
+            "li x24, 0",
+            "li x25, 0",
+            "li x26, 0",
+            "li x27, 0",
+            "li x28, 0",
+            "li x29, 0",
+            "li x30, 0",
+            "li x31, 0",
             "sret",
-            pc = in(reg) pc,
-            usp = in(reg) sp,
-            tmp = out(reg) _,
-            options(nostack)
+            in("a0") USER_CODE_ENTRY,
+            in("a1") USER_STACK_TOP,
+            options(noreturn)
         );
-    }
-    // Not reached: `sret` left for U-mode.
-    loop {
-        wait_for_interrupt();
     }
 }

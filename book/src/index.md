@@ -4,7 +4,7 @@ Status: Living (2026-12-30)
 
 ## What this is
 
-A small operating-system core in Rust for x86_64, aarch64 and riscv64. It is an **exokernel**: it protects and hands out raw hardware and leaves every policy (files, scheduling, processes) to programs on top. Today it boots under QEMU, reports faults, tracks memory ranges as capabilities and, on x86_64 and aarch64, builds its own page tables. No program runs on top of it yet.
+A small operating-system core in Rust for x86_64, aarch64 and riscv64. It is an **exokernel**: it protects and hands out raw hardware and leaves every policy (files, scheduling, processes) to programs on top. Today it boots under QEMU, reports faults, tracks memory ranges as capabilities and builds its own page tables. No program runs on top of it yet.
 
 ## The idea
 
@@ -28,7 +28,7 @@ flowchart LR
 This is the real log of one riscv64 run, with the firmware banner removed. Each line comes from a different part of the core, and the next pages explain them in order:
 
 ```text
-kernel-image: riscv64 booted, hart 0, image at 0x80200000
+kernel-image: riscv64 booted, hart 0, image at 0xffffffc080200000
 cap: insert root 0x1000+0x1000 -> ok
 cap: derive offset 0x200+0x100 (overlap) -> range outside the source
 cap: all checks passed
@@ -37,7 +37,7 @@ cap: all checks passed
 1. The first line is the [boot](boot.md) path reaching Rust.
 2. The `cap:` lines are the [capability table](exokernel-interface.md) refusing and allowing requests. The full demo has nine steps; three are shown.
 3. A deliberate fault (`--fault`) adds a `trap:` report; see [privilege](privilege.md).
-4. On x86_64 and aarch64, `--paging` adds `mm:` lines from the [memory](memory.md) code.
+4. `--paging` adds `mm:` lines from the [memory](memory.md) code.
 5. With `--entry`, the run adds `entry:` lines from the first user-mode call; see [privilege](privilege.md).
 6. On riscv64, `--hext` adds `hext:` lines from a probe of the H extension; see [running](running.md).
 7. `--release` boots the optimized (release-profile) image instead of the dev one; see [running](running.md).
