@@ -3,7 +3,7 @@
 
 [rounds]
 code = 2
-security = 2
+security = 3
 docs = 2
 spec = 2
 conditional = 0
