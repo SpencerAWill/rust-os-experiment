@@ -1,6 +1,6 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
 title = "<NNN> log: <title>"
-status = "Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out."
+status = "Living (2026-12-30)"
 
 [[entry]]
 time = "2026-12-30T16:49Z"
@@ -318,3 +318,82 @@ text = """
 Simplify pass (review): user_text returns only the phys address, one is_hex18/is_hex_line in the \
 xtask verdicts, KERNEL_OFFSET instead of a copy in the aarch64 paging checks, two stale comments; \
 ci --quick and six aarch64/x86_64 boots pass"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 2, nit = 4 }
+text = """
+at b39f918: UART/non-RAM user mapping; SECURITY.md, CONTRIBUTING.md, book index stale; nits xtask \
+README, mm: FAIL timeout, boot.md, Mode::Entry doc"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "at b39f918: aarch64 ActiveTables::map accepts a user mapping of non-RAM frames"
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 2, nit = 3 }
+text = """
+architecture portability, concurrency and memory ordering at b39f918: no barrier before linking a \
+new table; RAM_SIZE untested copy of -m"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 10, nit = 3 }
+text = "at b39f918: stale x86_64-only statements, spec 4.5 wording, ADR 0007 pointer"
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 3, nit = 4 }
+text = """
+at b39f918: all ten requirements have code; spec 4.5 wording, boot matrix not logged at final \
+code, stale READMEs"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "lesson?"
+text = """
+a frame policy for user mappings is an allowlist of what may be mapped (RAM minus tables and \
+image): 'outside the image' also includes device pages"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "lesson?"
+text = """
+a page-table walk that links a new table into live tables needs a barrier between zeroing it and \
+storing its descriptor on weakly ordered architectures; x86_64 ordering and QEMU zeroed RAM hide \
+the omission"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "lesson?"
+text = """
+when a chunk changes what an architecture isolates or which boots CI runs, the docs-10 grep should \
+also cover SECURITY.md, CONTRIBUTING.md and book/src/index.md"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "lesson?"
+text = """
+a README naming a spec section as the list of expected output lines goes wrong once the plan adds \
+lines; point at the verdict function"""
+
+[[entry]]
+time = "2026-12-30T18:24Z"
+tag = "decision"
+text = """
+triage of round 1: all should-fix fixed; nits fixed except layout names in kernel::mem (left to \
+#293), the one-bit stack test window (recorded deviation), log line -m 128M (superseded by a later \
+entry) and the MapError texts (plan step 1 asked); the UART refusal, spec 4.5 wording and the ADR \
+0007 annotation wait for the maintainer"""
