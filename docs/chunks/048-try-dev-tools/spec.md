@@ -1,6 +1,6 @@
 # 048: try and adopt zizmor, cargo-llvm-cov, cargo-mutants and a commit-msg hook
 
-- **Status:** Accepted (2026-12-29)
+- **Status:** Implemented (PR #288, 2026-12-30)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #286
 - **Estimated size:** about 700 changed lines, excluding tests, lockfiles and generated files
@@ -104,10 +104,10 @@ cargo xtask install-hooks                            # the maintainer, once per 
 
 ## 9. Done when
 
-- [ ] Each of the four has its decision, reason and evidence recorded.
-- [ ] Each tool has been shown reporting its bad input, with the output in the log.
-- [ ] ci-3 has `*Enforced by:*`.
-- [ ] `cargo xtask ci` passes.
+- [x] Each of the four has its decision, reason and evidence recorded (§1, §7; log).
+- [ ] Each tool has been shown reporting its bad input, with the output in the log. Pending for `mutants`: shown on 4151996, to be repeated before the merge (§8 R5). zizmor, coverage and the hook were repeated on d90b0c0.
+- [x] ci-3 has `*Enforced by:*` (`docs/lessons/ci.md`).
+- [x] `cargo xtask ci` passes (local run, exit 0, 1447 tests with the ignored ones).
 
 ## 10. Open questions
 

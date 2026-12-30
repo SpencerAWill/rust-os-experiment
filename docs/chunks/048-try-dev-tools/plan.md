@@ -1,6 +1,6 @@
 # 048 plan: try and adopt zizmor, cargo-llvm-cov, cargo-mutants and a commit-msg hook
 
-- **Status:** Accepted (2026-12-29)
+- **Status:** Historical: executed in PR #288 (2026-12-30); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach

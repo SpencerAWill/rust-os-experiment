@@ -24,4 +24,4 @@ New `xtask` commands `zizmor`, `coverage`, `mutants` and `install-hooks`; `check
 
 ## What the maintainer needs to decide or understand
 
-The hook is copied into `.git/hooks`, which agents cannot write. Pointing git at a folder in the repository instead (husky's way) would let an agent run code outside its sandbox. Coverage says nothing about code built only for bare metal. Mutation runs need Docker and are started by you.
+The hook is copied into `.git/hooks`, which agents cannot write. Pointing git at a folder in the repository instead (husky's way) would let an agent run code outside its sandbox. Coverage and mutation testing say nothing about code built only for bare metal, and mutation testing also skips Kani proofs. Mutation runs need Docker and are started by you.
