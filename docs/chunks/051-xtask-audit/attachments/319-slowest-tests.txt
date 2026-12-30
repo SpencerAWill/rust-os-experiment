@@ -1,0 +1,63 @@
+commit: 4c48d5024621711fb6ab47e33b075a44846eb853 (xtask/ unchanged from 5c714d4: 'git diff --stat 5c714d4 HEAD -- xtask' printed nothing); tree clean; .claude/settings.json last changed 61f08d34da6e9571ca97f7d8756f8b96da80ab31
+machine: Apple M4 Pro, 12 CPUs, 24 GiB, macOS 26.6.2 (25G83), inside the Claude Code sandbox
+tools: rustc 1.100.0 (0ef1bc386 2026-11-09), cargo 1.100.0, cargo-nextest 0.9.151, cargo-llvm-cov 0.9.1
+
+Input: step-03.txt and step-04.txt, the outputs of 'cargo xtask test' and 'cargo xtask test --release --include-ignored' from the step-timing run (nextest parallel on 12 CPUs, one run).
+$ python3 -I $TMPDIR/m319/slow.py $TMPDIR/m319/step-03.txt $TMPDIR/m319/step-04.txt
+
+--- slow.py ---
+import re,sys
+for f,label in ((sys.argv[1],"cargo xtask test (debug)"),(sys.argv[2],"cargo xtask test --release --include-ignored")):
+    rows=[]
+    for line in open(f,encoding="utf-8",errors="replace"):
+        m=re.match(r"\s*(?:PASS|FAIL|LEAK)\s+\[\s*([0-9.]+)s\]\s*(?:\(\s*\d+/\d+\))?\s*(.*)",line)
+        if m: rows.append((float(m.group(1)),m.group(2).strip()))
+    rows.sort(key=lambda r:(-r[0],r[1]))
+    print("== %s: %d test lines parsed, 20 slowest"%(label,len(rows)))
+    for t,n in rows[:20]: print("%8.3fs  %s"%(t,n))
+    print("sum of all per-test times: %.1fs"%sum(r[0] for r in rows))
+--- output ---
+== cargo xtask test (debug): 1538 test lines parsed, 20 slowest
+  23.479s  kernel cap::model::tests::table_matches_the_model_to_the_quick_depth
+   2.847s  xtask::bin/xtask close_out::tests::a_symlinked_folder_or_file_is_refused_and_nothing_is_written
+   1.518s  xtask::bin/xtask metrics::tests::a_chunk_without_a_start_commit_keeps_its_other_stage_times
+   1.515s  xtask::bin/xtask close_out::tests::a_finished_chunk_reports_nothing_and_each_unmet_check_is_reported
+   1.404s  xtask::bin/xtask hooks::tests::unix::the_script_passes_the_exit_status_through
+   1.382s  xtask::bin/xtask hooks::tests::unix::git_commit_runs_the_check_on_the_absolute_message_file
+   1.297s  xtask::bin/xtask metrics::tests::report_does_not_change_the_repository
+   1.272s  xtask::bin/xtask close_out::tests::a_missing_status_line_fails_and_writes_nothing
+   1.271s  xtask::bin/xtask metrics::tests::report_has_one_exact_row_per_chunk_in_number_order
+   1.270s  xtask::bin/xtask metrics::tests::open_chunk_walk_excludes_origin_main
+   1.257s  xtask::bin/xtask hooks::tests::unix::an_absolute_path_is_kept
+   1.253s  xtask::bin/xtask metrics::tests::a_log_that_does_not_parse_is_a_note_and_has_no_source
+   1.231s  xtask::bin/xtask metrics::tests::a_chunk_without_metrics_toml_prints_dashes_even_with_a_stale_block_in_its_log
+   1.188s  xtask::bin/xtask metrics::tests::report_notes_unreadable_data_and_explains_the_waits
+   1.154s  xtask::bin/xtask hooks::tests::unix::a_relative_path_with_a_space_is_made_absolute
+   1.135s  xtask::bin/xtask metrics::tests::a_missing_pr_ref_and_origin_main_give_dashes_and_a_note
+   1.131s  xtask::bin/xtask metrics::tests::missing_origin_main_alone_gives_a_note_for_pr_and_open_chunks
+   1.130s  xtask::bin/xtask check_commits::tests::every_accepted_subject_survives_git_commit_and_log
+   1.106s  xtask::log_concurrent a_held_lock_blocks_the_writer_until_it_is_released
+   1.072s  xtask::bin/xtask hooks::tests::unix::a_failing_check_stops_the_commit
+sum of all per-test times: 94.4s
+== cargo xtask test --release --include-ignored: 1544 test lines parsed, 20 slowest
+   6.098s  kernel cap::model::tests::table_matches_the_model
+   2.708s  xtask::bin/xtask close_out::tests::a_symlinked_folder_or_file_is_refused_and_nothing_is_written
+   1.975s  kernel cap::model::tests::table_matches_the_model_to_the_quick_depth
+   1.480s  xtask::bin/xtask close_out::tests::a_finished_chunk_reports_nothing_and_each_unmet_check_is_reported
+   1.363s  xtask::bin/xtask metrics::tests::a_chunk_without_a_start_commit_keeps_its_other_stage_times
+   1.348s  xtask::bin/xtask hooks::tests::unix::the_script_passes_the_exit_status_through
+   1.315s  xtask::bin/xtask hooks::tests::unix::git_commit_runs_the_check_on_the_absolute_message_file
+   1.243s  xtask::bin/xtask close_out::tests::a_missing_status_line_fails_and_writes_nothing
+   1.209s  xtask::bin/xtask metrics::tests::report_does_not_change_the_repository
+   1.187s  xtask::bin/xtask hooks::tests::unix::an_absolute_path_is_kept
+   1.144s  xtask::bin/xtask metrics::tests::open_chunk_walk_excludes_origin_main
+   1.124s  xtask::bin/xtask metrics::tests::a_log_that_does_not_parse_is_a_note_and_has_no_source
+   1.106s  xtask::bin/xtask metrics::tests::report_has_one_exact_row_per_chunk_in_number_order
+   1.098s  xtask::bin/xtask metrics::tests::report_notes_unreadable_data_and_explains_the_waits
+   1.096s  xtask::bin/xtask metrics::tests::a_chunk_without_metrics_toml_prints_dashes_even_with_a_stale_block_in_its_log
+   1.094s  xtask::log_concurrent a_held_lock_blocks_the_writer_until_it_is_released
+   1.076s  xtask::bin/xtask hooks::tests::unix::a_relative_path_with_a_space_is_made_absolute
+   1.074s  xtask::bin/xtask check_commits::tests::every_accepted_subject_survives_git_commit_and_log
+   1.051s  xtask::bin/xtask metrics::tests::missing_origin_main_alone_gives_a_note_for_pr_and_open_chunks
+   1.046s  xtask::bin/xtask metrics::tests::a_missing_pr_ref_and_origin_main_give_dashes_and_a_note
+sum of all per-test times: 75.8s

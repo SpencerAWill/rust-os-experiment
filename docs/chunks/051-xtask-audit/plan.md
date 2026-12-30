@@ -35,7 +35,7 @@ On `xtask/README.md` at `5c714d4` it prints 34 commands.
 
 ### Step 1: Measurements except mutants (R6)
 
-- [ ] **Who:** researcher
+- [x] **Who:** researcher
 - **Files:** `log.toml`, `attachments/`
 - **Test first:** `cargo xtask log show --tag done` holds no timing or coverage entry.
 - **Change:** `cargo xtask coverage`; wall time of each step of `ci_steps` (`xtask/src/main.rs`) run one at a time; the 20 slowest tests from nextest; machine and commit named.

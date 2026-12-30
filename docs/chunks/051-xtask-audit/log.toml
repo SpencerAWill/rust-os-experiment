@@ -101,3 +101,40 @@ tag = "decision"
 text = """
 spec amendment approved by the maintainer: §4.7 and 051-R8, a full verdict on every open issue \
 touching xtask/; grilled as one question, no cold read"""
+
+[[entry]]
+time = "2026-12-30T20:28Z"
+tag = "done"
+text = """
+coverage at 4c48d50 on an Apple M4 Pro (macOS 26.6.2): 'cargo xtask coverage' exit 0, 1538 tests \
+passed, 6 skipped; TOTAL lines 95.29% (32426, 1528 missed), regions 94.58%, functions 93.72%; \
+lowest xtask files by lines: cmd.rs 46.67%, coverage.rs 73.95%, book.rs 77.48%, zizmor.rs 81.53%; \
+24 source files not measured (see attachments/319-coverage.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:28Z"
+tag = "done"
+text = """
+ci step wall times at 4c48d50, Apple M4 Pro, one run each, one process per step, warm target/ \
+(clippy compiled nothing), all exit 0: test 24.27 s, test --release --include-ignored 16.40 s \
+(8.43 s of it release build), spike check 4.58, doc 1.57, deny 1.23, check-unsafe 0.87, fmt 0.65, \
+clippy 0.61, check-docs 0.60, book 0.48, zizmor 0.40, typos 0.38, check-commits 0.37, \
+check-workflows 0.35, check-settings 0.32; sum 53.09 s. Not a cold-build time and not one 'cargo \
+xtask ci' process (see attachments/319-ci-step-timings.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:28Z"
+tag = "done"
+text = """
+20 slowest tests at 4c48d50, Apple M4 Pro, one nextest run per profile, 12 in parallel: debug: \
+kernel cap::model::tests::table_matches_the_model_to_the_quick_depth 23.48 s (the run's summary is \
+23.52 s), next xtask close_out a_symlinked_folder_or_file_is_refused 2.85 s; release with ignored: \
+kernel table_matches_the_model 6.10 s, the close_out test 2.71 s; the rest of each top 20 is under \
+2 s, mostly xtask metrics, hooks and close_out tests (see attachments/319-slowest-tests.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:28Z"
+tag = "surprise"
+text = """
+at 4c48d50 one kernel model test (table_matches_the_model_to_the_quick_depth, 23.48 s debug) sets \
+the wall time of 'cargo xtask test' (nextest summary 23.52 s); the other 1537 tests overlap it"""
