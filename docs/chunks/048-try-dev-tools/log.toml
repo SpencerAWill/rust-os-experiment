@@ -613,3 +613,17 @@ tag = "done"
 text = """
 R5 repeated by the maintainer on ec68a15: 6 mutants, 2 caught, 4 missed, all in the temporary \
 uncalled fn; exit 0; fn reverted (see attachments/final-mutants.txt)"""
+
+[[entry]]
+time = "2026-12-30T15:33Z"
+tag = "decision"
+text = """
+comprehension (merge): no answers given; the go-ahead reply was 'yes, merge it once checks pass' \
+(see attachments/comprehension-merge.txt)"""
+
+[[entry]]
+time = "2026-12-30T15:33Z"
+tag = "done"
+text = """
+maintainer's run of mutants --file on a misspelt path (crates/kernel/src/pol.rs) on dfc65d4: 0 \
+mutants found, xtask failed with 'no mutants'"""
