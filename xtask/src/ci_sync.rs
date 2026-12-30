@@ -9,19 +9,13 @@ mod tests {
     /// The whole line that assigns the output of `changed`, the one form that is not a plain command.
     const CHANGED: &str = r#"result=$(cargo xtask changed --base "$BASE")"#;
 
-    /// What a line of a workflow says about `cargo xtask`.
-    enum Line {
-        /// A recognised form that parses.
-        Runs(Command),
-        /// Names `cargo xtask` in some other way.
-        Unrecognised,
-    }
-
     /// A line that runs, or seems to run, `cargo xtask`, with the job it is in.
     struct Found<'a> {
         job: &'a str,
         text: &'a str,
-        line: Line,
+        /// `None` when the line names `cargo xtask` in a form that is not recognised or does not
+        /// parse.
+        command: Option<Command>,
     }
 
     /// Whether the line has the words `cargo` and `xtask`, cut at shell metacharacters, so that
@@ -85,8 +79,8 @@ mod tests {
                 continue;
             }
             if names_xtask(text) {
-                let line = command(text, block.is_some()).map_or(Line::Unrecognised, Line::Runs);
-                found.push(Found { job, text, line });
+                let command = command(text, block.is_some());
+                found.push(Found { job, text, command });
             }
         }
         found
@@ -108,8 +102,8 @@ mod tests {
         let mut problems = Vec::new();
         let steps = ci_steps(false);
         let mut linux = Vec::new();
-        for Found { job, text, line } in scan(ci_yml) {
-            let Line::Runs(command) = line else {
+        for Found { job, text, command } in scan(ci_yml) {
+            let Some(command) = command else {
                 problems.push(format!("ci.yml, job `{job}`: unrecognised line `{text}`"));
                 continue;
             };
@@ -139,9 +133,10 @@ mod tests {
                 ));
             }
         }
-        let checks_commits =
-            |found: &Found<'_>| matches!(found.line, Line::Runs(Command::CheckCommits(_)));
-        if !scan(commits_yml).iter().any(checks_commits) {
+        let checks_commits = scan(commits_yml)
+            .iter()
+            .any(|found| matches!(found.command, Some(Command::CheckCommits(_))));
+        if !checks_commits {
             problems.push("commits.yml does not run check-commits".to_string());
         }
         let flags = workflow_rustflags(ci_yml);

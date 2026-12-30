@@ -40,7 +40,7 @@ mod zizmor;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use cmd::{require_tool, run, run_in};
+use cmd::{require_tool, run, run_with};
 
 /// A parsed `cargo xtask` subcommand.
 #[derive(Debug, PartialEq, Eq)]
@@ -366,10 +366,10 @@ fn parse(args: &[&str]) -> Result<Command, String> {
 /// The repository root: the parent of this crate's directory (for the tests, which run from a
 /// built copy).
 #[cfg(test)]
-fn repo_root() -> Result<std::path::PathBuf, String> {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+fn repo_root() -> Result<PathBuf, String> {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
-        .map(std::path::Path::to_path_buf)
+        .map(Path::to_path_buf)
         .ok_or_else(|| "cannot find the repository root".to_string())
 }
 
@@ -377,10 +377,8 @@ fn repo_root() -> Result<std::path::PathBuf, String> {
 /// everything, then the core allowlist file over the bans only. Both use `--locked`, so a stale
 /// lockfile fails, and both name the manifest and the config by absolute path, so the current
 /// directory does not change what is checked.
-fn deny_invocations(root: &std::path::Path) -> Vec<Vec<String>> {
+fn deny_invocations(root: &Path) -> Vec<Vec<String>> {
     let path = |name: &str| root.join(name).display().to_string();
-    let to_strings =
-        |args: &[&str]| -> Vec<String> { args.iter().map(ToString::to_string).collect() };
     let manifest = path("Cargo.toml");
     vec![
         to_strings(&[
@@ -442,6 +440,10 @@ fn host_doctest_args(release: bool) -> Vec<String> {
     args
 }
 
+fn to_strings(args: &[&str]) -> Vec<String> {
+    args.iter().map(ToString::to_string).collect()
+}
+
 fn as_strs(args: &[String]) -> Vec<&str> {
     args.iter().map(String::as_str).collect()
 }
@@ -475,7 +477,6 @@ fn tool_runs(command: &Command, root: &Path) -> Vec<ToolRun> {
         remove: vec!["CARGO_ENCODED_RUSTFLAGS"],
         ..run("cargo", args)
     };
-    let to_strings = |args: &[&str]| args.iter().map(ToString::to_string).collect::<Vec<_>>();
     match command {
         Command::Fmt { check } => {
             let mut args = to_strings(&["fmt", "--all"]);
@@ -521,8 +522,8 @@ fn run_tools(command: &Command) -> Result<(), String> {
         if let Some([_, triple]) = tool.args.windows(2).find(|w| w[0] == "--target") {
             println!("clippy for {triple}");
         }
-        run_in(
-            &tool.dir,
+        run_with(
+            Some(&tool.dir),
             tool.program,
             &as_strs(&tool.args),
             &tool.env,

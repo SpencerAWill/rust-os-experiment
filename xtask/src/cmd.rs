@@ -11,19 +11,9 @@ pub(crate) fn run(program: &str, args: &[&str], env: &[(&str, &str)]) -> Result<
     run_with(None, program, args, env, &[])
 }
 
-/// As `run`, but in `dir`, and with the variables named in `remove` taken out of the child's
-/// environment.
-pub(crate) fn run_in(
-    dir: &Path,
-    program: &str,
-    args: &[&str],
-    env: &[(&str, &str)],
-    remove: &[&str],
-) -> Result<(), String> {
-    run_with(Some(dir), program, args, env, remove)
-}
-
-fn run_with(
+/// As `run`, but in `dir` when one is given, and with the variables named in `remove` taken out
+/// of the child's environment.
+pub(crate) fn run_with(
     dir: Option<&Path>,
     program: &str,
     args: &[&str],

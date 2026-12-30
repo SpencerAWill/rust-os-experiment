@@ -186,3 +186,10 @@ text = """
 for stage 5: mutants on cmd.rs missed run, run_in, run_with, require_tool replaced by Ok(()) \
 (run_in is new here); suggested review fix, not yet done or approved: a test that runs a failing \
 command and expects Err"""
+
+[[entry]]
+time = "2026-12-30T23:42Z"
+tag = "done"
+text = """
+simplify pass: merged cmd::run_in into run_with, shared to_strings in main.rs, ci_sync Line enum \
+replaced by Option<Command>; ci --quick 1559 passed 6 skipped"""
