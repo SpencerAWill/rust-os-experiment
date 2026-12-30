@@ -15,7 +15,7 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 ### Step 1: entry formats in `kernel::mem::paging` (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/kernel/src/mem/paging.rs` (may become `paging/{mod,x86_64,aarch64}.rs`)
 - **Test first:** aarch64-format tests, one per `MapError` in spec 033's order with the tables unchanged, one call that fails two checks, `map` then `translate` for each permission set, the descriptor bits (`AF`, `AP[2:1]`, `PXN`, `UXN`, attribute index), high and low roots from one allocator, a device mapping. They fail to compile.
 - **Change:** `trait Format` (address checks, root count and choice, table and leaf encode and decode); `pub struct X86_64`, `pub struct Aarch64`; `Mapper<M, const FRAMES: usize, F: Format = X86_64>`, so x86_64 callers are unchanged. `root()` stays x86_64's; aarch64 has `low_root()` and `high_root()`. `map_device(virt, phys, perms)` exists for `Aarch64` only; `map` can never produce Device memory. `PhysOutOfRange` at bit 48 (aarch64), 52 (x86_64). `Display` texts that name x86_64 become neutral.
@@ -91,4 +91,4 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 ## 5. Deviations
 
-None.
+- Step 1: the aarch64 constructor is `new_aarch64`, since a second `new` would make existing `Mapper::new` calls ambiguous. `map_device` refuses a user or executable page with a new `MapError::DeviceAccess`, checked after `WriteExecute`; `map` is unchanged. `paging::MAIR_EL1` holds the value step 3's stub writes.

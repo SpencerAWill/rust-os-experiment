@@ -74,3 +74,33 @@ text = "lessons: new plan paths add none that bear beyond those logged"
 time = "2026-12-30T17:02Z"
 tag = "done"
 text = "plan written, 7 steps"
+
+[[entry]]
+time = "2026-12-30T17:44Z"
+tag = "decision"
+text = """
+049 step 1: aarch64 mapper is built with new_aarch64; a second 'new' would make the existing \
+untyped Mapper::new calls ambiguous. paging.rs keeps the walk and x86 tests; formats are in \
+paging/{x86_64,aarch64}.rs"""
+
+[[entry]]
+time = "2026-12-30T17:44Z"
+tag = "decision"
+text = """
+049 step 1: map_device refuses user or execute with a new MapError::DeviceAccess, checked after \
+WriteExecute; kernel::mem::paging::MAIR_EL1 (attr0 device, attr1 normal WB) is what step 3's stub \
+must write"""
+
+[[entry]]
+time = "2026-12-30T17:44Z"
+tag = "surprise"
+text = """
+049: aarch64 translate ignores APTable/UXNTable/PXNTable (map writes none); mem/mod.rs still says \
+'x86_64 page tables' (not in step 1's files, fix in step 2)"""
+
+[[entry]]
+time = "2026-12-30T17:44Z"
+tag = "done"
+text = """
+049 step 1: Aarch64 table format in kernel::mem::paging; xtask test 1458 passed, ci --quick ok, \
+x86_64 --paging passes; x86 tests unchanged"""
