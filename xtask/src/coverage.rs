@@ -7,6 +7,7 @@ use std::process::Command;
 use crate::chunk_status::escape;
 use crate::cmd::{require_tool, run as run_tool};
 use crate::targets;
+use crate::zizmor::files_under;
 
 /// The `type` of the JSON that `llvm-cov export` writes.
 const REPORT_TYPE: &str = "llvm.coverage.json.export";
@@ -33,8 +34,8 @@ fn not_measured(report_json: &str, src_files: &[PathBuf]) -> Result<Vec<PathBuf>
         .collect())
 }
 
-/// The `src` directory of each workspace member in `cargo metadata --no-deps` output.
-fn src_dirs(metadata_json: &str) -> Result<Vec<PathBuf>, String> {
+/// The manifest of each workspace member in `cargo metadata --no-deps` output.
+fn manifest_paths(metadata_json: &str) -> Result<Vec<PathBuf>, String> {
     let shape = || "unexpected `cargo metadata` output".to_string();
     let meta: serde_json::Value =
         serde_json::from_str(metadata_json).map_err(|e| format!("{}: {e}", shape()))?;
@@ -45,34 +46,44 @@ fn src_dirs(metadata_json: &str) -> Result<Vec<PathBuf>, String> {
         .map(|package| {
             package["manifest_path"]
                 .as_str()
-                .and_then(|m| Path::new(m).parent())
-                .map(|dir| dir.join("src"))
+                .map(PathBuf::from)
                 .ok_or_else(shape)
         })
         .collect()
 }
 
-/// Adds every `.rs` file under `dir` to `out`, recursively.
-fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
-    let fail = |e: std::io::Error| format!("cannot read {}: {e}", dir.display());
-    for entry in std::fs::read_dir(dir).map_err(fail)? {
-        let entry = entry.map_err(fail)?;
-        let path = entry.path();
-        if entry.file_type().map_err(fail)?.is_dir() {
-            walk(&path, out)?;
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            out.push(path);
-        }
-    }
-    Ok(())
+/// The `src` directory of each workspace member in `cargo metadata --no-deps` output.
+fn src_dirs(metadata_json: &str) -> Result<Vec<PathBuf>, String> {
+    Ok(manifest_paths(metadata_json)?
+        .iter()
+        .map(|m| m.with_file_name("src"))
+        .collect())
+}
+
+/// The `cargo metadata --no-deps` output for the workspace at `root`.
+fn metadata(root: &Path) -> Result<String, String> {
+    cargo_output(&[
+        "metadata",
+        "--no-deps",
+        "--format-version",
+        "1",
+        "--manifest-path",
+        &manifest(root),
+    ])
+}
+
+/// The manifests of the members of the workspace at `root`.
+pub(crate) fn member_manifests(root: &Path) -> Result<Vec<PathBuf>, String> {
+    manifest_paths(&metadata(root)?)
 }
 
 /// Every `.rs` file under `dirs`, recursively, sorted. A directory that does not exist has none.
 fn source_files(dirs: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     let mut files = Vec::new();
     for dir in dirs.iter().filter(|d| d.exists()) {
-        walk(dir, &mut files)?;
+        files_under(dir, &mut files)?;
     }
+    files.retain(|f| f.extension().is_some_and(|e| e == "rs"));
     files.sort();
     Ok(files)
 }
@@ -152,15 +163,7 @@ pub(crate) fn run() -> Result<(), String> {
         "--manifest-path",
         &manifest,
     ])?;
-    let metadata = cargo_output(&[
-        "metadata",
-        "--no-deps",
-        "--format-version",
-        "1",
-        "--manifest-path",
-        &manifest,
-    ])?;
-    let files = source_files(&src_dirs(&metadata)?)?;
+    let files = source_files(&src_dirs(&metadata(&root)?)?)?;
     let missing = not_measured(&report, &files)?;
     println!("\nnot measured ({} files):", missing.len());
     for file in &missing {

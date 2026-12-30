@@ -588,7 +588,8 @@ fn check_dev_tools(
     root: &Result<PathBuf, String>,
     git_env: &[(&str, &str)],
 ) -> Vec<Line> {
-    let optional = |args: (&str, &[&str]), missing: &str| match runner.capture(args.0, args.1) {
+    let optional = |program: &str, args: &[&str], missing: &str| match runner.capture(program, args)
+    {
         Ok(c) if c.success => (Status::Ok, first_line(&c.text)),
         _ => (Status::Warn, missing.to_string()),
     };
@@ -601,14 +602,16 @@ fn check_dev_tools(
         (
             "cargo-llvm-cov",
             optional(
-                ("cargo", &["llvm-cov", "--version"]),
+                "cargo",
+                &["llvm-cov", "--version"],
                 "missing, `coverage` needs it; run `cargo install --locked cargo-llvm-cov`",
             ),
         ),
         (
             "docker",
             optional(
-                ("docker", &["version", "--format", "{{.Server.Version}}"]),
+                "docker",
+                &["version", "--format", "{{.Server.Version}}"],
                 "missing or not running, `mutants` needs it",
             ),
         ),

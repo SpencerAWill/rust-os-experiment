@@ -157,6 +157,14 @@ fn parse_spike(args: &[&str]) -> Result<SpikeCommand, String> {
     }
 }
 
+/// The value that follows the flag `arg`: not empty, and not itself a flag.
+fn flag_value(arg: &str, next: Option<&&str>) -> Result<String, String> {
+    match next {
+        Some(&value) if !value.starts_with('-') && !value.is_empty() => Ok(value.to_string()),
+        _ => Err(format!("`{arg}` needs a value")),
+    }
+}
+
 /// Parses what follows `check-commits`: `[--range <r>] [--title-env <VAR>] [--number-optional]`,
 /// or `--message-file <path> [--number-optional]`.
 fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
@@ -179,12 +187,7 @@ fn parse_check_commits(args: &[&str]) -> Result<Command, String> {
         if slot.is_some() {
             return Err(format!("`{arg}` given twice"));
         }
-        match rest.next() {
-            Some(&value) if !value.starts_with('-') && !value.is_empty() => {
-                *slot = Some(value.to_string());
-            }
-            _ => return Err(format!("`{arg}` needs a value")),
-        }
+        *slot = Some(flag_value(arg, rest.next())?);
     }
     if parsed.message_file.is_some() && (parsed.range.is_some() || parsed.title_env.is_some()) {
         return Err("`--message-file` cannot be used with `--range` or `--title-env`".to_string());
@@ -206,12 +209,7 @@ fn parse_mutants(args: &[&str]) -> Result<Command, String> {
         if slot.is_some() {
             return Err(format!("`{arg}` given twice"));
         }
-        match rest.next() {
-            Some(&value) if !value.starts_with('-') && !value.is_empty() => {
-                *slot = Some(value.to_string());
-            }
-            _ => return Err(format!("`{arg}` needs a value")),
-        }
+        *slot = Some(flag_value(arg, rest.next())?);
     }
     let minutes = match minutes {
         None => mutants::DEFAULT_MINUTES,
@@ -241,12 +239,7 @@ fn parse_changed(args: &[&str]) -> Result<Command, String> {
         if parsed.base.is_some() {
             return Err("`--base` given twice".to_string());
         }
-        match rest.next() {
-            Some(&value) if !value.starts_with('-') && !value.is_empty() => {
-                parsed.base = Some(value.to_string());
-            }
-            _ => return Err("`--base` needs a value".to_string()),
-        }
+        parsed.base = Some(flag_value(arg, rest.next())?);
     }
     Ok(Command::Changed(parsed))
 }

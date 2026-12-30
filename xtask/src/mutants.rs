@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 
 use crate::chunk_status::escape;
 use crate::cmd::run as run_tool;
+use crate::coverage::member_manifests;
+use crate::hooks::shown;
 use crate::metrics;
 
 /// The wall-clock limit when `--minutes` is not given.
@@ -72,10 +74,6 @@ pub(crate) struct Args {
 
 fn strings(args: &[&str]) -> Vec<String> {
     args.iter().map(ToString::to_string).collect()
-}
-
-fn shown(path: &Path) -> String {
-    escape(&path.display().to_string())
 }
 
 /// The cargo-mutants arguments for `select`.
@@ -242,6 +240,16 @@ fn refuse_link(path: &Path) -> Result<(), String> {
     }
 }
 
+/// The result of removing `path`, where one that was not there counts as removed.
+fn removal(result: std::io::Result<()>, path: &Path) -> Result<(), String> {
+    match result {
+        Err(e) if e.kind() != ErrorKind::NotFound => {
+            Err(format!("cannot remove {}: {e}", shown(path)))
+        }
+        _ => Ok(()),
+    }
+}
+
 /// `target/mutants` under `root`, made, without the results of an earlier run.
 fn results_dir(root: &Path) -> Result<PathBuf, String> {
     let dir = root.join("target/mutants");
@@ -255,12 +263,8 @@ fn results_dir(root: &Path) -> Result<PathBuf, String> {
         Ok(_) => std::fs::remove_file(&old),
         Err(e) => Err(e),
     };
-    match removed {
-        Err(e) if e.kind() != ErrorKind::NotFound => {
-            Err(format!("cannot remove {}: {e}", shown(&old)))
-        }
-        _ => Ok(dir),
-    }
+    removal(removed, &old)?;
+    Ok(dir)
 }
 
 /// Removes everything under `dir` that is neither a file nor a directory. The results were
@@ -353,6 +357,16 @@ fn docker_output(args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+/// Runs `docker` with `args`, its output discarded; whether it succeeded.
+fn docker_quiet(args: &[&str]) -> bool {
+    Command::new("docker")
+        .args(args)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
 /// Removes the containers an interrupted run left.
 fn remove_leftovers() -> Result<(), String> {
     let filter = format!("label={LABEL}");
@@ -368,44 +382,11 @@ struct Container(String);
 
 impl Drop for Container {
     fn drop(&mut self) {
-        let removed = Command::new("docker")
-            .args(["rm", "--force", &self.0])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success());
         // The fetch container has usually removed itself.
-        if !removed {
+        if !docker_quiet(&["rm", "--force", &self.0]) {
             eprintln!("note: `docker rm --force {}` did not succeed", self.0);
         }
     }
-}
-
-/// The members' manifests, from `cargo metadata`.
-fn member_manifests(root: &Path) -> Result<Vec<PathBuf>, String> {
-    let shape = || "unexpected `cargo metadata` output".to_string();
-    let out = Command::new("cargo")
-        .args(["metadata", "--no-deps", "--format-version", "1"])
-        .arg("--manifest-path")
-        .arg(root.join("Cargo.toml"))
-        .stderr(Stdio::inherit())
-        .output()
-        .map_err(|e| format!("failed to run cargo metadata: {e}"))?;
-    if !out.status.success() {
-        return Err("cargo metadata failed".to_string());
-    }
-    let meta: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|_| shape())?;
-    meta["packages"]
-        .as_array()
-        .ok_or_else(shape)?
-        .iter()
-        .map(|p| {
-            p["manifest_path"]
-                .as_str()
-                .map(PathBuf::from)
-                .ok_or_else(shape)
-        })
-        .collect()
 }
 
 pub(crate) fn run(args: &Args) -> Result<(), String> {
@@ -422,12 +403,7 @@ pub(crate) fn run(args: &Args) -> Result<(), String> {
             return Ok(());
         }
         let path = root.join(DIFF_FILE);
-        match std::fs::remove_file(&path) {
-            Err(e) if e.kind() != ErrorKind::NotFound => {
-                return Err(format!("cannot remove {}: {e}", shown(&path)));
-            }
-            _ => {}
-        }
+        removal(std::fs::remove_file(&path), &path)?;
         std::fs::File::create_new(&path)
             .and_then(|mut f| std::io::Write::write_all(&mut f, &text))
             .map_err(|e| format!("cannot write {}: {e}", shown(&path)))?;
@@ -466,11 +442,7 @@ pub(crate) fn run(args: &Args) -> Result<(), String> {
         Duration::from_secs(u64::from(args.minutes) * 60),
         Duration::from_millis(500),
         &mut || {
-            let _ = Command::new("docker")
-                .args(["kill", &name])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
+            docker_quiet(&["kill", &name]);
         },
     )?;
     let outcome = outcome(status.code(), killed);

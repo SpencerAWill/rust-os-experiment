@@ -291,3 +291,11 @@ text = """
 R5 bad-input run (maintainer, !), commit 4151996 plus the temporary fn: 7 mutants in 3m, 2 caught, \
 5 missed, all in untested_for_mutants; exit 0; results in target/mutants. Temporary fn reverted \
 (see attachments/missed.txt)"""
+
+[[entry]]
+time = "2026-12-30T14:39Z"
+tag = "done"
+text = """
+simplify pass: mutants/coverage share member_manifests, coverage reuses zizmor::files_under, \
+mutants reuses hooks::shown, flag_value/removal/docker_quiet helpers; cargo xtask ci and coverage \
+exit 0; mutants not run (needs the maintainer)"""

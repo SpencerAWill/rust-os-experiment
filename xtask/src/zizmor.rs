@@ -54,7 +54,7 @@ fn ignore_findings(file: &str, text: &str) -> Vec<Finding> {
 }
 
 /// Every file under `dir`, recursively.
-fn files_under(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
+pub(crate) fn files_under(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     let fail = |e: std::io::Error| format!("cannot read {}: {e}", dir.display());
     for entry in std::fs::read_dir(dir).map_err(fail)? {
         let entry = entry.map_err(fail)?;
