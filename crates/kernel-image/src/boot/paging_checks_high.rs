@@ -60,6 +60,10 @@ pub(super) fn scenario(console: &mut impl core::fmt::Write, mut tables: ActiveTa
     crate::entry::park()
 }
 
+/// Every `(write, execute)` pair, for the checks of each user permission pattern.
+const WRITE_EXECUTE: [(bool, bool); 4] =
+    [(false, false), (true, false), (false, true), (true, true)];
+
 /// A user permission set, readable.
 fn user(write: bool, execute: bool) -> Perms {
     Perms {
@@ -156,34 +160,36 @@ fn refusals(console: &mut impl core::fmt::Write, tables: &mut ActiveTables) {
         }
     }
     let _ = writeln!(console, "mm: refused {data:#018x} NotUser");
-    // The UART page is not RAM: refused for every user permission pattern.
-    for (write, execute) in [(false, false), (true, false), (false, true), (true, true)] {
-        match tables.map(TEST_PAGE + 0x1000, UART_PHYS, user(write, execute)) {
-            Err(ActiveMapError::NotRam) => {}
-            other => fail(
-                console,
-                format_args!("UART map w={write} x={execute} gave {other:?}"),
-            ),
-        }
-    }
+    // The UART page is not RAM.
+    expect_not_ram(console, tables, UART_PHYS, "UART");
     let _ = writeln!(console, "mm: refused {UART_PHYS:#018x} NotRam");
     #[cfg(target_arch = "riscv64")]
     firmware_refusal(console, tables);
 }
 
-/// The `NotRam` refusal of a firmware frame, for every user permission pattern (lesson
-/// kernel-7).
-#[cfg(target_arch = "riscv64")]
-fn firmware_refusal(console: &mut impl core::fmt::Write, tables: &mut ActiveTables) {
-    for (write, execute) in [(false, false), (true, false), (false, true), (true, true)] {
-        match tables.map(TEST_PAGE + 0x1000, FIRMWARE_FRAME, user(write, execute)) {
+/// Fails unless mapping `phys` (called `what` in the failure line) is refused as `NotRam` for
+/// every user permission pattern (lesson kernel-7).
+fn expect_not_ram(
+    console: &mut impl core::fmt::Write,
+    tables: &mut ActiveTables,
+    phys: u64,
+    what: &str,
+) {
+    for (write, execute) in WRITE_EXECUTE {
+        match tables.map(TEST_PAGE + 0x1000, phys, user(write, execute)) {
             Err(ActiveMapError::NotRam) => {}
             other => fail(
                 console,
-                format_args!("firmware map w={write} x={execute} gave {other:?}"),
+                format_args!("{what} map w={write} x={execute} gave {other:?}"),
             ),
         }
     }
+}
+
+/// The `NotRam` refusal of a firmware frame.
+#[cfg(target_arch = "riscv64")]
+fn firmware_refusal(console: &mut impl core::fmt::Write, tables: &mut ActiveTables) {
+    expect_not_ram(console, tables, FIRMWARE_FRAME, "firmware");
     let _ = writeln!(console, "mm: refused {FIRMWARE_FRAME:#018x} NotRam");
 }
 
@@ -202,7 +208,7 @@ fn image_frame_checks(console: &mut impl core::fmt::Write, tables: &mut ActiveTa
     let data = tables.data_frame();
     let probes = crate::entry::image_probe_pages().map(|v| frame_of(console, tables, v));
     let user_text = crate::entry::user_text_page().map(|v| frame_of(console, tables, v));
-    for (write, execute) in [(false, false), (true, false), (false, true), (true, true)] {
+    for (write, execute) in WRITE_EXECUTE {
         let read_execute = execute && !write;
         let frames = probes
             .into_iter()

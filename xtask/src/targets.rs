@@ -69,13 +69,16 @@ const X86_64_ENTRY_FAULT: EntryFault = EntryFault {
     user_field: ("cs", UserEvidence::Equals("0x0000000000000023")),
 };
 
+/// The `entry:` lines of an architecture whose program makes one checked call (no slow call).
+const ONE_CALL_LINES: &[&str] = &[
+    "entry: call 0x7e570001 args ok regs ok pc ok",
+    "entry: guest verdict pass",
+    "entry: user fault next",
+];
+
 /// aarch64: a data abort from EL0; `source` 8 is the synchronous entry from a lower EL.
 const AARCH64_ENTRY_FAULT: EntryFault = EntryFault {
-    lines: &[
-        "entry: call 0x7e570001 args ok regs ok pc ok",
-        "entry: guest verdict pass",
-        "entry: user fault next",
-    ],
+    lines: ONE_CALL_LINES,
     report_head: "trap: aarch64 data abort lower cause=0x",
     user_field: ("source", UserEvidence::Equals("0x0000000000000008")),
 };
@@ -83,11 +86,7 @@ const AARCH64_ENTRY_FAULT: EntryFault = EntryFault {
 /// riscv64: a load page fault from U-mode; `sstatus.SPP` (bit 8) is the privilege the trap came
 /// from, 0 for U-mode (RISC-V privileged manual 4.1.1).
 const RISCV64_ENTRY_FAULT: EntryFault = EntryFault {
-    lines: &[
-        "entry: call 0x7e570001 args ok regs ok pc ok",
-        "entry: guest verdict pass",
-        "entry: user fault next",
-    ],
+    lines: ONE_CALL_LINES,
     report_head: "trap: riscv64 load page fault cause=0x",
     user_field: ("sstatus", UserEvidence::BitClear(8)),
 };

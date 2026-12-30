@@ -1,5 +1,12 @@
 //! The `entry` scenario: enters user mode through each architecture's own step.
 
+#[cfg(target_arch = "aarch64")]
+use hw::aarch64 as arch;
+#[cfg(target_arch = "riscv64")]
+use hw::riscv64 as arch;
+#[cfg(target_arch = "x86_64")]
+use hw::x86_64 as arch;
+
 /// The `entry` scenario on `x86_64`: the user program needs the image tables, built here silently.
 #[cfg(target_arch = "x86_64")]
 pub(super) fn scenario(console: &mut impl core::fmt::Write) -> ! {
@@ -54,10 +61,6 @@ fn user_text(console: &mut impl core::fmt::Write) -> u64 {
 /// the program faults on is the image start the banner reports.
 #[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 fn user_text(console: &mut impl core::fmt::Write) -> u64 {
-    #[cfg(target_arch = "aarch64")]
-    use hw::aarch64 as arch;
-    #[cfg(target_arch = "riscv64")]
-    use hw::riscv64 as arch;
     let image = crate::entry::image_start() as u64;
     if image != arch::USER_FAULT_ADDRESS {
         entry_fail(
@@ -73,18 +76,13 @@ fn user_text(console: &mut impl core::fmt::Write) -> u64 {
 
 /// Maps the user program (`.user_text`, user read-execute) at `USER_CODE_ENTRY` and the stack
 /// (the data frame, user read-write, never execute) at `USER_STACK` in the live tables (spec 038
-/// section 4.6, spec 049 section 4.6, spec 050 section 4.6), prints `entry: user mode`, records the expected pc and
+/// section 4.6, spec 049 section 4.6, spec 050
+/// section 4.6), prints `entry: user mode`, records the expected pc and
 /// enters user mode; never returns.
 fn enter_user_pages(
     console: &mut impl core::fmt::Write,
     mut tables: crate::entry::ActiveTables,
 ) -> ! {
-    #[cfg(target_arch = "aarch64")]
-    use hw::aarch64 as arch;
-    #[cfg(target_arch = "riscv64")]
-    use hw::riscv64 as arch;
-    #[cfg(target_arch = "x86_64")]
-    use hw::x86_64 as arch;
     use kernel::mem::paging::Perms;
     let text_phys = user_text(console);
     // The program the stub enters is `hw_test_user`, which must be the section's first byte (it

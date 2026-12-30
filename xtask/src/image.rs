@@ -29,8 +29,8 @@ pub(crate) enum Mode {
     /// architecture; spec 033 section 4.7, spec 049 section 4.7, spec 050 section 4.8).
     Paging,
     /// The image enters user mode, makes two calls and judges the answers (`BOOT_SCENARIO=entry`,
-    /// `x86_64`, `aarch64` and `riscv64`; spec 036 R8). On `x86_64` and `aarch64` the run ends in
-    /// the user program's fault report (spec 038 section 4.6, spec 049 section 4.6).
+    /// `x86_64`, `aarch64` and `riscv64`; spec 036 R8). On all three the run ends in the user
+    /// program's fault report (spec 038 section 4.6, spec 049 section 4.6, spec 050 section 4.6).
     Entry,
     /// The image reads `hstatus` and `hgatp` in S-mode and reports (`BOOT_SCENARIO=hext`, `riscv64`;
     /// spec 044 section 4.5). With `no_h` the core has no H extension (`-cpu rv64,h=off`) and the run
@@ -424,7 +424,7 @@ fn mode_markers(facts: &RunFacts, mode: Mode) -> Vec<String> {
         // `entry: stopped` is the last line of both a pass and an `entry: FAIL` (xtask-14); the
         // two trap lines are those of `Paging`.
         Mode::Entry if facts.entry_ends_in_fault.is_some() => vec![
-            // Every architecture now: the run ends in the user program's fault report, so the
+            // The run ends in the user program's fault report, so the
             // pass is the report's last line (0); `entry: stopped` is a failure (1).
             TRAP_STOPPED.to_string(),
             format!("{ENTRY_STOPPED}\n"),
@@ -3049,28 +3049,35 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         }
     }
 
-    #[test]
-    fn riscv64_boots_that_are_not_paging_fail_on_a_table_build_failure() {
-        // riscv64 builds its final tables in every scenario too (spec 050 section 4.3).
+    /// A table-build failure ends the wait of each of `modes` on `arch` and fails the run.
+    fn assert_a_table_build_failure_fails(arch: Arch, modes: &[Mode]) {
         let text = "mm: FAIL no arena\nmm: stopped\nafter\n";
-        let facts = Arch::Riscv64.run_facts().unwrap();
-        for mode in [
-            Mode::Normal,
-            Mode::Panic,
-            Mode::Fault,
-            Mode::Entry,
-            Mode::Hext { no_h: false },
-            Mode::Hext { no_h: true },
-        ] {
-            let (found, log) = wait_over_on(Arch::Riscv64, mode, text);
+        let facts = arch.run_facts().unwrap();
+        for &mode in modes {
+            let (found, log) = wait_over_on(arch, mode, text);
             assert!(!log.contains("after"), "{mode:?}: {log}");
-            let err =
-                super::judge(Arch::Riscv64, mode, &facts, BANNER, Ok(found), &log).unwrap_err();
+            let err = super::judge(arch, mode, &facts, BANNER, Ok(found), &log).unwrap_err();
             assert!(
                 err.starts_with("the kernel reported `mm: FAIL no arena`"),
                 "{mode:?}: {err}"
             );
         }
+    }
+
+    #[test]
+    fn riscv64_boots_that_are_not_paging_fail_on_a_table_build_failure() {
+        // riscv64 builds its final tables in every scenario too (spec 050 section 4.3).
+        assert_a_table_build_failure_fails(
+            Arch::Riscv64,
+            &[
+                Mode::Normal,
+                Mode::Panic,
+                Mode::Fault,
+                Mode::Entry,
+                Mode::Hext { no_h: false },
+                Mode::Hext { no_h: true },
+            ],
+        );
     }
 
     /// The banner of a riscv64 run.
@@ -3195,28 +3202,19 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         // aarch64 builds its final tables in every scenario, so a failure there must end the
         // wait and fail the run, not wait for the deadline. Mutation: the marker left out of
         // one mode, or the found index not judged.
-        let text = "mm: FAIL no arena\nmm: stopped\nafter\n";
-        let facts = Arch::Aarch64.run_facts().unwrap();
-        for mode in [Mode::Normal, Mode::Panic, Mode::Fault, Mode::Entry] {
-            let (found, log) = wait_over_on(Arch::Aarch64, mode, text);
-            assert!(!log.contains("after"), "{mode:?}: {log}");
-            let err =
-                super::judge(Arch::Aarch64, mode, &facts, BANNER, Ok(found), &log).unwrap_err();
-            assert!(
-                err.starts_with("the kernel reported `mm: FAIL no arena`"),
-                "{mode:?}: {err}"
-            );
-        }
+        assert_a_table_build_failure_fails(
+            Arch::Aarch64,
+            &[Mode::Normal, Mode::Panic, Mode::Fault, Mode::Entry],
+        );
     }
 
     #[test]
     fn x86_64_non_paging_waits_have_no_table_failure_marker() {
-        for arch in [Arch::X86_64] {
-            let facts = arch.run_facts().unwrap();
-            for mode in [Mode::Normal, Mode::Panic, Mode::Fault, Mode::Entry] {
-                let markers = super::wait_markers(&facts, mode);
-                assert!(!markers.contains(&"mm: stopped\n".to_string()), "{arch:?}");
-            }
+        let arch = Arch::X86_64;
+        let facts = arch.run_facts().unwrap();
+        for mode in [Mode::Normal, Mode::Panic, Mode::Fault, Mode::Entry] {
+            let markers = super::wait_markers(&facts, mode);
+            assert!(!markers.contains(&"mm: stopped\n".to_string()), "{arch:?}");
         }
     }
 
@@ -3430,13 +3428,17 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
         entry: user fault next\n";
     const IMAGE_START: &str = "0xffffffff80200000";
 
-    /// The report of a ring-3 load from `addr`, in `kernel::trap::report`'s layout.
-    fn x86_report(addr: &str, cs: &str) -> String {
+    /// `out` (a report's head line) with the register lines, four to a line, and the closing line.
+    /// Register `n` holds `n`, except `field`, which holds `value`.
+    fn finish_report(
+        mut out: String,
+        names: &[impl AsRef<str>],
+        field: &str,
+        value: &str,
+    ) -> String {
         use std::fmt::Write as _;
-        let mut out = format!(
-            "trap: x86_64 page fault cause=0x000000000000000e pc=0x00000000401000a8 addr={addr}\n"
-        );
-        for (n, name) in X86_FIELDS.iter().enumerate() {
+        for (n, name) in names.iter().enumerate() {
+            let name = name.as_ref();
             let sep = if n == 0 {
                 "  "
             } else if n % 4 == 0 {
@@ -3444,15 +3446,23 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
             } else {
                 " "
             };
-            let value = if *name == "cs" {
-                cs.to_string()
+            let held = if name == field {
+                value.to_string()
             } else {
-                format!("{:#018x}", n as u64)
+                format!("{n:#018x}")
             };
-            write!(out, "{sep}{name}={value}").unwrap();
+            write!(out, "{sep}{name}={held}").unwrap();
         }
         out.push_str("\ntrap: stopped\n");
         out
+    }
+
+    /// The report of a ring-3 load from `addr`, in `kernel::trap::report`'s layout.
+    fn x86_report(addr: &str, cs: &str) -> String {
+        let out = format!(
+            "trap: x86_64 page fault cause=0x000000000000000e pc=0x00000000401000a8 addr={addr}\n"
+        );
+        finish_report(out, &X86_FIELDS, "cs", cs)
     }
 
     fn x86_good() -> String {
@@ -3706,31 +3716,14 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
 
     /// The report of an EL0 load from `addr`, in `kernel::trap::report`'s layout.
     fn a64_report(cause: &str, addr: &str, source: &str) -> String {
-        use std::fmt::Write as _;
-        let mut out = format!(
+        let out = format!(
             "trap: aarch64 {cause} cause=0x000000009200000f pc=0x0000000040100200 addr={addr}\n"
         );
         let names: Vec<String> = (0..31)
             .map(|n| format!("x{n}"))
             .chain(["sp", "elr", "spsr", "esr", "far", "source"].map(String::from))
             .collect();
-        for (n, name) in names.iter().enumerate() {
-            let sep = if n == 0 {
-                "  "
-            } else if n % 4 == 0 {
-                "\n  "
-            } else {
-                " "
-            };
-            let value = if name == "source" {
-                source.to_string()
-            } else {
-                format!("{:#018x}", n as u64)
-            };
-            write!(out, "{sep}{name}={value}").unwrap();
-        }
-        out.push_str("\ntrap: stopped\n");
-        out
+        finish_report(out, &names, "source", source)
     }
 
     fn a64_good() -> String {
@@ -3858,30 +3851,13 @@ pc=0xffffffc080201234 addr=0x0000000008000000";
 
     /// The report of a load from `addr`, in `kernel::trap::report`'s layout.
     fn rv_report(cause: &str, addr: &str, sstatus: &str) -> String {
-        use std::fmt::Write as _;
-        let mut out = format!("trap: riscv64 {cause} pc=0x0000000040100200 addr={addr}\n");
+        let out = format!("trap: riscv64 {cause} pc=0x0000000040100200 addr={addr}\n");
         let names = [
             "ra", "sp", "gp", "tp", "t0", "t1", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4",
             "a5", "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "t3",
             "t4", "t5", "t6", "sepc", "sstatus", "scause", "stval",
         ];
-        for (n, name) in names.iter().enumerate() {
-            let sep = if n == 0 {
-                "  "
-            } else if n % 4 == 0 {
-                "\n  "
-            } else {
-                " "
-            };
-            let value = if *name == "sstatus" {
-                sstatus.to_string()
-            } else {
-                format!("{n:#018x}")
-            };
-            write!(out, "{sep}{name}={value}").unwrap();
-        }
-        out.push_str("\ntrap: stopped\n");
-        out
+        finish_report(out, &names, "sstatus", sstatus)
     }
 
     fn rv_entry_with(cause: &str, addr: &str, sstatus: &str) -> String {

@@ -50,5 +50,5 @@ count = 0
 ids = []
 
 [simplify]
-files = 0
-lines = 0
+files = 4
+lines = 225

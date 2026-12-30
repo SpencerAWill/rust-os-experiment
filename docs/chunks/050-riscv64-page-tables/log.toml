@@ -267,3 +267,31 @@ tag = "done"
 text = """
 work stage: full cargo xtask ci passes; 30 CI boot commands on three architectures and both \
 riscv64 --hext runs pass"""
+
+[[entry]]
+time = "2026-12-30T19:34Z"
+tag = "decision"
+text = """
+stage 5: tier full holds (header), no trials to replay; agents dispatched by name from \
+.claude/agents/"""
+
+[[entry]]
+time = "2026-12-30T19:36Z"
+tag = "decision"
+text = """
+simplify: kept CallFrame::STOP_AFTER_DONE (dead: false on all frames); removing it also removes \
+xtask entry_verdict + its tests and edits call.rs/xtask assertions, so it is not a silent cleanup"""
+
+[[entry]]
+time = "2026-12-30T19:36Z"
+tag = "done"
+text = """
+simplify pass: shared NotRam probe loop, arch import in user_mode, one-call entry lines in xtask, \
+two stale comments; ci --quick and paging/entry boots pass"""
+
+[[entry]]
+time = "2026-12-30T19:38Z"
+tag = "done"
+text = """
+simplify pass, rest of xtask image.rs read: shared finish_report and table-build-failure test \
+helpers, one-element loop unrolled; ci --quick 1536 passed"""
