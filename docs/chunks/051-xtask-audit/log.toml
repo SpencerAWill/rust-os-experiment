@@ -84,3 +84,8 @@ tag = "decision"
 text = """
 weaknesses (maintainer): a working guard-push or check-settings bypass is private until fixed; \
 public text says only a finding was withheld; maintainer decides on an advisory"""
+
+[[entry]]
+time = "2026-12-30T20:23Z"
+tag = "decision"
+text = "spec approved by the maintainer (approved); comprehension questions not answered, no gate"

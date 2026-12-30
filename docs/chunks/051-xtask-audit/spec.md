@@ -1,6 +1,6 @@
 # 051: Audit every xtask command
 
-- **Status:** Draft (2026-12-30)
+- **Status:** Accepted (2026-12-30)
 - **Kind:** research · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #319, the chunk issue (the pull request closes it). This chunk also makes #270's decisions (§4.3); the removals stay with #270.
 - **Estimated size:** about 1,500 changed lines of documents; no code
