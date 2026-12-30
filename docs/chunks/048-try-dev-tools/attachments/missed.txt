@@ -1,0 +1,5 @@
+crates/kernel/src/poll.rs:18:5: replace untested_for_mutants -> bool with true
+crates/kernel/src/poll.rs:18:5: replace untested_for_mutants -> bool with false
+crates/kernel/src/poll.rs:18:7: replace > with == in untested_for_mutants
+crates/kernel/src/poll.rs:18:7: replace > with < in untested_for_mutants
+crates/kernel/src/poll.rs:18:7: replace > with >= in untested_for_mutants

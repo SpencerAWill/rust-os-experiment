@@ -274,3 +274,20 @@ tag = "done"
 text = """
 step 9: command rows, CONTRIBUTING setup and host safety, changelog, one line in \
 book/src/running.md; check-docs and typos exit 0"""
+
+[[entry]]
+time = "2026-12-30T14:30Z"
+tag = "done"
+text = """
+R5 first real run (maintainer, !), commit 4151996, mutants --file crates/kernel/src/poll.rs: exit \
+0; image built, deps fetched, baseline 3s build + 41s test, 2 mutants both caught, 2m, results \
+copied to target/mutants. No miss, so a temporary untested fn untested_for_mutants was added to \
+poll.rs, UNCOMMITTED: revert it after the second run"""
+
+[[entry]]
+time = "2026-12-30T14:34Z"
+tag = "done"
+text = """
+R5 bad-input run (maintainer, !), commit 4151996 plus the temporary fn: 7 mutants in 3m, 2 caught, \
+5 missed, all in untested_for_mutants; exit 0; results in target/mutants. Temporary fn reverted \
+(see attachments/missed.txt)"""
