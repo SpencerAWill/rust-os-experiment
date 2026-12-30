@@ -79,7 +79,7 @@ One reading of spec §4.5, so the `UpperHalf` line of §3 can appear: aarch64 `A
 
 ### Step 8: clear the registers on user entry (R10)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `crates/hw/src/aarch64.rs`
 - **Test first:** none on the host: the change is assembly inside `enter_user`, checked by review (spec §8).
 - **Change:** zero `x0` to `x30` after the system registers and `sp` are set, directly before `eret`; correct the `SAFETY` doc.

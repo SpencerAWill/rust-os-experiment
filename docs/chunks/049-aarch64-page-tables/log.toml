@@ -236,3 +236,26 @@ tag = "decision"
 text = """
 spec 049 amendment: aarch64 enter_user zeroes x0 to x30 (R10, plan step 8, run before step 6); the \
 maintainer chose this over a follow-up issue"""
+
+[[entry]]
+time = "2026-12-30T18:06Z"
+tag = "done"
+text = """
+step 8: aarch64 enter_user zeroes x0..x30 before eret (R10), block is noreturn; --entry dev and \
+release pass, ci --quick exit 0, llvm-objdump of both ELFs shows 31 movs from xzr then eret"""
+
+[[entry]]
+time = "2026-12-30T18:06Z"
+tag = "surprise"
+text = """
+before step 8 the debug ELF of enter_user left kernel-set x8, x9, x10 (and caller values \
+elsewhere) at eret; the --entry fault dump shows the program's own sentinels, so it is no evidence \
+of zeroed entry registers: the check is the disassembly"""
+
+[[entry]]
+time = "2026-12-30T18:06Z"
+tag = "lesson?"
+text = """
+an asm! block that must clear every GPR before eret/iretq is noreturn: x18, x19 and x29 cannot be \
+operands but a noreturn template may overwrite them; give inputs fixed registers and read them \
+before the first zeroing mov"""

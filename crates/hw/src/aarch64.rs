@@ -704,34 +704,62 @@ pub fn invalidate_page(virt: u64) {
 ///
 /// Call it once at EL1 with `install` done and the live tables mapping [`USER_CODE_ENTRY`] to
 /// the `.user_text` section (user, read, execute) and [`USER_STACK`] to a page the user may read
-/// and write; nothing returns here. General registers are not cleared: the program sees whatever
-/// the kernel left in them.
+/// and write; nothing returns here. `x0` to `x30` are zeroed before `eret` (spec 049 R10), so no
+/// kernel value reaches the program in a general register.
 pub unsafe fn enter_user() -> ! {
     // SAFETY: `SP_EL0`, `ELR_EL1`, `SPSR_EL1` and `SPSel` are EL1 registers the kernel owns.
     // `__stack_top` is the linker script's kernel stack top; traps from EL0 use `SP_EL1`, so it
     // is set to that top (after `SPSel` = 1, so `mov sp` writes `SP_EL1`). `SPSR_EL1` = 0x3c0 is
-    // `M` = `EL0t` with `D`, `A`, `I` and `F` set. The block ends in `eret` and never falls
-    // through (the loop after it is for the type). It is not `nomem`: the register writes
-    // change what the following trap does with memory.
+    // `M` = `EL0t` with `D`, `A`, `I` and `F` set. The operands are in `x0` and `x1` and the
+    // scratch is `x2`; all are read before the `mov`s that zero `x0` to `x30`. The block ends in
+    // `eret` and never falls through, so it is `noreturn` and may overwrite any register,
+    // including those Rust reserves. It is not `nomem`: the register writes change what the
+    // following trap does with memory.
     unsafe {
         core::arch::asm!(
             "msr spsel, #1",
-            "msr sp_el0, {usp}",
-            "msr elr_el1, {pc}",
-            "mov {tmp}, #0x3c0",
-            "msr spsr_el1, {tmp}",
-            "adrp {tmp}, __stack_top",
-            "add {tmp}, {tmp}, :lo12:__stack_top",
-            "mov sp, {tmp}",
+            "msr sp_el0, x1",
+            "msr elr_el1, x0",
+            "mov x2, #0x3c0",
+            "msr spsr_el1, x2",
+            "adrp x2, __stack_top",
+            "add x2, x2, :lo12:__stack_top",
+            "mov sp, x2",
+            "mov x0, xzr",
+            "mov x1, xzr",
+            "mov x2, xzr",
+            "mov x3, xzr",
+            "mov x4, xzr",
+            "mov x5, xzr",
+            "mov x6, xzr",
+            "mov x7, xzr",
+            "mov x8, xzr",
+            "mov x9, xzr",
+            "mov x10, xzr",
+            "mov x11, xzr",
+            "mov x12, xzr",
+            "mov x13, xzr",
+            "mov x14, xzr",
+            "mov x15, xzr",
+            "mov x16, xzr",
+            "mov x17, xzr",
+            "mov x18, xzr",
+            "mov x19, xzr",
+            "mov x20, xzr",
+            "mov x21, xzr",
+            "mov x22, xzr",
+            "mov x23, xzr",
+            "mov x24, xzr",
+            "mov x25, xzr",
+            "mov x26, xzr",
+            "mov x27, xzr",
+            "mov x28, xzr",
+            "mov x29, xzr",
+            "mov x30, xzr",
             "eret",
-            pc = in(reg) USER_CODE_ENTRY,
-            usp = in(reg) USER_STACK_TOP,
-            tmp = out(reg) _,
-            options(nostack)
+            in("x0") USER_CODE_ENTRY,
+            in("x1") USER_STACK_TOP,
+            options(noreturn)
         );
-    }
-    // Not reached: `eret` left for EL0.
-    loop {
-        wait_for_interrupt();
     }
 }
