@@ -235,9 +235,9 @@ jobs:
       - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --fault
-      # The entry-path test runs on aarch64 and riscv64; this job does not boot x86_64's ring-3 entry.
-      - if: matrix.arch != 'x86_64'
-        run: |
+      # The entry-path test runs on all three architectures; on x86_64 it expects the run to end in the
+      # ring-3 program's page-fault report.
+      - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --entry
       # The page-table test runs on x86_64 only: the other two architectures boot with the MMU off.
@@ -255,8 +255,7 @@ jobs:
       - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --release --fault
-      - if: matrix.arch != 'x86_64'
-        run: |
+      - run: |
           rm -f "target/run/$ARCH.log"
           cargo xtask run --arch "$ARCH" --release --entry
       - if: matrix.arch == 'x86_64'
