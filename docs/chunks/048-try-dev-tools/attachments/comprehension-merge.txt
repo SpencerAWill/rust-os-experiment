@@ -1,0 +1,6 @@
+Questions asked at the merge wait:
+1. Someone adds `# zizmor: ignore[...]` to a workflow to get past a finding. What happens?
+2. You run `cargo xtask mutants --diff origin/main` on a branch that only changes `crates/hw/src/riscv64.rs`. What does it tell you, and why?
+3. What would break if `install-hooks` set `core.hooksPath` to a tracked folder instead?
+
+Maintainer's reply (go-ahead): "yes, merge it once checks pass". No answers given.

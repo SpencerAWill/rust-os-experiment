@@ -11,7 +11,9 @@ use std::process::Command;
 
 mod boot;
 
+use crate::chunk_status::escape;
 use crate::refs::{self, RefStatus};
+use crate::{hooks, zizmor};
 
 /// The outcome of one item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -520,6 +522,112 @@ fn check_book_tools(listing: &Result<String, String>) -> Vec<Line> {
         .collect()
 }
 
+/// The first line a command printed, escaped for the terminal.
+fn first_line(text: &str) -> String {
+    escape(text.lines().next().unwrap_or("").trim())
+}
+
+/// The zizmor on `PATH` against its pin; `ci` needs it, so anything else is `FAIL`.
+fn check_zizmor(runner: &dyn Runner) -> (Status, String) {
+    let install = zizmor::install_line();
+    match runner.capture("zizmor", &["--version"]) {
+        Ok(c) if c.success && zizmor::is_pinned(&c.text) => {
+            (Status::Ok, format!("{} (pinned)", zizmor::ZIZMOR_PIN))
+        }
+        Ok(c) => (
+            Status::Fail,
+            format!(
+                "`zizmor --version` printed \"{}\", pinned {}; run `{install}`",
+                first_line(&c.text),
+                zizmor::ZIZMOR_PIN
+            ),
+        ),
+        Err(e) => (Status::Fail, format!("{e}; run `{install}`")),
+    }
+}
+
+/// The state of the `commit-msg` hook, found as `install-hooks` finds it; `Err` says why git
+/// would not run it.
+fn hook_state(root: &Path, git_env: &[(&str, &str)]) -> Result<String, String> {
+    if let Some(value) = hooks::hooks_path(root, git_env)? {
+        return Err(format!(
+            "core.hooksPath is set to \"{}\", so git does not run the repository's hooks",
+            escape(&value)
+        ));
+    }
+    let target = hooks::hook_target(root, git_env)?;
+    let shown = hooks::shown(&target);
+    let meta = match std::fs::symlink_metadata(&target) {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Err("not installed; run `cargo xtask install-hooks`".to_string());
+        }
+        Err(e) => return Err(format!("cannot inspect {shown}: {e}")),
+    };
+    if meta.is_symlink() {
+        return Err(format!("{shown} is a symlink, not the installed hook"));
+    }
+    if !meta.is_file() || !hooks::is_ours(&target)? {
+        return Err(format!("another hook is at {shown}"));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if meta.permissions().mode() & 0o111 == 0 {
+            return Err(format!(
+                "{shown} is not executable; run `cargo xtask install-hooks`"
+            ));
+        }
+    }
+    Ok(format!("installed at {shown}"))
+}
+
+/// Check 9: the developer tools (spec 048 R8). Only zizmor can `FAIL`.
+fn check_dev_tools(
+    runner: &dyn Runner,
+    root: &Result<PathBuf, String>,
+    git_env: &[(&str, &str)],
+) -> Vec<Line> {
+    let optional = |program: &str, args: &[&str], missing: &str| match runner.capture(program, args)
+    {
+        Ok(c) if c.success => (Status::Ok, first_line(&c.text)),
+        _ => (Status::Warn, missing.to_string()),
+    };
+    let hook = root
+        .as_deref()
+        .map_err(Clone::clone)
+        .and_then(|root| hook_state(root, git_env));
+    [
+        ("zizmor", check_zizmor(runner)),
+        (
+            "cargo-llvm-cov",
+            optional(
+                "cargo",
+                &["llvm-cov", "--version"],
+                "missing, `coverage` needs it; run `cargo install --locked cargo-llvm-cov`",
+            ),
+        ),
+        (
+            "docker",
+            optional(
+                "docker",
+                &["version", "--format", "{{.Server.Version}}"],
+                "missing or not running, `mutants` needs it",
+            ),
+        ),
+        (
+            "commit-msg-hook",
+            match hook {
+                Ok(detail) => (Status::Ok, detail),
+                Err(why) => (Status::Warn, why),
+            },
+        ),
+    ]
+    .into_iter()
+    .map(|(item, (status, detail))| Line::new(status, "dev-tools", item, detail))
+    .collect()
+}
+
 /// One check: reads and updates what earlier checks found.
 type Check<'a> = &'a dyn Fn(&mut State) -> Vec<Line>;
 
@@ -581,6 +689,10 @@ fn checks<'a>(
         (
             "book-tools",
             Box::new(|_| check_book_tools(&crate::book::read_crates_toml())),
+        ),
+        (
+            "dev-tools",
+            Box::new(move |_| check_dev_tools(runner, root, &[])),
         ),
     ]
 }
@@ -1110,6 +1222,7 @@ mod tests {
             "smoke-boot",
             "reference-library",
             "book-tools",
+            "dev-tools",
         ];
         let names: Vec<&str> = list.iter().map(|(name, _)| *name).collect();
         assert_eq!(names, order);
@@ -1224,5 +1337,253 @@ mod tests {
             d.contains("2 missing") && d.contains("1 changed") && d.contains("1 no-text"),
             "{d}"
         );
+    }
+
+    /// Replies by whole command line; any other command is "cannot start".
+    struct ByCommand(Vec<(&'static str, Captured)>);
+
+    impl Runner for ByCommand {
+        fn capture(&self, program: &str, args: &[&str]) -> Result<Captured, String> {
+            let line = format!("{program} {}", args.join(" "));
+            self.0.iter().find(|(c, _)| *c == line).map_or_else(
+                || Err(format!("cannot start `{program}`")),
+                |(_, r)| Ok(r.clone()),
+            )
+        }
+    }
+
+    const ZIZMOR: &str = "zizmor --version";
+    const LLVM_COV: &str = "cargo llvm-cov --version";
+    const DOCKER: &str = "docker version --format {{.Server.Version}}";
+
+    /// Every developer tool present.
+    fn tools() -> Vec<(&'static str, Captured)> {
+        vec![
+            (ZIZMOR, ok("zizmor 1.31.1\n")),
+            (LLVM_COV, ok("cargo-llvm-cov 0.9.1\n")),
+            (DOCKER, ok("29.1.0\n")),
+        ]
+    }
+
+    const GIT_ISOLATED: [(&str, &str); 2] = [
+        ("GIT_CONFIG_GLOBAL", "/dev/null"),
+        ("GIT_CONFIG_NOSYSTEM", "1"),
+    ];
+
+    /// A temporary repository with the hook installed.
+    struct Hooked(PathBuf);
+
+    impl Drop for Hooked {
+        fn drop(&mut self) {
+            drop(std::fs::remove_dir_all(&self.0));
+        }
+    }
+
+    impl Hooked {
+        fn new(name: &str) -> Self {
+            let dir =
+                std::env::temp_dir().join(format!("xtask-devtools-{}-{name}", std::process::id()));
+            drop(std::fs::remove_dir_all(&dir));
+            std::fs::create_dir_all(&dir).unwrap();
+            let repo = Hooked(dir);
+            repo.git(&["init", "-q"]);
+            std::fs::write(repo.hook(), "#!/bin/sh\n# xtask-commit-msg-hook\n").unwrap();
+            repo.mode(0o755);
+            repo
+        }
+
+        fn git(&self, args: &[&str]) {
+            let args: Vec<String> = args.iter().map(ToString::to_string).collect();
+            let out = crate::metrics::git_command(&self.0, &args)
+                .envs(GIT_ISOLATED)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{args:?}: {out:?}");
+        }
+
+        fn hook(&self) -> PathBuf {
+            self.0.join(".git/hooks/commit-msg")
+        }
+
+        fn mode(&self, mode: u32) {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let permissions = std::fs::Permissions::from_mode(mode);
+                std::fs::set_permissions(self.hook(), permissions).unwrap();
+            }
+            #[cfg(not(unix))]
+            let _ = mode;
+        }
+
+        fn lines(&self, tools: Vec<(&'static str, Captured)>) -> Vec<Line> {
+            check_dev_tools(&ByCommand(tools), &Ok(self.0.clone()), &GIT_ISOLATED)
+        }
+    }
+
+    /// The one line that is not `ok`; the other three must be.
+    fn only_problem(lines: &[Line]) -> &Line {
+        let items: Vec<&str> = lines.iter().map(|l| l.item.as_str()).collect();
+        assert_eq!(
+            items,
+            ["zizmor", "cargo-llvm-cov", "docker", "commit-msg-hook"]
+        );
+        let bad: Vec<&Line> = lines.iter().filter(|l| l.status != Status::Ok).collect();
+        assert_eq!(bad.len(), 1, "{lines:?}");
+        bad[0]
+    }
+
+    fn without(command: &str) -> Vec<(&'static str, Captured)> {
+        tools().into_iter().filter(|(c, _)| *c != command).collect()
+    }
+
+    fn with_reply(command: &str, reply: &Captured) -> Vec<(&'static str, Captured)> {
+        tools()
+            .into_iter()
+            .map(|(c, r)| (c, if c == command { reply.clone() } else { r }))
+            .collect()
+    }
+
+    fn failed(text: &str) -> Captured {
+        Captured {
+            success: false,
+            code: Some(1),
+            text: text.to_string(),
+        }
+    }
+
+    #[test]
+    fn all_developer_tools_present_are_ok() {
+        let repo = Hooked::new("all");
+        let lines = repo.lines(tools());
+        assert_eq!(lines.len(), 4);
+        assert!(lines.iter().all(|l| l.status == Status::Ok), "{lines:?}");
+        assert!(lines.iter().all(|l| l.check == "dev-tools"), "{lines:?}");
+    }
+
+    fn zizmor_fails(name: &str, tools: Vec<(&'static str, Captured)>) -> String {
+        let repo = Hooked::new(name);
+        let lines = repo.lines(tools);
+        let line = only_problem(&lines);
+        assert_eq!((line.item.as_str(), line.status), ("zizmor", Status::Fail));
+        assert!(
+            line.detail
+                .contains("cargo install --locked --version 1.31.1 zizmor"),
+            "{line}"
+        );
+        line.detail.clone()
+    }
+
+    #[test]
+    fn a_missing_zizmor_fails_with_the_install_line() {
+        zizmor_fails("zizmor-missing", without(ZIZMOR));
+    }
+
+    #[test]
+    fn another_zizmor_version_fails_and_is_named_escaped() {
+        let reply = ok("zizmor 1.31.0\u{1b}\n");
+        let detail = zizmor_fails("zizmor-old", with_reply(ZIZMOR, &reply));
+        assert!(detail.contains("zizmor 1.31.0"), "{detail}");
+        assert!(!detail.contains('\u{1b}'), "{detail:?}");
+    }
+
+    #[test]
+    fn a_failing_zizmor_fails_even_when_it_prints_the_pin() {
+        let reply = failed("zizmor 1.31.1\n");
+        zizmor_fails("zizmor-broken", with_reply(ZIZMOR, &reply));
+    }
+
+    fn warns(name: &str, tools: Vec<(&'static str, Captured)>, item: &str, hint: &str) {
+        let repo = Hooked::new(name);
+        let lines = repo.lines(tools);
+        let line = only_problem(&lines);
+        assert_eq!((line.item.as_str(), line.status), (item, Status::Warn));
+        assert!(line.detail.contains(hint), "{line}");
+    }
+
+    #[test]
+    fn a_missing_llvm_cov_warns() {
+        // `cargo` starts, and says it has no such subcommand.
+        let reply = failed("error: no such command: `llvm-cov`\n");
+        warns(
+            "llvm-cov",
+            with_reply(LLVM_COV, &reply),
+            "cargo-llvm-cov",
+            "cargo install --locked cargo-llvm-cov",
+        );
+    }
+
+    #[test]
+    fn a_missing_docker_warns() {
+        warns("docker-missing", without(DOCKER), "docker", "not running");
+    }
+
+    #[test]
+    fn a_stopped_docker_warns() {
+        let reply = failed("Cannot connect to the Docker daemon\n");
+        warns(
+            "docker-stopped",
+            with_reply(DOCKER, &reply),
+            "docker",
+            "not running",
+        );
+    }
+
+    fn hook_warns(repo: &Hooked, hint: &str) {
+        let lines = repo.lines(tools());
+        let line = only_problem(&lines);
+        assert_eq!(
+            (line.item.as_str(), line.status),
+            ("commit-msg-hook", Status::Warn)
+        );
+        assert!(line.detail.contains(hint), "{line}");
+    }
+
+    #[test]
+    fn a_missing_hook_warns_with_the_command() {
+        let repo = Hooked::new("hook-missing");
+        std::fs::remove_file(repo.hook()).unwrap();
+        hook_warns(&repo, "cargo xtask install-hooks");
+    }
+
+    #[test]
+    fn a_foreign_hook_warns() {
+        let repo = Hooked::new("hook-foreign");
+        std::fs::write(repo.hook(), "#!/bin/sh\nexit 0\n").unwrap();
+        hook_warns(&repo, "another hook");
+    }
+
+    #[test]
+    fn a_set_hooks_path_warns() {
+        let repo = Hooked::new("hook-path");
+        repo.git(&["config", "core.hooksPath", ".husky"]);
+        hook_warns(&repo, "core.hooksPath");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_hook_that_is_not_executable_warns() {
+        let repo = Hooked::new("hook-mode");
+        repo.mode(0o644);
+        hook_warns(&repo, "not executable");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_hook_warns() {
+        let repo = Hooked::new("hook-link");
+        let elsewhere = repo.0.join("elsewhere");
+        std::fs::rename(repo.hook(), &elsewhere).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, repo.hook()).unwrap();
+        hook_warns(&repo, "symlink");
+    }
+
+    #[test]
+    fn an_unknown_root_warns_for_the_hook_only() {
+        let root = Err("no repository".to_string());
+        let lines = check_dev_tools(&ByCommand(tools()), &root, &GIT_ISOLATED);
+        let line = only_problem(&lines);
+        assert_eq!(line.status, Status::Warn);
+        assert!(line.detail.contains("no repository"), "{line}");
     }
 }

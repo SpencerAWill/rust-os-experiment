@@ -1,0 +1,629 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "048 log: try and adopt zizmor, cargo-llvm-cov, cargo-mutants and a commit-msg hook"
+status = "Historical: PR #288 (2026-12-30)"
+
+[[entry]]
+time = "2026-12-29T19:19Z"
+tag = "surprise"
+text = """
+zizmor 1.31.1 (offline, default persona) reports no findings on the five workflows (22 suppressed) \
+and reports template-injection on a run step that expands a pull request title"""
+
+[[entry]]
+time = "2026-12-29T19:19Z"
+tag = "surprise"
+text = """
+cargo llvm-cov nextest --workspace takes about 35 s here, covers abi, kernel and xtask (95 percent \
+of regions in total) and lists nothing for hw; cargo mutants --list counts 3253 mutants in xtask \
+and 1109 in crates"""
+
+[[entry]]
+time = "2026-12-29T19:19Z"
+tag = "surprise"
+text = """
+core.hooksPath pointed at a tracked folder would let a sandboxed agent write a pre-push hook that \
+the sandbox-excluded git push runs; a hook copied into .git/hooks does not"""
+
+[[entry]]
+time = "2026-12-29T19:19Z"
+tag = "decision"
+text = """
+zizmor: add as a required gate (cargo xtask step inside ci, job under ci-pass, pinned version, \
+offline, default persona); check-workflows unchanged (maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-29T19:20Z"
+tag = "decision"
+text = """
+cargo-llvm-cov: add as a local command (cargo xtask coverage), no CI job, no threshold; it names \
+what it cannot measure (maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-29T19:21Z"
+tag = "decision"
+text = """
+cargo-mutants: add a manual cargo xtask mutants command that runs only in a Docker container with \
+a memory cap, -j 1 and a watchdog, scoped to a file or diff; the maintainer starts Docker and runs \
+the trial with ! (maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-29T19:23Z"
+tag = "decision"
+text = """
+commit-msg hook: a tracked plain script installed into .git/hooks by cargo xtask install-hooks, \
+run by the maintainer; husky rejected because it sets core.hooksPath to .husky/_ inside the \
+repository, which an agent can write (its index.js and shim, read 2026-12-29) (maintainer, \
+AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-29T19:24Z"
+tag = "done"
+text = """
+lessons: .github/workflows/ci.yml xtask/src/{main,doctor,check_commits}.rs xtask/README.md \
+Brewfile CONTRIBUTING.md CHANGELOG.md docs/lessons/ci.md .gitattributes docs/chunks/** -> ci-1 \
+ci-2 ci-3 ci-4 ci-5 ci-6 docs-1 docs-4 docs-9 specs-1 specs-2 specs-3 specs-4 specs-11 specs-13 \
+tooling-6 tooling-17 tooling-28 xtask-1 xtask-4 xtask-6 xtask-8 xtask-9 xtask-10 xtask-11 xtask-18"""
+
+[[entry]]
+time = "2026-12-29T19:24Z"
+tag = "decision"
+text = "tier: full, condition 2 fails (xtask and workflow files are not docs-only)"
+
+[[entry]]
+time = "2026-12-29T19:25Z"
+tag = "decision"
+text = """
+cold read, main session calls: container cleanup by in-container time limit and label sweep; \
+dependencies fetched into a volume from manifests only; results copied out of the stopped \
+container; --diff is merge base to working tree; missed mutants exit 0; hook accepts fixup!, \
+squash!, amend!, Merge and rejects Revert; marked hook is overwritten; doctor FAILs only on zizmor"""
+
+[[entry]]
+time = "2026-12-29T19:26Z"
+tag = "decision"
+text = """
+the main session may dispatch nightly.yml on the chunk branch with reporting off (maintainer, \
+AskUserQuestion); the maintainer's mutants run happens at the review pause (main session's call)"""
+
+[[entry]]
+time = "2026-12-29T19:26Z"
+tag = "decision"
+text = "spec approved by the maintainer (reply: yes)"
+
+[[entry]]
+time = "2026-12-29T19:26Z"
+tag = "decision"
+text = "comprehension (spec approval): no answers given; the approving reply was 'yes'"
+
+[[entry]]
+time = "2026-12-29T19:27Z"
+tag = "done"
+text = "plan written: 9 steps"
+
+[[entry]]
+time = "2026-12-29T19:30Z"
+tag = "done"
+text = """
+step 1: cargo xtask zizmor; bad-input runs in a scratch copy (PR title in run: fails with \
+template-injection, ignore comment fails, clean copy passes) on HEAD 0898f81 + uncommitted step 1 \
+(see attachments/zz-bad.txt)"""
+
+[[entry]]
+time = "2026-12-29T19:30Z"
+tag = "decision"
+text = """
+step 1: zizmor argv adds --collect=all to the plan's vector: with the default collection a \
+.gitignore entry makes zizmor skip a workflow and exit 0 (probed with 1.31.1), which spec 4.1 \
+'fail on any finding' rules out"""
+
+[[entry]]
+time = "2026-12-29T19:30Z"
+tag = "lesson?"
+text = """
+zizmor honours .gitignore when collecting a directory, so a force-added ignored workflow is run by \
+GitHub but not audited; pass --collect=all"""
+
+[[entry]]
+time = "2026-12-29T19:31Z"
+tag = "done"
+text = """
+step 2: zizmor job in ci-pass, pinned install in nightly drift, CONTRIBUTING, ci-3 Enforced by; \
+check-workflows failed first with the job absent from ci-pass needs; pinned install-action \
+manifest offers 1.31.1"""
+
+[[entry]]
+time = "2026-12-29T19:32Z"
+tag = "done"
+text = """
+step 3 (R7), commit cb51e89: zizmor default persona flags rules 1 (tag), 2, 3, 4; not rules 1 \
+(docker without digest), 5 (top-level write, write-all, job write), 6, 7 (table attached; input to \
+#270; no rule changed) (see attachments/zizmor-rules.md)"""
+
+[[entry]]
+time = "2026-12-29T19:33Z"
+tag = "decision"
+text = """
+coverage: removed \"coverage\" from main.rs dropped_commands_are_unknown, spec R4 adds that \
+command (step 7 will need the same for \"mutants\")"""
+
+[[entry]]
+time = "2026-12-29T19:35Z"
+tag = "done"
+text = """
+step 4 coverage (uncommitted, on fa74b46): exit 0, 22 files not measured incl. all of crates/hw; \
+temporary uncalled fn took poll.rs functions/missed from 11/1 to 12/2 (reverted); ci --quick 1351 \
+passed (see attachments/coverage-evidence.txt)"""
+
+[[entry]]
+time = "2026-12-29T19:36Z"
+tag = "decision"
+text = """
+coverage runs 'llvm-cov clean --workspace' first (--no-report merges old profraw) and uses the \
+excludes and --all-features of 'xtask test' (kernel-image is no_main), so kernel-image lists as \
+not measured"""
+
+[[entry]]
+time = "2026-12-29T19:36Z"
+tag = "lesson?"
+text = """
+'cargo-llvm-cov --version' fails ('expected subcommand llvm-cov'), so require_tool cannot probe \
+it; use 'cargo llvm-cov --version'. Step 8 doctor needs the same"""
+
+[[entry]]
+time = "2026-12-29T19:39Z"
+tag = "done"
+text = """
+step 5 (048-R6) bad input, on 11f4d7d plus the uncommitted step 5 change: a file holding 'update \
+stuff' given to check-commits --message-file printed: commit message \"update stuff\": no \
+`<type>:` at the start; exit 1"""
+
+[[entry]]
+time = "2026-12-29T19:39Z"
+tag = "done"
+text = """
+step 5 on 11f4d7d plus uncommitted change: red first (31 run, 6 failed against a stub), then \
+nextest check_commits 31 passed, cargo xtask test 1356 passed 6 skipped, ci --quick exit 0; 6 \
+temporary mutations each caught"""
+
+[[entry]]
+time = "2026-12-29T19:39Z"
+tag = "decision"
+text = """
+step 5: --message-file also takes --number-optional (only --range and --title-env are refused); \
+the subject is not trimmed before parsing, so trailing space is rejected although git's cleanup \
+would strip it before CI sees it (same parser, spec 4.4)"""
+
+[[entry]]
+time = "2026-12-29T19:41Z"
+tag = "done"
+text = """
+048 step 6: hooks.rs + hooks/commit-msg.sh + install-hooks; nextest -p xtask hooks 21 passed; \
+scratch clone of b844176 plus the uncommitted step 6 rejects 'update stuff' (commit exit 1), \
+accepts a conventional subject (see attachments/hook-clone.txt)"""
+
+[[entry]]
+time = "2026-12-29T19:41Z"
+tag = "decision"
+text = """
+048 step 6: install-hooks also refuses a symlinked hooks directory (xtask-18) and writes by \
+create_new temp file + rename, so a symlink planted after the check is replaced, not followed"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "decision"
+text = """
+step 7: cargo-mutants --in-place conflicts with -j (27.1.0 main.rs), so the run copies /work with \
+--copy-vcs=true; adds --all-features, excludes kernel-image, NEXTEST_NO_TESTS=pass (hw has no host \
+tests); image adds toolchain components/targets, procps, non-root user"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "decision"
+text = """
+step 7: exit 3 (mutant timeouts) succeeds with a note, spec silent; 'timeout fails' read as the \
+watchdog/inner timeout. --file with --diff is refused. --diff includes untracked .rs files. Links \
+in copied results are removed"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "surprise"
+text = """
+step 7: check-docs fails on xtask/README.md Contents missing hooks/ (step 6) and mutants/; step 9 \
+must add them. No Docker run yet: image build, fetch, run and docker cp are unverified"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "lesson?"
+text = """
+a host check of a container script can fail for host reasons: macOS 'find' here is bfs and refuses \
+-execdir because the host PATH has a relative entry"""
+
+[[entry]]
+time = "2026-12-29T19:49Z"
+tag = "done"
+text = """
+step 7: cargo xtask mutants; nextest mutants 33/33, ci --quick 1408 passed; real run is the \
+maintainer's"""
+
+[[entry]]
+time = "2026-12-29T19:51Z"
+tag = "done"
+text = """
+048 step 8: doctor dev-tools check; 'cargo xtask doctor' exit 0 on 2f2daec plus uncommitted step 8 \
+(sandboxed: zizmor ok, llvm-cov ok, docker warn, hook warn); output attached (see \
+attachments/doctor.log)"""
+
+[[entry]]
+time = "2026-12-29T19:51Z"
+tag = "decision"
+text = """
+step 8 also edits zizmor.rs (two fns pub(crate)) and hooks.rs (hooks_path, hook_target, is_ours \
+shared with install) so doctor reuses them; hook warns also for foreign, symlink, non-executable, \
+core.hooksPath"""
+
+[[entry]]
+time = "2026-12-29T19:51Z"
+tag = "surprise"
+text = """
+doctor's docker warn in the sandbox does not show whether Docker runs on the machine: the line \
+cannot tell 'sandbox blocked' from 'not running'"""
+
+[[entry]]
+time = "2026-12-29T19:55Z"
+tag = "done"
+text = """
+step 9: command rows, CONTRIBUTING setup and host safety, changelog, one line in \
+book/src/running.md; check-docs and typos exit 0"""
+
+[[entry]]
+time = "2026-12-30T14:30Z"
+tag = "done"
+text = """
+R5 first real run (maintainer, !), commit 4151996, mutants --file crates/kernel/src/poll.rs: exit \
+0; image built, deps fetched, baseline 3s build + 41s test, 2 mutants both caught, 2m, results \
+copied to target/mutants. No miss, so a temporary untested fn untested_for_mutants was added to \
+poll.rs, UNCOMMITTED: revert it after the second run"""
+
+[[entry]]
+time = "2026-12-30T14:34Z"
+tag = "done"
+text = """
+R5 bad-input run (maintainer, !), commit 4151996 plus the temporary fn: 7 mutants in 3m, 2 caught, \
+5 missed, all in untested_for_mutants; exit 0; results in target/mutants. Temporary fn reverted \
+(see attachments/missed.txt)"""
+
+[[entry]]
+time = "2026-12-30T14:39Z"
+tag = "done"
+text = """
+simplify pass: mutants/coverage share member_manifests, coverage reuses zizmor::files_under, \
+mutants reuses hooks::shown, flag_value/removal/docker_quiet helpers; cargo xtask ci and coverage \
+exit 0; mutants not run (needs the maintainer)"""
+
+[[entry]]
+time = "2026-12-30T14:41Z"
+tag = "decision"
+text = """
+review: dispatched the registered reviewer agents at 1db61e4; conditional perspective architecture \
+portability only; interfaces n/a (none), concurrency n/a (watchdog is a process timeout), \
+performance n/a (no hot path or claim); cargo xtask trials printed none"""
+
+[[entry]]
+time = "2026-12-30T14:42Z"
+tag = "lesson?"
+text = """
+A host tool that reads source without evaluating cfg (cargo-mutants) reports bare-metal-only code \
+as missed; exclude files the host does not compile and print them as not measured \
+(review-conditional)"""
+
+[[entry]]
+time = "2026-12-30T14:42Z"
+tag = "lesson?"
+text = """
+A cleanup that removes links from an untrusted copied tree must check the tree's root with \
+symlink_metadata too: is_dir and read_dir follow a link there; test with the root as the link \
+(review-security)"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 2, nit = 3 }
+text = """
+hw bare-metal mutants reported missed; --file matching nothing succeeds; nits: trailing space in \
+hook, wrong zizmor version reads as missing, watchdog can block in docker kill"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 1, should_fix = 0, nit = 1 }
+text = """
+prune_links follows a symlinked results root (covered xtask-18); nit: copy from a possibly running \
+container"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 2, nit = 3 }
+text = "nightly pin not described in CONTRIBUTING and maintainers; AGENTS.md lacks the zizmor gate"
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 2, nit = 1 }
+text = "R5 mutants run stale after the simplify commit; Deviations incomplete"
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = "architecture portability: hw mutants reported missed; nit: linked worktree"
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "lesson?"
+text = """
+A wrapper that turns a tool's exit status into a verdict checks the tool processed at least one \
+item: cargo-mutants exits 0 when the filter matched none (review-code)"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "lesson?"
+text = """
+A commit-msg hook sees the message before git's whitespace cleanup, so a check shared with a git \
+log reader trims trailing whitespace first (review-code)"""
+
+[[entry]]
+time = "2026-12-30T14:44Z"
+tag = "decision"
+text = """
+review triage: fix all findings. A --file glob with no mutants fails (spec 4.3 allows empty \
+success only for a diff); hw bare-metal modules are excluded and printed as not measured; linked \
+worktree limit is documented, not refused; R5 and the step 1, 4, 6 bad-input runs are repeated on \
+the final code"""
+
+[[entry]]
+time = "2026-12-30T14:53Z"
+tag = "done"
+text = """
+review fixes: mutants (root link in results, stopped check, bare-metal excludes, no-mutants \
+message, docker deadlines), hook trailing space, zizmor wrong version; ci --quick 1430 passed, \
+check-docs 0; Docker paths unrun"""
+
+[[entry]]
+time = "2026-12-30T14:53Z"
+tag = "surprise"
+text = """
+ci --quick once failed refs and qemu past_its_deadline tests (limit about 2 s, took 2.07 and 2.21 \
+s); both passed alone and on a full rerun"""
+
+[[entry]]
+time = "2026-12-30T14:53Z"
+tag = "lesson?"
+text = """
+docker cp copies a symlink as a link: check the copied root with symlink_metadata before is_dir or \
+read_dir follow it on the host"""
+
+[[entry]]
+time = "2026-12-30T14:55Z"
+tag = "lesson?"
+text = """
+Widen the cfg candidate: any cfg the test build does not set (cfg(kani) too, not only target_os) \
+leaves mutants that can only read as missed; search every cfg'd mod (review-conditional round 2)"""
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = "round 2: cfg(kani) mutants still reported missed; nit: trim_end strips U+00A0, git does not"
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 2: symlink blocker fixed; nits: unreadable directory stops pruning, unbounded mutants.json \
+read"""
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2: nightly 'except zizmor' misses the pinned book tools"
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = "round 2: two review behaviours missing from Deviations"
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2, architecture portability: hw fixed; cfg(kani) files still mutated"
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "lesson?"
+text = """
+A cleanup of an untrusted copied tree sets each real directory 0o700 before walking it, tested \
+with a mode-000 directory beside a planted link (review-security round 2)"""
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "lesson?"
+text = """
+A hook that normalises text before a check shared with a git reader strips only what git strips \
+(ASCII whitespace), not Rust trim_end's set (review-code round 2)"""
+
+[[entry]]
+time = "2026-12-30T14:58Z"
+tag = "done"
+text = """
+review round 2: exclude cfg(kani) modules from mutants (52 lines listed before, 0 after); chmod \
+0700 in prune_links; 64 MiB bound on mutants.json; check_message trims only space/tab/CR/LF"""
+
+[[entry]]
+time = "2026-12-30T14:58Z"
+tag = "decision"
+text = """
+check_message also uses git's whitespace for the blank-line test, not only trim_end; form feed and \
+VT are kept, as git's isspace does"""
+
+[[entry]]
+time = "2026-12-30T14:58Z"
+tag = "lesson?"
+text = """
+a cfg(kani) module is compiled by no nextest run, so cargo-mutants lists its mutants and they can \
+only read as missed; exclude it (test derives the list from sources)"""
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 3: cfg(kani) finding fixed; nit: the test skips cfg(kani) non-module items"
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 3: nits: JSON parse memory not bounded by the byte limit; prune_links check-to-use window \
+not stated (covered xtask-18)"""
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 3: nightly wording fixed; nit: plan says ASCII whitespace"
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+round 3, architecture portability: fixed; nit: kani test misses non-module and any(kani) forms \
+(covered xtask-6)"""
+
+[[entry]]
+time = "2026-12-30T15:01Z"
+tag = "lesson?"
+text = """
+A byte limit on untrusted JSON does not bound the parser's memory: parse into the narrowest type, \
+IgnoredAny when only the count matters (review-security round 3)"""
+
+[[entry]]
+time = "2026-12-30T15:04Z"
+tag = "done"
+text = """
+review nits in xtask/src/mutants.rs: kani guard parses with syn and refuses cfg(kani) code outside \
+file modules (4 red first), IgnoredAny, prune_links window comment"""
+
+[[entry]]
+time = "2026-12-30T15:06Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = """
+nit fix commit d90b0c0: nit left unfixed: the test-only kani guard ignores not(...); no such \
+predicate exists in the tree and it has no security effect"""
+
+[[entry]]
+time = "2026-12-30T15:06Z"
+tag = "done"
+text = """
+bad-input runs for steps 1, 4 and 6 repeated on d90b0c0 in a scratch clone: zizmor exit 1 \
+(template-injection), coverage shows poll.rs functions missed 2 of 12, hook rejects 'update stuff' \
+(see attachments/final-bad-inputs.txt)"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+recurred: xtask-18 (security blocker: link at the root of the copied results); Not enforced reason \
+kept, no follow-up issue to comment; new point added as xtask-29"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+recurred: docs-5 (nightly 'latest versions' not re-applied to the zizmor pin, then to the book \
+tools); enforced by review-docs, which caught both; kept"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+recurred: docs-1 (AGENTS.md CI gate list lacked zizmor); not enforced now: a checklist item would \
+not settle the duplicate copies of #23; comment added on #23"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+finding none: hw and cfg(kani) mutants reported missed: now enforced by \
+bare_metal_modules_are_excluded and kani_modules_are_excluded; no lesson"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+finding none: R5 run stale after a fix (specs-4): the instruction exists and the repeat is \
+scheduled before the merge"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+finding none: work-stage additions missing from plan Deviations: stage 4 already says to record \
+them as they happen"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+finding traced: --file matching nothing succeeded: lesson xtask-28; zizmor .gitignore lesson? \
+folded into it"""
+
+[[entry]]
+time = "2026-12-30T15:07Z"
+tag = "decision"
+text = """
+dropped lesson? cargo-llvm-cov --version probe: visible in coverage.rs and doctor.rs; macOS bfs \
+find -execdir: host-specific, not likely to recur; hook trailing whitespace: enforced by \
+message_table"""
+
+[[entry]]
+time = "2026-12-30T15:32Z"
+tag = "done"
+text = """
+R5 repeated by the maintainer on ec68a15: 6 mutants, 2 caught, 4 missed, all in the temporary \
+uncalled fn; exit 0; fn reverted (see attachments/final-mutants.txt)"""
+
+[[entry]]
+time = "2026-12-30T15:33Z"
+tag = "decision"
+text = """
+comprehension (merge): no answers given; the go-ahead reply was 'yes, merge it once checks pass' \
+(see attachments/comprehension-merge.txt)"""
+
+[[entry]]
+time = "2026-12-30T15:33Z"
+tag = "done"
+text = """
+maintainer's run of mutants --file on a misspelt path (crates/kernel/src/pol.rs) on dfc65d4: 0 \
+mutants found, xtask failed with 'no mutants'"""

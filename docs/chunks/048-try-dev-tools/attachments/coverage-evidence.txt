@@ -1,0 +1,28 @@
+Filename                                 Regions    Missed Regions     Cover   Functions  Missed Functions  Executed       Lines      Missed Lines     Cover    Branches   Missed Branches     Cover
+crates/kernel/src/poll.rs                     75                 5    93.33%          11                 1    90.91%          55                 5    90.91%           0                 0         -
+TOTAL                                      39410              2075    94.73%        3776               232    93.86%       28917              1360    95.30%           0                 0         -
+not measured (22 files):
+  crates/abi/src/lib.rs
+  crates/hw/src/aarch64.rs
+  crates/hw/src/host.rs
+  crates/hw/src/lib.rs
+  crates/hw/src/riscv64.rs
+  crates/hw/src/x86_64.rs
+  crates/kernel/src/cap/kani.rs
+  crates/kernel/src/mem/frame/kani.rs
+  crates/kernel/src/mem/mod.rs
+  crates/kernel-image/src/boot/paging_checks.rs
+  crates/kernel-image/src/boot/user_mode.rs
+  crates/kernel-image/src/boot.rs
+  crates/kernel-image/src/entry/arch.rs
+  crates/kernel-image/src/entry/arena.rs
+  crates/kernel-image/src/entry/limine.rs
+  crates/kernel-image/src/entry/paging.rs
+  crates/kernel-image/src/entry/start.rs
+  crates/kernel-image/src/entry.rs
+  crates/kernel-image/src/main.rs
+  crates/kernel-image/src/panic.rs
+  crates/kernel-image/src/trap.rs
+  xtask/src/deny_tests.rs
+with a temporary uncalled fn in poll.rs:
+crates/kernel/src/poll.rs                     78                 8    89.74%          12                 2    83.33%          58                 8    86.21%           0                 0         -

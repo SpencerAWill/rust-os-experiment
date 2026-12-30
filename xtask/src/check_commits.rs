@@ -263,6 +263,8 @@ pub(crate) struct Args {
     pub title_env: Option<String>,
     /// `--number-optional`: the trailing ` (#<n>)` may be absent (Dependabot).
     pub number_optional: bool,
+    /// `--message-file`: a commit message file; only its subject is checked, not a range.
+    pub message_file: Option<String>,
 }
 
 /// `text` quoted in Rust `Debug` form, with format characters escaped too, so it cannot start a
@@ -310,6 +312,34 @@ pub(crate) fn default_base(root: &Path) -> Result<Option<String>, String> {
     Ok(None)
 }
 
+/// The offences in a commit message as a `commit-msg` hook receives it.
+/// The subject is the first line that is neither blank nor a `#` comment (spec 048 §4.4).
+fn check_message(message: &str, number_optional: bool) -> Vec<String> {
+    // What git counts as whitespace; `str::trim` also takes U+00A0 and other Unicode spaces.
+    let space = [' ', '\t', '\r', '\n'];
+    // `lines` strips the `\r` of a CRLF ending.
+    let Some(subject) = message
+        .lines()
+        .find(|line| !line.trim_matches(space).is_empty() && !line.starts_with('#'))
+    else {
+        return vec!["the message has no subject line".to_owned()];
+    };
+    // git strips this after the hook has run.
+    let subject = subject.trim_end_matches(space);
+    // Accepted here only: the first three are squashed away before a merge, and `--range`
+    // skips merge commits.
+    if ["fixup!", "squash!", "amend!", "Merge "]
+        .iter()
+        .any(|prefix| subject.starts_with(prefix))
+    {
+        return Vec::new();
+    }
+    match parse_subject(subject, number_optional) {
+        Ok(_) => Vec::new(),
+        Err(reason) => vec![format!("commit message {}: {reason}", quoted(subject))],
+    }
+}
+
 /// Checks the range's subjects and the title; returns one line per offence. `Err` when the
 /// check could not be made at all (an unresolvable range, an unset variable).
 fn check(
@@ -317,6 +347,15 @@ fn check(
     args: &Args,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Vec<String>, String> {
+    if let Some(path) = &args.message_file {
+        // As given, so a relative path is taken from the current directory, not from `root`.
+        let bytes = std::fs::read(path)
+            .map_err(|e| format!("cannot read the message file {}: {e}", quoted(path)))?;
+        return Ok(check_message(
+            &String::from_utf8_lossy(&bytes),
+            args.number_optional,
+        ));
+    }
     let mut problems = Vec::new();
     if let Some(var) = &args.title_env {
         let title = env(var)
@@ -800,6 +839,7 @@ mod tests {
             range: Some("HEAD..HEAD".to_owned()),
             title_env: Some("T".to_owned()),
             number_optional: optional,
+            message_file: None,
         }
     }
 
@@ -951,6 +991,93 @@ mod tests {
             .run(&range("::error::x\u{202e}..HEAD"), &[])
             .unwrap_err();
         assert!(!err.contains('\u{202e}'), "{err}");
+    }
+
+    // --- `--message-file` ---
+
+    /// `(message, the text the one problem must hold, or `None` when accepted)`.
+    #[test]
+    fn message_table() {
+        let cases: [(&str, Option<&str>); 23] = [
+            ("feat: a (#1)\n", None),
+            ("feat: a (#1) \t\n", None),
+            ("feat: a (#1)\u{a0}\n", Some("must end the subject")),
+            ("\u{a0}\nfeat: a (#1)\n", Some("no `<type>:`")),
+            ("\n  \n# comment\nfeat: a (#1)\n\nbody\n", None),
+            ("feat: a (#1)\nupdate stuff\n", None),
+            ("update stuff\nfeat: a (#1)\n", Some("\"update stuff\"")),
+            ("# feat: a (#1)\nupdate stuff\n", Some("\"update stuff\"")),
+            ("feat: a (#1)\r\n\r\nbody\r\n", None),
+            ("\r\n# c\r\nfeat: a (#1)\r\n", None),
+            ("update stuff\r\n", Some("\"update stuff\"")),
+            ("fixup! update stuff\n", None),
+            ("squash! update stuff\n", None),
+            ("amend! update stuff\n", None),
+            ("Merge branch 'x'\n", None),
+            ("Merged the branch\n", Some("no `<type>:`")),
+            ("Revert \"x\"\n", Some("cannot be a Revert")),
+            ("update stuff\n", Some("no `<type>:`")),
+            ("feat: a\n", Some("no trailing")),
+            ("  # indented\n", Some("\"  # indented\"")),
+            ("", Some("no subject")),
+            ("\n\n", Some("no subject")),
+            ("# only\n# comments\n", Some("no subject")),
+        ];
+        let mut failures = Vec::new();
+        for (message, expected) in cases {
+            let got = check_message(message, false);
+            let ok = match expected {
+                None => got.is_empty(),
+                Some(text) => got.len() == 1 && got[0].contains(text),
+            };
+            if !ok {
+                failures.push(format!("{message:?}: {got:?}, wanted {expected:?}"));
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    #[test]
+    fn a_message_subject_is_printed_escaped() {
+        let got = check_message("::error::x\u{202e}y\n", false);
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(!got[0].starts_with("::"), "{got:?}");
+        assert!(!got[0].contains('\u{202e}'), "{got:?}");
+    }
+
+    fn message_args(path: &str) -> Args {
+        Args {
+            message_file: Some(path.to_owned()),
+            ..Args::default()
+        }
+    }
+
+    #[test]
+    fn a_message_file_is_checked_and_no_range_is_read() {
+        // Not a repository and no `main`: a range lookup would fail.
+        let repo = Repo::new("message-file");
+        let file = repo.0.join("MSG");
+        std::fs::write(&file, "update stuff\n").unwrap();
+        let args = message_args(file.to_str().unwrap());
+        let got = repo.run(&args, &[]).unwrap();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(got[0].contains("\"update stuff\""), "{got:?}");
+    }
+
+    #[test]
+    fn a_relative_message_file_is_taken_from_the_current_directory() {
+        // The tests run in `xtask/`; the root passed to `check` holds no `Cargo.toml`.
+        let repo = Repo::new("message-relative");
+        let got = repo.run(&message_args("Cargo.toml"), &[]).unwrap();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(got[0].contains("\"[package]\""), "{got:?}");
+    }
+
+    #[test]
+    fn an_unreadable_message_file_fails() {
+        let repo = Repo::new("message-missing");
+        let err = repo.run(&message_args("no-such-file"), &[]).unwrap_err();
+        assert!(err.contains("no-such-file"), "{err}");
     }
 
     #[test]
