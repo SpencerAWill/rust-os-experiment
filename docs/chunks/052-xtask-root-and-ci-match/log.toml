@@ -372,3 +372,12 @@ tag = "decision"
 text = """
 lesson? planned-commands test needs a process test: covered by the xtask-6 recurrence; lesson? \
 RUSTFLAGS and doctests: xtask-34"""
+
+[[entry]]
+time = "2026-12-30T23:58Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = """
+on lessons commit 2fed4f8: builder.md change had no trial replay; docs-4 lost its final-log-line \
+advice"""
