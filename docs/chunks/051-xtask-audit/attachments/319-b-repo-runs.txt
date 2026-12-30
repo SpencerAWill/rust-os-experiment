@@ -1,0 +1,89 @@
+# cargo xtask check commands in the working tree at 9462103 (xtask/ unchanged from 5c714d4), Apple M4 Pro; stdin empty unless shown
+$ cargo xtask check-workflows --bogus
+xtask: unknown flag `--bogus` for `check-workflows`
+exit 1
+$ cargo xtask check-settings --bogus
+xtask: unknown flag `--bogus` for `check-settings`
+exit 1
+$ cargo xtask check-unsafe --bogus
+xtask: unknown flag `--bogus` for `check-unsafe`
+exit 1
+$ cargo xtask check-commits --bogus
+xtask: unknown argument `--bogus` for `check-commits`
+exit 1
+$ cargo xtask check-docs --bogus
+xtask: unknown flag `--bogus` for `check-docs`
+exit 1
+$ cargo xtask changed --bogus
+xtask: unknown argument `--bogus` for `changed`
+exit 1
+$ cargo xtask guard-push --bogus
+xtask: unknown flag `--bogus` for `guard-push`
+exit 1
+$ cargo xtask install-hooks --bogus
+xtask: unknown flag `--bogus` for `install-hooks`
+exit 1
+$ cargo xtask check-workflows
+check-workflows: ok (5 files)
+exit 0
+$ cargo xtask check-settings
+check-settings: ok
+exit 0
+$ cargo xtask check-unsafe
+check-unsafe: 0 problems
+exit 0
+$ cargo xtask check-commits
+exit 0
+$ cargo xtask check-docs
+check-docs: 0 problems
+exit 0
+$ cargo xtask changed
+full
+exit 0
+$ cargo xtask changed --base main
+full
+exit 0
+$ cargo xtask changed --base -x
+xtask: `--base` needs a value
+exit 1
+$ cargo xtask changed --base HEAD
+full
+exit 0
+$ cargo xtask changed --base no-such-rev
+xtask: `git diff` of "no-such-rev...HEAD" failed: fatal: bad revision 'no-such-rev...HEAD'
+exit 1
+$ cargo xtask check-commits --range main..HEAD
+exit 0
+$ cargo xtask check-commits --range no-such..HEAD
+xtask: `git log "no-such..HEAD"` failed: fatal: bad revision 'no-such..HEAD'
+exit 1
+$ cargo xtask check-commits --title-env UNSET_VAR_B
+xtask: the environment variable `UNSET_VAR_B` is unset or empty
+exit 1
+$ cargo xtask check-commits --range -x
+xtask: `--range` needs a value
+exit 1
+$ cargo xtask check-commits --help
+xtask: unknown argument `--help` for `check-commits`
+exit 1
+$ echo {"tool_input":{"command":"ls"},"cwd":"."} | cargo xtask guard-push
+exit 0
+$ echo not-json | cargo xtask guard-push
+guard-push blocked this command: the hook input is not valid JSON (expected ident at line 1 column 2). Pushes to `main` and force pushes are not allowed for agents. The maintainer can run the push themselves with `! git push ...`.
+exit 2
+$ echo {"tool_input":{"command":"git push --force origin x"},"cwd":"."} | cargo xtask guard-push
+guard-push blocked this command: force pushes are not allowed. Pushes to `main` and force pushes are not allowed for agents. The maintainer can run the push themselves with `! git push ...`.
+exit 2
+$ git diff --no-renames --name-only origin/main...HEAD
+docs/chunks/051-xtask-audit/attachments/319-ci-step-timings.txt
+docs/chunks/051-xtask-audit/attachments/319-coverage.txt
+docs/chunks/051-xtask-audit/attachments/319-slowest-tests.txt
+docs/chunks/051-xtask-audit/log.toml
+docs/chunks/051-xtask-audit/metrics.toml
+docs/chunks/051-xtask-audit/plan.md
+docs/chunks/051-xtask-audit/spec.md
+docs/chunks/051-xtask-audit/summary.md
+$ grep -rn "guard-push\|guard_push::run" xtask/tests
+exit 1
+$ grep -c "current_branch)\|run()" (test module of xtask/src/guard_push.rs, from line 854)
+0

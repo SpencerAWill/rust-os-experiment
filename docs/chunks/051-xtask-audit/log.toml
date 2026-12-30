@@ -138,3 +138,67 @@ tag = "surprise"
 text = """
 at 4c48d50 one kernel model test (table_matches_the_model_to_the_quick_depth, 23.48 s debug) sets \
 the wall time of 'cargo xtask test' (nextest summary 23.52 s); the other 1537 tests overlap it"""
+
+[[entry]]
+time = "2026-12-30T20:31Z"
+tag = "surprise"
+text = """
+cargo xtask mutants --file on any xtask/ module fails at 9462103: the baseline test \
+check_commits::tests::every_variable_git_lists_is_scrubbed fails in the container, whose git lists \
+GIT_INTERNAL_SUPER_PREFIX, not removed in xtask/src/metrics.rs (output: \
+target/mutants-319-attempt1/check_settings.log)"""
+
+[[entry]]
+time = "2026-12-30T20:31Z"
+tag = "decision"
+text = """
+mutants measured in a throwaway clone under target/mutants-319/ with one added line in metrics.rs \
+(GIT_INTERNAL_SUPER_PREFIX); the repository's xtask/ is unchanged"""
+
+[[entry]]
+time = "2026-12-30T20:32Z"
+tag = "done"
+text = """
+step 4 runs: the 8 check commands with an unknown flag and read-only runs in the tree at 9462103; \
+guard-push fed 3 hook JSON inputs; nothing pushed (see attachments/319-b-repo-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:32Z"
+tag = "done"
+text = """
+step 4 runs: in a scratch clone, checks from docs/ and spikes/boot-path, install-hooks (4 cases), \
+one seeded failure per check (see attachments/319-b-clone-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:32Z"
+tag = "done"
+text = "test counts per check module at 9462103 (see attachments/319-b-test-counts.txt)"
+
+[[entry]]
+time = "2026-12-30T20:33Z"
+tag = "surprise"
+text = """
+at 9462103 'check-unsafe' run from spikes/boot-path checks the spike workspace and exits 1; it \
+reads cargo metadata in the current directory (xtask/src/check_unsafe.rs:631), against lesson \
+xtask-1"""
+
+[[entry]]
+time = "2026-12-30T20:33Z"
+tag = "surprise"
+text = """
+'changed' prints full on a branch whose changes are all in one chunk folder: attachments/*.txt are \
+not in the docs-only set (xtask/src/changed.rs:117-154)"""
+
+[[entry]]
+time = "2026-12-30T20:33Z"
+tag = "surprise"
+text = """
+check-docs fails once docs/research/xtask-audit/ exists until docs/research/README.md Contents \
+lists it; the index is not part of the check-commands note"""
+
+[[entry]]
+time = "2026-12-30T20:33Z"
+tag = "done"
+text = """
+wrote docs/research/xtask-audit/b-check-commands.md (8 command sections, B1-B14); sources are the \
+repository at 9462103 and the attached runs"""
