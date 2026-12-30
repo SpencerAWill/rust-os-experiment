@@ -939,3 +939,12 @@ lesson? outcomes: B5 line recurred: xtask-1 (check-unsafe, one entry, no enforce
 ref -> xtask-31; --locked -> xtask-32; host-only check -> xtask-33; repository owner -> docs-12; \
 two search lines -> docs-11; reviewers' stale-comment line covered by docs-5, exit-line line \
 folded into docs-3"""
+
+[[entry]]
+time = "2026-12-30T23:08Z"
+tag = "decision"
+text = """
+maintainer (AskUserQuestion, PR #328): accepted all 50 recommendations (X9, X12, X14 to X16 \
+included, and all 10 other policy rows) and all 12 issue changes; keep rows recorded as accepted \
+since the question said they stay; new issues #329 to #345, comments on #45 #53 #122 #123 #132 \
+#138 #163 #164 #169 #270 #271 #276 #277 #300 #315 #317, label area:xtask added to #123 #315 #317"""

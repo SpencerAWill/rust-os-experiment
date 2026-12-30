@@ -120,8 +120,8 @@ Each row has: the issue; what it asks; the findings and recommendations that bea
 ## 9. Done when
 
 - [x] Every command and custom check is assessed (`review-spec`, 051-R1 and 051-R4).
-- [ ] Every recommendation has a decision, and every accepted one an issue. *Pending: the maintainer decides with PR #328 open (§4.6).*
-- [ ] Every open `xtask` issue has a verdict and a decision. *Verdicts done; decisions pending with PR #328 open (§4.7).*
+- [x] Every recommendation has a decision, and every accepted one an issue (`g-recommendations.md`, 051-R7).
+- [x] Every open `xtask` issue has a verdict and a decision (`h-open-issues.md`, 051-R8).
 - [x] `cargo xtask ci` passes (run on the last commit before the pull request).
 
 ## 10. Open questions
