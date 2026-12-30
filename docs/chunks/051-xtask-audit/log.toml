@@ -1,3 +1,57 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
-title = "<NNN> log: <title>"
-status = "Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out."
+title = "051 log: xtask audit"
+status = "Living (2026-12-30)"
+
+[[entry]]
+time = "2026-12-30T20:18Z"
+tag = "decision"
+text = """
+kind: research (maintainer); note in docs/research/, claims cite file:line or a run command, no \
+ADR expected"""
+
+[[entry]]
+time = "2026-12-30T20:18Z"
+tag = "decision"
+text = """
+#270: the audit absorbs it (maintainer): a keep or delete recommendation per custom check; \
+removals are follow-ups under #270. Amends the second non-goal of #319"""
+
+[[entry]]
+time = "2026-12-30T20:18Z"
+tag = "decision"
+text = """
+ambition: anything, costed (maintainer): parser crate, renames, merges, crate split, replacing \
+custom code are all allowed recommendations, each with cost and what breaks"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = """
+decide: accept/reject at the merge go-ahead (maintainer): PR opened with reviewed findings, \
+maintainer accepts or rejects, issues filed and linked, then merge; no fifth wait"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = """
+priority (maintainer): all four apply (less code, easier to change, trustworthy checks, nicer to \
+use); call: tag each recommendation with those it serves and its cost, none outranks another"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = """
+measuring (maintainer): coverage, run times, bounded mutants runs on check modules; maintainer \
+runs mutants if the sandbox cannot reach Docker"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = """
+lessons: docs/chunks/** docs/research/** -> docs-3, docs-4, docs-5, specs-1, specs-2, specs-4, \
+specs-5, specs-6, specs-11"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = "tier: full, a research chunk is never light"

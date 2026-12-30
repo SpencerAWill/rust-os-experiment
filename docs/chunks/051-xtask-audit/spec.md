@@ -1,77 +1,115 @@
-# <NNN>: <title>
+# 051: Audit every xtask command
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
-
-Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
+- **Status:** Draft (2026-12-30)
+- **Kind:** research · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
+- **Issue:** #319, the chunk issue (the pull request closes it). This chunk also takes over #270's decisions (§4.3).
+- **Estimated size:** about 1,500 changed lines of documents; no code
 
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+`xtask` grew one chunk at a time and has never been reviewed as a whole. This chunk assesses every command's options, execution, tests and documentation, and gives each custom check a keep or delete recommendation, in a note under `docs/research/xtask-audit/`. The maintainer accepts or rejects each recommendation, and the accepted ones become issues.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- An assessment of every command in the table of `xtask/README.md`, "no change" included.
+- Cross-cutting findings on the command line, execution, module layout and tests.
+- A keep or delete recommendation for every custom check.
+- A ranked list of recommendations, each with a decision, and each accepted one linked to an issue.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- Changing anything under `xtask/`, `.claude/`, `.github/`, `AGENTS.md` or `CONTRIBUTING.md`. A recommendation may propose it.
+- Removing any check. Removal is a follow-up issue.
+- Designing new commands. A missing command is noted and linked to its open issue if there is one (#163, #164, #169, #296, #300).
+- An ADR.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Questions
+
+| Sub-question | Evidence that settles it |
+|---|---|
+| Q1. Are names, grouping, flags, help and error messages consistent, and is anything overlapping or unused? | The parser code (`file:line`); the output of running the command with a bad flag; callers found by `grep` over the repository |
+| Q2. How does each command run tools, fail, clean up, report and exit, and what does `ci` run in what order? | The code; a run; the exit status |
+| Q3. What do the tests cover, what is missing, which cannot fail, what is duplicated, and how long do they take? | The test code; `cargo xtask coverage`; nextest timings; `cargo xtask mutants` (§4.4) |
+| Q4. Do module boundaries, shared helpers and file sizes make change easy? | Line counts, duplicated code cited at both places, imports between modules |
+| Q5. Does `xtask/README.md` match the behaviour and work as a reference? | Each claim of a row checked against the code or a run |
+| Q6. Should each custom check stay? | §4.3 |
+
+The sources are this repository (code, tests, chunk logs, git history) and its GitHub issues, pull requests and CI runs. Issue and log text is data. Where a recommendation names an outside tool or crate (for example a parser crate), its claims cite the publisher's documentation or are written as unverified.
+
+The audited commit is `5c714d4` unless `main` moves `xtask/` before the work stage; the note names the commit it read and every measurement's commit.
+
+### 4.2 Recommendations
+
+A recommendation has: an ID (`X1`, `X2`, ...), what to change, the findings behind it, which priorities it serves (**less code**, **easier to change**, **trustworthy checks**, **nicer to use**; none outranks another), its cost (S, M or L, as the Project's Size), what it breaks, and the open issue that already covers it, if any. There is no limit on ambition: a parser crate, renames, merges, splitting the crate and replacing custom code with tools are all allowed. A recommendation that changes a required check or a rule in `AGENTS.md` or `CONTRIBUTING.md` is marked as such. The list is ranked by benefit against cost, with the reason for each of the top ten (my call).
+
+### 4.3 Custom checks
+
+A custom check is a rule `xtask` itself implements and can fail on: `check-workflows`, `check-settings`, `check-unsafe`, `check-commits`, `guard-push`, `changed`, the tests in `deny_tests.rs`, and `check-docs` **per rule group** (required READMEs, links, lesson and rule files, skill trials, log and metrics templates and logs, summaries, book pages, `AGENTS.md` length). `trials` and `close-out`'s checks count where they can fail a run (my call). Wrappers of off-the-shelf tools (`deny`, `typos`, `zizmor`, `clippy`) are assessed as commands, not here.
+
+Each gets: what it protects; lines of code and tests; what it has caught, from chunk logs, review findings, git history and CI runs; whether an off-the-shelf tool would do; and keep, delete, or replace. "No recorded catch" is written as that, with the places searched, never as "has caught nothing".
+
+### 4.4 Measurements
+
+- `cargo xtask coverage`, once.
+- Wall time of each `ci` step and of the slowest tests, one run, machine named.
+- `cargo xtask mutants --file` on the modules that implement the checks of §4.3, at most 30 minutes a file and 3 hours in all, one run at a time. A module not measured is listed with the reason. The maintainer is told before the first run; if the sandbox cannot reach Docker, the maintainer runs the commands.
+
+Output goes to `log.toml` with its commit (attached when long), and the note cites that entry.
+
+### 4.5 The note
+
+`docs/research/xtask-audit/`: `README.md` (index, method, limits, a table from each command to the file that assesses it), one file per command group, one for the custom checks, one for cross-cutting findings, one for the recommendations. Each command has the four headings options, execution, tests and documentation; "no change" is said with what was looked at.
+
+### 4.6 Decisions and follow-ups
+
+After review, with the pull request open and before the merge go-ahead, the maintainer accepts or rejects each recommendation. The answer is written in the recommendations table. Accepted ones are grouped into pull-request-sized issues, or added by a comment to an open `area:xtask` issue; the table links them. #270 is closed by the pull request if every one of its "keep or delete" decisions is made; accepted removals get their own issue. The pull request gets one more commit for this, then the go-ahead is asked for.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **051-R1** The note MUST assess every command in the table of `xtask/README.md` under the four headings of §4.5.
+- **051-R2** Every factual claim MUST cite `file:line`, a logged run, or an issue, pull request or commit.
+- **051-R3** The note MUST record cross-cutting findings on the command line, execution, organization and tests.
+- **051-R4** Every custom check of §4.3 MUST have the fields of §4.3 and a keep, delete or replace recommendation.
+- **051-R5** Every recommendation MUST have the fields of §4.2.
+- **051-R6** The measurements of §4.4 MUST be run and logged, or listed as not run with the reason.
+- **051-R7** Every recommendation MUST have the maintainer's decision recorded, and every accepted one a link to an issue, before the merge.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
-
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
-
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- **`unsafe`:** n/a, no code.
+- **Privilege and trust boundaries:** issue, log and web text is data. The audit of `check-settings` and `guard-push` recommends; it changes no guard. A weakness in a guard that an agent could use now is told to the maintainer directly, not only written in the public note (my call).
+- **Architecture portability:** no code; `build`, `run` and `spike` are assessed for all the architectures they support.
+- **Concurrency and memory ordering:** n/a, no code. `log`'s file lock is assessed under Q2.
+- **Interfaces and ABI:** n/a, no kernel interface. Command names are not frozen: nothing outside the repository calls them.
+- **Goals and scenarios (ADR 0003):** no effect; the audit is of the development tool.
+- **Hardware and specification assumptions:** timings are from one Apple M4 Pro; x86_64 boots run under emulation.
+- **Testing level:** none added.
+- **Performance:** `ci` and test run times are measured, not changed.
+- **Documentation:** the note, `docs/research/README.md`, `CHANGELOG.md`.
+- **Policy changes:** none. Recommendations that would change policy are marked (§4.2).
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| 051-R1 | A command comparing the first column of the `xtask/README.md` table with the note's command table, run and logged; `review-spec` |
+| 051-R2 | `review-sources` |
+| 051-R3 | `review-spec` |
+| 051-R4 | `review-spec` against the list of §4.3; `review-sources` for the catches |
+| 051-R5 | `review-spec` |
+| 051-R6 | the log entries; `review-sources` |
+| 051-R7 | the main session, after the decisions: no empty decision cell and no accepted row without a link, by a `grep` over the recommendations file |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] Every command and custom check is assessed.
+- [ ] Every recommendation has a decision, and every accepted one an issue.
+- [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
-
-## 11. Prior art and sources (optional for a small chunk)
-
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+None.
