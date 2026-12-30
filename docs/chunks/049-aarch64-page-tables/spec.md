@@ -39,7 +39,7 @@ $ cargo xtask run --arch aarch64 --paging
 ...
 mm: arena phys=0x000000004021a000 frames=255
 mm: tables switched ttbr1=0x000000004021a000
-mm: direct map 0xffff000047fff000 read back 0xa5a5a5a5a5a5a5a5
+mm: direct map 0xffff00004ffff000 read back 0xa5a5a5a5a5a5a5a5
 mm: user page 0x0000000040000000 -> 0x0000000040319000 read back 0xa5a5a5a5a5a5a5a5
 mm: refused 0xffff000000000000 UpperHalf
 mm: refused <table frame> TableFrame
@@ -47,7 +47,7 @@ mm: refused <image frame> ImageFrame user=true w=true x=false
 mm: all checks passed
 ```
 
-Addresses are examples. `--entry` prints the same lines as today, and then the program reads a kernel address and the ordinary fault report appears, as on x86_64.
+Addresses are examples. `--entry` prints today's lines up to the verdict, then `entry: user fault next`; the program reads a kernel address and the ordinary fault report appears, as on x86_64.
 
 ## 4. Reference-level design
 
@@ -56,7 +56,7 @@ Addresses are examples. `--entry` prints the same lines as today, and then the p
 - 4 KiB granule, 48-bit virtual addresses in both halves (`T0SZ` = `T1SZ` = 16).
 - `KERNEL_OFFSET` = `0xffff_0000_0000_0000`, the lowest `TTBR1_EL1` address. Kernel virtual address = `KERNEL_OFFSET` + physical address.
 - The image is linked at `KERNEL_OFFSET + 0x4020_0000` and loaded at `0x4020_0000`, so it sits inside the direct map and each of its pages has one kernel address.
-- The direct map covers RAM, `0x4000_0000` for 128 MiB. `xtask` passes `-m 128M`.
+- The direct map covers RAM, `0x4000_0000` for 256 MiB, the size every boot already gets (`-m 256M`, `xtask/src/qemu.rs`). Physical and kernel addresses are converted only by one pair of functions in `kernel` *(main session's call)*, so the layout can change later.
 - The UART's page is mapped at `KERNEL_OFFSET + 0x0900_0000` as Device memory, read-write, never executable.
 
 ### 4.2 Turning the MMU on
@@ -75,9 +75,11 @@ The aarch64 `_start` stub, running at physical addresses, fills one level 0 and 
 | UART page | read, write, Device |
 | Stack guard page | not mapped |
 
-The guard is one page directly below the 16 KiB stack, both page-aligned in the link script. An overflow faults instead of overwriting `.bss`; the handler runs on the same stack, so the core is expected to fault repeatedly and print nothing (not measured).
+The guard is one page directly below the 16 KiB stack. An unmapped page alone is not enough: each vector lowers `sp` by the frame size before it stores, so repeated faults walk past the guard into `.bss`. The stack is therefore aligned to 32 KiB, and each current-EL vector MUST test, before it writes the frame, that the frame lies in the stack, and park silently if not *(main session's call)*. The test must not lose any register.
 
-Every kernel page has `UXN` set and no EL0 access; every page that is not `.text` has `PXN` set. `TTBR0_EL1` then holds an empty table, so the identity map is gone. 4 KiB pages take about 67 table frames of the arena's 255.
+Every kernel page has `UXN` set and no EL0 access; every page that is not `.text` has `PXN` set. `TTBR0_EL1` then holds an empty table, so the identity map is gone. 4 KiB pages take about 133 table frames of the arena's 255.
+
+If building or loading the tables fails, in any scenario, the image prints `mm: FAIL <what>` and `mm: stopped` and parks *(main session's call)*.
 
 The final tables map addresses the early 1 GiB blocks already map, so `TTBR1_EL1` MUST NOT be overwritten in place (mine; break-before-make, D8.17.1): the switch runs from the identity map in `TTBR0_EL1`, points `TTBR1_EL1` at an empty table, invalidates the TLB, then loads the new root, and only then returns to the high half. QEMU is not expected to show a violation, so review is the check.
 
@@ -87,20 +89,21 @@ The walk, `map`, `translate` and `MapError` stay in one `Mapper`, generic over a
 
 - aarch64 valid addresses: bits 63..48 all 0 (low) or all 1 (high).
 - A user page in the high half is refused (`UpperHalf`).
+- `PhysOutOfRange`: a physical address with a bit set at 48 or above *(main session's call)*.
 - Leaf: `AF` set; `AP[2:1]`, `PXN`, `UXN` from `Perms`; a user page always has `PXN`; a user-executable page is the only one with `UXN` clear. Table descriptors set no hierarchical restriction.
 - Device memory is chosen by a new `Perms`-independent argument or method, so user mappings cannot ask for it.
 
 ### 4.5 Image-frame policy
 
-The live tables are reached only through a safe `ActiveTables`, as on x86_64: a mapping of a table frame is refused (`TableFrame`), and a user mapping of an image frame is refused (`ImageFrame`) except the data frame (never executable) and `.user_text` (user read-execute only), by `kernel::mem::image`. The policy covers low-half mappings; the direct map is built once, before `ActiveTables` exists.
+The live tables are reached only through a safe `ActiveTables`, as on x86_64. On aarch64 it accepts only user mappings in the low half: a supervisor or high-half request is refused, whatever the frame (a new error, `NotUser`) *(main session's call)*, since the direct map is built once, before `ActiveTables` exists. A mapping of a table frame is refused (`TableFrame`), and a mapping of an image frame is refused (`ImageFrame`) by `kernel::mem::image` except the data frame (never executable) and `.user_text` (user read-execute only). The x86_64 rules, which also allow a read-only supervisor alias, do not change.
 
 ### 4.6 User mode
 
-The aarch64 test program moves to `.user_text`, is mapped user read-execute at a low address, and uses the arena's data frame, user read-write, as its stack. It MUST NOT take the address of any kernel symbol. After its verdict call it loads from a kernel address, and the run ends in the fault report (a data abort from EL0), which `xtask` requires.
+The aarch64 test program moves to `.user_text`, is mapped user read-execute at a low address, and uses the arena's data frame, user read-write, as its stack. It MUST NOT take the address of any kernel symbol. After a passing verdict call the core prints `entry: guest verdict pass` and `entry: user fault next` and resumes; the program loads from a kernel address, and the run ends in the fault report (a data abort from EL0), which `xtask` requires; `entry: stopped` is then a failure. "Resume after the verdict" becomes its own `CallFrame` constant, separate from `STOP_AFTER_DONE`'s slow call and return-path checks, which are x86_64's *(main session's call)*. `xtask`'s fault verdict gets an aarch64 form.
 
 ### 4.7 Runner and CI
 
-`--paging` is accepted on aarch64 (still refused on riscv64). The aarch64 row of the architecture table gets the high load address, `-m 128M` and `entry_ends_in_fault`. CI's `boot (aarch64)` job runs `--paging`, dev and release.
+`--paging` is accepted on aarch64 (still refused on riscv64). The aarch64 row of the architecture table gets the high load address and `entry_ends_in_fault`. CI's `boot (aarch64)` job runs `--paging`, dev and release.
 
 ## 5. Requirements
 
@@ -112,7 +115,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 - **049-R6** `--entry` on aarch64 MUST run the program from user pages, make both calls with today's checks, and then fault on a kernel address.
 - **049-R7** `--panic`, `--fault`, `--release` and the normal boot MUST still pass on aarch64; x86_64 and riscv64 output MUST NOT change.
 - **049-R8** `kernel` MUST keep `forbid(unsafe_code)`; no new approved `unsafe` module; each new `unsafe` block has a `SAFETY` comment.
-- **049-R9** After the final tables are loaded, the page below the kernel stack MUST NOT be mapped.
+- **049-R9** After the final tables are loaded, the page below the kernel stack MUST NOT be mapped, and a kernel stack overflow MUST park the core without writing below the stack.
 
 ## 6. Cross-cutting concerns
 
@@ -122,7 +125,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 - **Concurrency and memory ordering:** one core. Table writes are followed by `dsb`/`isb` before the MMU relies on them; a changed or removed entry needs `tlbi`. Memory becomes Normal cacheable, so atomics would work, but no code changes to use them.
 - **Interfaces and ABI:** none frozen. `KERNEL_OFFSET` is internal.
 - **Goals and scenarios (ADR 0003):** the direct map means a core bug or speculative read can reach any guest's memory; that hardening is left open (ADR 0007, item 29). A fixed `KERNEL_OFFSET` rules out address randomization until changed.
-- **Hardware and specification assumptions:** QEMU `virt`, `cortex-a72`, RAM at `0x4000_0000`. Arm ARM DDI 0487 M.d: D8.1 (registers, address sizes), D8.2.4 (`TTBR` selection), D8.2.8 (4 KiB granule), D8.3.1 (descriptors), D8.4 (permissions), D8.5.1 (Access flag), D8.6 (memory attributes), D8.17.1 (break-before-make). Unverified until plan step 1 measures it: QEMU's `-kernel` loader with an ELF whose virtual and load addresses differ (the entry point to give it, and that the devicetree does not overlap the image).
+- **Hardware and specification assumptions:** QEMU `virt`, `cortex-a72`, RAM at `0x4000_0000`. Arm ARM DDI 0487 M.d: D8.1 (registers, address sizes), D8.2.4 (`TTBR` selection), D8.2.8 (4 KiB granule), D8.3.1 (descriptors), D8.4 (permissions), D8.5.1 (Access flag), D8.6 (memory attributes), D8.17.1 (break-before-make). QEMU's `-kernel` loader places a segment by its physical address (`p_paddr`, measured in chunk 021, ADR 0005's aarch64 annotation). Unverified until plan step 1: the entry point to give it when virtual and load addresses differ, and that the devicetree does not overlap the image.
 - **Testing level:** host unit tests (both formats, the layout table of §4.3), QEMU boots.
 - **Performance:** not measured.
 - **Documentation:** ADR 0013; READMEs of `kernel`, `hw`, `kernel-image`, `xtask`; `book/src/memory.md` and `boot.md`.
@@ -147,7 +150,7 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 | R6 | `cargo xtask run --arch aarch64 --entry` |
 | R7 | the boot commands of the CI `boot` job on all three architectures |
 | R8 | `cargo xtask check-unsafe`, `cargo xtask ci` |
-| R9 | the layout host test, and a `translate` check of the guard page in `--paging` |
+| R9 | the layout host test, a `translate` check of the guard page in `--paging`, and one overflow run with temporary code during the work stage, recorded in `log.toml` and then reverted |
 
 ## 9. Done when
 

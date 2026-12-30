@@ -41,3 +41,19 @@ tag = "decision"
 text = """
 guard page below the aarch64 kernel stack; ADR 0013 for the layout; #311 opened for the x86_64 \
 direct map (maintainer)"""
+
+[[entry]]
+time = "2026-12-30T16:55Z"
+tag = "decision"
+text = """
+cold read applied, main session calls: map 256 MiB (the existing -m), stack bounds check in the \
+current-EL vectors, ActiveTables on aarch64 takes low-half user mappings only, aarch64 entry \
+resumes after the verdict and faults, 48-bit PhysOutOfRange, mm: FAIL in every scenario, one \
+address conversion"""
+
+[[entry]]
+time = "2026-12-30T16:55Z"
+tag = "surprise"
+text = """
+a guard page alone does not stop an aarch64 stack overflow: each vector lowers sp before storing, \
+so nested faults walk past it"""
