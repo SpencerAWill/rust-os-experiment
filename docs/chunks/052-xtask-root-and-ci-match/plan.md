@@ -56,7 +56,7 @@ Three small fixes first, then one pure function that says how each tool is start
 
 ### Step 6: documentation
 
-- [ ] **Who:** main session
+- [x] **Who:** main session
 - **Files:** `xtask/README.md`, `CONTRIBUTING.md`
 - **Test first:** `grep -n 'release' xtask/README.md` shows the `test` row says nothing about doctests, flags or the root.
 - **Change:** the rows for `fmt`/`clippy`/`doc`, `test`, `typos`, `check-unsafe`, `spike check` and `ci`; in "What CI enforces", one sentence each for denied compiler warnings and for `ci.yml`'s `cargo xtask` steps matching `ci`.

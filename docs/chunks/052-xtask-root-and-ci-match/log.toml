@@ -142,3 +142,17 @@ text = """
 052 step 5: xtask/src/ci_sync.rs compares ci_steps with ci.yml and commits.yml (17 tests); \
 deleting the ci.yml doc step failed the real-files test naming Doc, restored; xtask test 1559 \
 passed, clippy and fmt clean; not committed"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "done"
+text = """
+step 6: xtask/README.md and CONTRIBUTING.md describe the root, flags and ci match; check-docs 0 \
+problems; typos clean on both files"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "lesson?"
+text = """
+a log line that quotes a planted misspelling fails the typos check on the committed log (the \
+docs-4 case again, step 4)"""
