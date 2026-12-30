@@ -1,6 +1,6 @@
 # 051 plan: Audit every xtask command
 
-- **Status:** Accepted (2026-12-30)
+- **Status:** Historical: executed in PR #328 (2026-12-30); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
@@ -146,3 +146,4 @@ After review, with the pull request open: the maintainer decides each recommenda
 
 - Spec §4.7 and 051-R8 added by the maintainer before step 1: step 9b added, and step 10 indexes its file.
 - Steps 4 to 6 run while the maintainer runs step 2's mutants (they do not use its results). The sandbox cannot reach Docker, and the runs use a clone under `target/mutants-319/` with one added line in `metrics.rs`, without which the baseline fails. The `guard_push` survivors are logged as counts per function, without lines.
+- The mutation commands left out the modules behind E18 to E22 and `spike.rs`, with about 80 of the 180 minutes unused; the note lists them as not measured (spec §4.4).

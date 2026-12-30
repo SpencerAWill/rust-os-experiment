@@ -4,6 +4,7 @@ All notable changes are listed here, newest first. The project has no releases y
 
 ## Unreleased
 
+- 051 (#319): `docs/research/xtask-audit/` assesses every `cargo xtask` command and custom check, ranks 50 recommendations and gives a verdict on each open `xtask` issue; no code changed.
 - 050 (#293): the riscv64 image runs with Sv39 translation on, the core in the high half inside a direct map of RAM above the firmware with an unmapped guard page below its stack, and the `--entry` user program runs from its own low-half pages with zeroed registers and faults when it reads the kernel; the trap stub parks on a frame outside the kernel stack; `cargo xtask run --arch riscv64 --paging` checks the tables and CI's `boot (riscv64)` job runs it (ADR 0014).
 - 049 (#292): the aarch64 image runs with the MMU on, the core in the high half inside a direct map of all RAM with an unmapped guard page below its stack, and the `--entry` user program runs from its own low-half pages with zeroed registers and faults when it reads the kernel; `cargo xtask run --arch aarch64 --paging` checks the tables and CI's `boot (aarch64)` job runs it (ADR 0013).
 - #263: `SECURITY.md` puts all kernel code in scope, documented gaps included, and says what is not isolated today; the README status says the kernel boots.

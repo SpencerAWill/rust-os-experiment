@@ -2,7 +2,7 @@
 
 ## What we are building
 
-A written audit of every `cargo xtask` command: its options, how it runs, its tests and its documentation, plus a keep or delete verdict on each custom check (taking over #270). No code changes.
+A written audit of every `cargo xtask` command: its options, how it runs, its tests and its documentation, plus a keep, delete or replace verdict on each custom check (taking over #270). No code changes.
 
 ## Why
 
@@ -28,6 +28,6 @@ A new research note, `docs/research/xtask-audit/`: one file per command group, o
 - You accept or reject every recommendation with the pull request open, before the merge go-ahead.
 - Every open `xtask` issue gets a keep, change, merge or close verdict, which you accept or reject the same way.
 - Recommendations may be large (a parser crate, renames, splitting the crate, deleting checks). Each states its cost and what it breaks.
-- Mutation testing runs at most 3 hours in Docker, guard modules first, so it covers only part of them. You may have to start it.
+- Mutation testing covered most check modules, not all: `select.rs`, `close_out.rs`, `spike.rs` and the test-only files were not measured.
 - Gaps found in `guard-push` and `check-settings` are filed as public issues #325 and #326; the note links them.
 - "No recorded catch" for a check means the records show none, not that it never caught anything.

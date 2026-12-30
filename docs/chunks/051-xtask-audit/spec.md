@@ -1,6 +1,6 @@
 # 051: Audit every xtask command
 
-- **Status:** Accepted (2026-12-30)
+- **Status:** Implemented (PR #328, 2026-12-30)
 - **Kind:** research · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #319, the chunk issue (the pull request closes it). This chunk also makes #270's decisions (§4.3); the removals stay with #270.
 - **Estimated size:** about 1,500 changed lines of documents; no code
@@ -119,10 +119,10 @@ Each row has: the issue; what it asks; the findings and recommendations that bea
 
 ## 9. Done when
 
-- [ ] Every command and custom check is assessed.
-- [ ] Every recommendation has a decision, and every accepted one an issue.
-- [ ] Every open `xtask` issue has a verdict and a decision.
-- [ ] `cargo xtask ci` passes.
+- [x] Every command and custom check is assessed (`review-spec`, 051-R1 and 051-R4).
+- [ ] Every recommendation has a decision, and every accepted one an issue. *Pending: the maintainer decides with PR #328 open (§4.6).*
+- [ ] Every open `xtask` issue has a verdict and a decision. *Verdicts done; decisions pending with PR #328 open (§4.7).*
+- [x] `cargo xtask ci` passes (run on the last commit before the pull request).
 
 ## 10. Open questions
 
