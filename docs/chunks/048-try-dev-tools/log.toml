@@ -407,3 +407,82 @@ tag = "lesson?"
 text = """
 docker cp copies a symlink as a link: check the copied root with symlink_metadata before is_dir or \
 read_dir follow it on the host"""
+
+[[entry]]
+time = "2026-12-30T14:55Z"
+tag = "lesson?"
+text = """
+Widen the cfg candidate: any cfg the test build does not set (cfg(kani) too, not only target_os) \
+leaves mutants that can only read as missed; search every cfg'd mod (review-conditional round 2)"""
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = "round 2: cfg(kani) mutants still reported missed; nit: trim_end strips U+00A0, git does not"
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 2: symlink blocker fixed; nits: unreadable directory stops pruning, unbounded mutants.json \
+read"""
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2: nightly 'except zizmor' misses the pinned book tools"
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = "round 2: two review behaviours missing from Deviations"
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "done"
+agent = "review-conditional"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2, architecture portability: hw fixed; cfg(kani) files still mutated"
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "lesson?"
+text = """
+A cleanup of an untrusted copied tree sets each real directory 0o700 before walking it, tested \
+with a mode-000 directory beside a planted link (review-security round 2)"""
+
+[[entry]]
+time = "2026-12-30T14:56Z"
+tag = "lesson?"
+text = """
+A hook that normalises text before a check shared with a git reader strips only what git strips \
+(ASCII whitespace), not Rust trim_end's set (review-code round 2)"""
+
+[[entry]]
+time = "2026-12-30T14:58Z"
+tag = "done"
+text = """
+review round 2: exclude cfg(kani) modules from mutants (52 lines listed before, 0 after); chmod \
+0700 in prune_links; 64 MiB bound on mutants.json; check_message trims only space/tab/CR/LF"""
+
+[[entry]]
+time = "2026-12-30T14:58Z"
+tag = "decision"
+text = """
+check_message also uses git's whitespace for the blank-line test, not only trim_end; form feed and \
+VT are kept, as git's isspace does"""
+
+[[entry]]
+time = "2026-12-30T14:58Z"
+tag = "lesson?"
+text = """
+a cfg(kani) module is compiled by no nextest run, so cargo-mutants lists its mutants and they can \
+only read as missed; exclude it (test derives the list from sources)"""

@@ -315,15 +315,17 @@ pub(crate) fn default_base(root: &Path) -> Result<Option<String>, String> {
 /// The offences in a commit message as a `commit-msg` hook receives it.
 /// The subject is the first line that is neither blank nor a `#` comment (spec 048 §4.4).
 fn check_message(message: &str, number_optional: bool) -> Vec<String> {
+    // What git counts as whitespace; `str::trim` also takes U+00A0 and other Unicode spaces.
+    let space = [' ', '\t', '\r', '\n'];
     // `lines` strips the `\r` of a CRLF ending.
     let Some(subject) = message
         .lines()
-        .find(|line| !line.trim().is_empty() && !line.starts_with('#'))
+        .find(|line| !line.trim_matches(space).is_empty() && !line.starts_with('#'))
     else {
         return vec!["the message has no subject line".to_owned()];
     };
     // git strips this after the hook has run.
-    let subject = subject.trim_end();
+    let subject = subject.trim_end_matches(space);
     // Accepted here only: the first three are squashed away before a merge, and `--range`
     // skips merge commits.
     if ["fixup!", "squash!", "amend!", "Merge "]
@@ -996,9 +998,11 @@ mod tests {
     /// `(message, the text the one problem must hold, or `None` when accepted)`.
     #[test]
     fn message_table() {
-        let cases: [(&str, Option<&str>); 21] = [
+        let cases: [(&str, Option<&str>); 23] = [
             ("feat: a (#1)\n", None),
             ("feat: a (#1) \t\n", None),
+            ("feat: a (#1)\u{a0}\n", Some("must end the subject")),
+            ("\u{a0}\nfeat: a (#1)\n", Some("no `<type>:`")),
             ("\n  \n# comment\nfeat: a (#1)\n\nbody\n", None),
             ("feat: a (#1)\nupdate stuff\n", None),
             ("update stuff\nfeat: a (#1)\n", Some("\"update stuff\"")),

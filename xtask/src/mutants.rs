@@ -3,7 +3,7 @@
 //! The mutated code runs only in the container: the repository is mounted read-only and copied
 //! inside, and the results are copied out of the stopped container. There is no host fallback.
 
-use std::io::ErrorKind;
+use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
@@ -42,6 +42,9 @@ exec cargo mutants --test-tool nextest -j 1 --copy-vcs=true --all-features \
 --exclude 'crates/hw/src/x86_64.rs' --exclude 'crates/hw/src/x86_64/**' \
 --exclude 'crates/hw/src/aarch64.rs' --exclude 'crates/hw/src/aarch64/**' \
 --exclude 'crates/hw/src/riscv64.rs' --exclude 'crates/hw/src/riscv64/**' \
+--exclude 'crates/kernel/src/cap/kani.rs' --exclude 'crates/kernel/src/cap/kani/**' \
+--exclude 'crates/kernel/src/mem/frame/kani.rs' \
+--exclude 'crates/kernel/src/mem/frame/kani/**' \
 --output /out \"$@\"
 ";
 
@@ -54,10 +57,15 @@ cd /tmp/fetch
 cargo fetch --locked
 ";
 
-/// What the run says before it starts. The container is Linux, where these modules of `hw` are
-/// cfg'd out, so their mutants could only read as missed; `SCRIPT` excludes them.
-const NOT_MEASURED: &str = "not measured: crates/kernel-image and the bare-metal modules of \
-crates/hw/src (x86_64, aarch64, riscv64)";
+/// What the run says before it starts. The test build in the container cfg's out these modules
+/// of `hw` (it is Linux) and the Kani harnesses (`cfg(kani)`), so their mutants could only read
+/// as missed; `SCRIPT` excludes them.
+const NOT_MEASURED: &str = "not measured: crates/kernel-image, the bare-metal modules of \
+crates/hw/src (x86_64, aarch64, riscv64) and the Kani harnesses (the `cfg(kani)` modules of \
+crates/kernel)";
+
+/// The most of `mutants.json`, which mutated code can write, that is read.
+const LIST_LIMIT: u64 = 64 * 1024 * 1024;
 
 /// How long `docker kill`, `inspect` and `rm` may take: a hung daemon never answers.
 const DOCKER_DEADLINE: Duration = Duration::from_secs(10);
@@ -219,8 +227,8 @@ fn outcome(code: Option<i32>, watchdog_killed: bool) -> Result<String, String> {
 fn no_mutants(select: &Select) -> Result<String, String> {
     match select {
         Select::File(glob) => Err(format!(
-            "no mutants: `--file {}` matches none; bare-metal modules and kernel-image are not \
-             measured",
+            "no mutants: `--file {}` matches none; bare-metal modules, Kani harnesses and \
+             kernel-image are not measured",
             escape(glob)
         )),
         Select::Diff(_) => Ok("no mutants in the changed lines that are measured".to_string()),
@@ -232,11 +240,19 @@ fn no_mutants(select: &Select) -> Result<String, String> {
 fn lists_no_mutants(out: &Path) -> Result<bool, String> {
     let path = out.join("mutants.json");
     let fail = |e: String| format!("cannot read {}: {e}", shown(&path));
-    let text = match std::fs::read_to_string(&path) {
-        Ok(text) => text,
+    let file = match std::fs::File::open(&path) {
+        Ok(file) => file,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(true),
         Err(e) => return Err(fail(e.to_string())),
     };
+    let mut text = String::new();
+    // One byte more than the limit tells a file at it from one past it.
+    file.take(LIST_LIMIT + 1)
+        .read_to_string(&mut text)
+        .map_err(|e| fail(e.to_string()))?;
+    if text.len() as u64 > LIST_LIMIT {
+        return Err(fail(format!("it is over the limit of {LIST_LIMIT} bytes")));
+    }
     let list: Vec<serde_json::Value> =
         serde_json::from_str(&text).map_err(|e| fail(e.to_string()))?;
     Ok(list.is_empty())
@@ -299,7 +315,11 @@ fn results_dir(root: &Path) -> Result<PathBuf, String> {
     let old = dir.join("mutants.out");
     // A symlink here is removed itself; its target is left alone.
     let removed = match std::fs::symlink_metadata(&old) {
-        Ok(meta) if meta.is_dir() => std::fs::remove_dir_all(&old),
+        Ok(meta) if meta.is_dir() => {
+            // For the permissions: a directory that cannot be read cannot be removed.
+            prune_links(&old)?;
+            std::fs::remove_dir_all(&old)
+        }
         Ok(_) => std::fs::remove_file(&old),
         Err(e) => Err(e),
     };
@@ -308,9 +328,15 @@ fn results_dir(root: &Path) -> Result<PathBuf, String> {
 }
 
 /// Removes everything under `dir` that is neither a file nor a directory. The results were
-/// written beside mutated code, which could plant a link to any host path.
+/// written beside mutated code, which could plant a link to any host path. Each directory is
+/// first made accessible to its owner, which that code could have undone.
 fn prune_links(dir: &Path) -> Result<(), String> {
     let fail = |e: std::io::Error| format!("cannot clean {}: {e}", shown(dir));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).map_err(fail)?;
+    }
     for entry in std::fs::read_dir(dir).map_err(fail)? {
         let entry = entry.map_err(fail)?;
         let kind = entry.file_type().map_err(fail)?;
@@ -957,6 +983,107 @@ mod tests {
             }
             assert!(NOT_MEASURED.contains(m), "{m}");
         }
+    }
+
+    /// The files and directories, from the repository root, of the modules declared under
+    /// `#[cfg(kani)]` in the `.rs` files below `dir`.
+    fn kani_modules(root: &Path, dir: &Path, found: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                kani_modules(root, &path, found);
+                continue;
+            }
+            if path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let mut lines = text.lines().map(str::trim);
+            while let Some(line) = lines.next() {
+                if !(line.starts_with("#[cfg(kani") || line.starts_with("#[cfg(all(kani")) {
+                    continue;
+                }
+                let item = lines.find(|l| !l.starts_with("#[") && !l.starts_with("//"));
+                let words: Vec<&str> = item.unwrap_or_default().split_whitespace().collect();
+                let Some(at) = words.iter().position(|w| *w == "mod") else {
+                    continue;
+                };
+                let name = words[at + 1].strip_suffix(';').unwrap_or_else(|| {
+                    panic!("an inline `cfg(kani)` module cannot be excluded: {path:?}")
+                });
+                let stem = path.file_stem().unwrap().to_str().unwrap();
+                let parent = if ["mod", "lib", "main"].contains(&stem) {
+                    path.parent().unwrap().to_path_buf()
+                } else {
+                    path.with_extension("")
+                };
+                let module = parent.strip_prefix(root).unwrap().join(name);
+                found.push(module.to_str().unwrap().replace('\\', "/"));
+            }
+        }
+    }
+
+    #[test]
+    fn kani_modules_are_excluded() {
+        // nextest never compiles them, so their mutants could only read as missed.
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let mut modules = Vec::new();
+        kani_modules(root, &root.join("crates"), &mut modules);
+        kani_modules(root, &root.join("xtask/src"), &mut modules);
+        assert_ne!(modules, Vec::<String>::new());
+        for m in modules {
+            for glob in [format!("--exclude '{m}.rs'"), format!("--exclude '{m}/**'")] {
+                assert!(SCRIPT.contains(&glob), "{glob}");
+            }
+        }
+        assert!(NOT_MEASURED.contains("Kani harnesses"), "{NOT_MEASURED}");
+        let err = no_mutants(&Select::File("a".into())).unwrap_err();
+        assert!(err.contains("Kani harnesses"), "{err}");
+    }
+
+    /// A directory holding a file, with no permissions, as mutated code can leave one.
+    #[cfg(unix)]
+    fn locked(t: &Temp, name: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        t.write(&format!("{name}/inner"), "x");
+        let dir = t.root().join(name);
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o000)).unwrap();
+        dir
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_unreadable_directory_does_not_stop_the_pruning() {
+        let t = Temp::new("locked");
+        locked(&t, "out/a-locked");
+        std::fs::create_dir_all(t.root().join("out/z")).unwrap();
+        let link = t.root().join("out/z/link");
+        std::os::unix::fs::symlink("/etc/hosts", &link).unwrap();
+        prune_links(&t.root().join("out")).unwrap();
+        assert!(std::fs::symlink_metadata(link).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn old_results_with_an_unreadable_directory_are_removed() {
+        let t = Temp::new("locked-old");
+        locked(&t, "target/mutants/mutants.out/locked");
+        let dir = results_dir(&t.root()).unwrap();
+        assert!(!dir.join("mutants.out").exists());
+    }
+
+    #[test]
+    fn a_mutant_list_past_the_limit_is_an_error() {
+        let t = Temp::new("huge");
+        t.write("mutants.json", "[]");
+        std::fs::File::options()
+            .write(true)
+            .open(t.root().join("mutants.json"))
+            .unwrap()
+            .set_len(64 * 1024 * 1024 + 1)
+            .unwrap();
+        let err = lists_no_mutants(&t.root()).unwrap_err();
+        assert!(err.contains("limit"), "{err}");
     }
 
     #[test]
