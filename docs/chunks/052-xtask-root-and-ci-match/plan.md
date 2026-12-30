@@ -11,7 +11,7 @@ Three small fixes first, then one pure function that says how each tool is start
 
 ### Step 1: scrub the super-prefix variable (R4)
 
-- [ ] **Who:** builder
+- [x] **Who:** builder
 - **Files:** `xtask/src/metrics.rs`
 - **Test first:** a test that the `git_command` environment removes the literal `GIT_INTERNAL_SUPER_PREFIX`; fails with "not removed" (the host's git does not list it, so the existing tests cannot).
 - **Change:** add the name to `scrub_git_env`, with a comment that git 2.39 lists it.

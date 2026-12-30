@@ -53,3 +53,16 @@ answer them"""
 time = "2026-12-30T23:25Z"
 tag = "done"
 text = "plan 052 accepted: 7 steps"
+
+[[entry]]
+time = "2026-12-30T23:26Z"
+tag = "decision"
+text = "stage 4: builders dispatched by the registered .claude/agents/builder.md"
+
+[[entry]]
+time = "2026-12-30T23:26Z"
+tag = "done"
+text = """
+step 1: scrub_git_env removes GIT_INTERNAL_SUPER_PREFIX; literal-name test \
+scrub_removes_internal_super_prefix seen failing first; scrub tests, fmt, clippy -p xtask pass; \
+not committed"""
