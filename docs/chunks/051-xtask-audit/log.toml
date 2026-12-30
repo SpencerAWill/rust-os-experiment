@@ -685,3 +685,81 @@ request required, non-fast-forward and deletion blocked, bypass for pull request
 time = "2026-12-30T22:34Z"
 tag = "decision"
 text = "maintainer: leave the unpushed history as it is, although earlier commits hold home-directory paths"
+
+[[entry]]
+time = "2026-12-30T22:39Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 4, nit = 4 }
+text = "round 1"
+
+[[entry]]
+time = "2026-12-30T22:39Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 2, nit = 4 }
+text = "round 1; ci passed at 6588d72"
+
+[[entry]]
+time = "2026-12-30T22:39Z"
+tag = "done"
+agent = "review-sources"
+findings = { blocker = 0, should_fix = 5, nit = 7 }
+text = "round 1"
+
+[[entry]]
+time = "2026-12-30T22:39Z"
+tag = "decision"
+text = """
+triage: review round 1 gives 0 blockers, 9 distinct should-fix and 12 distinct nits; all fixed \
+(researcher for the note, main session for summary.md)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+mutants not measured: select.rs (E19), close_out.rs (E20), spike.rs (E10's check at :190), \
+deny_tests.rs (E18), files of the E21 and E22 tests; not among the files in the mutation commands. \
+The 11 logged runs sum to 99.6 min, 80.4 of 180 unused (python sum of the 'tested in' durations in \
+this log)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+full cargo xtask ci: the work-stage entry of 2026-12-30T22:31Z names no commit; review-spec round \
+1 reports ci passed at 6588d72"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+correction to the CI history entry of 22:18Z: 29 failed runs, not 27; failed steps read for 20, 9 \
+not read (6 CodeQL, 3 scratch/201); of chunk/115's runs only 49587301048 failed test and macos (gh \
+api, re-read 2026-12-30; attachment 319-e-ci-runs.txt updated)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+cargo xtask mutants --bogus at 6588d72: exit 1, unknown argument (see \
+attachments/319-a-mutants-bogus.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = "line counts of the E11, E19, E20 code and tests at 6588d72 (see attachments/319-e-counts.txt)"
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+#276 search re-run: git grep -nE '(/Users|/home)/[a-z]' 6588d72 over docs, .claude, crates md: 6 \
+files, none of chunk 051's (attachment 319-h-checks.txt updated)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+time used by the mutants runs, computed by script (the source of the 99.6 and 80.4 in the 'mutants \
+not measured' entry, which were first added by hand) (see attachments/319-e-mutants-time.txt)"""

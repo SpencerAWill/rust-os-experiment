@@ -161,7 +161,7 @@ The README row (`xtask/README.md:48`) holds all six forms in one cell. Its signa
 
 Reads the chunk folder, runs `git`, including `ls-remote`, the one network use, and prints facts and a stage (`chunk_status.rs:368-492`). In the sandbox `origin` read `unknown (... Proxy CONNECT aborted)` and the rest was printed (tree runs). Writes nothing (`--no-optional-locks`, `chunk_status.rs:344-355`). 0.13 s in the tree.
 
-- **C19.** A lettered plan step loses its letter: `### Step 9b` is numbered `9`, so a file only step 9b names was tagged `(step 9)` (`chunk_status.rs:199-204`; step 9b probe). This chunk's plan has such a step.
+- **C19.** A lettered plan step loses its letter: `### Step 9b` is numbered `9`, so a file only step 9b names was tagged `(step 9)` (`chunk_status.rs:199-204`; step 9b probe).
 - **C20.** The Git error for a failed command is its first stderr line with no command or command-line name: `xtask: fatal: ambiguous argument 'main..HEAD': ...` from `pr-body` (clone runs; `chunk_status.rs:262-274`). `log` names the `git` call (`log.rs:432-438`).
 
 [#164](https://github.com/SpencerAWill/rust-os-experiment/issues/164) asks for changes to this output.
@@ -184,7 +184,7 @@ The README row (`xtask/README.md:49`) was compared with `gather`. No change. Cal
 
 Sets three status lines, UTC date, and prints `todo:` lines with exit 0. All three are read and checked before the first write; each is then written with the locked edit of `log` (`close_out.rs:308-375`; C15 applies). A second run changed nothing (clone runs).
 
-- **C21.** It has no precondition on the chunk's state. On this chunk, with 2 of 11 steps ticked and no review, it marked the spec `Implemented` and the plan `Historical`, exit 0; on the already closed chunk 050 with `--pr 1` it replaced the recorded pull request (clone runs). The `todo:` lines did not mention unticked plan steps or the missing review.
+- **C21.** It has no precondition on the chunk's state. On this chunk, with 2 of 11 steps ticked and no review, it marked the spec `Implemented` and the plan `Historical`, exit 0; on the already closed chunk 050 with `--pr 1` it replaced the recorded pull request (clone runs). The same run on this chunk printed four `todo:` lines for unticked `spec.md` done-when items (clone runs); no `todo:` line mentioned unticked plan steps or the missing review.
 - **C22.** When `git rev-list main..HEAD` fails, the trial check is skipped and reported as a `todo:` with exit 0 (`close_out.rs:295-300`; clone runs, a clone with no local `main`).
 
 It was run only in the clone.

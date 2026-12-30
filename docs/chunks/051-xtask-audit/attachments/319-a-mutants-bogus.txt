@@ -1,0 +1,4 @@
+commit: 6588d72e598d3378637e0ab06d5b7381d3eff289
+$ cargo xtask mutants --bogus
+xtask: unknown argument `--bogus` for `mutants`
+exit 1

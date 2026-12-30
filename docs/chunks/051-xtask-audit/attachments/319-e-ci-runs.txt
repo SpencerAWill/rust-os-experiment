@@ -1,7 +1,7 @@
 Read 2026-12-30 with read-only GET calls ('gh run' is not excluded from the sandbox, 'gh api' is):
 gh api "repos/SpencerAWill/rust-os-experiment/actions/runs?per_page=1" --jq '[.total_count, .workflow_runs[0].created_at]'
   [813,"2026-12-30T20:15:16Z"]
-gh api "repos/SpencerAWill/rust-os-experiment/actions/runs?status=failure&per_page=100" --paginate (27 runs), then per run
+gh api "repos/SpencerAWill/rust-os-experiment/actions/runs?status=failure&per_page=100" --paginate (29 runs), then per run
 gh api repos/SpencerAWill/rust-os-experiment/actions/runs/<id>/jobs, failed job: failed step(s)
 Not looked at: cancelled runs, earlier attempts of re-run runs.
 
@@ -15,8 +15,12 @@ Not looked at: cancelled runs, earlier attempts of re-run runs.
 51456666618 CI main: boot (riscv64): apt-get install
 51079300585 CI dependabot: boot (riscv64): apt-get install
 50508910927 Commits chunk/162 (head 144421f): cargo xtask check-commits (the deliberate retitle, docs/chunks/029 log)
-49588171095, 49587301048, 49585154197 CI chunk/115: boot (run), test, macos (cargo xtask test)
+49587301048 CI chunk/115: boot (run), test and macos (cargo xtask test)
+49588171095 CI chunk/115: boot jobs only (run --panic; latest attempt and attempt 1)
+49585154197 CI chunk/115: boot jobs only (x86_64: run; riscv64: qemu --version step; then tail)
 48112275582, 48111713526, 47950102259, 47945931538 CI chunk/6, 48079243264, 48079159244 dependabot: deny: cargo xtask deny
 51079300633, 51079246086, 50509536420, 50509531906, 46672285316, 46672252271: CodeQL dependabot, jobs not read
 
 Custom-check steps that failed: check-commits once (deliberate). None of check-workflows, check-settings, check-unsafe, check-docs, book, zizmor, spike check, changed.
+
+Counts, listed again 2026-12-30 (same call, 29 ids): failed steps read for 20; not read for 9 (6 CodeQL, 3 scratch/201). An earlier version of this file and its log entry said 27.

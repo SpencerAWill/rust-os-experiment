@@ -13,7 +13,7 @@ Evidence used throughout:
 
 ## Common to the eleven
 
-Each command but `mutants` was run with `--bogus`: exit 1 and `unknown flag` (tree runs). `mutants` was not run; its parser rejects an unknown argument (`xtask/src/main.rs:200-215`) and a test covers it.
+Each command was run with `--bogus`: exit 1 and `unknown flag` (tree runs), or for `mutants`, run at `6588d72`, `unknown argument` ([319-a-mutants-bogus.txt](../../chunks/051-xtask-audit/attachments/319-a-mutants-bogus.txt)). The arguments are parsed before any command runs (`xtask/src/main.rs:613`), so that run started nothing else.
 
 - **A1.** The commands parsed through `only` accept a repeated flag (`fmt --check --check` exits 0, tree runs; `xtask/src/main.rs:293-298`), while `mutants` refuses one with `given twice` (`xtask/src/main.rs:200-215`).
 - **A2.** No command has its own help. `cargo xtask fmt --help` is an unknown flag and `cargo xtask --help` an unknown command; the only usage text is one line naming every command, printed when there is no argument (tree runs).

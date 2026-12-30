@@ -20,7 +20,7 @@ A custom check is a rule `xtask` itself implements and can fail on. `file:line` 
 | E8 | `check-docs`: `AGENTS.md` under 80 lines | `check_docs.rs:55`, `check_docs.rs:113` | about 15 | 1 test | keep |
 | E9 | `book`: built-page check | `book.rs:40` | 181 (file) | 195 (22) | keep |
 | E10 | `spike check`: run metadata and directory names | `spike/metadata.rs`, `spike.rs:190` | 447 plus part of 378 | 410 (33) | keep |
-| E11 | `zizmor`: ban on ignore comments | `zizmor.rs:44` | about 30 of 130 | part of 105 (11) | replace with `--no-ignores` |
+| E11 | `zizmor`: ban on ignore comments | `zizmor.rs:44` | 29 of 130 | 47 of 105 (5 of 11) | replace with `--no-ignores` |
 | E12 | `check-workflows` | `check_workflows.rs` | 712 | 736 (64) | replace rules 1 to 4 in part |
 | E13 | `check-settings` | `check_settings.rs` | 529 | 533 (51) | keep |
 | E14 | `check-unsafe` | `check_unsafe.rs` | 828 | 1,050 (38) | keep |
@@ -28,8 +28,8 @@ A custom check is a rule `xtask` itself implements and can fail on. `file:line` 
 | E16 | `guard-push` and its hook | `guard_push.rs`, `.claude/hooks/guard-push.sh` | 853 plus 25 | 411 (12) | keep |
 | E17 | `changed` | `changed.rs` | 154 | 461 (42) | keep |
 | E18 | `deny_tests.rs` | `deny_tests.rs` | 0 | 217 (5, ignored) | keep |
-| E19 | `lessons` and `trials`: refusing a malformed lesson or trial file | `select.rs:225`, `select.rs:299` | part of 326 | part of 720 (40) | keep |
-| E20 | `close-out`: refusals before it writes | `close_out.rs:218`, `close_out.rs:308` | part of 392 | part of 587 (21) | keep |
+| E19 | `lessons` and `trials`: refusing a malformed lesson or trial file | `select.rs:86`, `select.rs:225` | 43 of 326 | 108 of 720 (7 of 40) | keep |
+| E20 | `close-out`: refusals before it writes | `close_out.rs:218`, `close_out.rs:308` | 166 of 392 | 110 of 587 (5 of 21) | keep |
 | E21 | Drift tests: `xtask` against kernel, manifest and toolchain files | `image.rs`, `mutants.rs`, `spike.rs` tests | 0 | about 430 (26) | keep |
 | E22a | Source test: `never_spawns_gh`, three copies | `chunk_status.rs:1045`, `close_out.rs:972`, `pr_body.rs:515` | 0 | about 22 (3) | delete |
 | E22b | Source tests: one repository root, `git` variables scrubbed, only `fetch-limine` fetches | `metrics.rs:1258`, `check_commits.rs:1084`, `main.rs:1004` | 0 | about 90 (3) | keep |
@@ -49,14 +49,14 @@ A catch here is the check failing on work that was not written to make it fail. 
 
 Searched:
 
-- **Chunk logs**, including the review findings recorded in them: every `docs/chunks/*/log.toml` except this chunk's, by pattern, then by reading the matches ([log](../../chunks/051-xtask-audit/log.toml), "step 7: catches searched").
+- **Chunk logs**, including the review findings recorded in them: every `docs/chunks/*/log.toml` except this chunk's, by pattern, then by reading the matches ([log](../../chunks/051-xtask-audit/log.toml), the entry on the catches searched, 2026-12-30T22:18Z).
 - **`git log`**: all 97 commit messages.
 - **Issues and pull requests**: titles and bodies of 226 issues and bodies of 98 pull requests. Comments were not read.
-- **CI**: the 27 failed runs of 813, by failed step ([319-e-ci-runs.txt](../../chunks/051-xtask-audit/attachments/319-e-ci-runs.txt)). One failed a custom check: `check-commits`, on a deliberate retitle ([029 log](../../chunks/029-enforce-conventional-commits/log.toml)). Cancelled runs and earlier attempts of re-run runs were not read.
+- **CI**: 29 of 813 runs had failed. The failed steps of 20 were read; 9 were not (6 CodeQL runs and 3 forced failures on `scratch/201`) ([319-e-ci-runs.txt](../../chunks/051-xtask-audit/attachments/319-e-ci-runs.txt)). One of the 20 failed a custom check: `check-commits`, on a deliberate retitle ([029 log](../../chunks/029-enforce-conventional-commits/log.toml)). Cancelled runs and earlier attempts of re-run runs were not read.
 
 Not searched: session transcripts and uncommitted local runs that nobody logged. "No recorded catch" below means none in the places above; a check that fails locally and is fixed at once usually leaves no record.
 
-Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml)'s "mutants --file" entries (at `9462103` in a clone with one added line). E18 to E22 were not measured.
+Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml)'s "mutants --file" entries (at `9462103` in a clone with one added line). E18 to E22, and the `spike.rs:190` part of E10, were not measured: their files were not among those in the mutation commands, although about 80 of the 180 minutes were unused ([log](../../chunks/051-xtask-audit/log.toml), "not measured").
 
 ## E1. `check-docs`: required READMEs and Contents
 
@@ -133,7 +133,7 @@ Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml
 ## E10. `spike check`: run metadata
 
 - **Protects:** each spike declares its runs with closed key sets and an allowlist of QEMU arguments, so a manifest cannot make the runner give QEMU the host (`spike/metadata.rs:1-2`, `metadata.rs:300-427`; [CONTRIBUTING host safety](../../../CONTRIBUTING.md#host-safety)).
-- **Size:** table above. Mutants: none missed of 110 (102 caught, 4 unviable, 4 timeouts).
+- **Size:** table above. Mutants: none missed of 110 (102 caught, 4 unviable, 4 timeouts). These are `spike/metadata.rs`; `spike.rs` (the check at `spike.rs:190`) was not measured.
 - **Caught:** a host-only spike with no run was refused, which the design intends ([014 log](../../chunks/014-exokernel-interface/log.toml), line 89). No recorded catch of an unsafe argument. A review added the directory-name rule to the check ([004 log](../../chunks/004-spike-runner/log.toml)).
 - **Off the shelf:** none; the rules are about this runner's arguments.
 - **Verdict:** keep. It is a host-safety boundary.
@@ -141,7 +141,7 @@ Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml
 ## E11. `zizmor`: ban on ignore comments
 
 - **Protects:** a `zizmor: ignore` comment cannot silence a finding (`zizmor.rs:44-55`).
-- **Size:** `ignore_findings` and its scan, about 30 lines. Mutants for all of `zizmor.rs`: 5 missed of 22.
+- **Size:** `ignore_findings` (12 lines) and `scan` (17); five tests, 47 lines ([319-e-counts.txt](../../chunks/051-xtask-audit/attachments/319-e-counts.txt), as for E19 and E20). Mutants for all of `zizmor.rs`: 5 missed of 22.
 - **Caught:** No recorded catch (added in 048).
 - **Off the shelf:** yes. `--no-ignores` ("Don't honor ignore comments or ignore rules in configuration", available from v1.25.0, [zizmor usage](https://docs.zizmor.sh/usage/)). Run here with the pinned 1.31.1: a scratch workflow with an ignore comment passed without the flag and exited 14 with both findings with it ([zz-noignores.txt](../../chunks/051-xtask-audit/attachments/zz-noignores.txt)).
 - **Verdict:** replace with `--no-ignores`. What changes: a stale comment that silences nothing would no longer fail. [CONTRIBUTING](../../../CONTRIBUTING.md) "What CI enforces" says such a comment fails, so this changes a documented rule.
@@ -191,8 +191,8 @@ Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml
 - **Protects:** CI skips the compile and boot jobs only when every changed path is in the docs-only set (`changed.rs:39-154`).
 - **Size:** 154 code, 461 tests (42). Mutants: 1 missed of 35.
 - **Caught:** not a defect finder; no recorded case of a wrong `docs-only`. Its errors seen so far were toward running more (B12; [042 log](../../chunks/042-metrics-toml/log.toml), line 173).
-- **Off the shelf:** `dorny/paths-filter` reports whether any changed file matches a filter; its [README](https://github.com/dorny/paths-filter) describes no "all files match" form, so a custom step would remain.
-- **Verdict:** keep. [#237](https://github.com/SpencerAWill/rust-os-experiment/issues/237) covers the gap it leaves.
+- **Off the shelf:** possibly yes. The `dorny/paths-filter` [README](https://github.com/dorny/paths-filter/blob/master/README.md) (read 2026-12-30) documents `predicate-quantifier: 'every'` and `some-with-excludes`, with which a filter of everything minus the docs-only set would be true when some changed file is outside it; docs-only is then that filter being false. Unverified: not tried, including whether its globs express the chunk-folder name rule (`changed.rs:105-129`), how it treats renames, and an empty change list.
+- **Verdict:** keep, by judgement: the set is tested where it is defined (42 tests) and can be run locally, while the filter would move it into workflow YAML that no test runs and add a third-party action to the job that decides which jobs are skipped (`.github/workflows/ci.yml:24-56`). [#237](https://github.com/SpencerAWill/rust-os-experiment/issues/237) covers the gap it leaves.
 
 ## E18. `deny_tests.rs`
 
@@ -205,7 +205,7 @@ Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml
 ## E19. `lessons` and `trials` refusals
 
 - **Protects:** a malformed lesson or trial file fails the command and is not skipped (`select.rs:256-275`; lesson xtask-16).
-- **Size:** a few lines over E3's and E4's readers.
+- **Size:** the refusals are 19 lines in `lessons` (`select.rs:107-125`) and 24 in `trials` (`select.rs:240-257`, `select.rs:266-271`); seven tests, 108 lines.
 - **Caught:** No recorded catch.
 - **Off the shelf:** none.
 - **Verdict:** keep. It follows E4: a smaller trial format makes it smaller.
@@ -213,16 +213,16 @@ Surviving mutants are cited from the [log](../../chunks/051-xtask-audit/log.toml
 ## E20. `close-out` refusals
 
 - **Protects:** nothing is written unless all three status lines can be set; symlinks and malformed trial files stop the run (`close_out.rs:218-300`, `close_out.rs:308-345`). What it prints as `todo:` does not fail the run.
-- **Size:** part of `close_out.rs`.
+- **Size:** `trial_todos` (90 lines) and `close_out_in` (76), which hold the refusals along with the report and the writes; five refusal tests, 110 lines.
 - **Caught:** No recorded catch. It does not check the chunk's state before writing (C21).
 - **Off the shelf:** none.
 - **Verdict:** keep; C21 is a case for adding a refusal, not removing one.
 
 ## E21. Drift tests
 
-- **Protects:** strings and constants `xtask` copies from elsewhere still match: kernel markers, report lines and layout constants (19 tests in `image.rs` from `image.rs:1715`), the release `overflow-checks` key (`image.rs:4503`), the mutation image against the toolchain and the excluded modules (`mutants.rs:970`, `mutants.rs:1128`, `mutants.rs:1296`, `mutants.rs:1311`), and no network in a spike's runs (`spike.rs:463`).
+- **Protects:** strings and constants `xtask` copies from elsewhere still match: kernel markers, report lines and layout constants (19 tests in `image.rs` from `image.rs:1715`), the release `overflow-checks` key (`image.rs:4503`), the mutation image against the toolchain and the excluded modules (`mutants.rs:970`, `mutants.rs:1128`, `mutants.rs:1296`, `mutants.rs:1311`), the image's `cargo-mutants` pin and user (`mutants.rs:1326`), and no network in a spike's runs (`spike.rs:463`).
 - **Size:** `image.rs` about 360 lines, the others about 70 plus the toolchain tests.
-- **Caught:** No recorded catch. In 050 three wait-marker tests changed along with intended behaviour ([050 log](../../chunks/050-riscv64-page-tables/log.toml), line 177).
+- **Caught:** once, a failure that was not a drifted string: `image::tests::paging_markers_are_the_literals_the_kernel_prints` failed when 046 moved the paging strings to `boot/paging_checks.rs`, because it reads the source file by path; the test was changed to read the new file ([046 log](../../chunks/046-split-entry-boot/log.toml), lines 207 and 223). No recorded catch of a copy that had drifted. In 050 three wait-marker tests changed along with intended behaviour ([050 log](../../chunks/050-riscv64-page-tables/log.toml), line 177).
 - **Off the shelf:** no tool. Constants shared through a crate both sides depend on would replace the constant tests; the marker strings printed by bare-metal code are harder to share. Neither was tried.
 - **Verdict:** keep. A drifted marker otherwise shows only as a boot deadline.
 

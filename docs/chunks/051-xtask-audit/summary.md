@@ -29,5 +29,5 @@ A new research note, `docs/research/xtask-audit/`: one file per command group, o
 - Every open `xtask` issue gets a keep, change, merge or close verdict, which you accept or reject the same way.
 - Recommendations may be large (a parser crate, renames, splitting the crate, deleting checks). Each states its cost and what it breaks.
 - Mutation testing runs at most 3 hours in Docker, guard modules first, so it covers only part of them. You may have to start it.
-- A working bypass of a guard is kept out of the public branch and told to you privately.
+- Gaps found in `guard-push` and `check-settings` are filed as public issues #325 and #326; the note links them.
 - "No recorded catch" for a check means the records show none, not that it never caught anything.

@@ -70,7 +70,7 @@ The boot log and channel are unbounded ([#129](https://github.com/SpencerAWill/r
 
 The verdict functions are tested on canned logs, with mutations named in comments, and several tests read kernel sources so that a changed message fails (`xtask/src/image.rs`, for example the `include_str!` of `crates/kernel/src/trap.rs`). Nothing tests the boot itself outside CI (D2).
 
-- **D11.** Some tests add nothing: `runnable_exactly_when_the_table_has_run_facts` cannot reach a false case, since every architecture has a row and `every_architecture_is_runnable` already asserts `Ok` for each (`xtask/src/image.rs:1572-1590`); `entry_flag_parses_for_run_on_the_two_architectures` overlaps `entry_is_accepted_on_all_three_architectures` and its name is out of date (`xtask/src/image.rs:3061`, `xtask/src/image.rs:3084`); `deadline_is_twenty_seconds` and `limine_conf_is_the_spec_text` restate constants (`xtask/src/image.rs:2085`, `xtask/src/image.rs:2388`).
+- **D11.** Some tests add nothing: `runnable_exactly_when_the_table_has_run_facts` cannot reach a false case, since every architecture has a row and `every_architecture_is_runnable` already asserts `Ok` for each (`xtask/src/image.rs:1572-1590`); `entry_flag_parses_for_run_on_the_two_architectures` overlaps `entry_is_accepted_on_all_three_architectures` and its name is out of date (`xtask/src/image.rs:3061`, `xtask/src/image.rs:3084`); `deadline_is_twenty_seconds` and `limine_conf_is_the_spec_text` restate constants (`xtask/src/image.rs:2388`, `xtask/src/image.rs:2085`).
 
 ### Documentation
 
