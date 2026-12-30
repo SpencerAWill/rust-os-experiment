@@ -65,7 +65,7 @@ Three small fixes first, then one pure function that says how each tool is start
 
 ### Step 7: live `mutants` run (R4), at the review pause
 
-- [ ] **Who:** the maintainer runs it; the main session records it
+- [x] **Who:** the maintainer runs it; the main session records it
 - **Files:** `log.toml`
 - **Test first:** the audit's failing baseline (finding A19).
 - **Change:** none. The pause message asks for `cargo xtask mutants --file xtask/src/cmd.rs` (Docker, outside the sandbox).
