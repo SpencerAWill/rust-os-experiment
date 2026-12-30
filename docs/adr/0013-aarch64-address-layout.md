@@ -1,6 +1,6 @@
 # ADR 0013: The core's address layout and mapping of physical memory on aarch64
 
-Status: Proposed (2026-12-30), in [chunk 049](../chunks/049-aarch64-page-tables/spec.md) ([#292](https://github.com/SpencerAWill/rust-os-experiment/issues/292)). Accepted with that spec.
+Status: Accepted (2026-12-30), in [chunk 049](../chunks/049-aarch64-page-tables/spec.md) ([#292](https://github.com/SpencerAWill/rust-os-experiment/issues/292)).
 
 ## In plain words
 

@@ -1,13 +1,13 @@
 # 049: aarch64 page tables: high-half kernel and a direct map
 
-- **Status:** Draft (2026-12-30)
+- **Status:** Accepted (2026-12-30)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** [ADR 0013](../../adr/0013-aarch64-address-layout.md)
 - **Issue:** #292, the chunk issue (the pull request closes it)
 - **Estimated size:** about 900 changed lines, excluding tests, lockfiles and generated files
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
-"Mine" marks a decision the maintainer has not made; the grill takes each one. Decided by the maintainer on 2026-12-30: the kernel runs in the high half (`TTBR1_EL1`) and user space in the low half (`TTBR0_EL1`); all of RAM is mapped into the high half now, which settles ADR 0007 open item 20 (#95) for aarch64; the kernel stack gets a guard page; ADR 0013 records the layout; x86_64's direct map is #311.
+"Mine" marks a decision the maintainer has not made; the grill takes each one. Decided by the maintainer on 2026-12-30: the kernel runs in the high half (`TTBR1_EL1`) and user space in the low half (`TTBR0_EL1`); all of RAM is mapped into the high half now, which settles ADR 0007 open item 20 (#95) for aarch64; the kernel stack gets a guard page; ADR 0013 records the layout; x86_64's direct map is #311. Speculative-execution protections are #312 and address randomization #313.
 
 ## 1. Summary
 

@@ -57,3 +57,10 @@ tag = "surprise"
 text = """
 a guard page alone does not stop an aarch64 stack overflow: each vector lowers sp before storing, \
 so nested faults walk past it"""
+
+[[entry]]
+time = "2026-12-30T17:01Z"
+tag = "decision"
+text = """
+spec 049 and ADR 0013 approved by the maintainer; follow-ups #312 (speculation research) and #313 \
+(address randomization), PAN stays #302; comprehension questions asked, not answered"""
