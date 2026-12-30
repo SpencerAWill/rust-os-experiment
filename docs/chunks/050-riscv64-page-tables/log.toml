@@ -453,3 +453,39 @@ findings = { blocker = 0, should_fix = 0, nit = 1 }
 text = """
 round 2: satp should-fix closed (mutations fail both checks); nit: plan deviation still says the \
 free phys_to_virt was kept (fixed)"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+recurred: xtask-6 (review-code should-fix, satp not compared); enforced by \
+.claude/agents/builder.md, comment on #53"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+recurred: specs-7 (review-spec should-fix, one-bit stack check against spec 4.6); builder.md now \
+reports approximations as deviations"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+recurred: tooling-15 (lesson? zsh unquoted flags); kept Not enforced: a check cannot see a command \
+typed in a session"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+lessons added: xtask-30 (mm: stopped wait marker), kernel-11 (guard page frame size), kernel-12 \
+(pmemsave recipe, quoted path); covers the pmemsave, guard-page and condition lesson? lines"""
+
+[[entry]]
+time = "2026-12-30T19:56Z"
+tag = "decision"
+text = """
+lessons dropped: free phys_to_virt (removed in the fix, shared code takes Layout); satp compare \
+(xtask-6 recurrence, guest now checks); sscratch window (the stub comment lists it now); aarch64 \
+one-bit stack check goes to a follow-up issue"""
