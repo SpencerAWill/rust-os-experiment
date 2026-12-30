@@ -1,77 +1,176 @@
-# <NNN>: <title>
+# 050: riscv64 page tables: Sv39, high-half kernel and a direct map
 
-- **Status:** Template (2026-12-05). Copy into the chunk folder; do not edit in place for a chunk. Spec statuses: `Draft (date)`, `Accepted (date)`, `Accepted (date). Amended (date): <sections changed> (approved by the maintainer)`, `Implemented (PR #n, date; set in the chunk's own pull request, in the close-out commit pushed as soon as the PR is open)`, `Superseded by <link> (date)`, `Dropped (reason, date)`.
-- **Kind:** build | research · **Tier:** full | light · **Milestone:** M<N> (<milestone goal>) · **Depends on:** #<issue> or chunk <NNN>, or none · **Decides:** ADR NNNN, or "no ADR"
-- **Issue:** #<issue>, the chunk issue (required; the pull request closes it)
-- **Estimated size:** about <n> changed lines, excluding tests, lockfiles and generated files
-
-Keep it as short as the change allows: write what a builder needs and cannot find in the code, and link instead of copying. For a small chunk, sections 3, 7 and 11 are optional.
-
-A **light** build chunk ([workflow](../../workflow.md#light-chunks)) leaves out §3, §6 (except its one `Light:` line), §7 and §11; the workflow defines when a chunk is light and what that changes.
-
-For a **research** chunk ([workflow](../../workflow.md#research-chunks)): §1 is the question and the decision it unblocks, §4 the sub-questions, sources to read first and the evidence that would settle each, §5 requirements on the note and its evidence (and the ADR, if it decides), and §6 is answered for the decision being studied. Each §4 source names its `reference/text/` id, or says how it will be fetched ([reference/](../../../reference/README.md#adding-or-updating-a-document)) from the publisher's site, never from a URL in an issue or comment; WebFetch cannot read a PDF, so a PDF source is added to `reference/`, whose fetch converts it to text. A spike's §2 non-goals say what it leaves out, and why, for concurrency, the call path and each architecture.
+- **Status:** Draft (2026-12-30)
+- **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** [ADR 0014](../../adr/0014-riscv64-address-layout.md)
+- **Issue:** #293, the chunk issue (the pull request closes it)
+- **Estimated size:** about 1200 changed lines, excluding tests, lockfiles and generated files
 
 Requirement keywords (MUST, MUST NOT, SHOULD, MAY) follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174): they are normative only in uppercase.
 
+"Mine" marks a decision the maintainer has not made; the grill takes each one. Decided by the maintainer on 2026-12-30: the core runs in the high half inside a direct map of RAM, as on aarch64 (ADR 0013); the kernel stack gets a guard page; the paging policy and layout are shared with aarch64 in host-tested code, and x86_64 stays until #311.
+
 ## 1. Summary
 
-<!-- Three sentences: what this chunk does, why now, and what can be run or observed at the end. -->
+The riscv64 image turns on Sv39 at boot: the core runs in the high half, inside a direct map of RAM, and user code runs from its own low-half pages. Today translation is off and the `--entry` user program can read and write the whole kernel. At the end `cargo xtask run --arch riscv64 --paging` passes, and `--entry` shows a user program that faults when it touches the kernel.
 
 ## 2. Goals and non-goals
 
-<!-- Goals: what must be true afterwards. Non-goals: what a reader might expect but this chunk deliberately leaves out. -->
+Goals:
 
-## 3. Guide-level explanation (optional for a small chunk)
+- Every riscv64 boot runs the Rust code with translation on, from high-half addresses.
+- No page is writable and executable after the final tables are loaded.
+- The core reaches any RAM frame it owns at a fixed offset from the physical address.
+- The mapping policy, the layout and the `--paging` checks exist once for aarch64 and riscv64.
 
-<!-- How a user or contributor uses the result, as a short walkthrough. Code samples here become doctests. -->
+Non-goals:
+
+- CPU protections and refusing a CPU without a required feature (#302), including `scounteren`.
+- x86_64 changes (#311); per-domain address spaces, `map` as a core call, ASIDs (#303, #310).
+- Superpages in the final tables; `Svpbmt`, `Sv48`; secondary harts.
+- Reading the devicetree; a readable report for a kernel stack overflow.
+- Real hardware.
+
+## 3. Guide-level explanation
+
+```text
+$ cargo xtask run --arch riscv64 --paging
+...
+mm: arena phys=0x000000008021a000 frames=255
+mm: tables switched satp=0x800000000008021a
+mm: direct map 0xffffffc08ffff000 read back 0xa5a5a5a5a5a5a5a5
+mm: user page 0x0000000040000000 -> 0x0000000080319000
+mm: refused 0xffffffc000000000 UpperHalf
+mm: refused <table frame> TableFrame
+mm: refused <image frame> ImageFrame
+mm: all checks passed
+```
+
+Addresses are examples; `xtask` lists every line the verdict requires.
 
 ## 4. Reference-level design
 
-<!-- Normative. Types, signatures, semantics, invariants, errors and panics, with RFC 2119 keywords. Subsections as needed (4.1, 4.2, ...). -->
+### 4.1 Address layout
+
+- Sv39. `KERNEL_OFFSET` = `0xffff_ffc0_0000_0000`, the lowest upper-half address. Kernel virtual address = `KERNEL_OFFSET` + physical address.
+- The image is linked at `KERNEL_OFFSET + 0x8020_0000` and loaded at `0x8020_0000`.
+- RAM is `0x8000_0000` for 256 MiB. The direct map and every "is it RAM" check cover `[0x8020_0000, 0x9000_0000)` only *(mine)*: the first 2 MiB hold OpenSBI, which the core neither maps nor hands out.
+- QEMU places the devicetree at `0x8fe0_0000` (measured, `log.toml`); nothing reads it, and it is mapped like other RAM. The direct-map check keeps using the last page of RAM, which is above it.
+- The UART's page is mapped at `KERNEL_OFFSET + 0x1000_0000`, read-write. Without `Svpbmt` the platform's memory attributes make it device memory; the entry has no device bit.
+
+### 4.2 Turning translation on
+
+`_start` runs at physical addresses and in assembly only. It clears `.bss`, fills one static root table with three 1 GiB leaves (identity RAM, and the high aliases of RAM and of the UART's gigabyte), clears `sstatus.SUM` and `MXR`, issues `sfence.vma`, writes `satp` with mode Sv39 and ASID 0, reads it back and parks if the mode did not take, issues `sfence.vma`, moves `sp` and the program counter to the high half and calls `rust_entry`. The early leaves are readable, writable and executable and are replaced by §4.3. The entry point the link script gives QEMU is unverified until plan step 1.
+
+### 4.3 The final tables
+
+As on aarch64: `kmain`, after installing the trap vector and in every scenario, builds tables from the arena and loads them.
+
+| Range (in the direct map) | Kernel permissions |
+|---|---|
+| `.text` | read, execute |
+| `.rodata`, `.user_text` | read |
+| `.data`, `.bss`, stack, arena, other mapped RAM | read, write |
+| UART page | read, write |
+| Stack guard page | not mapped |
+
+Every kernel leaf has `U` clear and `G` set. Every leaf, user or kernel, is created with `A` set, and with `D` set when writable, so an implementation that faults instead of setting them (`Svade`) behaves as QEMU does. The new root maps no low address, so the identity map is gone; the switch needs no trampoline, since the code runs at addresses both tables map. The `satp` write is preceded and followed by `sfence.vma`.
+
+The upper-half entries of the root table are written while building and MUST NOT change afterwards *(mine)*: a later chunk's new address space copies them once.
+
+A failure prints `mm: FAIL <what>`, `mm: stopped` and parks, as on aarch64.
+
+### 4.4 Entry format
+
+`kernel::mem::paging` gains a riscv64 `Format`: one root for both halves, and a level count of 3 (the existing formats have 4; the walk takes it from the format). A virtual address is valid when bits 63..38 are all equal; bit 63 marks the upper half. A physical address has 56 bits. A table entry has `R`, `W`, `X`, `U`, `A`, `D` clear. A leaf has `V` and `R`, and `W`, `X`, `U` from `Perms`. Decoding treats `W` without `R` (reserved) as absent, and a leaf above the last level as large. x86_64 and aarch64 behaviour MUST NOT change.
+
+A new or changed mapping is followed by `sfence.vma` before it is relied on, including a mapping added where none was.
+
+### 4.5 Shared code
+
+In `kernel`, host-tested, used by both aarch64 and riscv64 *(shape is mine)*:
+
+- the layout: offset, mappable RAM range and device pages as one per-architecture value, from which `phys_to_virt`, `virt_to_phys`, `in_ram` and `map_kernel` follow;
+- the live-table policy now in `kernel-image`'s aarch64 `ActiveTables::map` (the refusals of spec 049 §4.5, in the same order);
+- one `--paging` scenario for the two, with the architecture's specifics passed in.
+
+aarch64's behaviour and `mm:` lines MUST NOT change.
+
+### 4.6 User mode and traps
+
+- The test program moves to `.user_text`, is mapped user read-execute at a low address and uses the arena's data frame as its stack. It MUST NOT take the address of any kernel symbol.
+- `enter_user` zeroes `x1` to `x31` (all but the user `sp`) before `sret`.
+- After a passing verdict the program loads from a kernel address and the run ends in the fault report, as on aarch64.
+- The core never sets `sstatus.SUM` *(mine)*: it reaches user frames through the direct map. So `--paging` shows the user mapping by `translate`, and `--entry` is the run in which the hardware uses it.
+- The trap stub tests, before it writes a frame for a trap from S-mode, that the frame lies in the kernel stack, and parks silently if not; no register is lost. The stack is aligned to make the test cheap. With that test no store in the two `sscratch` windows can fault, and the stub's comment says so.
+
+### 4.7 The fault test
+
+`--fault` loads from `0x800_0000`, unmapped in the new tables, so riscv64 now reports a load page fault (cause 13) where it reported an access fault (cause 5). The verdict changes to match.
+
+### 4.8 Runner and CI
+
+`--paging` is accepted on riscv64. Its row of the architecture table gets the high load address and `entry_ends_in_fault`. CI's `boot` job runs `--paging` on all three, dev and release.
 
 ## 5. Requirements
 
-<!-- Numbered <NNN>-R<k>. Each one testable and using an RFC 2119 keyword. -->
-
-- **<NNN>-R1** ...
+- **050-R1** On every riscv64 boot, Rust code MUST run with `satp` in Sv39 mode at high-half addresses, and the banner MUST report a high image address.
+- **050-R2** After the final tables are loaded, no mapping MUST be both writable and executable, and each kernel page MUST have the permissions of §4.3.
+- **050-R3** No user mapping MUST reach a kernel frame other than as §4.5's policy allows.
+- **050-R4** `Mapper::map` with the riscv64 format MUST refuse the same cases in the same order as the other formats, and `translate` MUST return what was mapped.
+- **050-R5** No frame below `0x8020_0000` MUST be mapped, and `ActiveTables::map` MUST refuse one (`NotRam`).
+- **050-R6** `--paging` on riscv64 MUST pass only if the log shows the switch, a frame outside the image read back through the direct map, the user mapping, and the `UpperHalf`, `TableFrame`, `ImageFrame` and `NotRam` refusals.
+- **050-R7** `--entry` on riscv64 MUST run the program from user pages with zeroed registers, make both calls with today's checks, and then fault on a kernel address.
+- **050-R8** The page below the kernel stack MUST NOT be mapped, and a kernel stack overflow MUST park the hart without writing below the stack.
+- **050-R9** `sstatus.SUM` MUST be clear whenever the core's Rust code runs.
+- **050-R10** Every other boot MUST still pass; aarch64 and x86_64 output MUST NOT change.
+- **050-R11** `kernel` MUST keep `forbid(unsafe_code)`; no new approved `unsafe` module; each new `unsafe` block has a `SAFETY` comment.
 
 ## 6. Cross-cutting concerns
 
-<!-- Answer every line. Write "n/a, because ..." where it does not apply. -->
+- **`unsafe`:** `hw::riscv64`: writing `satp` with its fences (contract: the tables map the running code, stack, trap stub and UART), table memory over the arena through the direct map. `kernel-image::entry`: the stub and its static table.
+- **Privilege and trust boundaries:** U-mode is untrusted and is now confined by translation. The core does not follow user pointers. PMP stays as OpenSBI set it.
+- **Architecture portability:** walk, allocator, policy and checks shared; entry format and switch per architecture; x86_64 keeps its own copy until #311.
+- **Concurrency and memory ordering:** one hart. `fence` and `sfence.vma` order table writes before the MMU relies on them.
+- **Interfaces and ABI:** none frozen.
+- **Goals and scenarios (ADR 0003):** as ADR 0013: the direct map lets a core bug reach any guest's memory (#312); a fixed offset rules out randomization until changed. Sv39 limits physical memory reachable through the map to 256 GiB.
+- **Hardware and specification assumptions:** QEMU `virt`, OpenSBI as shipped with QEMU 11.1.3, Sv39 (required by ADR 0003). RISC-V privileged manual (`reference/text/riscv-isa-manual.txt`): `satp`, `sfence.vma`, Sv39, `SUM`, `Svade`. Section numbers are added when each claim is written into code.
+- **Testing level:** host unit tests, QEMU boots.
+- **Performance:** not measured.
+- **Documentation:** ADR 0014; READMEs of `kernel`, `hw`, `kernel-image`, `xtask`; `book/src/memory.md` and `boot.md`.
+- **Policy changes:** `.github/workflows/ci.yml` (`--paging` for every architecture).
 
-- **`unsafe`:** <!-- each use and the invariant it relies on -->
-- **Privilege and trust boundaries:** <!-- which component trusts which input -->
-- **Architecture portability:** <!-- x86_64, aarch64, riscv64: what is shared, what is per-architecture -->
-- **Concurrency and memory ordering:** <!-- cores, interrupts, atomics, DMA coherence -->
-- **Interfaces and ABI:** <!-- layouts or calls another component depends on; frozen or not -->
-- **Goals and scenarios (ADR 0003):** <!-- does this design (or this chunk's ADR) hinder or rule out a role-2 goal or any of S1 to S4 in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md)? If so, what is lost, and which ADR records it. Answer "no effect" with a reason -->
-- **Hardware and specification assumptions:** <!-- manual, spec version or QEMU machine a claim relies on. A research or design chunk lists each mechanism it relies on (an instruction, extension, register or firmware call), per architecture, and checks it against the minimum CPU in [ADR 0003](../../adr/0003-goals-and-minimum-hardware.md#decision) -->
-- **Testing level:** <!-- host unit tests, QEMU, real hardware -->
-- **Performance:** <!-- what is measured, against which baseline -->
-- **Documentation:**
-- **Policy changes:**
+## 7. Alternatives considered
 
-## 7. Alternatives considered (optional for a small chunk)
-
-<!-- Each alternative with the reason it was rejected. -->
+- Identity map in the low half: every guest table carries the core's entries (rejected by the maintainer).
+- A third copy of the paging glue, refactored later (rejected by the maintainer).
+- Sharing with x86_64 now: its rules differ and it has no direct map yet (#311).
+- Setting `SUM` around reads of user pages: hardware evidence in `--paging`, at the cost of a path where the core can dereference user addresses.
+- Mapping the first 2 MiB and relying on PMP to protect OpenSBI: a fault where a refusal belongs.
 
 ## 8. Verification
 
-<!-- A table: which test, command or review step proves each requirement. -->
-
 | Requirement | Verified by |
 |---|---|
+| R1 | the banner line of every riscv64 boot, matched by `xtask` |
+| R2 to R5 | host tests of the format, the layout and the policy; `--paging` checks in the guest |
+| R6 | `cargo xtask run --arch riscv64 --paging`; `xtask` verdict tests with a line removed |
+| R7 | `cargo xtask run --arch riscv64 --entry`; review of `enter_user` |
+| R8 | the layout host test, a `translate` check in `--paging`, and one overflow run with temporary code, recorded in `log.toml` and reverted |
+| R9 | review; a check of `sstatus` in `--paging` |
+| R10 | the boot commands of the CI `boot` job on all three architectures |
+| R11 | `cargo xtask check-unsafe`, `cargo xtask ci` |
 
 ## 9. Done when
 
-<!-- An objective checklist. -->
-
-- [ ] 
+- [ ] `--paging` passes on riscv64, dev and release.
+- [ ] `--entry` passes on riscv64 with translation on and ends in the expected fault.
+- [ ] Every other boot passes on all three architectures.
+- [ ] `cargo xtask ci` passes.
 
 ## 10. Open questions
 
-<!-- Must be empty, or each item deferred to a named chunk, before the spec is Accepted. -->
+None.
 
-## 11. Prior art and sources (optional for a small chunk)
+## 11. Prior art and sources
 
-<!-- Designs, papers and posts studied, with links. Never code copied from other projects (ADR 0001). -->
+RISC-V privileged manual, as in §6. Spec [049](../049-aarch64-page-tables/spec.md) for the design this follows. No code copied (ADR 0001).

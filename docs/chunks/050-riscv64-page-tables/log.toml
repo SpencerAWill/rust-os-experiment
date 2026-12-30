@@ -1,3 +1,42 @@
 # Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
 title = "<NNN> log: <title>"
-status = "Template (2026-12-05). Copied into the chunk folder when the chunk is claimed (`/chunk next`). Log statuses: `Living (date)` while the chunk is open, `Historical: PR #n (date)` at close-out."
+status = "Living (2026-12-30)"
+
+[[entry]]
+time = "2026-12-30T18:50Z"
+tag = "decision"
+text = "riscv64 layout: high half with a direct map of all RAM, image inside it (maintainer)"
+
+[[entry]]
+time = "2026-12-30T18:50Z"
+tag = "decision"
+text = """
+riscv64 gets an unmapped guard page under the kernel stack, with a stack range test in the trap \
+stub (maintainer)"""
+
+[[entry]]
+time = "2026-12-30T18:50Z"
+tag = "surprise"
+text = """
+QEMU 11.1.3 virt riscv64 -m 256M (info roms): OpenSBI at 0x80000000, image at 0x80200000, fdt at \
+0x8fe00000, near the top of RAM, not the bottom as on aarch64"""
+
+[[entry]]
+time = "2026-12-30T18:51Z"
+tag = "decision"
+text = """
+move the shared paging policy and layout into host-tested kernel code used by aarch64 and riscv64; \
+x86_64 stays until #311 (maintainer)"""
+
+[[entry]]
+time = "2026-12-30T18:52Z"
+tag = "done"
+text = """
+lessons: crates/kernel, crates/hw, crates/kernel-image, xtask/src/image.rs, ci.yml, docs/adr, \
+book/src, docs/chunks -> kernel-1 kernel-2 kernel-4 kernel-5 kernel-6 kernel-7 kernel-9 kernel-10 \
+specs-6 specs-9 specs-12 xtask-6 xtask-15 xtask-27 docs-8 docs-9 docs-10"""
+
+[[entry]]
+time = "2026-12-30T18:52Z"
+tag = "decision"
+text = "tier: full, the change is over the light size and touches unsafe code and CI"
