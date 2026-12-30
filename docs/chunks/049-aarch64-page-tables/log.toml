@@ -501,3 +501,17 @@ tag = "done"
 agent = "review-docs"
 findings = { blocker = 0, should_fix = 1, nit = 1 }
 text = "round 3 at 6e321c8: the spec citation is fixed; ADR 0013 repeated it"
+
+[[entry]]
+time = "2026-12-30T18:36Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 4 at 5ae2bba: ADR 0013 citation fixed, no findings"
+
+[[entry]]
+time = "2026-12-30T18:36Z"
+tag = "done"
+text = """
+stage 5: at 5ae2bba full cargo xtask ci exit 0, and every boot command of the CI boot job passed \
+on riscv64, aarch64 and x86_64, dev and --release (28 runs, all exit 0)"""

@@ -4,7 +4,7 @@
 [rounds]
 code = 2
 security = 2
-docs = 3
+docs = 4
 spec = 2
 conditional = 2
 sources = 0
