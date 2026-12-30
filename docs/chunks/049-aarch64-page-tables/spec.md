@@ -1,6 +1,6 @@
 # 049: aarch64 page tables: high-half kernel and a direct map
 
-- **Status:** Accepted (2026-12-30)
+- **Status:** Implemented (PR #316, 2026-12-30)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (exokernel core) · **Depends on:** none · **Decides:** [ADR 0013](../../adr/0013-aarch64-address-layout.md)
 - **Issue:** #292, the chunk issue (the pull request closes it)
 - **Estimated size:** about 900 changed lines, excluding tests, lockfiles and generated files
@@ -162,10 +162,10 @@ The aarch64 test program moves to `.user_text`, is mapped user read-execute at a
 
 ## 9. Done when
 
-- [ ] `--paging` passes on aarch64, dev and release (R2 to R5, R9, R11).
-- [ ] `--entry` passes on aarch64 with translation on and ends in the expected fault (R1, R6).
-- [ ] Every other boot passes on all three architectures (R7).
-- [ ] `cargo xtask ci` passes.
+- [x] `--paging` passes on aarch64, dev and release (R2 to R5, R9, R11). Run at 5ae2bba, dev and release.
+- [x] `--entry` passes on aarch64 with translation on and ends in the expected fault (R1, R6). Run at 5ae2bba, dev and release.
+- [x] Every other boot passes on all three architectures (R7). 28 boot commands of the CI `boot` job run locally at 5ae2bba.
+- [x] `cargo xtask ci` passes. Exit 0 before the pull request was opened.
 
 ## 10. Open questions
 

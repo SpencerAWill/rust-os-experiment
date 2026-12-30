@@ -2,11 +2,11 @@
 
 ## What we are building
 
-The aarch64 kernel will turn on address translation at boot. It runs in the upper half of the address space, with all of RAM mapped there and an unmapped guard page under its stack, and user programs run from their own pages in the lower half.
+The aarch64 kernel now turns on address translation at boot. It runs in the upper half of the address space, with all of RAM mapped there and an unmapped guard page under its stack, and user programs run from their own pages in the lower half.
 
 ## Why
 
-Today a user program can overwrite the kernel, including the capability table, so nothing the kernel records about ownership is enforced.
+Before this chunk a user program could overwrite the kernel, including the capability table, so nothing the kernel recorded about ownership was enforced.
 
 ## Diagram
 
@@ -26,7 +26,8 @@ flowchart TB
 
 - `kernel-image` start stub and link script: builds early tables, turns the MMU on, jumps high.
 - `kernel::mem::paging`: one walk, with an x86_64 and an aarch64 entry format.
-- `hw::aarch64`: loads the tables; the test program moves to user pages.
+- `hw::aarch64`: loads the tables; the test program runs from user pages and starts with zeroed registers.
+- `ActiveTables::map`: adds user mappings of RAM only.
 - `xtask`: `--paging` works on aarch64.
 
 ## What the maintainer needs to decide or understand
