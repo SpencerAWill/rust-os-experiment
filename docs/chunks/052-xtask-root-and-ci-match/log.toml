@@ -21,3 +21,11 @@ tag = "decision"
 text = """
 X28: every xtask cargo step (fmt, clippy, doc, test) sets RUSTFLAGS=-D warnings, not only ci \
 (maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-30T23:24Z"
+tag = "decision"
+text = """
+grill, main session calls: macos job left out of the ci.yml set compare (must be a subset of \
+ci_steps); exempt commands parsed with $ARCH/$BASE substituted; doc also removes \
+CARGO_ENCODED_RUSTDOCFLAGS"""

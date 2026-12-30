@@ -18,7 +18,7 @@ Non-goals: the audit's other recommendations; any change to `.github/workflows/`
 ## 3. Guide-level explanation
 
 - From any directory in the repository, `cargo xtask fmt`, `clippy`, `doc`, `test`, `typos` and `check-unsafe` check the whole repository.
-- A compiler warning now fails `cargo xtask test` and `test --release` locally. Switching between `xtask` and a plain `cargo build` (or an editor) MAY rebuild.
+- A compiler warning now fails `cargo xtask test` and `test --release` locally. The first build under each set of flags compiles anew; switching back then reuses it (the cold reader's check on an empty crate, cargo 1.100.0, not on this workspace).
 - `cargo xtask test --release` runs the doctests in release too.
 - Adding a `cargo xtask` step to `ci.yml` without adding it to `ci` (or the reverse) fails a test.
 
@@ -30,17 +30,17 @@ Non-goals: the audit's other recommendations; any change to `.github/workflows/`
 
 ### 4.2 Warning flags (X28, part 1)
 
-Every `cargo` run of `fmt`, `clippy`, `doc` and `test` MUST set `RUSTFLAGS` to `-D warnings` and remove `CARGO_ENCODED_RUSTFLAGS`, which would take precedence. A `RUSTFLAGS` from the caller's shell is replaced, not appended to (my call: CI's value exactly). `doc` keeps `RUSTDOCFLAGS`. `build`, `run` and `spike` keep their cleaned environment; `coverage` and `mutants` are unchanged.
+Every `cargo` run of `fmt`, `clippy`, `doc` and `test` MUST set `RUSTFLAGS` to `-D warnings` and remove `CARGO_ENCODED_RUSTFLAGS`, which would take precedence. A `RUSTFLAGS` from the caller's shell is replaced, not appended to (my call: CI's value exactly). `doc` keeps `RUSTDOCFLAGS` and also removes `CARGO_ENCODED_RUSTDOCFLAGS`, for the same reason *(main session's call)*. `build`, `run` and `spike` keep their cleaned environment; `coverage` and `mutants` are unchanged.
 
 ### 4.3 `ci` and the workflows (X28, part 2)
 
 A test MUST read `ci.yml` and `commits.yml` and check:
 
-1. The commands of `ci.yml`'s `cargo xtask` steps, parsed with `parse`, are the same set as `ci_steps(false)` without `check-commits`. The only other forms allowed are `run` and `fetch-limine` (the boot job, which `ci` does not do) and `changed` (the job filter).
+1. The commands of `ci.yml`'s `cargo xtask` steps, parsed with `parse`, are the same set as `ci_steps(false)` without `check-commits`. The `macos` job is left out of that set, so that a step deleted from its Linux job is noticed although `macos` repeats it; its commands MUST be among `ci_steps` *(main session's call)*. The only other commands allowed are `run` and `fetch-limine` (the boot job, which `ci` does not do) and `changed` (the job filter). The exempt commands are parsed too, with `$ARCH` and `$BASE` replaced by sample values, so a mistyped flag fails *(main session's call)*.
 2. `commits.yml` runs `check-commits`.
 3. `ci.yml`'s workflow-level `RUSTFLAGS` equals the value of §4.2.
 
-Any line of `ci.yml` that names `cargo xtask` in a form the test does not recognise MUST fail it (comments excepted). Order and repetition are not compared. A step that calls `cargo` without `xtask` is not seen.
+Any line of `ci.yml` that names `cargo xtask` in a form the test does not recognise MUST fail it (comments excepted). Order and repetition within that set are not compared. A step that calls `cargo` without `xtask` is not seen.
 
 ### 4.4 Small fixes
 
@@ -67,9 +67,11 @@ Any line of `ci.yml` that names `cargo xtask` in a form the test does not recogn
 - **Goals and scenarios (ADR 0003):** no effect; host tooling only.
 - **Hardware and specification assumptions:** n/a.
 - **Testing level:** host unit tests; a live `mutants` run by the maintainer (needs Docker, which the agent sandbox cannot reach).
-- **Performance:** not measured. Doctests compile twice in CI; changed flags rebuild.
+- **Performance:** not measured. Doctests compile twice in CI; each flag set is built once and takes its own disk space.
 - **Documentation:** `xtask/README.md` (command rows); `CONTRIBUTING.md` if it states any changed behaviour.
 - **Policy changes:** local `test`, `test --release` and `fmt`/`clippy`/`doc` runs now deny compiler warnings; the required `test` check also runs doctests in release (X38); a `cargo xtask` step in `ci.yml` must be in `ci` (new test). `CONTRIBUTING.md` "What CI enforces" MAY be edited to say so.
+
+Recorded fact: at `7d9674e`, `RUSTFLAGS="-D warnings" cargo test --doc --release --workspace --all-features --exclude kernel-image` exits 0 with 0 doctests in `abi`, `hw` and `kernel`.
 
 ## 7. Alternatives considered
 
