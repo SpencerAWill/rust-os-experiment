@@ -64,3 +64,13 @@ tag = "decision"
 text = """
 spec 049 and ADR 0013 approved by the maintainer; follow-ups #312 (speculation research) and #313 \
 (address randomization), PAN stays #302; comprehension questions asked, not answered"""
+
+[[entry]]
+time = "2026-12-30T17:02Z"
+tag = "done"
+text = "lessons: new plan paths add none that bear beyond those logged"
+
+[[entry]]
+time = "2026-12-30T17:02Z"
+tag = "done"
+text = "plan written, 7 steps"
