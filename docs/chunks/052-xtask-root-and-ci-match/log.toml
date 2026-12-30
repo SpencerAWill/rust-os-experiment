@@ -327,3 +327,48 @@ text = "round 3 on 21e4dd0..a585a36: no findings"
 time = "2026-12-30T23:56Z"
 tag = "done"
 text = "full cargo xtask ci exit 0 on a585a36"
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+recurred: xtask-6 (run_tools seam and run_with exit status untested); added a builder.md checklist \
+item, the enforcement had missed it"""
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = "finding names_xtask whole-word filter: edited xtask-23"
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = "finding doctest claim: added xtask-34"
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+recurred: specs-4 (mutants run and full ci predated later commits); keeps not-enforced, commented \
+on follow-up #53"""
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+recurred: docs-4 (lesson? line, quoted token in the log); added a builder.md checklist item, now \
+Enforced by it"""
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+lesson? source guards scan cfg(test) modules: dropped, the guard test itself fails loudly so it is \
+not costly to miss"""
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+lesson? planned-commands test needs a process test: covered by the xtask-6 recurrence; lesson? \
+RUSTFLAGS and doctests: xtask-34"""
