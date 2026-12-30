@@ -1,0 +1,153 @@
+commit: a1c8c985bff0d7083a0b8d6c02ae7e5abc6f7f28; git diff --stat 5c714d4 HEAD -- xtask: []
+$ xtask lessons --bogus
+xtask: bad argument `--bogus`: flags are not supported; give a path
+exit 1
+$ xtask trials --bogus
+xtask: bad argument `--bogus`: flags are not supported; give a path
+exit 1
+$ xtask metrics --bogus
+xtask: unknown flag `--bogus` for `metrics`
+exit 1
+$ xtask tokens --bogus
+xtask: unknown flag `--bogus` for `tokens`
+exit 1
+$ xtask log --bogus
+xtask: unknown flag `--bogus` for `log`
+exit 1
+$ xtask log show --bogus
+xtask: unknown flag `--bogus` for `log show`
+exit 1
+$ xtask log metrics --bogus
+xtask: unknown flag `--bogus` for `log metrics`
+exit 1
+$ xtask log status --bogus
+xtask: unknown flag `--bogus` for `log status`
+exit 1
+$ xtask log review --bogus
+xtask: unknown flag `--bogus` for `log review`
+exit 1
+$ xtask chunk --bogus
+xtask: `chunk` takes `status`: chunk status [--chunk <NNN>]
+exit 1
+$ xtask chunk status --bogus
+xtask: unknown flag `--bogus` for `chunk status`: chunk status [--chunk <NNN>]
+exit 1
+$ xtask close-out --bogus
+xtask: unknown flag `--bogus` for `close-out`: close-out <NNN> --pr <n>
+exit 1
+$ xtask pr-body --bogus
+xtask: unknown flag `--bogus` for `pr-body`: pr-body <NNN>
+exit 1
+$ xtask log done x --bogus
+xtask: unknown flag `--bogus` for `log`
+exit 1
+$ xtask log --help
+xtask: unknown flag `--help` for `log`
+exit 1
+$ xtask metrics --help
+xtask: unknown flag `--help` for `metrics`
+exit 1
+$ xtask lessons
+xtask: usage: cargo xtask lessons <paths...>
+exit 1
+$ xtask lessons xtask/src/log.rs
+docs/lessons/xtask.md
+xtask-1: A command that reads the repository tree finds the root itself (`metrics::repository_root`, the one helper; xtask-11) and runs git and reads files from there, n
+xtask-2: Test a check that parses text files against a CRLF copy of the tree (clone into the scratchpad, convert every tracked text file, run the check and its tests the
+xtask-3: A loop that waits on a channel until a deadline checks `Instant::now()` against the deadline itself before each `recv_timeout`, and is tested with a producer th
+xtask-4: To read a child's stdout and stderr as one stream, give both slots the same `std::io::pipe()` writer (`try_clone` for one) and drop the `Command` before reading
+xtask-5: Choose processes to kill by pid only (`pgrep -f <tag>`, no `-l`), then re-check each pid on its own (`ps -o comm= -p`, `ps -ww -o args= -p`); never parse a proc
+xtask-6: A test must reach the branch it names: give a parser at least one input where a naive parse (the first number) and the specified one disagree, give each prerequ
+xtask-7: A check that dependencies stay inside `Cargo.lock` (a spike's, a stub's) compares the package list `cargo tree --offline --target all --prefix none --format '{p
+xtask-8: A check that a third-party config is not relaxed (Claude Code settings), or that source code stays inside a policy (`check-unsafe`), keeps a closed set: at each
+xtask-9: A build that `xtask` starts for another crate (a spike) runs in that crate's directory with `RUSTUP_TOOLCHAIN`, `CARGO`, `RUSTC`, the `RUSTFLAGS` family and `CA
+xtask-10: Text from the repository or a child process that goes into a message suggesting a command to run with `!` (outside the sandbox) is checked or escaped first: a n
+xtask-11: A command that runs git, and the tests that build a git repository, clear every name `git rev-parse --local-env-vars` prints (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_I
+xtask-12: A test of git-date logic builds its repository in `$TMPDIR` with `GIT_COMMITTER_DATE='@<secs> +0000'` (git rejects a bare number), keeps stage commits on a bran
+xtask-13: A source walk compares identifiers after `unraw()`, skips cargo's own `target_directory` and not any directory named `target`, normalises a `cargo metadata` `sr
+xtask-14: A command that builds and then runs an image takes the artifact path from cargo's `compiler-artifact` `executable` (`--message-format=json-render-diagnostics`),
+xtask-15: Every per-architecture fact of `build` and `run` (QEMU binary, machine flags, load address) is in the one architecture table from the first chunk, and "is it ru
+xtask-16: A command that selects files by reading a format `check-docs` also checks (a lesson's `applies_to`, a trial's header) runs that check on each file it reads and 
+xtask-17: File names a command takes from git output (a diff's paths) are used as literals and kept apart from the arguments a user types: the argument rules (no `[`, `{`
+xtask-18: A command that writes into the repository at a path an agent or a branch supplies (a log, an attachment, a chunk folder) refuses a symlink at the file, at its f
+xtask-19: Code that follows a published algorithm (date arithmetic, a hash, a checksum) carries a comment citing the source and section, and the plan says it follows that
+xtask-20: A command that parses what another command or a skill tells agents to write has a round-trip test (every text the writer accepts is read back and counted by the
+xtask-21: A check that the spec defines on a commit's first line reads `git log --format=%B` and cuts at the first newline; `%s` is the first paragraph with its line brea
+xtask-22: A check that reads option strings of another tool (a workflow's `shell:` value) accepts an allowlist of exact forms and rejects the rest; it does not look for b
+xtask-23: A line scanner over YAML or shell text skips the block marker on the key line (`run: |`), does not strip `#` inside a value, matches a word whole by cutting it 
+xtask-24: Code that only tests use until a later plan step carries `#[cfg_attr(not(test), expect(dead_code))]`, not a plain `expect`, which is unfulfilled when the tests 
+xtask-25: A test of how a command reads `git -z` output (a path that is not UTF-8) feeds it bytes: macOS (APFS) cannot create such a file name, so a test with a real file
+xtask-26: A `check-docs` rule that enumerates the keys of a template cannot see a key deleted from the document, so the parser's own `None` fields stay checked as well;
+xtask-27: Run one `cargo xtask run` per architecture at a time in a checkout: every run of an architecture shares `target/run/` (on x86_64 the staged boot volume too), so
+xtask-28: A command that wraps another tool and reports success checks that the tool looked at what it was given: a clean exit status can mean that it processed nothing o
+xtask-29: A tree copied out of a place that runs untrusted code (`docker cp` copies a link as a link) is hostile as a whole: check its root with `symlink_metadata` before
+xtask-30: An architecture that starts building page tables in every boot joins the `mm: stopped` arm of `wait_markers` in `xtask/src/image.rs`, or a table-build failure s
+exit 0
+$ xtask trials
+no trials to replay
+exit 0
+$ xtask trials .claude/skills/chunk/SKILL.md
+.claude/skills/chunk/trials/chore-lane-m02.md	fetch pull/14/head
+.claude/skills/chunk/trials/light-tier.md	fetch pull/157/head
+.claude/skills/chunk/trials/next.md	fetch pull/70/head
+.claude/skills/chunk/trials/review-replay.md	fetch pull/70/head
+exit 0
+$ xtask tokens
+xtask: `tokens` needs a chunk number: tokens <NNN> [--branch <name>] [--logs <dir>]
+exit 1
+$ xtask tokens 51
+xtask: no folder docs/chunks/51-* found
+exit 1
+$ xtask chunk status
+chunk: 051-xtask-audit
+branch: chunk/319-xtask-audit
+issue: #319
+spec: Accepted (2026-12-30)
+tier: full
+plan: Accepted (2026-12-30); 2 of 11 steps ticked; first unticked: Step 2: Mutation runs (R6)
+commits: 3 since the plan commit
+reviews: 0
+log: Living (2026-12-30)
+uncommitted: 1
+  docs/chunks/051-xtask-audit/log.toml (stray)
+origin: unknown (fatal: unable to access 'https://github.com/SpencerAWill/rust-os-experiment.git/': Proxy CONNECT aborted)
+gh: gh pr list --head chunk/319-xtask-audit --state all --limit 1000 --json number,state,isCrossRepository,headRefOid
+stage: 4 (the plan has unticked steps)
+exit 0
+$ xtask chunk status --chunk 51
+xtask: `--chunk` needs three digits, got `51`
+exit 1
+$ xtask log show --tail 3
+- 2026-12-30T20:33Z surprise check-docs fails once docs/research/xtask-audit/ exists until docs/research/README.md Contents lists it; the index is not part of the check-commands note
+- 2026-12-30T20:33Z done wrote docs/research/xtask-audit/b-check-commands.md (8 command sections, B1-B14); sources are the repository at 9462103 and the attached runs
+- 2026-12-30T20:34Z lesson? xtask-1 may have recurred in check-unsafe: see finding B5 in docs/research/xtask-audit/b-check-commands.md
+exit 0
+$ xtask log show --tail -1
+xtask: `--tail` needs a non-negative whole number, got `-1`
+exit 1
+$ xtask log shwo
+xtask: `log` needs a tag and a text: log <tag> "<text>" [--attach <file>] [--chunk <NNN>]
+exit 1
+$ xtask log metrics set rounds.code
+xtask: `log metrics` needs one of: log metrics set <key> <n> | add <key> <n> | ids add <lesson-id> | tokens (stdin) [--chunk <NNN>]
+exit 1
+$ xtask close-out 51 --pr 1
+xtask: `51` is not a chunk number (three digits): close-out <NNN> --pr <n>
+exit 1
+$ xtask pr-body 51
+xtask: `51` is not a chunk number (three digits): pr-body <NNN>
+exit 1
+$ xtask pr-body 051
+- Chunk: 051-xtask-audit (issue 319)
+- Kind: research
+- Spec: docs/chunks/051-xtask-audit/spec.md
+- Plan: docs/chunks/051-xtask-audit/plan.md
+
+## Reviews
+
+
+## Lessons
+
+
+<!-- Walkthrough and Follow-ups: for the author; sort the Reviews under the template's rows and write `n/a` for the rest. -->
+exit 0

@@ -1,0 +1,141 @@
+# scratch clone of 6b1c755 under $TMPDIR/a319/clone, its own CARGO_TARGET_DIR; each seed reverted with git checkout in the clone
+6b1c755eb9bec2215bc11002060ba8493be037a9
+README.md
+boot-path
+capability-model
+crate-layout
+entry-state
+interleavings
+privilege-model
+testing
+### fmt from spikes/boot-path, unformatted file in the root workspace
+$ cargo xtask fmt --check
+error: package(s) `xtask` not found in workspace `/private$TMPDIR//a319/clone/spikes/boot-path`
+exit 101
+$ cargo xtask fmt --check   (at the root)
+warning: function `zz` is never used
+  --> xtask/src/cmd.rs:93:5
+   |
+93 | fn  zz( ){}
+   |     ^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xtask` (bin "xtask") generated 1 warning
+$ cargo fmt --all -- --check
+Diff in /private$TMPDIR//a319/clone/xtask/src/cmd.rs:90:
+         );
+exit 1
+$ cargo xtask fmt --check --check
+exit 1
+$ cargo xtask fmt   (writes)
+warning: function `zz` is never used
+  --> xtask/src/cmd.rs:93:5
+   |
+93 | fn  zz( ){}
+   |     ^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `xtask` (bin "xtask") generated 1 warning
+$ cargo fmt --all
+exit 0
+ xtask/src/cmd.rs | 1 +
+ 1 file changed, 1 insertion(+)
+### typos from docs/, misspelling in a root file
+$ cargo xtask typos
+$ typos 
+error: `ba` should be `by`, `be`
+    ╭▸ ./chunks/051-xtask-audit/attachments/319-c-clone-runs.txt:335:3
+    │
+335 │ - ba201f804eaa unparsed
+    ╰╴  ━━
+error: `ba` should be `by`, `be`
+    ╭▸ ./chunks/051-xtask-audit/attachments/319-c-clone-runs.txt:336:3
+    │
+336 │ - ba201f804eaa unparsed
+    ╰╴  ━━
+error: `ba` should be `by`, `be`
+    ╭▸ ./chunks/051-xtask-audit/attachments/319-c-clone-runs.txt:337:3
+    │
+337 │ - ba201f804eaa unparsed
+    ╰╴  ━━
+error: `ba` should be `by`, `be`
+    ╭▸ ./chunks/051-xtask-audit/attachments/319-c-clone-runs.txt:338:3
+    │
+338 │ - ba201f804eaa unparsed
+    ╰╴  ━━
+error: `ba` should be `by`, `be`
+    ╭▸ ./chunks/051-xtask-audit/attachments/319-c-clone-runs.txt:339:3
+    │
+339 │ - ba201f804eaa unparsed
+    ╰╴  ━━
+error: `shwo` should be `show`
+    ╭▸ ./chunks/051-xtask-audit/attachments/319-c-repo-runs.txt:128:13
+    │
+128 │ $ xtask log shwo
+    ╰╴            ━━━━
+error: `aranges` should be `arranges`
+   ╭▸ ./chunks/032-trap-vectors-fault-report/attachments/step7-checks.txt:27:12
+   │
+27 │   7 .debug_aranges    00003b50 0000000000000000 DEBUG
+   ╰╴           ━━━━━━━
+error: `ba` should be `by`, `be`
+   ╭▸ ./chunks/048-try-dev-tools/attachments/hook-clone.txt:48:27
+   │
+48 │ [chunk/286-try-dev-tools 3ba0cf8] test: try the hook (#286)
+   ╰╴                          ━━
+error: `ba` should be `by`, `be`
+   ╭▸ ./chunks/048-try-dev-tools/attachments/hook-clone.txt:50:2
+   │
+50 │ 3ba0cf8 test: try the hook (#286)
+   ╰╴ ━━
+xtask: command failed (exit status: 2): typos 
+exit 1
+$ cargo xtask typos   (at the root)
+$ typos 
+error: `teh` should be `the`
+   ╭▸ ./README.md:22:9
+   │
+22 │ This is teh end.
+   ╰╴        ━━━
+xtask: command failed (exit status: 2): typos 
+exit 1
+### zizmor ignore comment
+$ cargo xtask zizmor
+.github/workflows/ci.yml:292: a `zizmor: ignore` comment is not allowed: fix the finding
+xtask: 1 zizmor ignore comment(s)
+exit 1
+$ (in xtask/) cargo xtask typos   (teh still in ../README.md)
+$ typos 
+exit 0
+### broken intra-doc link in a riscv64-only module
+aarch64.rs
+host.rs
+lib.rs
+riscv64.rs
+x86_64.rs
+$ cargo xtask doc
+    Checking hw v0.1.0 (/private$TMPDIR//a319/clone/crates/hw)
+ Documenting kernel-image v0.1.0 (/private$TMPDIR//a319/clone/crates/kernel-image)
+ Documenting hw v0.1.0 (/private$TMPDIR//a319/clone/crates/hw)
+ Documenting kernel v0.1.0 (/private$TMPDIR//a319/clone/crates/kernel)
+ Documenting abi v0.1.0 (/private$TMPDIR//a319/clone/crates/abi)
+ Documenting xtask v0.1.0 (/private$TMPDIR//a319/clone/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.23s
+   Generated $TMPDIR//a319/target/doc/abi/index.html and 4 other files
+exit 0
+$ RUSTDOCFLAGS="-D warnings" cargo doc -p hw --no-deps --target riscv64imac-unknown-none-elf
+    Checking kernel v0.1.0 (/private$TMPDIR//a319/clone/crates/kernel)
+ Documenting hw v0.1.0 (/private$TMPDIR//a319/clone/crates/hw)
+error: unresolved link to `NoSuchItem`
+   --> crates/hw/src/riscv64.rs:815:11
+    |
+815 | /// See [`NoSuchItem`].
+    |           ^^^^^^^^^^ no item named `NoSuchItem` in scope
+    |
+    = help: to escape `[` and `]` characters, add '\' before them like `\[` or `\]`
+    = note: requested on the command line with `-D rustdoc::broken-intra-doc-links`
+
+error: could not document `hw`
+exit 101

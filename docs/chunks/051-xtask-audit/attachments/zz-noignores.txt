@@ -1,0 +1,23 @@
+zizmor 1.31.1, a fresh directory holding only .github/workflows/a.yml:
+name: t
+on: push
+permissions: {}
+concurrency:
+  group: t
+  cancel-in-progress: true
+jobs:
+  a:
+    name: a
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4 # zizmor: ignore[unpinned-uses,artipacked]
+== zizmor --offline --no-config --strict-collection --collect=all  .
+No findings to report. Good job! (2 ignored)
+exit 0
+== zizmor --offline --no-config --strict-collection --collect=all --no-ignores .
+warning[artipacked]: credential persistence through GitHub Actions artifacts
+  --> ./.github/workflows/a.yml:12:9
+error[unpinned-uses]: unpinned action reference
+  --> ./.github/workflows/a.yml:12:15
+2 findings (1 unsafe fixes): 0 informational, 0 low, 1 medium, 1 high
+exit 14

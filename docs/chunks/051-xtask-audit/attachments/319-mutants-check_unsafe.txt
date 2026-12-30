@@ -1,0 +1,18 @@
+$ cargo xtask mutants --file xtask/src/check_unsafe.rs
+128 mutants tested in 6m: 12 missed, 112 caught, 4 unviable
+
+missed:
+xtask/src/check_unsafe.rs:223:38: replace == with != in main_root
+xtask/src/check_unsafe.rs:391:5: replace module_of -> Option<Vec<String>> with None
+xtask/src/check_unsafe.rs:391:5: replace module_of -> Option<Vec<String>> with Some(vec![])
+xtask/src/check_unsafe.rs:391:5: replace module_of -> Option<Vec<String>> with Some(vec![String::new()])
+xtask/src/check_unsafe.rs:391:5: replace module_of -> Option<Vec<String>> with Some(vec!["xyzzy".into()])
+xtask/src/check_unsafe.rs:393:40: replace == with != in module_of
+xtask/src/check_unsafe.rs:396:39: replace == with != in module_of
+xtask/src/check_unsafe.rs:559:26: replace > with < in Scan<'_>::module_path
+xtask/src/check_unsafe.rs:588:23: replace -= with += in <impl Visit<'ast> for Scan<'_>>::visit_block
+xtask/src/check_unsafe.rs:588:23: replace -= with /= in <impl Visit<'ast> for Scan<'_>>::visit_block
+xtask/src/check_unsafe.rs:632:5: replace run -> Result<(), String> with Ok(())
+xtask/src/check_unsafe.rs:822:34: replace && with || in collect_dir
+
+timeout:

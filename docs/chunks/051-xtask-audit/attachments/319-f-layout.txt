@@ -1,0 +1,184 @@
+commit: 5a4c1b1f424ad3b37461fb6e338c755f5abd726a; 'git diff --stat 5c714d4 HEAD -- xtask' lines: 0
+$ lines per file: total, before "#[cfg(test)] mod tests", from it on, #[test] count (deny_tests.rs and tests/ count as test)
+   376   181   195   22 src/book.rs
+   615   154   461   42 src/changed.rs
+  1098   411   687   29 src/check_commits.rs
+   378   219   159   10 src/check_docs.rs
+   753   354   399   29 src/check_docs/book.rs
+   535   280   255   22 src/check_docs/frontmatter.rs
+   152    81    71    7 src/check_docs/glob.rs
+   257   131   126   12 src/check_docs/links.rs
+   287   184   103    8 src/check_docs/markdown.rs
+   514   208   306   24 src/check_docs/readme.rs
+   399   171   228   14 src/check_docs/recurrence.rs
+   353   172   181   14 src/check_docs/summary.rs
+   554   240   314   25 src/check_docs/templates.rs
+  1140   539   601   47 src/check_docs/trials.rs
+  1062   529   533   51 src/check_settings.rs
+  1878   828  1050   38 src/check_unsafe.rs
+  1448   712   736   64 src/check_workflows.rs
+  1052   501   551   25 src/chunk_status.rs
+   979   392   587   21 src/close_out.rs
+    92    63    29    2 src/cmd.rs
+   292   175   117   10 src/coverage.rs
+   217     0   217    5 src/deny_tests.rs
+  1589   712   877   42 src/doctor.rs
+   393   154   239   11 src/doctor/boot.rs
+  1264   853   411   12 src/guard_push.rs
+   474   138   336   19 src/hooks.rs
+  4516  1485  3031  185 src/image.rs
+   445   191   254   10 src/limine.rs
+  2478  1099  1379   72 src/log.rs
+  1097   478   619   68 src/logfile.rs
+  1326   618   708   30 src/main.rs
+  1823   803  1020   51 src/metrics.rs
+  1330   601   729   46 src/mutants.rs
+   520   189   331   17 src/pr_body.rs
+   811   281   530   22 src/qemu.rs
+  1087   512   575   30 src/refs.rs
+  1046   326   720   40 src/select.rs
+   987   378   609   17 src/spike.rs
+   428   209   219   13 src/spike/compile.rs
+   857   447   410   33 src/spike/metadata.rs
+   407   259   148    8 src/targets.rs
+   845   351   494   27 src/tokens.rs
+   235   130   105   11 src/zizmor.rs
+   149     0   149    2 tests/log_concurrent.rs
+   171     0   171    4 tests/log_metrics_file.rs
+45 files; total 38709; non-test 16739; test 21970; #[test] 1291
+usage string length (source literal, chars): 1181
+$ cd src; grep -rn "crate::\|use super::" (non-test imports between modules: top-level use lines)
+./coverage.rs:7:use crate::chunk_status::escape;
+./coverage.rs:8:use crate::cmd::{require_tool, run as run_tool};
+./coverage.rs:9:use crate::targets;
+./coverage.rs:10:use crate::zizmor::files_under;
+./changed.rs:8:use crate::check_commits::default_base;
+./changed.rs:9:use crate::check_docs::is_markdown;
+./changed.rs:10:use crate::chunk_status::escape;
+./changed.rs:11:use crate::metrics;
+./check_docs/links.rs:6:use super::markdown::{self, Doc};
+./check_docs/links.rs:7:use super::{Problem, is_markdown};
+./check_docs/recurrence.rs:10:use super::Problem;
+./check_docs/frontmatter.rs:9:use super::{Problem, glob, markdown, recurrence};
+./check_docs/readme.rs:5:use super::markdown::{self, Doc};
+./check_docs/readme.rs:6:use super::{Problem, REQUIRED_READMES, glob, links};
+./check_docs/trials.rs:10:use super::{Problem, glob, markdown};
+./check_docs/book.rs:8:use super::Problem;
+./check_docs/templates.rs:16:use super::{Problem, summary};
+./check_docs/templates.rs:17:use crate::{log, logfile, metrics};
+./check_docs/summary.rs:6:use super::Problem;
+./mutants.rs:11:use crate::chunk_status::escape;
+./mutants.rs:12:use crate::cmd::run as run_tool;
+./mutants.rs:13:use crate::coverage::member_manifests;
+./mutants.rs:14:use crate::hooks::shown;
+./mutants.rs:15:use crate::metrics;
+./log.rs:9:use crate::chunk_status::is_chunk_number;
+./log.rs:10:use crate::logfile::{self, MAX_TEXT, TAGS};
+./log.rs:11:use crate::metrics::git_command;
+./doctor/boot.rs:3:use super::{Line, Runner, State, Status};
+./doctor/boot.rs:4:use crate::qemu::{COMMON, run_one, sweep};
+./hooks.rs:7:use crate::chunk_status::escape;
+./hooks.rs:8:use crate::metrics;
+./metrics.rs:10:use crate::log::LOG_FILE;
+./qemu.rs:4:use crate::doctor::{Line, Runner, Status};
+./image.rs:10:use crate::doctor::{SystemRunner, find_firmware};
+./image.rs:11:use crate::metrics::repository_root;
+./image.rs:14:use crate::limine::{ARCHIVE, LIMINE_SHA256};
+./image.rs:15:use crate::qemu::{COMMON, run_one_any};
+./image.rs:16:use crate::spike::compile::{elf_from_messages, is_removed};
+./image.rs:17:use crate::targets::{Arch, Boot, Paging, RunFacts, UserEvidence};
+./doctor.rs:14:use crate::chunk_status::escape;
+./doctor.rs:15:use crate::refs::{self, RefStatus};
+./doctor.rs:16:use crate::{hooks, zizmor};
+./check_unsafe.rs:42:use crate::targets;
+./pr_body.rs:12:use crate::chunk_status::{git, header_line, is_chunk_number, issue_and_tier, read_optional};
+./pr_body.rs:13:use crate::log::{find_chunk_folder, reject_symlink};
+./pr_body.rs:14:use crate::logfile;
+./pr_body.rs:15:use crate::metrics::repository_root;
+./select.rs:12:use crate::check_docs::trials::{
+./select.rs:15:use crate::check_docs::{existing_files, frontmatter, glob};
+./zizmor.rs:10:use crate::check_workflows::Finding;
+./zizmor.rs:11:use crate::chunk_status::escape;
+./close_out.rs:11:use crate::check_docs::trials::{check_trial, is_kebab, recorded};
+./close_out.rs:12:use crate::chunk_status::{escape, git, is_chunk_number, issue_and_tier, status_line};
+./close_out.rs:13:use crate::log::{
+./close_out.rs:17:use crate::logfile;
+./chunk_status.rs:10:use crate::log::{find_chunk_folder, read_locked, reject_symlink};
+./chunk_status.rs:11:use crate::logfile;
+./chunk_status.rs:12:use crate::metrics::git_command;
+./spike/compile.rs:12:use super::metadata::Variant;
+./check_commits.rs:8:use crate::chunk_status::escape;
+./check_commits.rs:9:use crate::metrics;
+./refs.rs:14:use crate::qemu::run_with_deadline;
+./book.rs:8:use crate::check_docs::book::mermaid_fences;
+./book.rs:9:use crate::cmd::{require_tool, run as run_cmd};
+./book.rs:10:use crate::metrics;
+./spike.rs:8:use crate::doctor::{Line, SystemRunner};
+./spike.rs:9:use crate::metrics::repository_root;
+./spike.rs:10:use crate::qemu::{COMMON, run_one_in, sweep};
+./deny_tests.rs:11:use crate::cmd::require_tool;
+./limine.rs:11:use crate::image::escape_control as escape;
+./limine.rs:12:use crate::refs::{curl_args, place, writable};
+./logfile.rs:11:use crate::log::REVIEW_AGENTS;
+$ grep fn definitions of git runners, escapers, symlink refusals, problem types
+./coverage.rs:133:fn cargo_output(args: &[&str]) -> Result<String, String> {
+./tokens.rs:297:fn chunk_folder(root: &Path, number: &str) -> Result<PathBuf, String> {
+./mutants.rs:290:fn refuse_link(path: &Path) -> Result<(), String> {
+./mutants.rs:425:fn git(root: &Path, env: &[(&str, &str)], args: &[&str], expect: i32) -> Result<Vec<u8>, String> {
+./log.rs:390:pub(crate) fn find_chunk_folder(root: &Path, chunk: Option<&str>) -> Result<PathBuf, String> {
+./log.rs:478:pub(crate) fn reject_symlink(path: &Path) -> Result<(), String> {
+./hooks.rs:16:fn git(root: &Path, env: &[(&str, &str)], args: &[&str]) -> Result<(Option<i32>, String), String> {
+./hooks.rs:36:pub(crate) fn shown(path: &Path) -> String {
+./metrics.rs:442:pub(crate) fn git_command(root: &Path, args: &[String]) -> std::process::Command {
+./metrics.rs:452:fn git_output(root: &Path, args: &[String]) -> Result<Result<String, String>, String> {
+./metrics.rs:463:fn git(root: &Path, args: &[String]) -> Result<Option<String>, String> {
+./image.rs:143:pub(crate) fn escape_control(text: &str) -> String {
+./check_unsafe.rs:659:pub(crate) fn load(dir: &Path) -> Result<Tree, String> {
+./pr_body.rs:46:fn defang(text: &str) -> String {
+./select.rs:46:fn show(text: &str) -> String {
+./select.rs:143:fn git_command(dir: &Path, args: &[&str]) -> Command {
+./select.rs:150:fn git_stdout(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+./main.rs:460:fn workspace_has_library() -> Result<bool, String> {
+./chunk_status.rs:121:pub(crate) fn escape(text: &str) -> String {
+./chunk_status.rs:262:pub(crate) fn git(root: &Path, args: &[&str]) -> Result<String, String> {
+./check_commits.rs:272:fn quoted(text: &str) -> String {
+./check_commits.rs:276:fn git(root: &Path, args: &[&str]) -> Result<Result<String, String>, String> {
+./refs.rs:450:fn curl_download(doc: &Doc, out: &Path) -> Result<(), String> {
+./refs.rs:476:fn load(root: &Path) -> Result<Vec<Doc>, String> {
+./limine.rs:31:fn curl_download(url: &str, out: &Path) -> Result<(), String> {
+./logfile.rs:200:fn escape_char(c: char, out: &mut String) {
+./logfile.rs:433:pub(crate) fn show(
+./check_docs.rs:59:pub(crate) struct Problem {
+./check_unsafe.rs:106:pub(crate) struct Problem {
+./check_workflows.rs:46:pub(crate) struct Finding {
+$ grep -rn "temp_dir()" | files
+   2 ../tests/log_concurrent.rs
+   1 ../tests/log_metrics_file.rs
+   1 ./changed.rs
+   1 ./check_commits.rs
+   1 ./check_docs.rs
+   3 ./check_unsafe.rs
+   1 ./check_workflows.rs
+   1 ./chunk_status.rs
+   1 ./close_out.rs
+   1 ./coverage.rs
+   1 ./deny_tests.rs
+   4 ./doctor.rs
+   1 ./hooks.rs
+   1 ./image.rs
+   1 ./limine.rs
+   3 ./log.rs
+   1 ./metrics.rs
+   1 ./mutants.rs
+   1 ./pr_body.rs
+   1 ./qemu.rs
+   1 ./refs.rs
+   1 ./select.rs
+   1 ./tokens.rs
+   1 ./zizmor.rs
+$ grep -rn "struct Scratch"
+./log.rs:1302:    struct Scratch {
+./pr_body.rs:392:    struct Scratch(std::path::PathBuf);
+./close_out.rs:592:    struct Scratch(PathBuf);
+./chunk_status.rs:722:    struct Scratch(PathBuf);
+./deny_tests.rs:66:struct Scratch {

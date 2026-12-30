@@ -1,0 +1,7 @@
+$ cargo xtask mutants --file xtask/src/changed.rs
+35 mutants tested in 2m: 1 missed, 34 caught
+
+missed:
+xtask/src/changed.rs:92:5: replace run -> Result<(), String> with Ok(())
+
+timeout:

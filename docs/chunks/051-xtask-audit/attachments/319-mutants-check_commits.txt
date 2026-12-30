@@ -1,0 +1,8 @@
+$ cargo xtask mutants --file xtask/src/check_commits.rs
+65 mutants tested in 3m: 2 missed, 60 caught, 3 unviable
+
+missed:
+xtask/src/check_commits.rs:291:29: replace || with && in resolve_range
+xtask/src/check_commits.rs:398:5: replace run -> Result<(), String> with Ok(())
+
+timeout:

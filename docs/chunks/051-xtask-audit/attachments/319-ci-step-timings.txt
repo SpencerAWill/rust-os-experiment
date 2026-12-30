@@ -1,0 +1,677 @@
+commit: 4c48d5024621711fb6ab47e33b075a44846eb853 (xtask/ unchanged from 5c714d4: 'git diff --stat 5c714d4 HEAD -- xtask' printed nothing); tree clean; .claude/settings.json last changed 61f08d34da6e9571ca97f7d8756f8b96da80ab31
+machine: Apple M4 Pro, 12 CPUs, 24 GiB, macOS 26.6.2 (25G83), inside the Claude Code sandbox
+tools: rustc 1.100.0 (0ef1bc386 2026-11-09), cargo 1.100.0, cargo-nextest 0.9.151, cargo-llvm-cov 0.9.1
+
+$ cargo build -q -p xtask && python3 -I $TMPDIR/m319/steps.py $TMPDIR/m319
+(existing target/ directory, warm; one run; after the coverage run)
+
+--- steps.py ---
+import subprocess,sys,time,os
+# the steps of ci_steps(false) in xtask/src/main.rs, in order, one process each
+steps=["fmt --check","clippy","test","test --release --include-ignored","doc","book",
+"check-workflows","zizmor","check-settings","check-docs","check-unsafe","check-commits",
+"typos","deny","spike check"]
+d=sys.argv[1]
+rows=[]
+for i,s in enumerate(steps,1):
+    t=time.monotonic()
+    p=subprocess.run(["cargo","xtask"]+s.split(),stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    dt=time.monotonic()-t
+    open(os.path.join(d,"step-%02d.txt"%i),"wb").write(p.stdout)
+    rows.append((s,dt,p.returncode))
+    print("%-36s %8.2f s  exit %d"%("cargo xtask "+s,dt,p.returncode),flush=True)
+print("%-36s %8.2f s"%("sum",sum(r[1] for r in rows)))
+--- output ---
+cargo xtask fmt --check                  0.65 s  exit 0
+cargo xtask clippy                       0.61 s  exit 0
+cargo xtask test                        24.27 s  exit 0
+cargo xtask test --release --include-ignored    16.40 s  exit 0
+cargo xtask doc                          1.57 s  exit 0
+cargo xtask book                         0.48 s  exit 0
+cargo xtask check-workflows              0.35 s  exit 0
+cargo xtask zizmor                       0.40 s  exit 0
+cargo xtask check-settings               0.32 s  exit 0
+cargo xtask check-docs                   0.60 s  exit 0
+cargo xtask check-unsafe                 0.87 s  exit 0
+cargo xtask check-commits                0.37 s  exit 0
+cargo xtask typos                        0.38 s  exit 0
+cargo xtask deny                         1.23 s  exit 0
+cargo xtask spike check                  4.58 s  exit 0
+sum                                     53.09 s
+
+--- output of step 1 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask fmt --check`
+$ cargo fmt --all -- --check
+
+--- output of step 2 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask clippy`
+$ cargo clippy --workspace --all-targets --all-features --exclude kernel-image -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+clippy for x86_64-unknown-none
+$ cargo clippy -p abi -p kernel -p hw -p kernel-image --target x86_64-unknown-none --all-features -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+clippy for aarch64-unknown-none-softfloat
+$ cargo clippy -p abi -p kernel -p hw -p kernel-image --target aarch64-unknown-none-softfloat --all-features -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+clippy for riscv64imac-unknown-none-elf
+$ cargo clippy -p abi -p kernel -p hw -p kernel-image --target riscv64imac-unknown-none-elf --all-features -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+
+--- output of step 3 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running `target/debug/xtask test`
+$ cargo nextest run --workspace --all-features --exclude kernel-image
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+────────────
+ Nextest run ID f220c92e-0b0c-4e05-9e0b-cf1d1bfb7d67 with nextest profile: default
+    Starting 1538 tests across 6 binaries (6 tests skipped)
+────────────
+     Summary [  23.520s] 1538 tests run: 1538 passed, 6 skipped
+$ cargo test --doc --workspace --all-features --exclude kernel-image
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+   Doc-tests abi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests hw
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kernel
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- output of step 4 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running `target/debug/xtask test --release --include-ignored`
+$ cargo nextest run --workspace --all-features --release --run-ignored all --exclude kernel-image
+   Compiling kernel v0.1.0 (~/Repos/rust-os-experiment/crates/kernel)
+   Compiling xtask v0.1.0 (~/Repos/rust-os-experiment/xtask)
+   Compiling hw v0.1.0 (~/Repos/rust-os-experiment/crates/hw)
+    Finished `release` profile [optimized] target(s) in 8.43s
+────────────
+ Nextest run ID 28b3e6a8-a5c0-41f3-803b-1de793460726 with nextest profile: default
+    Starting 1544 tests across 6 binaries
+────────────
+     Summary [   6.781s] 1544 tests run: 1544 passed, 0 skipped
+$ cargo test --doc --workspace --all-features --exclude kernel-image
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+   Doc-tests abi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests hw
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kernel
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- output of step 5 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running `target/debug/xtask doc`
+$ cargo doc --workspace --no-deps --all-features
+ Documenting hw v0.1.0 (~/Repos/rust-os-experiment/crates/hw)
+ Documenting kernel v0.1.0 (~/Repos/rust-os-experiment/crates/kernel)
+ Documenting kernel-image v0.1.0 (~/Repos/rust-os-experiment/crates/kernel-image)
+ Documenting xtask v0.1.0 (~/Repos/rust-os-experiment/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.19s
+   Generated ~/Repos/rust-os-experiment/target/doc/abi/index.html and 4 other files
+
+--- output of step 6 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask book`
+$ mdbook build ~/Repos/rust-os-experiment/book
+ INFO Book building has started
+[2026-12-30T20:27:40Z INFO  mdbook_mermaid_mmdr] Starting mermaid-mmdr preprocessor
+ INFO Running the html backend
+ INFO HTML book written to `~/Repos/rust-os-experiment/book/../target/book`
+~/Repos/rust-os-experiment/target/book/index.html
+
+--- output of step 7 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask check-workflows`
+check-workflows: ok (5 files)
+
+--- output of step 8 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask zizmor`
+$ zizmor --offline --no-config --strict-collection --collect=all ~/Repos/rust-os-experiment/.github/workflows
+ INFO zizmor: 🌈 zizmor v1.31.1
+ INFO audit: zizmor: 🌈 completed ~/Repos/rust-os-experiment/.github/workflows/ci.yml
+ INFO audit: zizmor: 🌈 completed ~/Repos/rust-os-experiment/.github/workflows/codeql.yml
+ INFO audit: zizmor: 🌈 completed ~/Repos/rust-os-experiment/.github/workflows/commits.yml
+ INFO audit: zizmor: 🌈 completed ~/Repos/rust-os-experiment/.github/workflows/nightly.yml
+ INFO audit: zizmor: 🌈 completed ~/Repos/rust-os-experiment/.github/workflows/scorecard.yml
+No findings to report. Good job! (23 suppressed)
+
+--- output of step 9 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask check-settings`
+check-settings: ok
+
+--- output of step 10 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask check-docs`
+check-docs: 0 problems
+
+--- output of step 11 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask check-unsafe`
+check-unsafe: 0 problems
+
+--- output of step 12 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask check-commits`
+
+--- output of step 13 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask typos`
+$ typos 
+
+--- output of step 14 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask deny`
+$ cargo deny --locked --manifest-path ~/Repos/rust-os-experiment/Cargo.toml --config ~/Repos/rust-os-experiment/deny.toml check
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+$ cargo deny --locked --manifest-path ~/Repos/rust-os-experiment/Cargo.toml --config ~/Repos/rust-os-experiment/deny-core.toml check bans
+bans ok
+
+--- output of step 15 (PASS lines left out) ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/xtask spike check`
+ok spike boot-path: metadata (5 runs)
+ok spike boot-path: toolchain 1.100.0-aarch64-apple-darwin (overridden by '~/Repos/rust-os-experiment/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike boot-path: build aarch64+el2 -> ~/Repos/rust-os-experiment/target/spike/build/boot-path/aarch64+el2/aarch64-unknown-none/debug/boot-path
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike boot-path: build riscv64 -> ~/Repos/rust-os-experiment/target/spike/build/boot-path/riscv64/riscv64gc-unknown-none-elf/debug/boot-path
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike boot-path: build riscv64+sstc -> ~/Repos/rust-os-experiment/target/spike/build/boot-path/riscv64+sstc/riscv64gc-unknown-none-elf/debug/boot-path
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike boot-path: build riscv64+smp -> ~/Repos/rust-os-experiment/target/spike/build/boot-path/riscv64+smp/riscv64gc-unknown-none-elf/debug/boot-path
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike boot-path: deny
+ok spike capability-model: metadata (2 runs)
+ok spike capability-model: toolchain 1.100.0-aarch64-apple-darwin (overridden by '~/Repos/rust-os-experiment/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike capability-model: build aarch64+psci -> ~/Repos/rust-os-experiment/target/spike/build/capability-model/aarch64+psci/aarch64-unknown-none/debug/capability-model
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike capability-model: build riscv64+finisher -> ~/Repos/rust-os-experiment/target/spike/build/capability-model/riscv64+finisher/riscv64gc-unknown-none-elf/debug/capability-model
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike capability-model: deny
+ok spike crate-layout: metadata (1 runs)
+ok spike crate-layout: toolchain 1.100.0-aarch64-apple-darwin (overridden by '~/Repos/rust-os-experiment/spikes/crate-layout/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike crate-layout: build aarch64 -> ~/Repos/rust-os-experiment/target/spike/build/crate-layout/aarch64/aarch64-unknown-none/debug/crate-layout
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike crate-layout: deny
+ok spike entry-state: metadata (4 runs)
+ok spike entry-state: toolchain 1.100.0-aarch64-apple-darwin (overridden by '~/Repos/rust-os-experiment/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike entry-state: build aarch64 -> ~/Repos/rust-os-experiment/target/spike/build/entry-state/aarch64/aarch64-unknown-none/debug/entry-state
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike entry-state: build riscv64 -> ~/Repos/rust-os-experiment/target/spike/build/entry-state/riscv64/riscv64gc-unknown-none-elf/debug/entry-state
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike entry-state: build riscv64+nobios -> ~/Repos/rust-os-experiment/target/spike/build/entry-state/riscv64+nobios/riscv64gc-unknown-none-elf/debug/entry-state
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike entry-state: deny
+ok spike interleavings: metadata (1 runs)
+ok spike interleavings: toolchain 1.100.0-aarch64-apple-darwin (overridden by '~/Repos/rust-os-experiment/spikes/interleavings/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike interleavings: build aarch64 -> ~/Repos/rust-os-experiment/target/spike/build/interleavings/aarch64/aarch64-unknown-none/debug/interleavings
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike interleavings: deny
+ok spike privilege-model: metadata (6 runs)
+ok spike privilege-model: toolchain 1.100.0-aarch64-apple-darwin (overridden by '~/Repos/rust-os-experiment/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike privilege-model: build aarch64 -> ~/Repos/rust-os-experiment/target/spike/build/privilege-model/aarch64/aarch64-unknown-none/debug/privilege-model
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike privilege-model: build aarch64+el2 -> ~/Repos/rust-os-experiment/target/spike/build/privilege-model/aarch64+el2/aarch64-unknown-none/debug/privilege-model
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike privilege-model: build riscv64 -> ~/Repos/rust-os-experiment/target/spike/build/privilege-model/riscv64/riscv64gc-unknown-none-elf/debug/privilege-model
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike privilege-model: build riscv64+hext -> ~/Repos/rust-os-experiment/target/spike/build/privilege-model/riscv64+hext/riscv64gc-unknown-none-elf/debug/privilege-model
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike privilege-model: deny
+ok spike testing: metadata (6 runs)
+ok spike testing: toolchain 1.100.0-aarch64-apple-darwin (overridden by '~/Repos/rust-os-experiment/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build aarch64+psci -> ~/Repos/rust-os-experiment/target/spike/build/testing/aarch64+psci/aarch64-unknown-none/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build aarch64+fail+psci -> ~/Repos/rust-os-experiment/target/spike/build/testing/aarch64+fail+psci/aarch64-unknown-none/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build riscv64+finisher -> ~/Repos/rust-os-experiment/target/spike/build/testing/riscv64+finisher/riscv64gc-unknown-none-elf/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build riscv64+fail+finisher -> ~/Repos/rust-os-experiment/target/spike/build/testing/riscv64+fail+finisher/riscv64gc-unknown-none-elf/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build riscv64+srst -> ~/Repos/rust-os-experiment/target/spike/build/testing/riscv64+srst/riscv64gc-unknown-none-elf/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build riscv64+fail+srst -> ~/Repos/rust-os-experiment/target/spike/build/testing/riscv64+fail+srst/riscv64gc-unknown-none-elf/debug/testing
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ ~/Repos/rust-os-experiment/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ ~/Repos/rust-os-experiment/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike testing: deny

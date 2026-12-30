@@ -1,0 +1,13 @@
+python3 (tomllib) over log.toml entries starting 'mutants --file': file, seconds as logged
+xtask/src/check_settings.rs 120
+xtask/src/check_unsafe.rs 360
+xtask/src/changed.rs 120
+xtask/src/check_commits.rs 180
+xtask/src/check_workflows.rs 900
+xtask/src/guard_push.rs 1860
+xtask/src/check_docs.rs 75
+xtask/src/check_docs/*.rs 1620
+xtask/src/spike/metadata.rs 480
+xtask/src/book.rs 180
+xtask/src/zizmor.rs 80
+11 runs, 99.6 min; 80.4 of 180 min unused

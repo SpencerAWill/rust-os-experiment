@@ -1,0 +1,57 @@
+$ cargo xtask mutants --file xtask/src/check_docs/*.rs
+572 mutants tested in 27m: 48 missed, 482 caught, 39 unviable, 3 timeouts
+
+missed:
+xtask/src/check_docs/book.rs:141:25: replace match guard t.starts_with("# ") with true in shape_problems
+xtask/src/check_docs/book.rs:179:31: replace < with <= in shape_problems
+xtask/src/check_docs/book.rs:240:28: replace + with * in uncomment
+xtask/src/check_docs/book.rs:325:35: replace + with - in scan
+xtask/src/check_docs/book.rs:325:35: replace + with * in scan
+xtask/src/check_docs/book.rs:331:53: replace > with == in scan
+xtask/src/check_docs/book.rs:331:53: replace > with >= in scan
+xtask/src/check_docs/book.rs:332:35: replace < with <= in scan
+xtask/src/check_docs/book.rs:333:38: replace + with * in scan
+xtask/src/check_docs/book.rs:336:35: replace + with - in scan
+xtask/src/check_docs/book.rs:336:35: replace + with * in scan
+xtask/src/check_docs/book.rs:338:27: replace && with || in scan
+xtask/src/check_docs/book.rs:340:27: replace && with || in scan
+xtask/src/check_docs/book.rs:347:29: delete ! in scan
+xtask/src/check_docs/frontmatter.rs:48:16: replace match guard !(status.source.starts_with("Status: Living (") && status.source.ends_with(')')) with false in check_lesson
+xtask/src/check_docs/frontmatter.rs:48:64: replace && with || in check_lesson
+xtask/src/check_docs/frontmatter.rs:231:17: replace match guard !other_key with false in check_frontmatter
+xtask/src/check_docs/glob.rs:71:32: replace + with * in match_segment
+xtask/src/check_docs/glob.rs:72:32: replace + with * in match_segment
+xtask/src/check_docs/links.rs:74:9: replace && with || in has_scheme
+xtask/src/check_docs/markdown.rs:71:56: replace + with - in parse
+xtask/src/check_docs/markdown.rs:71:56: replace + with * in parse
+xtask/src/check_docs/markdown.rs:75:42: replace | with ^ in parse
+xtask/src/check_docs/markdown.rs:122:13: delete match arm Event::End(TagEnd::BlockQuote(_)) in parse
+xtask/src/check_docs/markdown.rs:109:44: replace match guard entry.is_none() && list_depth == 0 with true in parse
+xtask/src/check_docs/markdown.rs:116:41: replace match guard list_depth == 1 && quote_depth == 0 with true in parse
+xtask/src/check_docs/markdown.rs:109:60: replace && with || in parse
+xtask/src/check_docs/markdown.rs:116:57: replace && with || in parse
+xtask/src/check_docs/markdown.rs:122:62: replace -= with += in parse
+xtask/src/check_docs/markdown.rs:122:62: replace -= with /= in parse
+xtask/src/check_docs/readme.rs:107:14: replace < with <= in check_shape
+xtask/src/check_docs/readme.rs:164:28: replace > with >= in check_contents
+xtask/src/check_docs/readme.rs:164:46: replace < with <= in check_contents
+xtask/src/check_docs/recurrence.rs:158:24: replace && with || in backticked
+xtask/src/check_docs/summary.rs:132:31: replace && with || in scan
+xtask/src/check_docs/summary.rs:132:24: replace >= with < in scan
+xtask/src/check_docs/summary.rs:147:32: replace + with * in scan
+xtask/src/check_docs/summary.rs:155:53: replace > with == in scan
+xtask/src/check_docs/summary.rs:155:53: replace > with >= in scan
+xtask/src/check_docs/templates.rs:50:38: replace && with || in check
+xtask/src/check_docs/templates.rs:134:44: replace match guard !prefix.is_empty() with true in integer_keys::walk
+xtask/src/check_docs/trials.rs:112:13: replace && with || in is_date
+xtask/src/check_docs/trials.rs:111:13: replace && with || in is_date
+xtask/src/check_docs/trials.rs:162:41: replace - with + in trial_header
+xtask/src/check_docs/trials.rs:162:41: replace - with / in trial_header
+xtask/src/check_docs/trials.rs:343:70: replace - with + in check_trial
+xtask/src/check_docs/trials.rs:343:70: replace - with / in check_trial
+xtask/src/check_docs/trials.rs:481:30: replace && with || in check_gaps
+
+timeout:
+xtask/src/check_docs/glob.rs:63:19: replace += with *= in match_segment
+xtask/src/check_docs/glob.rs:73:49: replace + with * in match_segment
+xtask/src/check_docs/links.rs:126:15: replace += with *= in percent_decode

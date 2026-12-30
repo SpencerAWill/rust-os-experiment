@@ -1,0 +1,353 @@
+clone of a1c8c985bff0d7083a0b8d6c02ae7e5abc6f7f28 at $D/clone_x.y, branch chunk/319-xtask-audit; binary built from that commit's xtask/
+== paths: relative to the root, from a subdirectory, a directory name
+$ $R/target/debug/xtask lessons src/log.rs
+no lessons apply
+exit 0
+$ $R/target/debug/xtask lessons xtask/src/log.rs
+docs/lessons/xtask.md
+exit 0
+$ $R/target/debug/xtask lessons xtask
+no lessons apply
+exit 0
+$ $R/target/debug/xtask lessons xtask/
+no lessons apply
+exit 0
+$ $R/target/debug/xtask lessons no/such/file.rs
+no lessons apply
+exit 0
+$ $R/target/debug/xtask trials no/such/file.rs
+no trials to replay
+exit 0
+== log writes
+$ $R/target/debug/xtask log done probe one
+logged to docs/chunks/051-xtask-audit/log.toml
+exit 0
+$ $R/target/debug/xtask log done --starts with two dashes
+xtask: unknown flag `--starts with two dashes` for `log`
+exit 1
+$ $R/target/debug/xtask log done probe attach --attach /tmp/claude-501/c319.Tjl5id/out.txt
+logged to docs/chunks/051-xtask-audit/log.toml
+exit 0
+$ $R/target/debug/xtask log done probe attach, same name again --attach /tmp/claude-501/c319.Tjl5id/out.txt
+xtask: /private$D/clone_x.y/docs/chunks/051-xtask-audit/attachments/out.txt exists; rename the file or remove the old attachment
+exit 1
+$ $R/target/debug/xtask log review review-code 0/1/2 probe note
+logged to docs/chunks/051-xtask-audit/log.toml
+exit 0
+$ $R/target/debug/xtask log status Living (nonsense
+updated docs/chunks/051-xtask-audit/log.toml
+exit 0
+$ $R/target/debug/xtask log status Historical: PR #not-a-number
+updated docs/chunks/051-xtask-audit/log.toml
+exit 0
+$ git diff --stat
+ docs/chunks/051-xtask-audit/log.toml | 19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
+exit 0
+$ $R/target/debug/xtask log metrics set rounds.code 2
+updated docs/chunks/051-xtask-audit/metrics.toml
+exit 0
+$ $R/target/debug/xtask log metrics add rounds.code 3
+updated docs/chunks/051-xtask-audit/metrics.toml
+exit 0
+$ $R/target/debug/xtask log metrics ids add xtask-1
+updated docs/chunks/051-xtask-audit/metrics.toml
+exit 0
+$ $R/target/debug/xtask log metrics ids add nosuch-999
+updated docs/chunks/051-xtask-audit/metrics.toml
+exit 0
+$ $R/target/debug/xtask log metrics set rounds.nope 1
+xtask: `rounds.nope` is not in `metrics.toml` (the keys are fixed; none is created)
+exit 1
+$ sh -c : | $R/target/debug/xtask log metrics tokens
+xtask: tokens input is not `cargo xtask tokens` output: it is empty
+exit 1
+$ $R/target/debug/xtask log show --tail 0
+exit 0
+$ $R/target/debug/xtask log show --tail 3
+- 2026-12-30T20:36Z done probe one
+- 2026-12-30T20:36Z done probe attach (see attachments/out.txt)
+- 2026-12-30T20:36Z done review review-code 0/1/2: probe note
+exit 0
+$ $R/target/debug/xtask log show --chunk 999
+xtask: expected one folder docs/chunks/999-*, found 0
+exit 1
+== a control character written into the log by hand
+$ log show --tail 1 | od -c
+0000000    -       2   0   2   6   -   1   2   -   3   0       d   o   n
+0000020    e       a 033   [   3   1   m   R   E   D 342 200 256   f   l
+0000040    i   p  \n                                                    
+0000043
+== close-out on a chunk whose plan is unfinished and has no review
+$ $R/target/debug/xtask close-out 051 --pr 999
+spec.md: set to Implemented (PR #999, 2026-12-30)
+plan.md: set to Historical: executed in PR #999 (2026-12-30); the spec and the code are authoritative
+log.toml: set to Historical: PR #999 (2026-12-30)
+todo: spec.md done-when item unticked without a note: Every command and custom check is assessed.
+todo: spec.md done-when item unticked without a note: Every recommendation has a decision, and every accepted one an issue.
+todo: spec.md done-when item unticked without a note: Every open `xtask` issue has a verdict and a decision.
+todo: spec.md done-when item unticked without a note: `cargo xtask ci` passes.
+todo: CHANGELOG.md has no line beginning `- 051 (#319)`
+todo: could not list `git rev-list main..HEAD`, so trial refs are unchecked: fatal: ambiguous argument 'main..HEAD': unknown revision or path not in the working tree.
+exit 0
+$ git diff --stat
+ docs/chunks/051-xtask-audit/log.toml | 2 +-
+ docs/chunks/051-xtask-audit/plan.md  | 2 +-
+ docs/chunks/051-xtask-audit/spec.md  | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
+exit 0
+$ $R/target/debug/xtask close-out 051 --pr 999
+spec.md: unchanged (Implemented (PR #999, 2026-12-30))
+plan.md: unchanged (Historical: executed in PR #999 (2026-12-30); the spec and the code are authoritative)
+log.toml: unchanged (Historical: PR #999 (2026-12-30))
+todo: spec.md done-when item unticked without a note: Every command and custom check is assessed.
+todo: spec.md done-when item unticked without a note: Every recommendation has a decision, and every accepted one an issue.
+todo: spec.md done-when item unticked without a note: Every open `xtask` issue has a verdict and a decision.
+todo: spec.md done-when item unticked without a note: `cargo xtask ci` passes.
+todo: CHANGELOG.md has no line beginning `- 051 (#319)`
+todo: could not list `git rev-list main..HEAD`, so trial refs are unchecked: fatal: ambiguous argument 'main..HEAD': unknown revision or path not in the working tree.
+exit 0
+$ git status --short
+ M docs/chunks/051-xtask-audit/log.toml
+ M docs/chunks/051-xtask-audit/plan.md
+ M docs/chunks/051-xtask-audit/spec.md
+exit 0
+== close-out on an already closed chunk with another pull request number
+$ $R/target/debug/xtask close-out 050 --pr 1
+spec.md: set to Implemented (PR #1, 2026-12-30)
+plan.md: set to Historical: executed in PR #1 (2026-12-30); the spec and the code are authoritative
+log.toml: set to Historical: PR #1 (2026-12-30)
+todo: could not list `git rev-list main..HEAD`, so trial refs are unchecked: fatal: ambiguous argument 'main..HEAD': unknown revision or path not in the working tree.
+exit 0
+$ git diff --stat
+ docs/chunks/050-riscv64-page-tables/log.toml | 2 +-
+ docs/chunks/050-riscv64-page-tables/plan.md  | 2 +-
+ docs/chunks/050-riscv64-page-tables/spec.md  | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
+exit 0
+== which base ref each command needs
+error: branch 'main' not found
+$ $R/target/debug/xtask trials
+xtask: `git diff --no-renames --name-only -z main...HEAD` failed: fatal: ambiguous argument 'main...HEAD': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'
+exit 1
+$ $R/target/debug/xtask pr-body 051
+xtask: fatal: ambiguous argument 'main..HEAD': unknown revision or path not in the working tree.
+exit 1
+$ $R/target/debug/xtask chunk status
+chunk: 051-xtask-audit
+branch: chunk/319-xtask-audit
+issue: #319
+spec: Accepted (2026-12-30)
+tier: full
+plan: Accepted (2026-12-30); 2 of 11 steps ticked; first unticked: Step 2: Mutation runs (R6)
+commits: 3 since the plan commit
+reviews: 0
+log: Living (2026-12-30)
+uncommitted: none
+origin: pushed
+gh: gh pr list --head chunk/319-xtask-audit --state all --limit 1000 --json number,state,isCrossRepository,headRefOid
+stage: 4 (the plan has unticked steps)
+exit 0
+$ $R/target/debug/xtask chunk status
+xtask: `git diff -z --find-renames --name-only --diff-filter=A origin/main...HEAD -- docs/chunks/*/spec.md` failed: fatal: bad revision 'origin/main...HEAD'
+exit 1
+$ $R/target/debug/xtask log show --tail 1
+xtask: `git diff -z --find-renames --name-only --diff-filter=A origin/main...HEAD -- docs/chunks/*/spec.md` failed: fatal: bad revision 'origin/main...HEAD'
+exit 1
+$ $R/target/debug/xtask log show --tail 1 --chunk 051
+- 2026-12-30T20:33Z done wrote docs/research/xtask-audit/b-check-commands.md (8 command sections, B1-B14); sources are the repository at 9462103 and the attached runs
+exit 0
+== tokens: default log directory and argument handling, HOME is an empty directory
+$ env HOME=/tmp/claude-501/c319.Tjl5id/home $R/target/debug/xtask tokens 051
+xtask: $D/home/.claude/projects/-private-tmp-claude-501-c319.Tjl5id-clone_x.y: the default log directory is missing or not a directory; name it with --logs
+exit 1
+$ env HOME=/tmp/claude-501/c319.Tjl5id/home $R/target/debug/xtask tokens 051 --logs 
+xtask: : cannot list: No such file or directory (os error 2)
+exit 1
+$ env HOME=/tmp/claude-501/c319.Tjl5id/home $R/target/debug/xtask tokens 051 --branch  --logs /tmp/claude-501/c319.Tjl5id/logs
+xtask: no matching assistant line found (wrong chunk or log directory?)
+exit 1
+$ $R/target/debug/xtask tokens 51 --logs /tmp/claude-501/c319.Tjl5id/logs
+xtask: no folder docs/chunks/51-* found
+exit 1
+== tokens: a log whose last line is half written
+$ $R/target/debug/xtask tokens 051 --logs /tmp/claude-501/c319.Tjl5id/logs
+[tokens."main"."m"]
+input = 1
+output = 2
+cache_read = 3
+cache_create = 4
+totals are a snapshot of the logs when this ran; sessions still open can add more
+exit 0
+$ $R/target/debug/xtask tokens 051 --logs /tmp/claude-501/c319.Tjl5id/logs
+xtask: $D/logs/s.jsonl:2: not JSON: EOF while parsing a string at line 1 column 15
+exit 1
+== local main set to 149cca5, older than the branch point; origin/main unchanged
+commits of origin/main..HEAD: 9; of main..HEAD: 60
+$ xtask pr-body 051
+- Chunk: 051-xtask-audit (issue 319)
+- Kind: research
+- Spec: docs/chunks/051-xtask-audit/spec.md
+- Plan: docs/chunks/051-xtask-audit/plan.md
+
+## Reviews
+
+
+## Lessons
+
+- xtask-6 recurred
+- specs-7 recurred
+- tooling-15 recurred
+- xtask-30 added
+- kernel-11 added
+- kernel-12 added
+- xtask-28 added
+- xtask-29 added
+- xtask-18 recurred
+- docs-1 recurred
+- docs-5 recurred
+- docs-10 recurred
+- specs-13 added
+- xtask-27 added
+- kernel-9 edited
+- docs-5 recurred
+- docs/lessons/kernel.md edited
+- docs/lessons/docs.md edited
+- docs/lessons/xtask.md edited
+- docs/lessons/specs.md edited
+- specs-10 recurred
+- specs-4 recurred
+- xtask-6 recurred
+- xtask-15 recurred
+- docs-10 recurred
+- kernel-9 edited
+- specs-6 recurred
+- tooling-7 recurred
+- tooling-8 recurred
+- xtask-18 recurred
+- xtask-6 edited
+- tooling-8 recurred
+- tooling-8 edited
+- tooling-7 edited
+- tooling-7 edited
+- tooling-7 edited
+- tooling-7 recurred
+- docs-1 recurred
+- docs-5 recurred
+- docs/lessons/xtask.md edited
+- docs/lessons/docs.md edited
+- docs-8 recurred
+- tooling-12 edited
+- tooling-7 recurred
+- .claude/agents/review-security.md edited
+- xtask-24 added
+- xtask-25 added
+- xtask-26 added
+- ci-6 added
+- xtask-6 edited
+- docs-1 recurred
+- docs-5 recurred
+- specs-7 recurred
+- ci-4 added
+- ci-5 added
+- xtask-22 added
+- xtask-23 added
+- specs-6 recurred
+- kernel-4 recurred
+- kernel-5 recurred
+- kernel-8 added
+- kernel-9 added
+- specs-11 recurred
+- kernel-7 added
+- docs-10 edited
+- xtask-6 edited
+- xtask-6 recurred
+- kernel-4 edited
+- kernel-4 recurred
+- kernel-6 added
+- docs-10 added
+- specs-7 recurred
+- specs-11 recurred
+- docs-4 recurred
+- xtask-6 edited
+- xtask-6 recurred
+- docs-9 recurred
+- specs-6 recurred
+- specs-10 recurred
+- specs-11 recurred
+- tooling-20 recurred
+- tooling-22 edited
+- tooling-31 added
+- docs-9 recurred
+- docs-1 recurred
+- kernel-4 added
+- kernel-5 added
+- kernel-1 added
+- kernel-2 added
+- kernel-3 added
+- xtask-14 recurred
+- docs-9 recurred
+- interfaces-4 edited
+- specs-12 added
+- specs-4 recurred
+- tooling-29 added
+- tooling-30 added
+- tooling-28 edited
+- specs-7 recurred
+- docs-3 recurred
+- spikes-8 recurred
+- spikes-11 added
+- spikes-12 added
+- interfaces-7 added
+- tooling-28 added
+- xtask-1 edited
+- xtask-11 recurred
+- xtask-1 edited
+- xtask-11 edited
+- xtask-11 edited
+- xtask-21 added
+- ci-3 added
+- xtask-11 recurred
+- tooling-8 recurred
+- tooling-20 recurred
+- xtask-10 recurred
+- xtask-18 recurred
+- specs-4 recurred
+- xtask-20 added
+- specs-11 added
+- tooling-22 recurred
+- tooling-7 recurred
+- docs-1 recurred
+- docs-5 recurred
+- 469508339571 unparsed
+- 469508339571 unparsed
+- 469508339571 unparsed
+- xtask-12 edited
+- xtask-16 added
+- xtask-17 added
+- tooling-22 added
+- 5747a4df69b5 unparsed
+- docs-5 recurred
+- tooling-15 recurred
+- ci-1 added
+- ci-2 added
+- specs-2 recurred
+- ba201f804eaa unparsed
+- ba201f804eaa unparsed
+- ba201f804eaa unparsed
+- ba201f804eaa unparsed
+- ba201f804eaa unparsed
+- tooling-21 added
+
+<!-- Walkthrough and Follow-ups: for the author; sort the Reviews under the template's rows and write `n/a` for the rest. -->
+exit 0
+$ xtask trials
+.claude/skills/chunk/trials/chore-lane-m02.md	fetch pull/14/head
+.claude/skills/chunk/trials/light-tier.md	fetch pull/157/head
+.claude/skills/chunk/trials/next.md	fetch pull/70/head
+.claude/skills/chunk/trials/review-replay.md	fetch pull/70/head
+.claude/skills/grill/trials/draft-spec.md	fetch pull/70/head
+.claude/skills/lessons-refresh/trials/memory-pass.md
+.claude/skills/lessons-refresh/trials/milestone-pass.md	fetch pull/70/head
+.claude/skills/triage/trials/inbox.md	fetch pull/70/head
+exit 0

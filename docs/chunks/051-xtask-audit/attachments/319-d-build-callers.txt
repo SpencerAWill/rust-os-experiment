@@ -1,0 +1,9 @@
+$ git grep -n 'xtask build' -- ':!docs/chunks' ':!CHANGELOG.md' ':!xtask' ':!docs/research/xtask-audit' | cut -c1-160  (at 418a00e)
+docs/adr/0010-crate-and-workspace-layout.md:39:In order ([G.6](../research/crate-layout/g-fit-and-m2.md#g6-what-m2s-first-chunk-creates-in-order)): the missing 
+docs/research/boot-path/7-fit-and-open-items.md:69:"Answered" means the section gives the evidence or states, with a citation, that the sources are silent; a pa
+docs/research/crate-layout/g-fit-and-m2.md:33:| **QEMU boot tests** (decisions 9 to 11) | `kernel-image` built once per triple, `-p kernel-image --target <tripl
+docs/research/crate-layout/g-fit-and-m2.md:79:9. **Not in the first chunk**, each with its owner from ADR 0006 decision 15: Miri (the first chunk with a host-te
+docs/research/sources/gemini-architecture-conversation.txt:1021:• Step 2: The full xtask build & QEMU runner script that packages Limine ISOs and launches aarch
+docs/research/testing-and-unsafe/5-items-and-fit.md:9:Chunk names used below: M2's rough chunks in the [roadmap](../../roadmap.md) ("Later milestones") are `car
+docs/research/toolchain-and-boot.md:29:- The usual pattern is `cargo xtask build/run --arch <arch>`: compile each binary for its target, build the boot image, s
+docs/roadmap.md:36:| M2 | `cargo xtask build/run --arch`; serial output and panic handler per architecture; headless QEMU boot tests in CI | Which QEMU machines

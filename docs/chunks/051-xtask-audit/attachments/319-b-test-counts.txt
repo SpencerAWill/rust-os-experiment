@@ -1,0 +1,19 @@
+$ grep -c '#\[test\]' xtask/src/{check_*,changed,guard_push,hooks}.rs xtask/src/check_docs/*.rs  (at 9462103)
+xtask/src/check_commits.rs:29
+xtask/src/check_docs.rs:10
+xtask/src/check_settings.rs:51
+xtask/src/check_unsafe.rs:38
+xtask/src/check_workflows.rs:64
+xtask/src/changed.rs:42
+xtask/src/guard_push.rs:12
+xtask/src/hooks.rs:19
+xtask/src/check_docs/book.rs:29
+xtask/src/check_docs/frontmatter.rs:22
+xtask/src/check_docs/glob.rs:7
+xtask/src/check_docs/links.rs:12
+xtask/src/check_docs/markdown.rs:8
+xtask/src/check_docs/readme.rs:24
+xtask/src/check_docs/recurrence.rs:14
+xtask/src/check_docs/summary.rs:14
+xtask/src/check_docs/templates.rs:25
+xtask/src/check_docs/trials.rs:47

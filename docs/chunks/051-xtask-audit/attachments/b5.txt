@@ -1,0 +1,15 @@
+commit: 6b1c755eb9bec2215bc11002060ba8493be037a9
+$ (in spikes/boot-path) cargo xtask check-unsafe
+error: package(s) `xtask` not found in workspace `~/Repos/rust-os-experiment/spikes/boot-path`
+exit 101
+$ (in spikes/boot-path) ../../target/debug/xtask check-unsafe
+/Cargo.toml: member `boot-path` is not in the approved list of `xtask/src/check_unsafe.rs`
+/Cargo.toml: member `boot-path` lacks `[lints] workspace = true`
+build.rs: crate root outside the member directory
+src/main.rs: crate root outside the member directory
+xtask: check-unsafe: 4 problems
+exit 1
+$ (in spikes/boot-path) ../../target/debug/xtask check-docs
+docs/research/README.md: `Contents` does not list `xtask-audit/`; add an entry or a wildcard
+xtask: check-docs: 1 problem
+exit 1

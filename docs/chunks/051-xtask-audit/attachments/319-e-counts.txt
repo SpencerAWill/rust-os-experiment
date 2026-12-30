@@ -1,0 +1,28 @@
+Line counts at 6588d72e598d3378637e0ab06d5b7381d3eff289: (first line, last line, lines), doc comments and attributes included; python3 script over each fn
+xtask/src/zizmor.rs [('ignore_findings', (43, 54, 12)),
+  ('scan', (70, 86, 17)),
+  ('an_ignore_comment_is_a_finding_with_its_line', (136, 144, 9)),
+  ('an_ignore_comment_on_a_crlf_line_is_a_finding', (146, 150, 5)),
+  ('a_comment_that_only_names_zizmor_is_not_a_finding', (152, 158, 7)),
+  ('every_file_under_the_workflow_directory_is_scanned', (160, 181, 22)),
+  ('a_missing_workflow_directory_is_an_error', (183, 186, 4))
+
+xtask/src/select.rs [('a_malformed_lesson_file_is_named', (522, 534, 13)),
+  ('what_check_docs_rejects_fails_lessons_too', (536, 557, 22)),
+  ('an_unsafe_ref_fails_the_run_naming_the_trial_escaped', (735, 749, 15)),
+  ('a_malformed_reads_glob_is_named', (765, 771, 7)),
+  ('a_trial_that_check_docs_rejects_fails_the_run_naming_it_escaped', (773, 796, 24)),
+  ('a_trial_path_that_is_not_kebab_case_fails_the_run_escaped', (798, 812, 15)),
+  ('a_lesson_file_that_is_not_kebab_case_fails_the_run_escaped', (814, 825, 12)),
+  ('lessons', (85, 139, 55)),
+  ('trials', (221, 281, 61))
+
+xtask/src/close_out.rs [('trial_todos', (215, 304, 90)),
+  ('close_out_in', (306, 381, 76)),
+  ('reject_symlink', None),
+  ('a_symlinked_folder_or_file_is_refused_and_nothing_is_written', (736, 782, 47)),
+  ('a_log_that_does_not_parse_fails_naming_the_path_and_writes_nothing', (784, 792, 9)),
+  ('a_missing_status_line_fails_and_writes_nothing', (794, 813, 20)),
+  ('a_malformed_trial_file_fails_naming_the_file', (896, 914, 19)),
+  ('a_symlinked_changelog_fails_and_writes_nothing', (916, 930, 15))
+

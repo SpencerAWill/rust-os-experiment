@@ -1,0 +1,117 @@
+commit: 4c48d5024621711fb6ab47e33b075a44846eb853 (xtask/ unchanged from 5c714d4: 'git diff --stat 5c714d4 HEAD -- xtask' printed nothing); tree clean; .claude/settings.json last changed 61f08d34da6e9571ca97f7d8756f8b96da80ab31
+machine: Apple M4 Pro, 12 CPUs, 24 GiB, macOS 26.6.2 (25G83), inside the Claude Code sandbox
+tools: rustc 1.100.0 (0ef1bc386 2026-11-09), cargo 1.100.0, cargo-nextest 0.9.151, cargo-llvm-cov 0.9.1
+
+(nextest's per-test PASS lines are left out of the output below)
+$ cargo xtask coverage
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running `target/debug/xtask coverage`
+$ cargo llvm-cov clean --workspace --manifest-path ~/Repos/rust-os-experiment/Cargo.toml
+$ cargo llvm-cov nextest --no-report --manifest-path ~/Repos/rust-os-experiment/Cargo.toml --workspace --all-features --exclude kernel-image
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling abi v0.1.0 (~/Repos/rust-os-experiment/crates/abi)
+   Compiling xtask v0.1.0 (~/Repos/rust-os-experiment/xtask)
+   Compiling kernel v0.1.0 (~/Repos/rust-os-experiment/crates/kernel)
+   Compiling hw v0.1.0 (~/Repos/rust-os-experiment/crates/hw)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.09s
+────────────
+ Nextest run ID eed68e61-2d3c-4b57-8054-ea0f1e7c5afc with nextest profile: default
+    Starting 1538 tests across 6 binaries (6 tests skipped)
+────────────
+     Summary [  24.003s] 1538 tests run: 1538 passed, 6 skipped
+$ cargo llvm-cov report --summary-only --manifest-path ~/Repos/rust-os-experiment/Cargo.toml
+Filename                                    Regions    Missed Regions     Cover   Functions  Missed Functions  Executed       Lines      Missed Lines     Cover    Branches   Missed Branches     Cover
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+crates/abi/src/cap.rs                            84                 0   100.00%           9                 0   100.00%          46                 0   100.00%           0                 0         -
+crates/abi/src/error.rs                          72                 0   100.00%           9                 0   100.00%          54                 0   100.00%           0                 0         -
+crates/kernel/src/boot_scenario.rs              131                 3    97.71%          17                 1    94.12%         101                 5    95.05%           0                 0         -
+crates/kernel/src/call.rs                      1147                19    98.34%          86                 2    97.67%         793                11    98.61%           0                 0         -
+crates/kernel/src/cap/demo.rs                   186                19    89.78%           8                 1    87.50%         124                 4    96.77%           0                 0         -
+crates/kernel/src/cap/mod.rs                     47                 0   100.00%           7                 0   100.00%          31                 0   100.00%           0                 0         -
+crates/kernel/src/cap/model.rs                  325                10    96.92%          27                 1    96.30%         267                 8    97.00%           0                 0         -
+crates/kernel/src/cap/table.rs                 1265                22    98.26%          56                 1    98.21%         737                16    97.83%           0                 0         -
+crates/kernel/src/hext.rs                        79                 1    98.73%          10                 0   100.00%          61                 1    98.36%           0                 0         -
+crates/kernel/src/hook.rs                        24                 0   100.00%           6                 0   100.00%          14                 0   100.00%           0                 0         -
+crates/kernel/src/lib.rs                          5                 0   100.00%           1                 0   100.00%           4                 0   100.00%           0                 0         -
+crates/kernel/src/mem/frame/mod.rs              316                 1    99.68%          28                 0   100.00%         182                 0   100.00%           0                 0         -
+crates/kernel/src/mem/frame/model.rs            171                 6    96.49%          22                 0   100.00%         139                 5    96.40%           0                 0         -
+crates/kernel/src/mem/image.rs                  326                 1    99.69%          25                 0   100.00%         183                 1    99.45%           0                 0         -
+crates/kernel/src/mem/layout.rs                 533                 4    99.25%          52                 0   100.00%         321                 2    99.38%           0                 0         -
+crates/kernel/src/mem/paging.rs                 829                25    96.98%          62                 1    98.39%         511                17    96.67%           0                 0         -
+crates/kernel/src/mem/paging/aarch64.rs         530                 4    99.25%          35                 0   100.00%         341                 2    99.41%           0                 0         -
+crates/kernel/src/mem/paging/riscv64.rs         594                 3    99.49%          49                 0   100.00%         371                 1    99.73%           0                 0         -
+crates/kernel/src/mem/paging/x86_64.rs           49                 0   100.00%           7                 0   100.00%          56                 0   100.00%           0                 0         -
+crates/kernel/src/poll.rs                        75                 5    93.33%          11                 1    90.91%          55                 5    90.91%           0                 0         -
+crates/kernel/src/report.rs                     140                 0   100.00%          14                 0   100.00%          85                 0   100.00%           0                 0         -
+crates/kernel/src/trap.rs                      1213                 8    99.34%          75                 0   100.00%         781                 4    99.49%           0                 0         -
+xtask/src/book.rs                               407                91    77.64%          56                12    78.57%         262                59    77.48%           0                 0         -
+xtask/src/changed.rs                            566                14    97.53%          72                 2    97.22%         427                 7    98.36%           0                 0         -
+xtask/src/check_commits.rs                     1059                39    96.32%          76                 3    96.05%         799                26    96.75%           0                 0         -
+xtask/src/check_docs.rs                         312                37    88.14%          42                 6    85.71%         233                33    85.84%           0                 0         -
+xtask/src/check_docs/book.rs                    734                 4    99.46%          66                 1    98.48%         534                 3    99.44%           0                 0         -
+xtask/src/check_docs/frontmatter.rs             457                12    97.37%          49                 0   100.00%         413                10    97.58%           0                 0         -
+xtask/src/check_docs/glob.rs                    173                 0   100.00%          16                 0   100.00%         110                 0   100.00%           0                 0         -
+xtask/src/check_docs/links.rs                   201                 4    98.01%          26                 0   100.00%         174                 1    99.43%           0                 0         -
+xtask/src/check_docs/markdown.rs                197                 0   100.00%          26                 0   100.00%         176                 0   100.00%           0                 0         -
+xtask/src/check_docs/readme.rs                  462                 7    98.48%          57                 0   100.00%         390                 7    98.21%           0                 0         -
+xtask/src/check_docs/recurrence.rs              332                 0   100.00%          37                 0   100.00%         303                 0   100.00%           0                 0         -
+xtask/src/check_docs/summary.rs                 332                 2    99.40%          32                 0   100.00%         249                 2    99.20%           0                 0         -
+xtask/src/check_docs/templates.rs               494                12    97.57%          52                 2    96.15%         373                15    95.98%           0                 0         -
+xtask/src/check_docs/trials.rs                  882                 7    99.21%         113                 0   100.00%         846                 5    99.41%           0                 0         -
+xtask/src/check_settings.rs                     829                26    96.86%         138                 2    98.55%         657                21    96.80%           0                 0         -
+xtask/src/check_unsafe.rs                      1494                71    95.25%         170                12    92.94%        1319                38    97.12%           0                 0         -
+xtask/src/check_workflows.rs                   1409                16    98.86%         141                 3    97.87%        1082                 6    99.45%           0                 0         -
+xtask/src/chunk_status.rs                      1082                43    96.03%         103                 4    96.12%         750                20    97.33%           0                 0         -
+xtask/src/close_out.rs                         1071                55    94.86%          94                 5    94.68%         692                33    95.23%           0                 0         -
+xtask/src/cmd.rs                                 78                37    52.56%          10                 5    50.00%          60                32    46.67%           0                 0         -
+xtask/src/coverage.rs                           250                79    68.40%          36                 8    77.78%         215                56    73.95%           0                 0         -
+xtask/src/doctor.rs                            1434                64    95.54%         171                 9    94.74%        1098                49    95.54%           0                 0         -
+xtask/src/doctor/boot.rs                        322                27    91.61%          33                 0   100.00%         238                26    89.08%           0                 0         -
+xtask/src/guard_push.rs                        1065                90    91.55%          80                 2    97.50%         918                66    92.81%           0                 0         -
+xtask/src/hooks.rs                              482                45    90.66%          56                 6    89.29%         347                18    94.81%           0                 0         -
+xtask/src/image.rs                             4356               222    94.90%         407                16    96.07%        3165               134    95.77%           0                 0         -
+xtask/src/limine.rs                             474                65    86.29%          39                11    71.79%         343                40    88.34%           0                 0         -
+xtask/src/log.rs                               2770               195    92.96%         230                29    87.39%        1894                98    94.83%           0                 0         -
+xtask/src/logfile.rs                           1077                13    98.79%         116                 2    98.28%         787                10    98.73%           0                 0         -
+xtask/src/main.rs                              1248               139    88.86%          96                 7    92.71%         940                93    90.11%           0                 0         -
+xtask/src/metrics.rs                           1919                85    95.57%         195                 7    96.41%        1332                46    96.55%           0                 0         -
+xtask/src/mutants.rs                           1289               249    80.68%         133                28    78.95%         918               129    85.95%           0                 0         -
+xtask/src/pr_body.rs                            465                24    94.84%          44                 3    93.18%         351                11    96.87%           0                 0         -
+xtask/src/qemu.rs                               723                51    92.95%          71                 7    90.14%         564                32    94.33%           0                 0         -
+xtask/src/refs.rs                              1150               130    88.70%         105                24    77.14%         802                83    89.65%           0                 0         -
+xtask/src/select.rs                            1083                71    93.44%         110                11    90.00%         782                45    94.25%           0                 0         -
+xtask/src/spike.rs                             1010                93    90.79%          88                14    84.09%         740                70    90.54%           0                 0         -
+xtask/src/spike/compile.rs                      373                34    90.88%          45                 6    86.67%         303                33    89.11%           0                 0         -
+xtask/src/spike/metadata.rs                     781                13    98.34%          80                 0   100.00%         590                10    98.31%           0                 0         -
+xtask/src/targets.rs                            188                 0   100.00%          24                 0   100.00%         174                 0   100.00%           0                 0         -
+xtask/src/tokens.rs                            1114                76    93.18%         108                 9    91.67%         662                50    92.45%           0                 0         -
+xtask/src/zizmor.rs                             187                37    80.21%          27                 5    81.48%         157                29    81.53%           0                 0         -
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+TOTAL                                         44472              2410    94.58%        4286               269    93.72%       32426              1528    95.29%           0                 0         -
+
+not measured (24 files):
+  crates/abi/src/lib.rs
+  crates/hw/src/aarch64.rs
+  crates/hw/src/host.rs
+  crates/hw/src/lib.rs
+  crates/hw/src/riscv64.rs
+  crates/hw/src/x86_64.rs
+  crates/kernel/src/cap/kani.rs
+  crates/kernel/src/mem/frame/kani.rs
+  crates/kernel/src/mem/mod.rs
+  crates/kernel-image/src/boot/paging_checks.rs
+  crates/kernel-image/src/boot/paging_checks_high.rs
+  crates/kernel-image/src/boot/user_mode.rs
+  crates/kernel-image/src/boot.rs
+  crates/kernel-image/src/entry/arch.rs
+  crates/kernel-image/src/entry/arena.rs
+  crates/kernel-image/src/entry/limine.rs
+  crates/kernel-image/src/entry/paging.rs
+  crates/kernel-image/src/entry/paging_high.rs
+  crates/kernel-image/src/entry/start.rs
+  crates/kernel-image/src/entry.rs
+  crates/kernel-image/src/main.rs
+  crates/kernel-image/src/panic.rs
+  crates/kernel-image/src/trap.rs
+  xtask/src/deny_tests.rs
+exit status: 0

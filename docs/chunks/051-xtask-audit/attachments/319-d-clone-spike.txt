@@ -1,0 +1,560 @@
+$ xtask spike run entry-state
+warn spike leftover: `pgrep` failed: sysmon request failed with error: sysmond service not found
+pgrep: Cannot get process list
+spike entry-state: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/rust-toolchain.toml')
+spike entry-state: building aarch64
+spike entry-state: building riscv64
+spike entry-state: building riscv64+nobios
+== spike entry-state/aarch64-tcg: log target/spike/entry-state/aarch64-tcg.log
+arch=aarch64 CurrentEL=1 x0=0x0000000000000000
+SPIKE DONE
+ok spike entry-state/aarch64-tcg: "SPIKE DONE" after 0.1 s
+== spike entry-state/aarch64-hvf: log target/spike/entry-state/aarch64-hvf.log
+arch=aarch64 CurrentEL=1 x0=0x0000000000000000
+SPIKE DONE
+ok spike entry-state/aarch64-hvf: "SPIKE DONE" after 0.0 s
+== spike entry-state/riscv64-opensbi: log target/spike/entry-state/riscv64-opensbi.log
+
+OpenSBI v1.8.1
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|____/_____|
+        | |
+        |_|
+
+Platform Name               : riscv-virtio,qemu
+Platform Features           : medeleg
+Platform HART Count         : 1
+Platform HART Protection    : pmp
+Platform IPI Device         : aclint-mswi
+Platform Timer Device       : aclint-mtimer @ 10000000Hz
+Platform Console Device     : uart8250
+Platform HSM Device         : ---
+Platform PMU Device         : ---
+Platform Reboot Device      : syscon-reboot
+Platform Shutdown Device    : syscon-poweroff
+Platform Suspend Device     : ---
+Platform CPPC Device        : ---
+Firmware Base               : 0x80000000
+Firmware Size               : 321 KB
+Firmware RW Offset          : 0x40000
+Firmware RW Size            : 65 KB
+Firmware Heap Offset        : 0x47000
+Firmware Heap Size          : 37 KB (total), 0 KB (reserved), 12 KB (used), 23 KB (free)
+Firmware Scratch Size       : 4096 B (total), 1464 B (used), 2632 B (free)
+Runtime SBI Version         : 3.0
+Standard SBI Extensions     : time,rfnc,ipi,base,hsm,srst,pmu,dbcn,fwft,legacy,dbtr,sse
+Experimental SBI Extensions : none
+
+Domain0 Name                : root
+Domain0 Boot HART           : 0
+Domain0 HARTs               : 0*
+Domain0 Region00            : 0x0000000080040000-0x000000008005ffff M: (F,R,W) S/U: ()
+Domain0 Region01            : 0x0000000080000000-0x000000008003ffff M: (F,R,X) S/U: ()
+Domain0 Region02            : 0x0000000000100000-0x0000000000100fff M: (I,R,W) S/U: (R,W)
+Domain0 Region03            : 0x0000000010000000-0x0000000010000fff M: (I,R,W) S/U: (R,W)
+Domain0 Region04            : 0x0000000002000000-0x000000000200ffff M: (I,R,W) S/U: ()
+Domain0 Region05            : 0x000000000c400000-0x000000000c5fffff M: (I,R,W) S/U: (R,W)
+Domain0 Region06            : 0x000000000c000000-0x000000000c3fffff M: (I,R,W) S/U: (R,W)
+Domain0 Region07            : 0x0000000000000000-0xffffffffffffffff M: () S/U: (R,W,X)
+Domain0 Next Address        : 0x0000000080200000
+Domain0 Next Arg1           : 0x000000008fe00000
+Domain0 Next Mode           : S-mode
+Domain0 SysReset            : yes
+Domain0 SysSuspend          : yes
+
+Boot HART ID                : 0
+Boot HART Domain            : root
+Boot HART Priv Version      : v1.12
+Boot HART Base ISA          : rv64imafdch
+Boot HART ISA Extensions    : sstc,zicntr,zihpm,zicboz,zicbom,sdtrig,svadu
+Boot HART PMP Count         : 16
+Boot HART PMP Granularity   : 2 bits
+Boot HART PMP Address Bits  : 54
+Boot HART MHPM Info         : 16 (0x0007fff8)
+Boot HART Debug Triggers    : 2 triggers
+Boot HART MIDELEG           : 0x0000000000001666
+Boot HART MEDELEG           : 0x0000000000f4b509
+arch=riscv64 mode=S a0=0x0000000000000000 a1=0x000000008fe00000
+SPIKE DONE
+ok spike entry-state/riscv64-opensbi: "SPIKE DONE" after 0.1 s
+== spike entry-state/riscv64-nobios: log target/spike/entry-state/riscv64-nobios.log
+arch=riscv64 mode=M a0=0x0000000000000000 a1=0x000000008fe00000
+SPIKE DONE
+ok spike entry-state/riscv64-nobios: "SPIKE DONE" after 0.0 s
+[exit 0, 0.9 s]
+$ xtask spike run testing
+warn spike leftover: `pgrep` failed: sysmon request failed with error: sysmond service not found
+== spike testing/aarch64-psci-ok: log target/spike/testing/aarch64-psci-ok.log
+ok spike testing/aarch64-psci-ok: "SPIKE DONE" after 0.0 s
+== spike testing/aarch64-psci-fail: log target/spike/testing/aarch64-psci-fail.log
+FAIL spike testing/aarch64-psci-fail: no "SPIKE DONE" within 20 s, log target/spike/testing/aarch64-psci-fail.log
+== spike testing/riscv64-finisher-ok: log target/spike/testing/riscv64-finisher-ok.log
+ok spike testing/riscv64-finisher-ok: "SPIKE DONE" after 0.0 s
+== spike testing/riscv64-finisher-fail: log target/spike/testing/riscv64-finisher-fail.log
+FAIL spike testing/riscv64-finisher-fail: no "SPIKE DONE" within 20 s, log target/spike/testing/riscv64-finisher-fail.log
+== spike testing/riscv64-srst-ok: log target/spike/testing/riscv64-srst-ok.log
+ok spike testing/riscv64-srst-ok: "SPIKE DONE" after 0.0 s
+== spike testing/riscv64-srst-fail: log target/spike/testing/riscv64-srst-fail.log
+FAIL spike testing/riscv64-srst-fail: no "SPIKE DONE" within 20 s, log target/spike/testing/riscv64-srst-fail.log
+ok spike testing/aarch64-psci-ok: "SPIKE DONE" after 0.0 s
+FAIL spike testing/aarch64-psci-fail: no "SPIKE DONE" within 20 s, log target/spike/testing/aarch64-psci-fail.log
+ok spike testing/riscv64-finisher-ok: "SPIKE DONE" after 0.0 s
+FAIL spike testing/riscv64-finisher-fail: no "SPIKE DONE" within 20 s, log target/spike/testing/riscv64-finisher-fail.log
+ok spike testing/riscv64-srst-ok: "SPIKE DONE" after 0.0 s
+FAIL spike testing/riscv64-srst-fail: no "SPIKE DONE" within 20 s, log target/spike/testing/riscv64-srst-fail.log
+xtask: spike testing: 3 run(s) failed
+[exit 1, 3.1 s]
+$ xtask spike check
+ok spike boot-path: metadata (5 runs)
+ok spike boot-path: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.43s
+ok spike boot-path: build aarch64+el2 -> /private/tmp/claude-501/d319/clone/target/spike/build/boot-path/aarch64+el2/aarch64-unknown-none/debug/boot-path
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.43s
+ok spike boot-path: build riscv64 -> /private/tmp/claude-501/d319/clone/target/spike/build/boot-path/riscv64/riscv64gc-unknown-none-elf/debug/boot-path
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+ok spike boot-path: build riscv64+sstc -> /private/tmp/claude-501/d319/clone/target/spike/build/boot-path/riscv64+sstc/riscv64gc-unknown-none-elf/debug/boot-path
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+ok spike boot-path: build riscv64+smp -> /private/tmp/claude-501/d319/clone/target/spike/build/boot-path/riscv64+smp/riscv64gc-unknown-none-elf/debug/boot-path
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike boot-path: deny
+ok spike capability-model: metadata (2 runs)
+ok spike capability-model: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.71s
+ok spike capability-model: build aarch64+psci -> /private/tmp/claude-501/d319/clone/target/spike/build/capability-model/aarch64+psci/aarch64-unknown-none/debug/capability-model
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s
+ok spike capability-model: build riscv64+finisher -> /private/tmp/claude-501/d319/clone/target/spike/build/capability-model/riscv64+finisher/riscv64gc-unknown-none-elf/debug/capability-model
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike capability-model: deny
+ok spike crate-layout: metadata (1 runs)
+ok spike crate-layout: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/spikes/crate-layout/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.20s
+ok spike crate-layout: build aarch64 -> /private/tmp/claude-501/d319/clone/target/spike/build/crate-layout/aarch64/aarch64-unknown-none/debug/crate-layout
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike crate-layout: deny
+ok spike entry-state: metadata (4 runs)
+ok spike entry-state: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike entry-state: build aarch64 -> /private/tmp/claude-501/d319/clone/target/spike/build/entry-state/aarch64/aarch64-unknown-none/debug/entry-state
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike entry-state: build riscv64 -> /private/tmp/claude-501/d319/clone/target/spike/build/entry-state/riscv64/riscv64gc-unknown-none-elf/debug/entry-state
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike entry-state: build riscv64+nobios -> /private/tmp/claude-501/d319/clone/target/spike/build/entry-state/riscv64+nobios/riscv64gc-unknown-none-elf/debug/entry-state
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike entry-state: deny
+ok spike interleavings: metadata (1 runs)
+ok spike interleavings: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/spikes/interleavings/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.30s
+ok spike interleavings: build aarch64 -> /private/tmp/claude-501/d319/clone/target/spike/build/interleavings/aarch64/aarch64-unknown-none/debug/interleavings
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike interleavings: deny
+ok spike privilege-model: metadata (6 runs)
+ok spike privilege-model: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.43s
+ok spike privilege-model: build aarch64 -> /private/tmp/claude-501/d319/clone/target/spike/build/privilege-model/aarch64/aarch64-unknown-none/debug/privilege-model
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+ok spike privilege-model: build aarch64+el2 -> /private/tmp/claude-501/d319/clone/target/spike/build/privilege-model/aarch64+el2/aarch64-unknown-none/debug/privilege-model
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+ok spike privilege-model: build riscv64 -> /private/tmp/claude-501/d319/clone/target/spike/build/privilege-model/riscv64/riscv64gc-unknown-none-elf/debug/privilege-model
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.42s
+ok spike privilege-model: build riscv64+hext -> /private/tmp/claude-501/d319/clone/target/spike/build/privilege-model/riscv64+hext/riscv64gc-unknown-none-elf/debug/privilege-model
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike privilege-model: deny
+ok spike testing: metadata (6 runs)
+ok spike testing: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/rust-toolchain.toml')
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build aarch64+psci -> /private/tmp/claude-501/d319/clone/target/spike/build/testing/aarch64+psci/aarch64-unknown-none/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build aarch64+fail+psci -> /private/tmp/claude-501/d319/clone/target/spike/build/testing/aarch64+fail+psci/aarch64-unknown-none/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+ok spike testing: build riscv64+finisher -> /private/tmp/claude-501/d319/clone/target/spike/build/testing/riscv64+finisher/riscv64gc-unknown-none-elf/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build riscv64+fail+finisher -> /private/tmp/claude-501/d319/clone/target/spike/build/testing/riscv64+fail+finisher/riscv64gc-unknown-none-elf/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build riscv64+srst -> /private/tmp/claude-501/d319/clone/target/spike/build/testing/riscv64+srst/riscv64gc-unknown-none-elf/debug/testing
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.00s
+ok spike testing: build riscv64+fail+srst -> /private/tmp/claude-501/d319/clone/target/spike/build/testing/riscv64+fail+srst/riscv64gc-unknown-none-elf/debug/testing
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:38
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                      ━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:11:44
+   │
+11 │     { crate = "kernel", wrappers = ["hw", "kernel-image"] },
+   │                                            ━━━━━━━━━━━━ unmatched wrapper
+
+warning[unused-wrapper]: wrapper for banned crate was not encountered
+   ┌─ /private/tmp/claude-501/d319/clone/deny.toml:12:34
+   │
+12 │     { crate = "hw", wrappers = ["kernel-image"] },
+   │                                  ━━━━━━━━━━━━ unmatched wrapper
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:32
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:66
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:82
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                  ━━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:98
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                  ━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:113
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                                 ━━━━━━━━━━━ unmatched license allowance
+
+warning[license-not-encountered]: license was not encountered
+  ┌─ /private/tmp/claude-501/d319/clone/deny.toml:5:105
+  │
+5 │ allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+  │                                                                                                         ━━━━ unmatched license allowance
+
+advisories ok, bans ok, licenses ok, sources ok
+ok spike testing: deny
+[exit 0, 9.8 s]

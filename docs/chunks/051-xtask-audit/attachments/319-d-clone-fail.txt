@@ -1,0 +1,79 @@
+$ xtask run --arch riscv64 --fault
+riscv64: marker `trap: stopped` seen
+[exit 0, 1.0 s]
+$ xtask run --arch riscv64 --paging
+riscv64: marker `mm: all checks passed
+` seen
+[exit 0, 0.6 s]
+$ xtask run --arch riscv64 --entry
+riscv64: marker `trap: stopped
+` seen
+[exit 0, 0.6 s]
+$ xtask run --arch aarch64 --fault
+aarch64: marker `trap: stopped` seen
+[exit 0, 0.6 s]
+$ xtask run --arch aarch64 --paging
+aarch64: marker `mm: all checks passed
+` seen
+[exit 0, 0.5 s]
+$ xtask run --arch aarch64 --entry
+aarch64: marker `trap: stopped
+` seen
+[exit 0, 0.4 s]
+$ xtask run --arch x86_64 --fault
+x86_64: marker `trap: stopped` seen
+[exit 0, 2.0 s]
+$ xtask run --arch x86_64 --paging
+x86_64: marker `mm: all checks passed
+` seen
+[exit 0, 1.8 s]
+$ xtask run --arch x86_64 --entry
+x86_64: marker `trap: stopped
+` seen
+[exit 0, 1.8 s]
+$ xtask run --arch x86_64 --release
+/private/tmp/claude-501/d319/clone/target/x86_64-unknown-none/release/kernel-image
+x86_64: marker `cap: all checks passed` seen
+[exit 0, 2.0 s]
+--- failure paths
+(a type error added to crates/kernel/src/report.rs)
+4458 bytes target/run/riscv64.log
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `kernel` (lib) due to 1 previous error
+xtask: the build of kernel-image failed (exit status: 101)
+[exit 1, 0.1 s]
+after:
+4458 bytes target/run/riscv64.log
+(PATH without QEMU)
+$ xtask run --arch riscv64
+/private/tmp/claude-501/d319/clone/target/riscv64imac-unknown-none-elf/debug/kernel-image
+xtask: cannot start `qemu-system-riscv64`: No such file or directory (os error 2); install QEMU (macOS: `brew install qemu`)
+[exit 1, 0.3 s]
+$ xtask spike run entry-state --arch riscv64
+warn spike leftover: `pgrep` failed: sysmon request failed with error: sysmond service not found
+pgrep: Cannot get process list
+spike entry-state: toolchain 1.100.0-aarch64-apple-darwin (overridden by '/private/tmp/claude-501/d319/clone/rust-toolchain.toml')
+spike entry-state: building riscv64
+spike entry-state: building riscv64+nobios
+== spike entry-state/riscv64-opensbi: log target/spike/entry-state/riscv64-opensbi.log
+
+FAIL spike entry-state/riscv64-opensbi: cannot start `qemu-system-riscv64`: No such file or directory (os error 2), log target/spike/entry-state/riscv64-opensbi.log
+== spike entry-state/riscv64-nobios: log target/spike/entry-state/riscv64-nobios.log
+
+FAIL spike entry-state/riscv64-nobios: cannot start `qemu-system-riscv64`: No such file or directory (os error 2), log target/spike/entry-state/riscv64-nobios.log
+
+FAIL spike entry-state/riscv64-opensbi: cannot start `qemu-system-riscv64`: No such file or directory (os error 2), log target/spike/entry-state/riscv64-opensbi.log
+FAIL spike entry-state/riscv64-nobios: cannot start `qemu-system-riscv64`: No such file or directory (os error 2), log target/spike/entry-state/riscv64-nobios.log
+xtask: spike entry-state: 2 run(s) failed
+[exit 1, 1.3 s]
+aarch64.log
+riscv64.log
+x86_64-esp
+x86_64.log
+(a fake qemu-system-riscv64 that prints one line and exits 0)
+$ xtask run --arch riscv64
+/private/tmp/claude-501/d319/clone/target/riscv64imac-unknown-none-elf/debug/kernel-image
+xtask: the marker did not appear within 20 s; last lines of the log:
+hello
+[exit 1, 0.2 s]
+(TMP path with a comma, x86_64 only)

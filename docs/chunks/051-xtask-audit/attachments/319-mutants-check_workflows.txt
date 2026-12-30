@@ -1,0 +1,42 @@
+$ cargo xtask mutants --file xtask/src/check_workflows.rs
+240 mutants tested in 15m: 25 missed, 196 caught, 8 unviable, 11 timeouts
+
+missed:
+xtask/src/check_workflows.rs:93:42: replace || with && in uses_value
+xtask/src/check_workflows.rs:135:9: replace || with && in disables_persisted_credentials
+xtask/src/check_workflows.rs:134:11: delete ! in disables_persisted_credentials
+xtask/src/check_workflows.rs:135:48: replace != with == in disables_persisted_credentials
+xtask/src/check_workflows.rs:137:18: replace == with != in disables_persisted_credentials
+xtask/src/check_workflows.rs:227:18: replace match guard in_jobs && !job.is_empty() with true in scan_workflow
+xtask/src/check_workflows.rs:227:26: replace && with || in scan_workflow
+xtask/src/check_workflows.rs:345:24: replace += with -= in read_needs
+xtask/src/check_workflows.rs:345:24: replace += with *= in read_needs
+xtask/src/check_workflows.rs:421:24: replace + with - in needs_findings
+xtask/src/check_workflows.rs:421:24: replace + with * in needs_findings
+xtask/src/check_workflows.rs:436:28: replace + with - in needs_findings
+xtask/src/check_workflows.rs:436:28: replace + with * in needs_findings
+xtask/src/check_workflows.rs:560:5: replace ends_with_pipe -> bool with true
+xtask/src/check_workflows.rs:563:25: replace && with || in ends_with_pipe
+xtask/src/check_workflows.rs:570:9: replace && with || in is_block_marker
+xtask/src/check_workflows.rs:570:47: replace || with && in is_block_marker
+xtask/src/check_workflows.rs:570:35: replace || with && in is_block_marker
+xtask/src/check_workflows.rs:570:28: replace == with != in is_block_marker
+xtask/src/check_workflows.rs:570:40: replace == with != in is_block_marker
+xtask/src/check_workflows.rs:640:23: replace && with || in pipe_findings
+xtask/src/check_workflows.rs:669:31: replace + with - in pipe_findings
+xtask/src/check_workflows.rs:669:31: replace + with * in pipe_findings
+xtask/src/check_workflows.rs:676:5: replace run -> Result<(), String> with Ok(())
+xtask/src/check_workflows.rs:686:67: replace == with != in run_in
+
+timeout:
+xtask/src/check_workflows.rs:140:15: replace -= with /= in disables_persisted_credentials
+xtask/src/check_workflows.rs:148:13: replace += with *= in disables_persisted_credentials
+xtask/src/check_workflows.rs:354:24: replace += with -= in read_needs
+xtask/src/check_workflows.rs:354:24: replace += with *= in read_needs
+xtask/src/check_workflows.rs:492:19: replace += with -= in aggregate_findings
+xtask/src/check_workflows.rs:492:19: replace += with *= in aggregate_findings
+xtask/src/check_workflows.rs:513:15: replace += with -= in aggregate_findings
+xtask/src/check_workflows.rs:513:15: replace += with *= in aggregate_findings
+xtask/src/check_workflows.rs:603:19: replace += with -= in shell_has_pipefail
+xtask/src/check_workflows.rs:620:19: replace += with *= in pipe_findings
+xtask/src/check_workflows.rs:630:17: replace += with *= in pipe_findings

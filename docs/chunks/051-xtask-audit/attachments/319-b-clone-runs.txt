@@ -1,0 +1,69 @@
+# scratch clone of the repository at 9462103 under $TMPDIR/b-runs/clone, built binary of the same commit.
+# Seeds, each on the clone only: core.hooksPath=x; a foreign .git/hooks/commit-msg; msg.txt 'bad subject';
+# .github/workflows/zz.yml with 'uses: a/b@v1' and no permissions; settings.json replaced by {}; a broken link in
+# README.md; '#![allow(unsafe_code)]' appended to crates/abi/src/lib.rs; a commit 'bad subject'.
+$ (in clone/docs) cargo xtask check-workflows
+check-workflows: ok (5 files)
+exit 0
+$ (in clone/docs) cargo xtask check-settings
+check-settings: ok
+exit 0
+$ (in clone/docs) cargo xtask check-unsafe
+check-unsafe: 0 problems
+exit 0
+$ (in clone/docs) cargo xtask check-docs
+check-docs: 0 problems
+exit 0
+$ (in clone/spikes/boot-path) cargo xtask check-unsafe
+/Cargo.toml: member `boot-path` is not in the approved list of `xtask/src/check_unsafe.rs`
+/Cargo.toml: member `boot-path` lacks `[lints] workspace = true`
+build.rs: crate root outside the member directory
+src/main.rs: crate root outside the member directory
+xtask: check-unsafe: 4 problems
+exit 1
+$ (in clone/spikes/boot-path) cargo xtask check-docs
+check-docs: 0 problems
+exit 0
+$ (in clone) cargo xtask install-hooks
+installed $TMPDIR/b-runs/clone/.git/hooks/commit-msg
+exit 0
+$ (in clone) cargo xtask install-hooks
+replaced $TMPDIR/b-runs/clone/.git/hooks/commit-msg (an earlier copy of this hook; any edits to it are gone)
+exit 0
+-rwxr-xr-x
+$ (in clone) cargo xtask install-hooks
+xtask: core.hooksPath is set to "x", so git would not run a hook installed here: unset it first; nothing was installed
+exit 1
+$ (in clone) cargo xtask install-hooks
+xtask: another hook is already at $TMPDIR/b-runs/clone/.git/hooks/commit-msg: nothing was installed
+exit 1
+$ (in clone) cargo xtask check-commits --message-file msg.txt
+commit message "bad subject": no `<type>:` at the start
+xtask: 1 subject(s) do not follow `<type>[(<scope>)][!]: <description> (#<n>)`
+exit 1
+$ (in clone) cargo xtask check-workflows
+xtask: .github/workflows/zz.yml:1: no top-level `permissions:` block, so jobs get the repository's default token permissions (add `permissions: contents: read`)
+.github/workflows/zz.yml:7: `a/b@v1` is not pinned to a full 40-character commit hash (use `owner/repo@<hash> # vX.Y.Z`)
+exit 1
+$ (.claude/settings.json replaced by {}; first 4 lines of output)
+exit 1
+.claude/settings.json: permissions.deny is missing `Bash(sudo *)`
+.claude/settings.json: permissions.deny is missing `Bash(diskutil *)`
+.claude/settings.json: permissions.deny is missing `Bash(dd *)`
+.claude/settings.json: permissions.deny is missing `Bash(hdiutil *)`
+xtask: check-settings: 50 finding(s) in .claude/settings.json
+$ (in clone) cargo xtask check-docs
+README.md:22: link `nope.md`: no such file; fix the path or remove the link
+xtask: check-docs: 1 problem
+exit 1
+$ (in clone) cargo xtask check-unsafe
+crates/abi/src/lib.rs:15: cannot parse: expected square brackets
+xtask: check-unsafe: 1 problem
+exit 1
+$ (in clone) cargo xtask check-commits --range HEAD~1..HEAD
+commit 2a4ca60 "bad subject": no `<type>:` at the start
+xtask: 1 subject(s) do not follow `<type>[(<scope>)][!]: <description> (#<n>)`
+exit 1
+$ (in clone) cargo xtask changed --base HEAD~1
+full
+exit 0

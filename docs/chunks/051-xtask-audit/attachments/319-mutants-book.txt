@@ -1,0 +1,22 @@
+$ cargo xtask mutants --file xtask/src/book.rs
+60 mutants tested in 3m: 16 missed, 44 caught
+
+missed:
+xtask/src/book.rs:54:19: replace + with * in check_built_page
+xtask/src/book.rs:62:49: replace && with || in check_built_page
+xtask/src/book.rs:79:46: replace || with && in size
+xtask/src/book.rs:101:5: replace attr -> Option<f64> with None
+xtask/src/book.rs:106:5: replace run -> Result<(), String> with Ok(())
+xtask/src/book.rs:110:12: delete ! in run
+xtask/src/book.rs:133:5: replace install_line -> String with String::new()
+xtask/src/book.rs:133:5: replace install_line -> String with "xyzzy".into()
+xtask/src/book.rs:141:5: replace read_crates_toml -> Result<String, String> with Ok(String::new())
+xtask/src/book.rs:141:5: replace read_crates_toml -> Result<String, String> with Ok("xyzzy".into())
+xtask/src/book.rs:151:5: replace check_pages -> Result<Vec<String>, String> with Ok(vec![])
+xtask/src/book.rs:151:5: replace check_pages -> Result<Vec<String>, String> with Ok(vec![String::new()])
+xtask/src/book.rs:151:5: replace check_pages -> Result<Vec<String>, String> with Ok(vec!["xyzzy".into()])
+xtask/src/book.rs:158:13: replace && with || in check_pages
+xtask/src/book.rs:157:47: replace == with != in check_pages
+xtask/src/book.rs:158:33: replace != with == in check_pages
+
+timeout:

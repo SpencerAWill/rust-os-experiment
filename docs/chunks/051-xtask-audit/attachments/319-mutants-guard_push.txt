@@ -1,0 +1,24 @@
+$ cargo xtask mutants --file xtask/src/guard_push.rs
+421 mutants tested in 31m: 141 missed, 247 caught, 3 unviable, 30 timeouts
+
+missed, by function (lines not listed):
+  36 substitutions
+  35 strip_heredocs
+  22 split_segments
+   7 check_git
+   6 comment_starts
+   6 heredoc_word
+   6 Splitter::end_segment
+   4 current_branch
+   3 mentions_git_push
+   3 check_segment
+   3 check_push
+   2 git_subcommand
+   1 check_script
+   1 is_git_env
+   1 changes_branch
+   1 wrapper_flags
+   1 locate
+   1 check_gh
+   1 check_config
+   1 run

@@ -1,0 +1,957 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "051 log: xtask audit"
+status = "Historical: PR #328 (2026-12-30)"
+
+[[entry]]
+time = "2026-12-30T20:18Z"
+tag = "decision"
+text = """
+kind: research (maintainer); note in docs/research/, claims cite file:line or a run command, no \
+ADR expected"""
+
+[[entry]]
+time = "2026-12-30T20:18Z"
+tag = "decision"
+text = """
+#270: the audit absorbs it (maintainer): a keep or delete recommendation per custom check; \
+removals are follow-ups under #270. Amends the second non-goal of #319"""
+
+[[entry]]
+time = "2026-12-30T20:18Z"
+tag = "decision"
+text = """
+ambition: anything, costed (maintainer): parser crate, renames, merges, crate split, replacing \
+custom code are all allowed recommendations, each with cost and what breaks"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = """
+decide: accept/reject at the merge go-ahead (maintainer): PR opened with reviewed findings, \
+maintainer accepts or rejects, issues filed and linked, then merge; no fifth wait"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = """
+priority (maintainer): all four apply (less code, easier to change, trustworthy checks, nicer to \
+use); call: tag each recommendation with those it serves and its cost, none outranks another"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = """
+measuring (maintainer): coverage, run times, bounded mutants runs on check modules; maintainer \
+runs mutants if the sandbox cannot reach Docker"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = """
+lessons: docs/chunks/** docs/research/** -> docs-3, docs-4, docs-5, specs-1, specs-2, specs-4, \
+specs-5, specs-6, specs-11"""
+
+[[entry]]
+time = "2026-12-30T20:19Z"
+tag = "decision"
+text = "tier: full, a research chunk is never light"
+
+[[entry]]
+time = "2026-12-30T20:21Z"
+tag = "decision"
+text = """
+cold read (spec-reader, dispatched by name): 6 questions; R2 settled by the maintainer's #270 \
+answer: #270 stays open and carries removals, PR says Refs"""
+
+[[entry]]
+time = "2026-12-30T20:21Z"
+tag = "decision"
+text = """
+main session calls: check definition governs over the list (adds book page check, spike check \
+rules, zizmor ignore ban); doctor and run criteria assessed as commands; unit of R1 is the \
+command; bad-flag run for all, writers run in a scratch clone, the rest marked read, not run"""
+
+[[entry]]
+time = "2026-12-30T20:22Z"
+tag = "decision"
+text = """
+mutants (maintainer): at most 3 h, guard modules first (check_settings, check_unsafe, changed, \
+check_commits, check_workflows, guard_push, then check_docs); partial runs stated as n of m"""
+
+[[entry]]
+time = "2026-12-30T20:22Z"
+tag = "decision"
+text = """
+weaknesses (maintainer): a working guard-push or check-settings bypass is private until fixed; \
+public text says only a finding was withheld; maintainer decides on an advisory"""
+
+[[entry]]
+time = "2026-12-30T20:23Z"
+tag = "decision"
+text = "spec approved by the maintainer (approved); comprehension questions not answered, no gate"
+
+[[entry]]
+time = "2026-12-30T20:24Z"
+tag = "decision"
+text = "lessons: added tooling-28, xtask-27 (measurement runs)"
+
+[[entry]]
+time = "2026-12-30T20:25Z"
+tag = "decision"
+text = """
+spec amendment approved by the maintainer: §4.7 and 051-R8, a full verdict on every open issue \
+touching xtask/; grilled as one question, no cold read"""
+
+[[entry]]
+time = "2026-12-30T20:28Z"
+tag = "done"
+text = """
+coverage at 4c48d50 on an Apple M4 Pro (macOS 26.6.2): 'cargo xtask coverage' exit 0, 1538 tests \
+passed, 6 skipped; TOTAL lines 95.29% (32426, 1528 missed), regions 94.58%, functions 93.72%; \
+lowest xtask files by lines: cmd.rs 46.67%, coverage.rs 73.95%, book.rs 77.48%, zizmor.rs 81.53%; \
+24 source files not measured (see attachments/319-coverage.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:28Z"
+tag = "done"
+text = """
+ci step wall times at 4c48d50, Apple M4 Pro, one run each, one process per step, warm target/ \
+(clippy compiled nothing), all exit 0: test 24.27 s, test --release --include-ignored 16.40 s \
+(8.43 s of it release build), spike check 4.58, doc 1.57, deny 1.23, check-unsafe 0.87, fmt 0.65, \
+clippy 0.61, check-docs 0.60, book 0.48, zizmor 0.40, typos 0.38, check-commits 0.37, \
+check-workflows 0.35, check-settings 0.32; sum 53.09 s. Not a cold-build time and not one 'cargo \
+xtask ci' process (see attachments/319-ci-step-timings.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:28Z"
+tag = "done"
+text = """
+20 slowest tests at 4c48d50, Apple M4 Pro, one nextest run per profile, 12 in parallel: debug: \
+kernel cap::model::tests::table_matches_the_model_to_the_quick_depth 23.48 s (the run's summary is \
+23.52 s), next xtask close_out a_symlinked_folder_or_file_is_refused 2.85 s; release with ignored: \
+kernel table_matches_the_model 6.10 s, the close_out test 2.71 s; the rest of each top 20 is under \
+2 s, mostly xtask metrics, hooks and close_out tests (see attachments/319-slowest-tests.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:28Z"
+tag = "surprise"
+text = """
+at 4c48d50 one kernel model test (table_matches_the_model_to_the_quick_depth, 23.48 s debug) sets \
+the wall time of 'cargo xtask test' (nextest summary 23.52 s); the other 1537 tests overlap it"""
+
+[[entry]]
+time = "2026-12-30T20:31Z"
+tag = "surprise"
+text = """
+cargo xtask mutants --file on any xtask/ module fails at 9462103: the baseline test \
+check_commits::tests::every_variable_git_lists_is_scrubbed fails in the container, whose git lists \
+GIT_INTERNAL_SUPER_PREFIX, not removed in xtask/src/metrics.rs (output: \
+target/mutants-319-attempt1/check_settings.log)"""
+
+[[entry]]
+time = "2026-12-30T20:31Z"
+tag = "decision"
+text = """
+mutants measured in a throwaway clone under target/mutants-319/ with one added line in metrics.rs \
+(GIT_INTERNAL_SUPER_PREFIX); the repository's xtask/ is unchanged"""
+
+[[entry]]
+time = "2026-12-30T20:32Z"
+tag = "done"
+text = """
+step 4 runs: the 8 check commands with an unknown flag and read-only runs in the tree at 9462103; \
+guard-push fed 3 hook JSON inputs; nothing pushed (see attachments/319-b-repo-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:32Z"
+tag = "done"
+text = """
+step 4 runs: in a scratch clone, checks from docs/ and spikes/boot-path, install-hooks (4 cases), \
+one seeded failure per check (see attachments/319-b-clone-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:32Z"
+tag = "done"
+text = "test counts per check module at 9462103 (see attachments/319-b-test-counts.txt)"
+
+[[entry]]
+time = "2026-12-30T20:33Z"
+tag = "surprise"
+text = """
+at 9462103 'check-unsafe' run from spikes/boot-path checks the spike workspace and exits 1; it \
+reads cargo metadata in the current directory (xtask/src/check_unsafe.rs:631), against lesson \
+xtask-1"""
+
+[[entry]]
+time = "2026-12-30T20:33Z"
+tag = "surprise"
+text = """
+'changed' prints full on a branch whose changes are all in one chunk folder: attachments/*.txt are \
+not in the docs-only set (xtask/src/changed.rs:117-154)"""
+
+[[entry]]
+time = "2026-12-30T20:33Z"
+tag = "surprise"
+text = """
+check-docs fails once docs/research/xtask-audit/ exists until docs/research/README.md Contents \
+lists it; the index is not part of the check-commands note"""
+
+[[entry]]
+time = "2026-12-30T20:33Z"
+tag = "done"
+text = """
+wrote docs/research/xtask-audit/b-check-commands.md (8 command sections, B1-B14); sources are the \
+repository at 9462103 and the attached runs"""
+
+[[entry]]
+time = "2026-12-30T20:34Z"
+tag = "lesson?"
+text = """
+xtask-1 may have recurred in check-unsafe: see finding B5 in \
+docs/research/xtask-audit/b-check-commands.md"""
+
+[[entry]]
+time = "2026-12-30T20:37Z"
+tag = "done"
+text = """
+step 5 runs: 8 workflow commands with an unknown flag and read-only runs in the tree at a1c8c98; \
+nothing pushed (see attachments/319-c-repo-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:37Z"
+tag = "done"
+text = """
+step 5 runs at a1c8c98: writers (log, close-out) and probes (base refs, stale main, tokens \
+defaults) in a scratch clone under TMPDIR (see attachments/319-c-clone-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:37Z"
+tag = "done"
+text = """
+step 5 at a1c8c98, Apple M4 Pro, one run each: metrics 1.18 s, tokens 051 14.42 s over a 1.3 GiB \
+log directory, lessons, trials, log show, chunk status, pr-body under 0.2 s (see \
+attachments/319-c-metrics-tokens.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:37Z"
+tag = "done"
+text = """
+step 5: test counts and callers of the 8 workflow commands at a1c8c98 (see \
+attachments/319-c-tests-callers.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:37Z"
+tag = "done"
+text = """
+source for step 5: Claude Code docs 'Manage sessions', 'Where transcripts are stored' \
+(https://code.claude.com/docs/en/sessions, read 2026-12-30): non-alphanumerics in the path become \
+'-', names over 200 characters are truncated and hashed, CLAUDE_CONFIG_DIR moves storage, default \
+retention 30 days, the entry format is internal and changes between versions"""
+
+[[entry]]
+time = "2026-12-30T20:37Z"
+tag = "done"
+text = """
+step 5: chunk status tags a file of plan Step 9b as step 9, in a scratch clone at a1c8c98 (see \
+attachments/319-c-step9b.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:38Z"
+tag = "done"
+text = """
+step 5: no caller passes tokens --branch or --logs; size of the default log directory (see \
+attachments/319-c-tokens-extra.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:38Z"
+tag = "done"
+text = """
+wrote docs/research/xtask-audit/c-workflow-tools.md (8 command sections, C1-C23); runs at a1c8c98 \
+attached"""
+
+[[entry]]
+time = "2026-12-30T20:38Z"
+tag = "surprise"
+text = """
+close-out sets any chunk in any state to Implemented/Historical: run in a clone on 051 (2 of 11 \
+steps ticked) and on closed chunk 050 with another --pr, exit 0 (finding C21)"""
+
+[[entry]]
+time = "2026-12-30T20:38Z"
+tag = "surprise"
+text = """
+trials and pr-body use the local main: moved 60 commits back in a clone, pr-body listed 143 \
+Lessons lines from other work, exit 0 (finding C2)"""
+
+[[entry]]
+time = "2026-12-30T20:39Z"
+tag = "lesson?"
+text = """
+a command that diffs or logs against a base branch should try origin/main before the local main, \
+which goes stale; see c-workflow-tools.md C1 and C2"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: unknown flag and parse errors for build, run, fetch-limine, spike, doctor, refs, plus refs \
+offline, in the tree at 418a00e (xtask/ same as 5c714d4) (see attachments/319-d-repo-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: build and run on all three architectures in a clone under TMPDIR at 418a00e; every boot \
+that was expected to pass exit 0; x86_64 first without target/limine (see \
+attachments/319-d-clone-boot.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: other scenarios and failure paths in the clone (broken build, no QEMU on PATH, fake QEMU) \
+(see attachments/319-d-clone-fail.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: spike run entry-state and testing, and spike check, in the clone; testing exits 1 because \
+its three fail runs withhold the marker by design (see attachments/319-d-clone-spike.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: doctor and refs in the clone; doctor exit 0 with 21 references missing; refs exit 0 with \
+all 21 missing (see attachments/319-d-clone-doctor.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "done"
+text = """
+step 6: spike check with a stale spike lockfile, and size of a clean spike check, in the clone \
+(see attachments/319-d-clone-lock.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "surprise"
+text = """
+spike check: the builds use --locked, but the cargo deny step after them does not and rewrote the \
+stale spikes/entry-state/Cargo.lock (clone run)"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "surprise"
+text = """
+run: a QEMU that exits at once is reported as 'the marker did not appear within 20 s' after 0.2 s; \
+the success line prints a marker with its newline"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "dead-end"
+text = """
+step 6: fetch-limine and refs --fetch not run (network; repository rule runs fetch-limine outside \
+the sandbox); gh issue view in a loop failed in the sandbox, gh issue list alone worked"""
+
+[[entry]]
+time = "2026-12-30T20:42Z"
+tag = "lesson?"
+text = """
+a command that passes --locked to its cargo builds passes it to every cargo step it runs on the \
+same lockfile (spike check's cargo deny rewrote one)"""
+
+[[entry]]
+time = "2026-12-30T20:43Z"
+tag = "done"
+text = """
+step 6: test counts, callers of the entry points and three greps for the boot and host commands \
+(see attachments/319-d-tests-callers.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:43Z"
+tag = "done"
+text = """
+step 6: call sites of the boot and host entry points (corrects the callers list of the entry \
+before) (see attachments/319-d-callers.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:44Z"
+tag = "done"
+text = "step 6: callers of cargo xtask build (see attachments/319-d-build-callers.txt)"
+
+[[entry]]
+time = "2026-12-30T20:44Z"
+tag = "done"
+text = """
+wrote docs/research/xtask-audit/d-boot-and-host.md (7 command sections, D1-D24); runs at 418a00e \
+attached; check-docs reports only the missing research index entry"""
+
+[[entry]]
+time = "2026-12-30T20:48Z"
+tag = "done"
+text = """
+step 3: unknown flags and parse errors for the ci and tool wrappers (mutants not run), zizmor over \
+.github, test counts, at 6b1c755 (xtask/ same as 5c714d4) (see attachments/319-a-repo-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:48Z"
+tag = "done"
+text = """
+step 3: in a scratch clone at 6b1c755: fmt from a spike dir, typos from docs/ and xtask/, zizmor \
+ignore comment, broken doc link in crates/hw/src/riscv64.rs passes 'cargo xtask doc' and fails \
+per-triple cargo doc (see attachments/319-a-clone-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:48Z"
+tag = "done"
+text = """
+step 3: excerpt of the failed mutants baseline at 9462103 (GIT_INTERNAL_SUPER_PREFIX), read from \
+the untracked log; no mutants run by this step (see attachments/319-a-mutants-baseline.txt)"""
+
+[[entry]]
+time = "2026-12-30T20:48Z"
+tag = "done"
+text = """
+step 3 sources: git v2.39.5 cache.h defines GIT_SUPER_PREFIX_ENVIRONMENT as \
+GIT_INTERNAL_SUPER_PREFIX and environment.c lists it in local_repo_env \
+(https://github.com/git/git/blob/v2.39.5/cache.h); zizmor docs /usage: inputs are workflows, \
+actions, dependabot, pre-commit (https://docs.zizmor.sh/usage/); both read 2026-12-30"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "surprise"
+text = """
+at 6b1c755 'cargo xtask doc' passes a broken intra-doc link in crates/hw/src/riscv64.rs that \
+per-triple cargo doc rejects (finding A11; answers #123's question)"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "surprise"
+text = """
+at 6b1c755 'cargo xtask typos' from xtask/ exits 0 with a misspelling in README.md, and from docs/ \
+reports errors in the excluded attachments (finding A17)"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "surprise"
+text = """
+cargo xtask does not run from a spike directory (the alias needs the root workspace); step 4's \
+clone runs used the built binary there, so B5 as worded ('from spikes/boot-path') reproduces only \
+with the binary"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "surprise"
+text = """
+from the code, not run: a second 'cargo xtask mutants' force-removes a running one's container, \
+and a run deletes earlier results before it checks Docker (findings A20, A21)"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "done"
+text = """
+wrote docs/research/xtask-audit/a-ci-and-tools.md (11 command sections, A1-A24); mutants read, not \
+run"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "lesson?"
+text = """
+a docs or lint check that runs for the host only says nothing about cfg-gated bare-metal code; run \
+it per triple or say it does not (xtask-audit finding A11)"""
+
+[[entry]]
+time = "2026-12-30T20:49Z"
+tag = "done"
+text = """
+B5 reproduction redone at 6b1c755: from spikes/boot-path the cargo alias fails (exit 101); the \
+runs need the built binary, which the clone-runs attachment does not show (see attachments/b5.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_settings.rs at 9462103 (clone with one added line in metrics.rs): \
+42 of 42 tested in 2m: 1 missed, 41 caught (see attachments/319-mutants-check_settings.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_unsafe.rs at 9462103 (clone with one added line in metrics.rs): 128 \
+of 128 tested in 6m: 12 missed, 112 caught, 4 unviable (see \
+attachments/319-mutants-check_unsafe.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/changed.rs at 9462103 (clone with one added line in metrics.rs): 35 of 35 \
+tested in 2m: 1 missed, 34 caught (see attachments/319-mutants-changed.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_commits.rs at 9462103 (clone with one added line in metrics.rs): 65 \
+of 65 tested in 3m: 2 missed, 60 caught, 3 unviable (see attachments/319-mutants-check_commits.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_workflows.rs at 9462103 (clone with one added line in metrics.rs): \
+240 of 240 tested in 15m: 25 missed, 196 caught, 8 unviable, 11 timeouts (see \
+attachments/319-mutants-check_workflows.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/guard_push.rs at 9462103 (clone with one added line in metrics.rs): 421 \
+of 421 tested in 31m: 141 missed, 247 caught, 3 unviable, 30 timeouts (see \
+attachments/319-mutants-guard_push.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_docs.rs at 9462103 (clone with one added line in metrics.rs): 23 of \
+23 tested in 75s: 6 missed, 15 caught, 2 unviable (see attachments/319-mutants-check_docs.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/check_docs/*.rs at 9462103 (clone with one added line in metrics.rs): 572 \
+of 572 tested in 27m: 48 missed, 482 caught, 39 unviable, 3 timeouts (see \
+attachments/319-mutants-check_docs__.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/spike/metadata.rs at 9462103 (clone with one added line in metrics.rs): \
+110 of 110 tested in 8m: 102 caught, 4 unviable, 4 timeouts (see \
+attachments/319-mutants-spike_metadata.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/book.rs at 9462103 (clone with one added line in metrics.rs): 60 of 60 \
+tested in 3m: 16 missed, 44 caught (see attachments/319-mutants-book.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:13Z"
+tag = "done"
+text = """
+mutants --file xtask/src/zizmor.rs at 9462103 (clone with one added line in metrics.rs): 22 of 22 \
+tested in 80s: 5 missed, 15 caught, 2 unviable (see attachments/319-mutants-zizmor.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:18Z"
+tag = "done"
+text = """
+step 7: CI history read for custom-check failures (813 runs, 27 failed; only check-commits once, a \
+deliberate retitle) at c2a9210 (see attachments/319-e-ci-runs.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:18Z"
+tag = "done"
+text = """
+step 7: at c2a9210, zizmor 1.31.1 --no-ignores reports a finding that a 'zizmor: ignore' comment \
+silences (exit 14 against 0 without the flag) (see attachments/zz-noignores.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:18Z"
+tag = "done"
+text = """
+step 7: catches searched in every docs/chunks/*/log.toml but 051 (pattern search), git log (97 \
+commits), 226 issues' titles and bodies, 98 pull request bodies; comments on issues and pull \
+requests and session transcripts not read (at c2a9210)"""
+
+[[entry]]
+time = "2026-12-30T22:20Z"
+tag = "surprise"
+text = """
+a-ci-and-tools, b, c and d link issues as github.com/spwill/rust-os-experiment; the repository is \
+SpencerAWill/rust-os-experiment (git remote; gh api on the spwill path returns 404), at c2a9210. \
+e-custom-checks uses the real owner"""
+
+[[entry]]
+time = "2026-12-30T22:20Z"
+tag = "done"
+text = """
+step 7: wrote docs/research/xtask-audit/e-custom-checks.md (E1-E22b, five fields and a verdict \
+each), at c2a9210"""
+
+[[entry]]
+time = "2026-12-30T22:20Z"
+tag = "lesson?"
+text = """
+a research note's GitHub links take the owner from 'git remote -v', not from memory: four \
+xtask-audit files guessed it wrong and check-docs does not follow URLs"""
+
+[[entry]]
+time = "2026-12-30T22:22Z"
+tag = "done"
+text = """
+step 8: line counts per xtask file, imports between modules, duplicated helper definitions and \
+temp-dir sites at 5a4c1b1 (xtask/ same as 5c714d4) (see attachments/319-f-layout.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:22Z"
+tag = "surprise"
+text = """
+image.rs is 4516 lines at 5c714d4; issue #271 records 2848 measured 2026-12-28, so its split got \
+larger since it was filed"""
+
+[[entry]]
+time = "2026-12-30T22:23Z"
+tag = "done"
+text = """
+wrote docs/research/xtask-audit/f-cross-cutting.md (F1-F22: command line, execution, module \
+layout, tests); check-docs reports only the missing research index entry, typos clean"""
+
+[[entry]]
+time = "2026-12-30T22:25Z"
+tag = "done"
+text = """
+step 9: g-recommendations.md written (X1 to X50); open issues searched with gh issue list --state \
+open (all, and --label area:xtask) on 2026-12-30, at b7a9d6f"""
+
+[[entry]]
+time = "2026-12-30T22:28Z"
+tag = "done"
+text = """
+Listed open issues at 10042ae: gh issue list --state open --limit 1000 --json \
+number,title,body,labels,comments, 97 issues; attachment keeps number, labels, title and comment \
+count (see attachments/319-open-issues.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:29Z"
+tag = "done"
+text = """
+sub-issues of #32 at 2026-12-30: gh api --method GET \
+repos/SpencerAWill/rust-os-experiment/issues/32/sub_issues lists #33 to #41, all closed"""
+
+[[entry]]
+time = "2026-12-30T22:29Z"
+tag = "done"
+text = """
+h-open-issues checks at 10042ae: git grep -nE '(/Users|/home)/[a-z]' -- docs .claude 'crates/*.md' \
+| cut -d: -f1 | sort | uniq -c; git ls-files 'crates/*build.rs' 'spikes/*build.rs' (see \
+attachments/319-h-checks.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:29Z"
+tag = "surprise"
+text = """
+chunk 051's own attachments (319-ci-step-timings, 319-coverage, b5) hold home-directory paths, the \
+leak #276 describes"""
+
+[[entry]]
+time = "2026-12-30T22:29Z"
+tag = "done"
+text = """
+replaced the home directory prefix with ~ in three attachments; set the open-issue cells of X8, \
+X22 and X34 from step 9b's findings"""
+
+[[entry]]
+time = "2026-12-30T22:30Z"
+tag = "done"
+text = """
+051-R1: the command names in xtask/README.md and in the audit index match, 34 each; check-docs 0 \
+problems (see attachments/319-r1.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:31Z"
+tag = "done"
+text = """
+full cargo xtask ci at the end of the work stage: exit 0, 1544 tests passed, 0 skipped, check-docs \
+0 problems"""
+
+[[entry]]
+time = "2026-12-30T22:34Z"
+tag = "decision"
+text = """
+maintainer: the withheld guard-push and check-settings findings are filed as normal issues #325 \
+and #326, no advisory (spec §6 amended); the main ruleset is active, live check by gh api: pull \
+request required, non-fast-forward and deletion blocked, bypass for pull requests only"""
+
+[[entry]]
+time = "2026-12-30T22:34Z"
+tag = "decision"
+text = "maintainer: leave the unpushed history as it is, although earlier commits hold home-directory paths"
+
+[[entry]]
+time = "2026-12-30T22:39Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 4, nit = 4 }
+text = "round 1"
+
+[[entry]]
+time = "2026-12-30T22:39Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 2, nit = 4 }
+text = "round 1; ci passed at 6588d72"
+
+[[entry]]
+time = "2026-12-30T22:39Z"
+tag = "done"
+agent = "review-sources"
+findings = { blocker = 0, should_fix = 5, nit = 7 }
+text = "round 1"
+
+[[entry]]
+time = "2026-12-30T22:39Z"
+tag = "decision"
+text = """
+triage: review round 1 gives 0 blockers, 9 distinct should-fix and 12 distinct nits; all fixed \
+(researcher for the note, main session for summary.md)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+mutants not measured: select.rs (E19), close_out.rs (E20), spike.rs (E10's check at :190), \
+deny_tests.rs (E18), files of the E21 and E22 tests; not among the files in the mutation commands. \
+The 11 logged runs sum to 99.6 min, 80.4 of 180 unused (python sum of the 'tested in' durations in \
+this log)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+full cargo xtask ci: the work-stage entry of 2026-12-30T22:31Z names no commit; review-spec round \
+1 reports ci passed at 6588d72"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+correction to the CI history entry of 22:18Z: 29 failed runs, not 27; failed steps read for 20, 9 \
+not read (6 CodeQL, 3 scratch/201); of chunk/115's runs only 49587301048 failed test and macos (gh \
+api, re-read 2026-12-30; attachment 319-e-ci-runs.txt updated)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+cargo xtask mutants --bogus at 6588d72: exit 1, unknown argument (see \
+attachments/319-a-mutants-bogus.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = "line counts of the E11, E19, E20 code and tests at 6588d72 (see attachments/319-e-counts.txt)"
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+#276 search re-run: git grep -nE '(/Users|/home)/[a-z]' 6588d72 over docs, .claude, crates md: 6 \
+files, none of chunk 051's (attachment 319-h-checks.txt updated)"""
+
+[[entry]]
+time = "2026-12-30T22:42Z"
+tag = "done"
+text = """
+time used by the mutants runs, computed by script (the source of the 99.6 and 80.4 in the 'mutants \
+not measured' entry, which were first added by hand) (see attachments/319-e-mutants-time.txt)"""
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "decision"
+text = """
+review round 2: 2 new should-fix and 1 new nit, prose only, fixed by the main session: unmeasured \
+files are select, close_out, spike, deny_tests, image, mutants, metrics, main, chunk_status, \
+pr_body .rs (check_commits.rs was measured; corrects the 22:42 entry); the dev-environment.md \
+match for #276 is a URL"""
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2, 77de7f1"
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 2, 77de7f1; ci passed at 77de7f1"
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "done"
+agent = "review-sources"
+findings = { blocker = 0, should_fix = 1, nit = 2 }
+text = "round 2, 77de7f1"
+
+[[entry]]
+time = "2026-12-30T22:45Z"
+tag = "lesson?"
+text = """
+when a search result is evidence that a list is stale, read each matching line before naming its \
+file: a path pattern like /home/[a-z] also matches URLs"""
+
+[[entry]]
+time = "2026-12-30T22:46Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 3, 5328d03"
+
+[[entry]]
+time = "2026-12-30T22:46Z"
+tag = "done"
+agent = "review-sources"
+findings = { blocker = 0, should_fix = 1, nit = 0 }
+text = "round 3, 5328d03"
+
+[[entry]]
+time = "2026-12-30T22:46Z"
+tag = "lesson?"
+text = """
+before writing that a search no longer finds a listed file, check that the file changed since the \
+list was written and that the pattern covers that kind of match"""
+
+[[entry]]
+time = "2026-12-30T22:47Z"
+tag = "done"
+agent = "review-sources"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 4, d5b03b6; nit fixed by the main session"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "done"
+text = """
+full cargo xtask ci at 6449ba2d5514f71681503223d2cd9fd75a95eb16: exit 0, 1538 passed and 6 skipped \
+(debug), 1544 passed (release), check-docs 0 problems"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "lesson?"
+text = """
+short commit hashes were flagged by typos twice in this stage (in the note, then in a log line): \
+the docs-4 case again"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "recurred: docs-4; kept Not enforced: a local typos run after the log line is the guard and was run"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding B5 'check-docs passed' (should-fix): lesson docs-3 sharpened (read pass or fail from the \
+exit line); recurred: docs-3"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding h-open-issues stale comparison section (should-fix): recurred: docs-5; review-docs caught \
+it, enforcement unchanged"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding summary.md bypass sentence (should-fix): recurred: docs-5; review-docs caught it, \
+enforcement unchanged"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding missing provenance line (should-fix): none: docs/README.md Conventions states it and was \
+not followed"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding unmeasured check modules not listed (should-fix): none: spec 4.4 states it and was not \
+followed"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding E21 missed recorded catch (should-fix): none: spec 4.3 asks for the places searched; the \
+match was misread, covered now by docs-11's read-each-match rule"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "finding CI run count (should-fix): recurred: docs-3 (hand count)"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding paths-filter option described unfairly (should-fix): none: the researcher agent's citation \
+rule exists; the README was read incompletely"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "finding #276 stale file list (should-fix): recurred: specs-4"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+finding unmeasured-files wording partly false, round 2 (should-fix): recurred: docs-5 (a claim \
+about E22 applied to one row's file that it did not fit)"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "finding #276 URL counted as a home path, round 2 (should-fix): lesson docs-11 added"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = "finding #276 'no longer finds', round 3 (should-fix): lesson docs-11 added"
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+recurred: docs-3 and specs-4 keep Not enforced (follow-up #53): the spec's non-goals forbid \
+.claude/ and xtask/ changes in this chunk; commented on #53"""
+
+[[entry]]
+time = "2026-12-30T22:50Z"
+tag = "decision"
+text = """
+lesson? outcomes: B5 line recurred: xtask-1 (check-unsafe, one entry, no enforcement due); base \
+ref -> xtask-31; --locked -> xtask-32; host-only check -> xtask-33; repository owner -> docs-12; \
+two search lines -> docs-11; reviewers' stale-comment line covered by docs-5, exit-line line \
+folded into docs-3"""
+
+[[entry]]
+time = "2026-12-30T23:08Z"
+tag = "decision"
+text = """
+maintainer (AskUserQuestion, PR #328): accepted all 50 recommendations (X9, X12, X14 to X16 \
+included, and all 10 other policy rows) and all 12 issue changes; keep rows recorded as accepted \
+since the question said they stay; new issues #329 to #345, comments on #45 #53 #122 #123 #132 \
+#138 #163 #164 #169 #270 #271 #276 #277 #300 #315 #317, label area:xtask added to #123 #315 #317"""
+
+[[entry]]
+time = "2026-12-30T23:10Z"
+tag = "decision"
+text = """
+comprehension (merge): skipped by the maintainer, who gave the go-ahead: squash-merge once CI \
+succeeds"""
