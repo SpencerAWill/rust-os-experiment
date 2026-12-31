@@ -1,6 +1,6 @@
 # 052: Run xtask's tool commands from the root and match CI
 
-- **Status:** Accepted (2026-12-30)
+- **Status:** Implemented (PR #349, 2026-12-30)
 - **Kind:** build · **Tier:** full · **Milestone:** M3 (Exokernel core) · **Depends on:** none · **Decides:** no ADR
 - **Issue:** #329
 - **Estimated size:** about 150 changed lines, excluding tests
@@ -93,9 +93,9 @@ Recorded fact: at `7d9674e`, `RUSTFLAGS="-D warnings" cargo test --doc --release
 
 ## 9. Done when
 
-- [ ] 052-R1 to R6 verified as above.
-- [ ] `cargo xtask ci` passes.
-- [ ] `xtask/README.md` matches the behaviour.
+- [ ] 052-R1 to R6 verified as above. *Pending:* the live `mutants` run for R4 on the final code (maintainer); the recorded run is on f7f376c, before later changes to `cmd.rs`. R1 to R3, R5 and R6 verified (`review-spec`).
+- [x] `cargo xtask ci` passes (exit 0 on 2fed4f8; later commits touch only documents).
+- [x] `xtask/README.md` matches the behaviour (`review-docs`, both rounds).
 
 ## 10. Open questions
 

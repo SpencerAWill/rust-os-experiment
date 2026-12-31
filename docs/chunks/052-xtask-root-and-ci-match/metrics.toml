@@ -50,5 +50,53 @@ count = 4
 ids = ["xtask-6", "specs-11", "specs-7"]
 
 [simplify]
-files = 0
-lines = 0
+files = 3
+lines = 64
+
+[tokens."builder"."claude-sonnet-5-6"]
+input = 190
+output = 66776
+cache_read = 5042235
+cache_create = 616375
+
+[tokens."main"."claude-sonnet-5-6"]
+input = 254
+output = 71768
+cache_read = 13661241
+cache_create = 391374
+
+[tokens."review-code"."claude-opus-5-6"]
+input = 28
+output = 22488
+cache_read = 533783
+cache_create = 141905
+
+[tokens."review-docs"."claude-sonnet-5-6"]
+input = 42
+output = 15929
+cache_read = 1053876
+cache_create = 150902
+
+[tokens."review-security"."claude-opus-5-6"]
+input = 34
+output = 11038
+cache_read = 370046
+cache_create = 172758
+
+[tokens."review-spec"."claude-sonnet-5-6"]
+input = 28
+output = 18897
+cache_read = 551431
+cache_create = 156727
+
+[tokens."spec-reader"."claude-opus-5-6"]
+input = 10
+output = 7163
+cache_read = 150280
+cache_create = 73178
+
+[tokens."trial-replay"."claude-opus-5-6"]
+input = 6
+output = 4762
+cache_read = 41373
+cache_create = 71355

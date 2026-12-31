@@ -1,6 +1,6 @@
 # 052 plan: Run xtask's tool commands from the root and match CI
 
-- **Status:** Accepted (2026-12-30)
+- **Status:** Historical: executed in PR #349 (2026-12-30); the spec and the code are authoritative
 - **Spec:** [spec.md](spec.md). This plan argues from the spec; read both. Progress and surprises go in [log.toml](log.toml).
 
 ## 1. Approach
