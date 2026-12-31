@@ -93,7 +93,7 @@ Recorded fact: at `7d9674e`, `RUSTFLAGS="-D warnings" cargo test --doc --release
 
 ## 9. Done when
 
-- [ ] 052-R1 to R6 verified as above. *Pending:* the live `mutants` run for R4 on the final code (maintainer); the recorded run is on f7f376c, before later changes to `cmd.rs`. R1 to R3, R5 and R6 verified (`review-spec`).
+- [x] 052-R1 to R6 verified as above (`review-spec`; the live `mutants` run for R4 on 334ca8a: baseline passes, none missed).
 - [x] `cargo xtask ci` passes (exit 0 on 2fed4f8; later commits touch only documents).
 - [x] `xtask/README.md` matches the behaviour (`review-docs`, both rounds).
 

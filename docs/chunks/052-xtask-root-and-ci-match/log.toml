@@ -409,3 +409,10 @@ tag = "done"
 agent = "trial-replay"
 findings = { blocker = 0, should_fix = 0, nit = 0 }
 text = ".claude/skills/chunk/trials/chore-lane-m02.md at 575142c: G1-G24 closed, no new gaps"
+
+[[entry]]
+time = "2026-12-31T00:01Z"
+tag = "done"
+text = """
+052-R4: maintainer ran cargo xtask mutants --file xtask/src/cmd.rs on 334ca8a: baseline ok, 4 \
+mutants, 3 caught, 1 unviable, 0 missed"""
