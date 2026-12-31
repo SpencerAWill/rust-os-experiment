@@ -416,3 +416,10 @@ tag = "done"
 text = """
 052-R4: maintainer ran cargo xtask mutants --file xtask/src/cmd.rs on 334ca8a: baseline ok, 4 \
 mutants, 3 caught, 1 unviable, 0 missed"""
+
+[[entry]]
+time = "2026-12-31T00:03Z"
+tag = "decision"
+text = """
+comprehension (merge): three questions asked; the maintainer replied \"yes please\" to the merge \
+question and did not answer them"""
