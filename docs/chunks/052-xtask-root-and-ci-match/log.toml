@@ -1,0 +1,425 @@
+# Chunk log. Append-only; write it with `cargo xtask log ...`, never by hand. Format: docs/chunks/README.md#log
+title = "052 log: Run xtask's tool commands from the root and match CI"
+status = "Historical: PR #349 (2026-12-30)"
+
+[[entry]]
+time = "2026-12-30T23:22Z"
+tag = "done"
+text = """
+lessons: xtask/src/{main,metrics,spike,check_unsafe,cmd}.rs xtask/README.md CONTRIBUTING.md \
+.github/workflows/ci.yml docs/chunks/** -> xtask-1, xtask-6, xtask-9, xtask-11, xtask-22, \
+xtask-23, xtask-28, xtask-32, docs-9, specs-1, specs-3, specs-8, specs-11, specs-13"""
+
+[[entry]]
+time = "2026-12-30T23:22Z"
+tag = "decision"
+text = "tier: full, condition 2 fails (xtask/ is not docs-only)"
+
+[[entry]]
+time = "2026-12-30T23:22Z"
+tag = "decision"
+text = """
+X28: every xtask cargo step (fmt, clippy, doc, test) sets RUSTFLAGS=-D warnings, not only ci \
+(maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-30T23:24Z"
+tag = "decision"
+text = """
+grill, main session calls: macos job left out of the ci.yml set compare (must be a subset of \
+ci_steps); exempt commands parsed with $ARCH/$BASE substituted; doc also removes \
+CARGO_ENCODED_RUSTDOCFLAGS"""
+
+[[entry]]
+time = "2026-12-30T23:24Z"
+tag = "decision"
+text = """
+the live mutants run for 052-R4 is by the maintainer at the review pause and blocks the chunk \
+(maintainer, AskUserQuestion)"""
+
+[[entry]]
+time = "2026-12-30T23:24Z"
+tag = "decision"
+text = "spec 052 approved by the maintainer (\"yes\")"
+
+[[entry]]
+time = "2026-12-30T23:24Z"
+tag = "decision"
+text = """
+comprehension (spec approval): three questions asked; the maintainer replied \"yes\" and did not \
+answer them"""
+
+[[entry]]
+time = "2026-12-30T23:25Z"
+tag = "done"
+text = "plan 052 accepted: 7 steps"
+
+[[entry]]
+time = "2026-12-30T23:26Z"
+tag = "decision"
+text = "stage 4: builders dispatched by the registered .claude/agents/builder.md"
+
+[[entry]]
+time = "2026-12-30T23:26Z"
+tag = "done"
+text = """
+step 1: scrub_git_env removes GIT_INTERNAL_SUPER_PREFIX; literal-name test \
+scrub_removes_internal_super_prefix seen failing first; scrub tests, fmt, clippy -p xtask pass; \
+not committed"""
+
+[[entry]]
+time = "2026-12-30T23:27Z"
+tag = "done"
+text = """
+052 step 2: spike check's cargo deny passes --locked via deny_args; test seen failing on the \
+missing flag; spike check passes, no lockfile change"""
+
+[[entry]]
+time = "2026-12-30T23:27Z"
+tag = "surprise"
+text = """
+scratch crate check of 052-R5: cargo deny --locked on a stale lockfile exits 1 and leaves it; \
+without the flag it exits 0 (bans ok) and rewrites it"""
+
+[[entry]]
+time = "2026-12-30T23:29Z"
+tag = "done"
+text = """
+Step 3 (052-R6): test --release passes --release to doctests; workspace_has_library, \
+has_library_target and test library_targets_are_detected_from_cargo_metadata deleted. Red first; \
+test --release and ci --quick exit 0."""
+
+[[entry]]
+time = "2026-12-30T23:30Z"
+tag = "decision"
+text = """
+step 4 verify: planting a misspelling at the end of root README.md, to be removed after 'cargo \
+xtask typos' from docs/"""
+
+[[entry]]
+time = "2026-12-30T23:31Z"
+tag = "done"
+text = """
+step 4 (052-R1, R2): ToolRun/tool_runs run fmt, clippy, test, doc, typos from the repository root \
+with CI's RUSTFLAGS; check-unsafe loads repository_root; nextest -p xtask 1290 passed, ci --quick \
+from docs/ exit 0 (not committed)"""
+
+[[entry]]
+time = "2026-12-30T23:31Z"
+tag = "done"
+text = """
+step 4 verify: plant in root README.md reported (three planted misspellings) by 'cargo xtask typos' \
+from docs/ (exit 1), removed, typos exit 0, git diff shows no README change; check-unsafe from \
+docs/: 0 problems"""
+
+[[entry]]
+time = "2026-12-30T23:33Z"
+tag = "decision"
+text = """
+052 step 5: before the verify, deleting the line 'run: cargo xtask doc' from \
+.github/workflows/ci.yml (to be undone)"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "surprise"
+text = """
+052 step 5: no_other_command_reaches_fetch_limine scans any source above '#[cfg(test)] mod tests', \
+so a cfg(test) module naming FetchLimine failed it; ci_sync.rs keeps all its code inside mod \
+tests, guard unchanged"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "lesson?"
+text = """
+A file declared #[cfg(test)] mod x in main.rs is still scanned as production by the source guards \
+unless its code sits in '#[cfg(test)] mod tests'; run the whole cargo xtask test, not a name \
+filter, before calling a new module done"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "done"
+text = """
+052 step 5: xtask/src/ci_sync.rs compares ci_steps with ci.yml and commits.yml (17 tests); \
+deleting the ci.yml doc step failed the real-files test naming Doc, restored; xtask test 1559 \
+passed, clippy and fmt clean; not committed"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "done"
+text = """
+step 6: xtask/README.md and CONTRIBUTING.md describe the root, flags and ci match; check-docs 0 \
+problems; typos clean on both files"""
+
+[[entry]]
+time = "2026-12-30T23:36Z"
+tag = "lesson?"
+text = """
+a log line that quotes a planted misspelling fails the typos check on the committed log (the \
+docs-4 case again, step 4)"""
+
+[[entry]]
+time = "2026-12-30T23:37Z"
+tag = "decision"
+text = """
+hand-edited one log line that quoted planted misspellings and failed typos; maintainer approved \
+(AskUserQuestion); docs-4 recurred"""
+
+[[entry]]
+time = "2026-12-30T23:38Z"
+tag = "done"
+text = """
+steps 1-6 committed; full cargo xtask ci exit 0; waiting at the review pause for the maintainer's \
+mutants run (step 7)"""
+
+[[entry]]
+time = "2026-12-30T23:39Z"
+tag = "done"
+text = """
+step 7 (052-R4): maintainer ran cargo xtask mutants --file xtask/src/cmd.rs on f7f376c (start \
+2026-12-30T23:38Z); baseline Success; 5 mutants: 0 caught, 4 missed (run, run_in, run_with, \
+require_tool replaced by Ok(())), 1 unviable"""
+
+[[entry]]
+time = "2026-12-30T23:40Z"
+tag = "surprise"
+text = """
+for stage 5: mutants on cmd.rs missed run, run_in, run_with, require_tool replaced by Ok(()) \
+(run_in is new here); suggested review fix, not yet done or approved: a test that runs a failing \
+command and expects Err"""
+
+[[entry]]
+time = "2026-12-30T23:42Z"
+tag = "done"
+text = """
+simplify pass: merged cmd::run_in into run_with, shared to_strings in main.rs, ci_sync Line enum \
+replaced by Option<Command>; ci --quick 1559 passed 6 skipped"""
+
+[[entry]]
+time = "2026-12-30T23:46Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 5, nit = 1 }
+text = """
+run_tools seam and run_with exit status untested; names_xtask misses a path-prefixed cargo; \
+doctest claim; mutants run stale; nit: commented macos job key"""
+
+[[entry]]
+time = "2026-12-30T23:46Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "no findings; deny, check-workflows, check-unsafe, xtask tests and locked spike deny run"
+
+[[entry]]
+time = "2026-12-30T23:46Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 2, nit = 2 }
+text = """
+doctest claim; mutants run and full ci predate the simplify commit; nits: ci row overstates, \
+unlogged check cited in spec"""
+
+[[entry]]
+time = "2026-12-30T23:46Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 2, nit = 1 }
+text = """
+all six requirements met; doctest claim; mutants run stale; nit: check-commits not left out of the \
+compare"""
+
+[[entry]]
+time = "2026-12-30T23:47Z"
+tag = "decision"
+text = """
+triage round 1: fix all 5 should-fix and 4 nits; doctest finding is a wording fix (spec 4.2 asks \
+only for the variable, CI behaves the same); mutants rerun by the maintainer on the final commit, \
+asked with the merge go-ahead"""
+
+[[entry]]
+time = "2026-12-30T23:47Z"
+tag = "done"
+text = """
+cache claim of spec 3 checked (scratch crate, cargo 1.100.0): RUSTFLAGS -D warnings, then empty, \
+then -D warnings again: the third build is Fresh"""
+
+[[entry]]
+time = "2026-12-30T23:47Z"
+tag = "decision"
+text = """
+review fix 1: seam first written broken (tool_command passes None,&[],&[]) to see the new test \
+fail; restored next"""
+
+[[entry]]
+time = "2026-12-30T23:48Z"
+tag = "decision"
+text = """
+review fix 2: run_with and require_tool temporarily return Ok(()) to see the new cmd.rs tests \
+fail; restored next"""
+
+[[entry]]
+time = "2026-12-30T23:49Z"
+tag = "done"
+text = """
+stage 5 fixes 1-5 (tool_command seam, run_with/run/require_tool tests, names_xtask substring, \
+macos job name, check-commits left out); each test seen failing; breaks restored; test 1567 passed \
+6 skipped, clippy and fmt clean"""
+
+[[entry]]
+time = "2026-12-30T23:54Z"
+tag = "decision"
+text = """
+temporary break: run_all will first discard run_with's result (let _ =) in xtask/src/main.rs to \
+see a_failing_tool_run_is_an_error fail, then restore"""
+
+[[entry]]
+time = "2026-12-30T23:54Z"
+tag = "done"
+text = """
+run_tools loop moved to run_all(&[ToolRun]); test a_failing_tool_run_is_an_error added, seen \
+failing with the error discarded, break restored; test 1568 passed, clippy and fmt --check exit 0"""
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+text = """
+typos plant repeated on 21e4dd0 plus prose edits: run from docs/, exit 1 naming the root \
+README.md, plant removed (052-R1)"""
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+agent = "review-code"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = "round 2: the four findings fixed; nits: run_tools error path untested, macos rule unrecorded"
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+agent = "review-docs"
+findings = { blocker = 0, should_fix = 0, nit = 1 }
+text = "round 2: doctest fix true; nit: ci row overstates the commits.yml check"
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+agent = "review-spec"
+findings = { blocker = 0, should_fix = 0, nit = 2 }
+text = """
+round 2: requirements met bar the mutants rerun; macos rule unrecorded, typos plant predates code \
+(no severity given, taken as nits)"""
+
+[[entry]]
+time = "2026-12-30T23:55Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 2 on 8b7cd87..21e4dd0: no findings"
+
+[[entry]]
+time = "2026-12-30T23:56Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = "round 3 on 21e4dd0..a585a36: no findings"
+
+[[entry]]
+time = "2026-12-30T23:56Z"
+tag = "done"
+text = "full cargo xtask ci exit 0 on a585a36"
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+recurred: xtask-6 (run_tools seam and run_with exit status untested); added a builder.md checklist \
+item, the enforcement had missed it"""
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = "finding names_xtask whole-word filter: edited xtask-23"
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = "finding doctest claim: added xtask-34"
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+recurred: specs-4 (mutants run and full ci predated later commits); keeps not-enforced, commented \
+on follow-up #53"""
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+recurred: docs-4 (lesson? line, quoted token in the log); added a builder.md checklist item, now \
+Enforced by it"""
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+lesson? source guards scan cfg(test) modules: dropped, the guard test itself fails loudly so it is \
+not costly to miss"""
+
+[[entry]]
+time = "2026-12-30T23:57Z"
+tag = "decision"
+text = """
+lesson? planned-commands test needs a process test: covered by the xtask-6 recurrence; lesson? \
+RUSTFLAGS and doctests: xtask-34"""
+
+[[entry]]
+time = "2026-12-30T23:58Z"
+tag = "done"
+agent = "review-security"
+findings = { blocker = 0, should_fix = 1, nit = 1 }
+text = """
+on lessons commit 2fed4f8: builder.md change had no trial replay; docs-4 lost its final-log-line \
+advice"""
+
+[[entry]]
+time = "2026-12-30T23:58Z"
+tag = "decision"
+text = """
+lesson? stage 6 runs no trials on its own .claude edits: follow-up #348 (a skill change, out of \
+this chunk's scope)"""
+
+[[entry]]
+time = "2026-12-30T23:58Z"
+tag = "decision"
+text = """
+finding builder.md edit had no trial replay: none: CONTRIBUTING states the rule, stage 6 lacks the \
+step; follow-up #348"""
+
+[[entry]]
+time = "2026-12-30T23:58Z"
+tag = "decision"
+text = """
+follow-ups opened: #346 split doc comments in check_unsafe.rs, #347 doctest warnings, #348 stage 6 \
+trials"""
+
+[[entry]]
+time = "2026-12-30T23:59Z"
+tag = "done"
+agent = "trial-replay"
+findings = { blocker = 0, should_fix = 0, nit = 0 }
+text = ".claude/skills/chunk/trials/chore-lane-m02.md at 575142c: G1-G24 closed, no new gaps"
+
+[[entry]]
+time = "2026-12-31T00:01Z"
+tag = "done"
+text = """
+052-R4: maintainer ran cargo xtask mutants --file xtask/src/cmd.rs on 334ca8a: baseline ok, 4 \
+mutants, 3 caught, 1 unviable, 0 missed"""
+
+[[entry]]
+time = "2026-12-31T00:03Z"
+tag = "decision"
+text = """
+comprehension (merge): three questions asked; the maintainer replied \"yes please\" to the merge \
+question and did not answer them"""

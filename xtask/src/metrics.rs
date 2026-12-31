@@ -365,6 +365,7 @@ fn fetch_main_args() -> Vec<String> {
 pub(crate) fn scrub_git_env(cmd: &mut std::process::Command) {
     // `git rev-parse --local-env-vars`; GIT_CONFIG_COUNT also disables
     // GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n>.
+    // GIT_INTERNAL_SUPER_PREFIX: git 2.39 lists it; newer gits may not.
     for var in [
         "GIT_ALTERNATE_OBJECT_DIRECTORIES",
         "GIT_CONFIG",
@@ -381,6 +382,7 @@ pub(crate) fn scrub_git_env(cmd: &mut std::process::Command) {
         "GIT_PREFIX",
         "GIT_SHALLOW_FILE",
         "GIT_COMMON_DIR",
+        "GIT_INTERNAL_SUPER_PREFIX",
     ] {
         cmd.env_remove(var);
     }
@@ -1380,6 +1382,18 @@ mod tests {
                 assert!(removed.iter().any(|k| k == var), "{var} not removed");
             }
         }
+    }
+
+    #[test]
+    fn scrub_removes_internal_super_prefix() {
+        // A literal name: the host's git may not list it, so the test above
+        // cannot see it missing.
+        let cmd = git_command(Path::new("."), &log_args(ORIGIN_MAIN));
+        assert!(
+            cmd.get_envs()
+                .any(|(k, v)| k == "GIT_INTERNAL_SUPER_PREFIX" && v.is_none()),
+            "GIT_INTERNAL_SUPER_PREFIX not removed"
+        );
     }
 
     #[test]

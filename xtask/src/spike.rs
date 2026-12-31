@@ -72,21 +72,37 @@ impl Steps for System {
     }
 
     fn deny(&self, root: &Path, topic: &str) -> Result<(), String> {
-        let manifest = format!("spikes/{topic}/Cargo.toml");
-        let config = root.join("deny.toml");
         let status = std::process::Command::new("cargo")
             .current_dir(root)
-            .args(["deny", "--manifest-path", &manifest, "--config"])
-            .arg(&config)
-            .arg("check")
+            .args(deny_args(root, topic))
             .status()
             .map_err(|e| format!("cannot start `cargo deny`: {e}"))?;
         if status.success() {
             Ok(())
         } else {
+            let manifest = deny_manifest(topic);
             Err(format!("`cargo deny` for {manifest} failed ({status})"))
         }
     }
+}
+
+/// The spike's manifest, relative to the repository root.
+fn deny_manifest(topic: &str) -> String {
+    format!("spikes/{topic}/Cargo.toml")
+}
+
+/// The arguments of `cargo` for [`Steps::deny`].
+fn deny_args(root: &Path, topic: &str) -> Vec<String> {
+    vec![
+        "deny".to_string(),
+        "--manifest-path".to_string(),
+        deny_manifest(topic),
+        // The builds pass it too: deny must not rewrite a lockfile they would refuse.
+        "--locked".to_string(),
+        "--config".to_string(),
+        root.join("deny.toml").to_string_lossy().into_owned(),
+        "check".to_string(),
+    ]
 }
 
 /// `cargo xtask spike run <topic> [--arch <arch>]`.
@@ -397,6 +413,22 @@ mod tests {
 
     fn strings(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| (*s).to_string()).collect()
+    }
+
+    #[test]
+    fn deny_args_keep_the_spikes_lockfile() {
+        assert_eq!(
+            deny_args(Path::new("/r"), "t"),
+            strings(&[
+                "deny",
+                "--manifest-path",
+                "spikes/t/Cargo.toml",
+                "--locked",
+                "--config",
+                "/r/deny.toml",
+                "check",
+            ])
+        );
     }
 
     #[test]

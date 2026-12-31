@@ -12,6 +12,8 @@ mod check_settings;
 mod check_unsafe;
 mod check_workflows;
 mod chunk_status;
+#[cfg(test)]
+mod ci_sync;
 mod close_out;
 mod cmd;
 mod coverage;
@@ -35,9 +37,10 @@ mod targets;
 mod tokens;
 mod zizmor;
 
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use cmd::{require_tool, run};
+use cmd::{require_tool, run, run_with};
 
 /// A parsed `cargo xtask` subcommand.
 #[derive(Debug, PartialEq, Eq)]
@@ -363,10 +366,10 @@ fn parse(args: &[&str]) -> Result<Command, String> {
 /// The repository root: the parent of this crate's directory (for the tests, which run from a
 /// built copy).
 #[cfg(test)]
-fn repo_root() -> Result<std::path::PathBuf, String> {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+fn repo_root() -> Result<PathBuf, String> {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
-        .map(std::path::Path::to_path_buf)
+        .map(Path::to_path_buf)
         .ok_or_else(|| "cannot find the repository root".to_string())
 }
 
@@ -374,10 +377,8 @@ fn repo_root() -> Result<std::path::PathBuf, String> {
 /// everything, then the core allowlist file over the bans only. Both use `--locked`, so a stale
 /// lockfile fails, and both name the manifest and the config by absolute path, so the current
 /// directory does not change what is checked.
-fn deny_invocations(root: &std::path::Path) -> Vec<Vec<String>> {
+fn deny_invocations(root: &Path) -> Vec<Vec<String>> {
     let path = |name: &str| root.join(name).display().to_string();
-    let to_strings =
-        |args: &[&str]| -> Vec<String> { args.iter().map(ToString::to_string).collect() };
     let manifest = path("Cargo.toml");
     vec![
         to_strings(&[
@@ -428,61 +429,118 @@ fn host_nextest_args(release: bool, include_ignored: bool) -> Vec<String> {
 }
 
 /// The host doctest run: everything but the `no_main` crates.
-fn host_doctest_args() -> Vec<String> {
+fn host_doctest_args(release: bool) -> Vec<String> {
     let mut args: Vec<String> = ["test", "--doc", "--workspace", "--all-features"]
         .map(String::from)
         .into();
+    if release {
+        args.push("--release".to_string());
+    }
     args.extend(targets::host_excludes(targets::CORE_CRATES));
     args
+}
+
+fn to_strings(args: &[&str]) -> Vec<String> {
+    args.iter().map(ToString::to_string).collect()
 }
 
 fn as_strs(args: &[String]) -> Vec<&str> {
     args.iter().map(String::as_str).collect()
 }
 
-fn run_tests(release: bool, include_ignored: bool) -> Result<(), String> {
-    require_tool("cargo-nextest", "cargo install --locked cargo-nextest")?;
-    run(
-        "cargo",
-        &as_strs(&host_nextest_args(release, include_ignored)),
-        &[],
-    )?;
-    if workspace_has_library()? {
-        run("cargo", &as_strs(&host_doctest_args()), &[])
-    } else {
-        // `cargo test --doc` fails outright on a workspace with no library target.
-        println!("no library targets yet: skipping doctests");
-        Ok(())
+/// The `RUSTFLAGS` of CI (`ci.yml`), set for every cargo run of `tool_runs` (spec 052 §4.2).
+const CI_RUSTFLAGS: &str = "-D warnings";
+
+/// One external program that a command starts.
+#[derive(Debug, PartialEq, Eq)]
+struct ToolRun {
+    program: &'static str,
+    args: Vec<String>,
+    env: Vec<(&'static str, &'static str)>,
+    remove: Vec<&'static str>,
+    dir: PathBuf,
+}
+
+/// The programs that `fmt`, `clippy`, `test`, `doc` and `typos` start, all at the repository
+/// `root`; empty for any other command. Each cargo run takes CI's warning flags and drops the
+/// encoded variables, which would take precedence over them.
+fn tool_runs(command: &Command, root: &Path) -> Vec<ToolRun> {
+    let run = |program, args: Vec<String>| ToolRun {
+        program,
+        args,
+        env: Vec::new(),
+        remove: Vec::new(),
+        dir: root.to_path_buf(),
+    };
+    let cargo = |args| ToolRun {
+        env: vec![("RUSTFLAGS", CI_RUSTFLAGS)],
+        remove: vec!["CARGO_ENCODED_RUSTFLAGS"],
+        ..run("cargo", args)
+    };
+    match command {
+        Command::Fmt { check } => {
+            let mut args = to_strings(&["fmt", "--all"]);
+            if *check {
+                args.extend(to_strings(&["--", "--check"]));
+            }
+            vec![cargo(args)]
+        }
+        Command::Clippy => std::iter::once(host_clippy_args())
+            .chain(
+                targets::triple_clippy_args(targets::CORE_CRATES)
+                    .into_iter()
+                    .map(|(_, args)| args),
+            )
+            .map(cargo)
+            .collect(),
+        Command::Test {
+            release,
+            include_ignored,
+        } => vec![
+            cargo(host_nextest_args(*release, *include_ignored)),
+            cargo(host_doctest_args(*release)),
+        ],
+        Command::Doc => {
+            let mut doc = cargo(to_strings(&[
+                "doc",
+                "--workspace",
+                "--no-deps",
+                "--all-features",
+            ]));
+            doc.env.push(("RUSTDOCFLAGS", "-D warnings"));
+            doc.remove.push("CARGO_ENCODED_RUSTDOCFLAGS");
+            vec![doc]
+        }
+        Command::Typos => vec![run("typos", Vec::new())],
+        _ => Vec::new(),
     }
 }
 
-/// Whether any workspace member has a library target (doctests need one).
-fn workspace_has_library() -> Result<bool, String> {
-    let out = std::process::Command::new("cargo")
-        .args(["metadata", "--no-deps", "--format-version", "1"])
-        .output()
-        .map_err(|e| format!("failed to run cargo metadata: {e}"))?;
-    if !out.status.success() {
-        return Err("cargo metadata failed".to_string());
-    }
-    let meta: serde_json::Value =
-        serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata output: {e}"))?;
-    Ok(has_library_target(&meta))
+/// The process that `tool` describes, as `run_tools` starts it.
+fn tool_command(tool: &ToolRun) -> std::process::Command {
+    cmd::command(
+        Some(&tool.dir),
+        tool.program,
+        &as_strs(&tool.args),
+        &tool.env,
+        &tool.remove,
+    )
 }
 
-/// Whether `cargo metadata` output lists a `lib` target in any package.
-fn has_library_target(meta: &serde_json::Value) -> bool {
-    meta["packages"].as_array().is_some_and(|packages| {
-        packages.iter().any(|p| {
-            p["targets"].as_array().is_some_and(|targets| {
-                targets.iter().any(|t| {
-                    t["kind"]
-                        .as_array()
-                        .is_some_and(|k| k.iter().any(|kind| kind == "lib"))
-                })
-            })
-        })
-    })
+/// Starts what `tool_runs` says for `command`, from the repository root.
+fn run_tools(command: &Command) -> Result<(), String> {
+    run_all(&tool_runs(command, &metrics::repository_root()?))
+}
+
+/// Starts each of `tools` in order and stops at the first that fails.
+fn run_all(tools: &[ToolRun]) -> Result<(), String> {
+    for tool in tools {
+        if let Some([_, triple]) = tool.args.windows(2).find(|w| w[0] == "--target") {
+            println!("clippy for {triple}");
+        }
+        run_with(&mut tool_command(tool))?;
+    }
+    Ok(())
 }
 
 /// The steps of `cargo xtask ci`, in order.
@@ -519,31 +577,11 @@ fn ci_steps(quick: bool) -> Vec<Command> {
 
 fn execute(command: &Command) -> Result<(), String> {
     match command {
-        Command::Fmt { check } => {
-            let mut args = vec!["fmt", "--all"];
-            if *check {
-                args.extend(["--", "--check"]);
-            }
-            run("cargo", &args, &[])
+        Command::Fmt { .. } | Command::Clippy | Command::Doc => run_tools(command),
+        Command::Test { .. } => {
+            require_tool("cargo-nextest", "cargo install --locked cargo-nextest")?;
+            run_tools(command)
         }
-        Command::Clippy => {
-            run("cargo", &as_strs(&host_clippy_args()), &[])?;
-            for (triple, triple_args) in targets::triple_clippy_args(targets::CORE_CRATES) {
-                println!("clippy for {triple}");
-                let triple_args: Vec<&str> = triple_args.iter().map(String::as_str).collect();
-                run("cargo", &triple_args, &[])?;
-            }
-            Ok(())
-        }
-        Command::Test {
-            release,
-            include_ignored,
-        } => run_tests(*release, *include_ignored),
-        Command::Doc => run(
-            "cargo",
-            &["doc", "--workspace", "--no-deps", "--all-features"],
-            &[("RUSTDOCFLAGS", "-D warnings")],
-        ),
         Command::Book => book::run(),
         Command::Deny => {
             require_tool("cargo-deny", "cargo install --locked cargo-deny")?;
@@ -554,7 +592,7 @@ fn execute(command: &Command) -> Result<(), String> {
         }
         Command::Typos => {
             require_tool("typos", "cargo install --locked typos-cli")?;
-            run("typos", &[], &[])
+            run_tools(command)
         }
         Command::CheckWorkflows => check_workflows::run(),
         Command::Zizmor => zizmor::run(),
@@ -619,6 +657,7 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ffi::OsStr;
 
     #[test]
     fn deny_runs_two_locked_invocations() {
@@ -651,6 +690,91 @@ mod tests {
     }
 
     #[test]
+    fn doctest_run_is_release_only_under_release() {
+        let release = "--release".to_string();
+        assert!(host_doctest_args(true).contains(&release));
+        assert!(!host_doctest_args(false).contains(&release));
+    }
+
+    #[test]
+    fn tool_commands_run_at_the_root_with_cis_warning_flags() {
+        // 052-R1, 052-R2. The count of runs is fixed, so an empty list cannot pass (xtask-6).
+        let root = Path::new("/r");
+        let test = |release| Command::Test {
+            release,
+            include_ignored: release,
+        };
+        let cases = [
+            (Command::Fmt { check: false }, 1),
+            (Command::Fmt { check: true }, 1),
+            (Command::Clippy, 1 + targets::TRIPLES.len()),
+            (test(false), 2),
+            (test(true), 2),
+            (Command::Doc, 1),
+            (Command::Typos, 1),
+        ];
+        for (command, count) in cases {
+            let runs = tool_runs(&command, root);
+            assert_eq!(runs.len(), count, "{command:?}");
+            for run in &runs {
+                assert_eq!(run.dir, root, "{command:?}: {run:?}");
+                if command == Command::Typos {
+                    assert_eq!(run.program, "typos");
+                    continue;
+                }
+                assert_eq!(run.program, "cargo", "{command:?}");
+                assert!(run.env.contains(&("RUSTFLAGS", "-D warnings")), "{run:?}");
+                assert!(run.remove.contains(&"CARGO_ENCODED_RUSTFLAGS"), "{run:?}");
+                if command == Command::Doc {
+                    assert!(run.env.contains(&("RUSTDOCFLAGS", "-D warnings")));
+                    assert!(run.remove.contains(&"CARGO_ENCODED_RUSTDOCFLAGS"));
+                }
+            }
+        }
+        let clippy = tool_runs(&Command::Clippy, root);
+        for (triple, run) in targets::TRIPLES.iter().zip(&clippy[1..]) {
+            assert!(run.args.iter().any(|a| a == triple), "{run:?}");
+        }
+    }
+
+    #[test]
+    fn a_tool_run_reaches_the_command_it_starts() {
+        let tool = ToolRun {
+            program: "cargo",
+            args: to_strings(&["a", "b"]),
+            env: vec![("X", "1")],
+            remove: vec!["Y"],
+            dir: PathBuf::from("/d"),
+        };
+        let command = tool_command(&tool);
+        assert_eq!(command.get_program(), "cargo");
+        assert_eq!(command.get_args().collect::<Vec<_>>(), ["a", "b"]);
+        assert_eq!(command.get_current_dir(), Some(Path::new("/d")));
+        // `get_envs` is sorted by name, and a removed variable is `(name, None)`.
+        let envs: Vec<_> = command.get_envs().collect();
+        let want: [(&OsStr, Option<&OsStr>); 3] = [
+            ("BOOT_SCENARIO".as_ref(), None),
+            ("X".as_ref(), Some("1".as_ref())),
+            ("Y".as_ref(), None),
+        ];
+        assert_eq!(envs, want);
+    }
+
+    #[test]
+    fn a_failing_tool_run_is_an_error() {
+        // xtask-6. Mutation: the result of `run_with` discarded.
+        let tool = ToolRun {
+            program: "git",
+            args: to_strings(&["--no-such-flag"]),
+            env: Vec::new(),
+            remove: Vec::new(),
+            dir: std::env::temp_dir(),
+        };
+        let err = run_all(&[tool]).unwrap_err();
+        assert!(err.starts_with("command failed"), "{err}");
+    }
+
+    #[test]
     fn host_runs_exclude_the_no_main_crate() {
         // xtask-6. Mutation: dropping the excludes from any one of the three.
         let has = |args: &[String]| {
@@ -660,7 +784,7 @@ mod tests {
         assert!(has(&host_clippy_args()));
         assert!(has(&host_nextest_args(false, false)));
         assert!(has(&host_nextest_args(true, true)));
-        assert!(has(&host_doctest_args()));
+        assert!(has(&host_doctest_args(false)));
         assert!(host_nextest_args(true, true).contains(&"--release".to_string()));
         assert!(host_nextest_args(true, true).contains(&"all".to_string()));
         assert_eq!(
@@ -1089,17 +1213,6 @@ mod tests {
         ] {
             assert!(parse(bad).is_err(), "{bad:?} must be refused");
         }
-    }
-
-    #[test]
-    fn library_targets_are_detected_from_cargo_metadata() {
-        let bin_only = serde_json::json!({"packages": [{"targets": [{"kind": ["bin"]}]}]});
-        let with_lib = serde_json::json!({"packages": [
-            {"targets": [{"kind": ["bin"]}]},
-            {"targets": [{"kind": ["lib"]}]}
-        ]});
-        assert!(!has_library_target(&bin_only));
-        assert!(has_library_target(&with_lib));
     }
 
     #[test]
